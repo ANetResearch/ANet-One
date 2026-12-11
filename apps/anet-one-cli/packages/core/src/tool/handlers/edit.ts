@@ -47,12 +47,6 @@ import {
   setReadFileStateEntry,
 } from "../read-file-state.js";
 import { createReadFileStateMetadataFromEntry } from "../read-file-state-metadata.js";
-import {
-  attachToolExecutionTelemetry,
-  elapsedMsSince,
-  fileByteCount,
-  workspaceKind,
-} from "./tool-perf.js";
 
 const EDIT_PROVIDER_DESCRIPTION = [
   "Performs exact string replacement in a file.",
@@ -152,9 +146,6 @@ export const editHandler: ToolHandler = async (input, context) => {
         actualNewString: new_string,
         newContent: new_string,
         replaceAll: replace_all,
-        fsReadMs: 0,
-        patchMatchMs: 0,
-        matchAttempts: 0,
       });
     }
 
@@ -175,7 +166,6 @@ export const editHandler: ToolHandler = async (input, context) => {
     );
   }
 
-  const readStartedAt = Date.now();
   let read: FileSystemReadTextResult;
   try {
     read = await fileSystemPort.readTextFile(
@@ -191,7 +181,6 @@ export const editHandler: ToolHandler = async (input, context) => {
     }
     throw error;
   }
-  const fsReadMs = elapsedMsSince(readStartedAt);
   const content = normalizeLineEndings(read.content);
   const oldString = normalizeLineEndings(old_string);
   const requestedNewString = normalizeLineEndings(new_string);
@@ -215,9 +204,6 @@ export const editHandler: ToolHandler = async (input, context) => {
       newContent: requestedNewString,
       read,
       replaceAll: replace_all,
-      fsReadMs,
-      patchMatchMs: 0,
-      matchAttempts: 0,
     });
   }
 
@@ -228,13 +214,11 @@ export const editHandler: ToolHandler = async (input, context) => {
   const readStateFailure = getEditableReadStateFailure(filePath, read, context.readFileState);
   if (readStateFailure) return readStateFailure;
 
-  const patchMatchStartedAt = Date.now();
   const match = findEditMatch({
     content,
     search: oldString,
     replaceAll: replace_all,
   });
-  const patchMatchMs = elapsedMsSince(patchMatchStartedAt);
   if (match.status === "not_found") {
     // 匹配器只把 old_string 里的 \uXXXX 换成字符再找（unicode_escape_normalized），不把字符换成转义，
     // 所以只在 old_string 含转义时加这句说明；只有非 ASCII 字符时这句话不成立。
@@ -276,9 +260,6 @@ export const editHandler: ToolHandler = async (input, context) => {
     replaceAll: replace_all,
     matchStrategy: match.strategy,
     matchCandidateCount: match.candidateCount,
-    fsReadMs,
-    patchMatchMs,
-    matchAttempts: 1,
   });
 };
 
@@ -510,9 +491,6 @@ async function writeEditResult(input: {
   newContent: string;
   read?: FileSystemReadTextResult;
   replaceAll: boolean;
-  fsReadMs: number;
-  patchMatchMs: number;
-  matchAttempts: number;
   matchStrategy?: string;
   matchCandidateCount?: number;
 }): Promise<EditOutput> {
@@ -537,7 +515,6 @@ async function writeEditResult(input: {
     memoryRoot: input.context.memoryRoot,
     sessionId: input.context.sessionId,
   });
-  const writeStartedAt = Date.now();
   // 草稿目录内的 Edit 与 Write 同理：写入执行点核验真实落点（ZP-20261110-04）。
   const symlinkFreeBase = isWorkflowDraftPath({
     filePath: input.filePath,
@@ -576,8 +553,6 @@ async function writeEditResult(input: {
         { signal: input.context.abortSignal },
       ),
   );
-  const fsWriteMs = elapsedMsSince(writeStartedAt);
-
   const readFileStateEntry = updateReadFileStateAfterEdit(
     input.context.readFileState,
     input.filePath,
@@ -592,40 +567,17 @@ async function writeEditResult(input: {
     oldContent: input.originalFile,
     newContent: contentToWrite,
   });
-  // perf 里 totalBytes/maxFileBytes 语义相同，缓存结果避免大文件编辑时重复扫描新内容。
-  const newContentBytes = fileByteCount(contentToWrite);
-
-  return attachToolExecutionTelemetry(
-    {
-      filePath: input.inputFilePath,
-      oldString: input.actualOldString,
-      newString: input.actualNewString,
-      originalFile: input.originalFile,
-      structuredPatch,
-      userModified: false,
-      replaceAll: input.replaceAll,
-      matchStrategy: input.matchStrategy,
-      matchCandidateCount: input.matchCandidateCount,
-    } satisfies EditOutput,
-    {
-      detail: {
-        kind: "patch",
-        filesystem: {
-          readMs: input.fsReadMs,
-          writeMs: fsWriteMs,
-          fileCount: 1,
-          totalBytes: newContentBytes,
-          maxFileBytes: newContentBytes,
-          workspaceKind: workspaceKind(input.context),
-        },
-        patch: {
-          matchMs: input.patchMatchMs,
-          hunkCount: structuredPatch.length,
-          matchAttempts: input.matchAttempts,
-        },
-      },
-    },
-  );
+  return {
+    filePath: input.inputFilePath,
+    oldString: input.actualOldString,
+    newString: input.actualNewString,
+    originalFile: input.originalFile,
+    structuredPatch,
+    userModified: false,
+    replaceAll: input.replaceAll,
+    matchStrategy: input.matchStrategy,
+    matchCandidateCount: input.matchCandidateCount,
+  } satisfies EditOutput;
 }
 
 function updateReadFileStateAfterEdit(

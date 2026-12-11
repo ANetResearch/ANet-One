@@ -1,4 +1,3 @@
-import { beginLocalTurnPreparation } from "@anet-one/contracts";
 import { runWithModelInvocationContext, traceContextToLogContext } from "../deps.js";
 import type {
   ModelReasoningContentBlock,
@@ -34,7 +33,6 @@ import {
   getOrCreateReasoningBlock,
   getOrCreateTextBlock,
 } from "./reasoning-stream.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { isOutputTokenLimitFinishReason } from "./turn-output-token-continuation.js";
 import {
   recordRequestContextComposition,
@@ -61,7 +59,6 @@ export async function runModelTextRequest(
   this: AgentRuntimeInternal,
   options: RunModelTextRequestOptions,
 ): Promise<RuntimeModelTextResult> {
-  const finishAssembly = beginLocalTurnPreparation(options.traceContext, "request_assembly");
   const model = options.model;
   const executionModelSelection = {
     providerId: model.providerId,
@@ -121,36 +118,12 @@ export async function runModelTextRequest(
     metadata: traceContextToLogContext(projectedOptions.traceContext),
     // 会话类型、重试预算与准入端口由 createRuntimeModel 绑在句柄上
     // turn step 与工具内部的模型调用同一来源。
-    modelCall: {
-      // 普通 Agent Step 以前只靠 metadata.querySource 在 Adapter 中反推
-      // operation/actor；元数据一旦改名或缺失，就会误记为 tool_internal_model_call。
-      // Runtime 已经拥有原始执行语义，应在请求边界直接声明，旧映射只作兼容兜底。
-      actorKind: this.agentTelemetry.actorKind,
-      operation: "agent_step" as const,
-      operationId: projectedOptions.traceContext.spanId,
-      ...(projectedOptions.streamRecovery
-        ? {
-            callCause: "recovery" as const,
-            attributes: {
-              streamRecoveryNumber: projectedOptions.streamRecovery.retryNumber,
-            },
-          }
-        : {}),
-    },
     statusSink,
     traceContext: projectedOptions.traceContext,
-    refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-      abortSignal: projectedOptions.abortSignal,
-      model,
-      traceContext: projectedOptions.traceContext,
-    }),
     // SSE 已经输出后由 core recovery 重发新请求；这些请求在 adapter 看起来都是 attempt=1，
     // 必须把 recovery 次数带过去，才能把 idle timeout 从首请求窗口逐次递增。
     streamIdleTimeoutRetryNumber: projectedOptions.streamRecovery?.retryNumber,
     streamRecovery: projectedOptions.streamRecovery,
-    ...(projectedOptions.anomalyGuardMarkers && projectedOptions.anomalyGuardMarkers.length > 0
-      ? { anomalyGuardMarkers: projectedOptions.anomalyGuardMarkers }
-      : {}),
   };
   const modelRequest = {
     messages: projectedOptions.messages,
@@ -297,7 +270,6 @@ export async function runModelTextRequest(
   const modelStream = runWithModelInvocationContext(modelInvocationContext, () =>
     model.streamText(modelRequest),
   );
-  finishAssembly();
   try {
     for await (const event of modelStream) {
       switch (event.type) {

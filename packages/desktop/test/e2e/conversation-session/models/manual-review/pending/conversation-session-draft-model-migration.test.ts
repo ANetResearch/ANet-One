@@ -8,12 +8,7 @@ import {
   TID_CHAT_MODEL_SELECT_TRIGGER,
   TID_V4_COMPOSER,
 } from "@anet-one/shared/test-ids";
-import {
-  clearAppData,
-  DEFAULT_WORKSPACE,
-  pinE2ELocale,
-  seedSettings,
-} from "#e2e/helpers/desktop-app";
+import { clearAppData, DEFAULT_WORKSPACE, pinE2ELocale } from "#e2e/helpers/desktop-app";
 import { startHelpConfigFixture } from "#e2e/helpers/help-client-config-fixture";
 import { startConversationModelProviderReplayServer } from "#e2e/helpers/model-provider-replay";
 import { seedReplayProvider } from "#e2e/helpers/model-provider-restart";
@@ -340,7 +335,6 @@ describe("草稿模型迁移（服务端规则）", () => {
           name: "Custom Provider",
           models: [TARGET_MODEL, SOURCE_MODEL],
         });
-        await seedSettings({ anetOneEndpointOrigin: control!.origin });
       },
     });
     // 规则只有中文文案；英文系统下迁移成功也不会弹气泡，须先固定应用语言再触发迁移。

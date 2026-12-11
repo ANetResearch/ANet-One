@@ -1,15 +1,9 @@
 import { createInputPreemptionAbortReason } from "@anet-one/contracts";
-import {
-  backgroundBatchTelemetryAttributes,
-  telemetryInputOrigin,
-  TELEMETRY_INPUT_ORIGIN_ATTRIBUTE,
-} from "./input-intent-persistence.js";
 import { traceContextToLogContext } from "../deps.js";
 import type { RuntimeCommand, TaskNotificationRuntimeCommand } from "../command-queue.js";
 import { uuidv7 } from "@anet-one/shared";
 import type { AgentRuntimeInternal } from "../internal.js";
 import {
-  isBackgroundSubagentNotice,
   persistBackgroundTaskNotificationBatch,
   shouldSuppressTaskNotificationRuntimeCommand,
 } from "./background-notifications.js";
@@ -175,20 +169,10 @@ async function runPostCommandActiveTargetLoop(
   abortSignal: AbortSignal,
 ): Promise<Awaited<ReturnType<AgentRuntimeInternal["continueActiveTargetLoop"]>> | null> {
   if (command.mode === "prompt" && command.options?.continueActiveTargetAfterTurn === true) {
-    const originalTrace = command.options.traceContext ?? command.traceContext;
-    const inputOrigin = telemetryInputOrigin(command.options.intent, originalTrace.attributes);
     return await runActiveTargetContinuationLoop.call(this, {
       abortSignal,
       inputId: command.options.inputId,
-      traceContext: inputOrigin
-        ? {
-            ...originalTrace,
-            attributes: {
-              ...originalTrace.attributes,
-              [TELEMETRY_INPUT_ORIGIN_ATTRIBUTE]: inputOrigin,
-            },
-          }
-        : originalTrace,
+      traceContext: command.options.traceContext ?? command.traceContext,
       trigger: "user-prompt",
       verifyBeforeFirstContinue: true,
     });
@@ -355,13 +339,7 @@ async function runTaskNotificationBatch(
   const firstCommand = eligibleCommands[0];
   if (!firstCommand) return;
 
-  // 合批轮和 goal 自动续跑属于同一因果链，不能在续跑时回退到首条通知的来源。
-  const batchTraceContext = {
-    ...firstCommand.traceContext,
-    attributes: backgroundBatchTelemetryAttributes(
-      eligibleCommands.map((command) => command.traceContext),
-    ),
-  };
+  const batchTraceContext = firstCommand.traceContext;
   const foregroundExecution = beginForegroundExecution.call(this, firstCommand);
   const commandIds = eligibleCommands.map((command) => command.id);
   try {
@@ -379,20 +357,9 @@ async function runTaskNotificationBatch(
       module: "core.runtime",
     });
     await this.executeTurnCommand(persisted.text, undefined, {
-      // wake 缺 inputId，telemetry 借用了持久化 msg_*，与普通 main turn 分叉。
-      // 每个独立 batch 使用同一 UUID v7 规则；持久化消息仍使用 recordedInputMessageId。
+      // 每个独立 batch 使用 UUID v7 作为 inputId；持久化消息仍使用 recordedInputMessageId。
       inputId: uuidv7(),
       abortSignal: foregroundExecution.controller.signal,
-      // 批次展示 metadata 只保留代表任务，composition 必须检查整批，不能被首个 Bash 任务遮蔽。
-      backgroundSubagentResultConsumed: eligibleCommands.some(
-        (command) =>
-          command.originMeta?.backgroundSource === "subagent" &&
-          !isBackgroundSubagentNotice(command.originMeta),
-      ),
-      // 同一规则的 workflow 维度：run 的完成 / 提问通知在批里。
-      workflowResultConsumed: eligibleCommands.some(
-        (command) => command.originMeta?.backgroundSource === "workflow",
-      ),
       ...(persisted.backgroundSource ? { backgroundSource: persisted.backgroundSource } : {}),
       inputSource: "background_task",
       inputVisibility: "model-only",

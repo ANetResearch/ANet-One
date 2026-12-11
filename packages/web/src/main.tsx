@@ -25,8 +25,6 @@ import {
   readComposerWorkspaceScope,
   Root,
   ANetOneIntlProvider,
-  generateMobileDeviceFingerprint,
-  setStreamClientId,
   setWebRemoteControlTerminalTransportState,
   type Theme,
   type WebRemoteControlTerminalTransportState as UiWebRemoteControlTerminalTransportState,
@@ -80,14 +78,12 @@ import {
   resolveWebRemoteControlRecoveryTarget,
   getWebRemoteControlBridgeRecoveryRetryDelay,
   WebRemoteControlTerminalTransport,
-  type WebRemoteControlTerminalTransportDiagnostic,
   type WebRemoteControlTerminalTransportState,
   createWebRemoteControlAppPayloadRequester,
   createWebRemoteControlRelayRequestRecovery,
   createWebRemoteControlLifecycleRecovery,
   WEB_REMOTE_CONTROL_DEFAULT_THEME,
   resolveWebRemoteControlInitialTheme,
-  collectWebRemoteControlMobileDeviceInfo,
   createWebRemoteControlVersionGuard,
   resolveWebRemoteControlRoutePath,
   registerWebRemoteControlWorkspaceBridgeServices,
@@ -221,11 +217,6 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
 
 const root = createRoot(document.getElementById("root")!);
 let isPageUnloading = false;
-
-// 初始化 Web 端流式 clientId，确保所有 hook 在首次渲染前就使用稳定 ID
-{
-  setStreamClientId(generateMobileDeviceFingerprint());
-}
 
 window.addEventListener("beforeunload", () => {
   isPageUnloading = true;
@@ -413,24 +404,6 @@ function isWebRemoteControlRoute(): boolean {
 
 function createWebRemoteControlRequestId(prefix: string): string {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
-}
-
-function seedStableWebRemoteControlClientId(deviceSid: string): void {
-  const storageKey = `anet-one-web-remote-client-id:${deviceSid}`;
-  try {
-    const existing = globalThis.localStorage?.getItem(storageKey)?.trim();
-    if (existing) {
-      setStreamClientId(existing);
-      return;
-    }
-    const nextId = globalThis.crypto?.randomUUID?.() ?? generateMobileDeviceFingerprint();
-    globalThis.localStorage?.setItem(storageKey, nextId);
-    setStreamClientId(nextId);
-  } catch {
-    // Bugfix: iOS private mode 等环境可能禁用 localStorage。
-    // 这里保留前面注入的物理指纹 fallback，避免远控首屏因 clientId 持久化失败而中断。
-    setStreamClientId(generateMobileDeviceFingerprint());
-  }
 }
 
 function createUnsupportedHomeOnlyService<T extends object>(serviceName: string): T {
@@ -730,7 +703,7 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
 function resolveExternalRelayWsUrl(): string {
   // 中继地址来自构建时的产品配置 remoteRelayWsUrl；未配置时中继与手机网页同源部署。
   return resolveWebRemoteControlRelayWsUrl({
-    endpointOrigin: window.location.origin,
+    pageOrigin: window.location.origin,
     overrideUrl: import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL,
   });
 }
@@ -759,7 +732,6 @@ async function bootstrapExternalRelayWebRemoteControl(
   if (connection.signal.aborted) return;
   const { params: relayParams, getToken } = connection;
   const terminalClientSessionId = createWebRemoteControlRequestId("terminal-page");
-  seedStableWebRemoteControlClientId(relayParams.deviceSid);
   // 平台只是展示偏好：取本机按 MID 记住的记录，扫码直连的陌生设备显示通用电脑图标。
   const connectingDevice: WebRemoteControlConnectingDevice = {
     name: relayParams.deviceName,
@@ -817,9 +789,7 @@ async function bootstrapExternalRelayWebRemoteControl(
   let activeBridgeServiceRegistration:
     | WebRemoteControlWorkspaceBridgeServiceRegistration
     | undefined;
-  let sendMobileDiagnosticPayload:
-    | ((payload: WebRemoteControlAppPayload & { anet_one_type: "mobile-diagnostic" }) => void)
-    | undefined;
+
   const workspaceListUpdateListeners = new Set<WebRemoteControlWorkspaceListUpdateListener>();
 
   const subscribeWorkspaceListUpdates = (listener: WebRemoteControlWorkspaceListUpdateListener) => {
@@ -842,40 +812,6 @@ async function bootstrapExternalRelayWebRemoteControl(
     for (const listener of workspaceListUpdateListeners) {
       listener(normalized);
     }
-  };
-
-  const sendMobileDiagnostic = (diagnostic: WebRemoteControlTerminalTransportDiagnostic) => {
-    if (diagnostic.type === "socket-extensions") {
-      return;
-    }
-    sendMobileDiagnosticPayload?.({
-      anet_one_type: "mobile-diagnostic",
-      event: diagnostic.type,
-      timestamp: diagnostic.timestamp,
-      state: diagnostic.state,
-      previousState: "previousState" in diagnostic ? diagnostic.previousState : undefined,
-      pairStatus: "pairStatus" in diagnostic ? diagnostic.pairStatus : undefined,
-      closeCode: "code" in diagnostic ? diagnostic.code : undefined,
-      closeReason: "reason" in diagnostic ? diagnostic.reason : undefined,
-      wasClean: "wasClean" in diagnostic ? diagnostic.wasClean : undefined,
-      wasPaired: "wasPaired" in diagnostic ? diagnostic.wasPaired : undefined,
-      visibilityState: diagnostic.visibilityState,
-      online: diagnostic.online,
-      hiddenDurationMs: diagnostic.hiddenDurationMs,
-    });
-  };
-
-  const sendMobileFailureDiagnostic = (failure: WebRemoteControlFailure) => {
-    sendMobileDiagnosticPayload?.({
-      anet_one_type: "mobile-diagnostic",
-      event: "failure",
-      timestamp: Date.now(),
-      state: terminalTransportState,
-      failureReason: failure.reason,
-      failureMessage: failure.message,
-      visibilityState: document.visibilityState,
-      online: navigator.onLine,
-    });
   };
 
   const mapBootstrapUnknownErrorToFailure = (error: unknown): WebRemoteControlFailure => {
@@ -926,7 +862,6 @@ async function bootstrapExternalRelayWebRemoteControl(
 
   const renderBootstrapFailure = (failure: WebRemoteControlFailure) => {
     if (terminated || versionGuard.isBlocked()) return;
-    sendMobileFailureDiagnostic(failure);
     disposeConnection();
     connection.onFailure(failure);
   };
@@ -1175,12 +1110,6 @@ async function bootstrapExternalRelayWebRemoteControl(
         console.warn("[web-remote-control] terminal transport error", error.message);
       }
     },
-    onDiagnostic: (diagnostic) => {
-      if (!import.meta.env.PROD) {
-        console.info("[web-remote-control] terminal diagnostic", diagnostic);
-      }
-      sendMobileDiagnostic(diagnostic);
-    },
     onSendReady: () => {
       if (versionGuard.isBlocked()) return;
       taskViewPublisher.flush();
@@ -1190,7 +1119,7 @@ async function bootstrapExternalRelayWebRemoteControl(
       window.location.reload();
     },
   });
-  sendMobileDiagnosticPayload = (payload) => transport.sendPayload(payload);
+
   const requester = createWebRemoteControlAppPayloadRequester({
     sendPayload: (payload) => !versionGuard.isBlocked() && transport.sendPayload(payload),
   });
@@ -1299,9 +1228,6 @@ async function bootstrapExternalRelayWebRemoteControl(
         ...(taskId ? { activeTaskId: taskId } : {}),
         updatedAt: Date.now(),
       },
-      deviceInfo: collectWebRemoteControlMobileDeviceInfo({
-        appVersion: relayParams.appVersion,
-      }),
     });
   };
 

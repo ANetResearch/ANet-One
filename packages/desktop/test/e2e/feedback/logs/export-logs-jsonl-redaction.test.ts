@@ -1,4 +1,4 @@
-// 导出日志后，JSONL（model-io 回放、CLI 日志）每行仍是合法 JSON，且密钥不出现在归档中。
+// 导出日志后，CLI 日志里的 JSONL 每行仍是合法 JSON，且密钥不出现在归档中；模型 I/O 记录不进入归档。
 // 根因：导出脱敏曾用文本正则直接改 JSON 文本，替换结果带未转义引号或裸占位符，整行无法解析。
 // 正式用例（2026-11-09 由 manual-review/pending 转正），不发模型请求。单独运行：
 //   pnpm --filter @anet-one/desktop test:e2e -- --spec './test/e2e/feedback/logs/export-logs-jsonl-redaction.test.ts'
@@ -11,7 +11,9 @@ import {
 import yauzl from "yauzl";
 import { DEFAULT_WORKSPACE, waitForWorkspaceApp } from "#e2e/helpers/desktop-app";
 
-const ROLLOUT_FILE = "model-io-e2e-redaction.jsonl";
+const JSONL_LOG_FILE = "e2e-redaction.jsonl";
+// 模型 I/O 记录只供调用轨迹查看，导出日志不收集它。
+const ROLLOUT_FILE = "model-io-e2e-export-excluded.jsonl";
 // 解析不了的文本行（app/CLI 文本日志）走另一套规则，单独放一个文件覆盖。
 const RAW_LOG_FILE = "e2e-redaction-raw.log";
 const REDACTED = "***REDACTED***";
@@ -147,7 +149,7 @@ const LARGE_SENSITIVE_LINE = JSON.stringify({
   n: 1,
 });
 // 5000 层嵌套：逐层递归会栈溢出、中断整个导出。直接拼文本，测试进程自己不对它做 JSON.stringify，
-// 否则 WDIO worker 的栈先溢出。写在 rollout 文件最后一行。
+// 否则 WDIO worker 的栈先溢出。写在 JSONL 日志文件最后一行。
 const DEEP_JSON_LINE = `${"[".repeat(DEEP_JSON_LEVELS)}${JSON.stringify({ password: DEEP_JSON_MARKER })}${"]".repeat(DEEP_JSON_LEVELS)}`;
 
 // 原始文本行（解析不了）：
@@ -248,9 +250,9 @@ describe("导出日志 JSONL 脱敏", () => {
 
   before(async () => {
     if (!homeDir) throw new Error("缺少 ANET_ONE_E2E_HOME_DIR，无法在隔离 HOME 中放置样本");
-    await mkdir(rolloutDir, { recursive: true });
+    await mkdir(cliLogDir, { recursive: true });
     await writeFile(
-      join(rolloutDir, ROLLOUT_FILE),
+      join(cliLogDir, JSONL_LOG_FILE),
       `${[
         ...ROLLOUT_LINES.map((line) => JSON.stringify(line)),
         PRESERVED_LITERALS_LINE,
@@ -259,13 +261,19 @@ describe("导出日志 JSONL 脱敏", () => {
       ].join("\n")}\n`,
       "utf8",
     );
-    await mkdir(cliLogDir, { recursive: true });
     await writeFile(join(cliLogDir, RAW_LOG_FILE), `${RAW_LOG_LINES.join("\n")}\n`, "utf8");
+    await mkdir(rolloutDir, { recursive: true });
+    await writeFile(
+      join(rolloutDir, ROLLOUT_FILE),
+      `${JSON.stringify({ type: "model_io" })}\n`,
+      "utf8",
+    );
     await enterWorkspace();
   });
 
   after(async () => {
     if (rolloutDir) await rm(join(rolloutDir, ROLLOUT_FILE), { force: true });
+    if (cliLogDir) await rm(join(cliLogDir, JSONL_LOG_FILE), { force: true });
     if (cliLogDir) await rm(join(cliLogDir, RAW_LOG_FILE), { force: true });
   });
 
@@ -274,7 +282,8 @@ describe("导出日志 JSONL 脱敏", () => {
     const archivePath = await exportLogsFromHelpMenu();
     expect(archivePath).toMatch(/anet-one-logs-[^/\\]+\.zip$/);
     const entries = await readZipEntries(archivePath);
-    const exported = findEntry(entries, `rollout/${ROLLOUT_FILE}`);
+    const exported = findEntry(entries, `cli/log/${JSONL_LOG_FILE}`);
+    expect([...entries.keys()].filter((name) => name.includes("rollout/"))).toEqual([]);
 
     const lines = exported.split("\n").filter((line) => line.length > 0);
     expect(lines).toHaveLength(ROLLOUT_LINES.length + 3);

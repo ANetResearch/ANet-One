@@ -349,56 +349,6 @@ describe("Model", () => {
     expect(model).not.toHaveProperty("headers");
   });
 
-  it("does not refresh runtime headers for an API-key model", async () => {
-    const refresh = vi.fn(async () => ({
-      headersApplied: false,
-      requestAuth: { headers: { "X-Account": "unexpected" } },
-    }));
-    const receivedHeaders: unknown[] = [];
-    const runtime: AiSdkModelRuntime = {
-      async generateText(options) {
-        receivedHeaders.push(options.headers);
-        return {
-          finishReason: "stop",
-          text: "done",
-          totalUsage: {},
-          usage: {},
-        } as never;
-      },
-      streamText() {
-        throw new Error("not used");
-      },
-    };
-    const adapter = new AiSdkModelAdapter({
-      registry: new TestProviderConfigFixture({
-        providers: {
-          personal: {
-            kind: "custom",
-            headers: { Authorization: "Bearer personal-key" },
-            createLanguageModel: () =>
-              ({ specificationVersion: "v3", provider: "personal", modelId: "a" }) as never,
-          },
-        },
-      }),
-      runtime,
-    });
-    const model = adapter.createModel({
-      providerId: "personal" as never,
-      modelId: "model-a" as never,
-      optionSpecs: {
-        maxOutputTokens: { max: 8_000 },
-      },
-      properties,
-    });
-
-    await runWithModelInvocationContext({ refreshRuntimeHeadersBeforeAttempt: refresh }, () =>
-      model.generateText({ messages: [{ role: "user", content: "hello" }] }),
-    );
-
-    expect(refresh).not.toHaveBeenCalled();
-    expect(receivedHeaders[0]).toMatchObject({ Authorization: "Bearer personal-key" });
-  });
-
   it("keeps bound provider facts stable after the provider config is replaced", async () => {
     const firstLanguageModel = {
       specificationVersion: "v3",

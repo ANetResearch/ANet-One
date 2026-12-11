@@ -14,7 +14,6 @@ import {
   type PermissionService,
 } from "@anet-one/core";
 import {
-  type AgentExecutionTelemetryPort,
   type BrowserControlPort,
   type ContextSourcePort,
   type FileSystemPort,
@@ -40,7 +39,6 @@ import { parseProviderQualifiedModelSelection } from "./provider-registry-select
 import type { ANetOneAppOptions } from "./types.js";
 
 export interface ScriptWorkflowAgentRuntimeDeps {
-  agentTelemetry: AgentExecutionTelemetryPort;
   appOptions: ANetOneAppOptions;
   appVersion: string;
   artifactStore?: ToolArtifactStorePort;
@@ -168,8 +166,7 @@ export async function createScriptWorkflowAgentRuntime(input: {
     {
       ...createRuntimeDeps(input.deps, input.traceContext, input.childSessionId, {
         // 对外交互端口只能由父 runtime 铸造：子会话不是客户端认识的身份。
-        // 这里过去直接用 `appOptions.providerRuntimeHeadersPort` /
-        // `deps.permissionBroker`，于是 actor 带着 `sess_dwf-…` 去问桌面，桌面
+        // 这里过去直接用 `deps.permissionBroker`，于是 actor 带着 `sess_dwf-…` 去问桌面，桌面
         // `requireSession` 抛错、response 永不发出，子代理在首个模型请求前挂死。
         agentId: input.childSessionId,
         agentType: input.request.opts?.agentType ?? "anet-one-workflow",
@@ -213,10 +210,6 @@ function createRuntimeDeps(
   clientPortsContext: ChildClientPortsContext,
 ): ConstructorParameters<typeof AgentRuntime>[2] {
   return {
-    agentTelemetry: deps.agentTelemetry,
-    agentTelemetryCausation: deps.agentTelemetry.captureCausation(),
-    // Script workflow child 具有独立生命周期；用 Link 保留发起关系。
-    agentTelemetryCausationMode: "linked_root",
     appVersion: deps.appVersion,
     artifactStore: deps.artifactStore,
     contextSourcePort:
@@ -249,7 +242,6 @@ function createRuntimeDeps(
     executionPort:
       deps.appOptions.executionPort ??
       createNodeExecutionAdapter({
-        onToolExecResource: deps.appOptions.onToolExecResource,
         network: {
           httpProxy: deps.configResult.config.network.httpProxy,
           noProxy: deps.configResult.config.network.noProxy,
@@ -275,7 +267,7 @@ function createRuntimeDeps(
     logger: deps.logger,
     modelFactory: deps.modelFactory,
     resolveEffectiveModelSelection: deps.appOptions.resolveEffectiveModelSelection,
-    // permissionBroker + providerRuntimeHeadersPort 都在这里面：父 runtime 派生，路由身份已改写成父会话。
+    // permissionBroker 在这里面：父 runtime 派生，路由身份已改写成父会话。
     ...deps.runtime.createChildClientPorts(clientPortsContext),
     permissionService: deps.permissionService,
     sessionStore: deps.sessionStore,

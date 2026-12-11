@@ -41,7 +41,6 @@
 import type { DwfRunSessionListItem } from "@anet-one/adapters/storage";
 import type {
   CollaborationMode,
-  TraceContext,
   DynamicWorkflowRunArtifact,
   DynamicWorkflowRunArtifactBytes,
   DynamicWorkflowRunArtifactItemPage,
@@ -205,12 +204,6 @@ export interface DynamicWorkflowActorRuntimeInput {
 export interface DynamicWorkflowRunServiceDeps {
   /** durable journal（dwf_* 表）。缺失即不构造本服务，见文件头不变式 3。 */
   journal: JournalStorePort;
-  /**
-   * 发起锚点的解析：给出 submit 那一刻父 runtime 活动轮的
-   * inputId；`trace.turnId` 与活动轮不一致或没有活动轮时回 `undefined`（submit 侧兜底铸值）。
-   * 缺席即宿主没有「当前轮」概念（CLI、测试装配）。
-   */
-  resolveLaunchInputId?: (trace: TraceContext) => string | undefined;
   /**
    * 本服务实例的父会话 id（= 本 app 的会话，见 create-app.ts）。
    *

@@ -23,12 +23,6 @@ describe("connectivity probe wire contract", () => {
           },
         },
         {
-          requestSecurityState: {
-            createExecution: () => ({
-              protectTransport: ({ transport }) => transport,
-              take: () => [],
-            }),
-          },
           // 离线拦截所有请求，包含意外的鉴权/控制面请求；绝不访问真实网络。
           transport: async (input, init) => {
             const request = new Request(input, init);

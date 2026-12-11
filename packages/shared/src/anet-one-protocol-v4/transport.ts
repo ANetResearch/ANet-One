@@ -1,4 +1,3 @@
-import { localTtftFactsSchema } from "../local-ttft/contract.js";
 import { isOfficeMimeType, isTextLikeMimeType } from "../media-preview.js";
 /* eslint-disable max-lines -- 三个 topic 的 logical/physical/candidate schema 必须共享同一通用传输声明，避免跨文件分叉。 */
 // 传输外壳：连接握手 / 订阅 / 帧信封。
@@ -40,11 +39,6 @@ export const hostCapabilitiesSchema = z.object({
   workflowRunDeltas: z.boolean().optional(),
   pluginDiscovery: z.boolean().optional(),
   historyFirst: z.boolean().optional(),
-  /**
-   * 本 Host 开启并转发 `v4/conversation/inputPrediction`。旧 Host 缺失等价于 false，
-   * 手机必须用 === true 判断，否则不发预测请求。
-   */
-  inputPrediction: z.boolean().optional(),
   /** 本 Host 支持 rowsRange 的 `residency: "resident-only"`；缺失等价于 false，手机不得预加载。 */
   residentRowsRange: z.boolean().optional(),
 });
@@ -142,36 +136,6 @@ export const subscribeAckSchema = z.object({
 });
 export type SubscribeAck = z.infer<typeof subscribeAckSchema>;
 
-const openTimingMsSchema = z.number().int().nonnegative().optional();
-const openTimingCountSchema = z.number().int().nonnegative().optional();
-
-/**
- * Desktop session 首次打开的低频诊断 timing；只挂在 conversation subscribe ACK，
- * 不进入 snapshot、delta、sessions-index 或 workspace-config。
- */
-export const conversationOpenTimingSchema = z
-  .object({
-    version: z.literal(1),
-    hostPrepareMs: openTimingMsSchema,
-    providerRegistrySyncMs: openTimingMsSchema,
-    taskMetaReadMs: openTimingMsSchema,
-    cliRequestMs: openTimingMsSchema,
-    cliBootstrapMs: openTimingMsSchema,
-    cliSessionRestoreMs: openTimingMsSchema,
-    historyReadyMs: openTimingMsSchema,
-    initialFrameEncodeMs: openTimingMsSchema,
-    cliProcessState: z.enum(["spawned", "reused"]).optional(),
-    sessionRuntimeState: z.enum(["cold", "warm"]).optional(),
-    snapshotRowCount: openTimingCountSchema,
-  })
-  .strict();
-export type ConversationOpenTiming = z.infer<typeof conversationOpenTimingSchema>;
-
-const conversationSubscribeAckSchema = subscribeAckSchema.extend({
-  openTiming: conversationOpenTimingSchema.optional(),
-});
-export type ConversationSubscribeAck = z.infer<typeof conversationSubscribeAckSchema>;
-
 // ── 帧信封（泛型帧用工厂构造具体 topic 的 schema）──
 export function createTopicFrameSchema<S extends z.ZodTypeAny, D extends z.ZodTypeAny>(
   snapshotSchema: S,
@@ -184,7 +148,7 @@ export function createTopicFrameSchema<S extends z.ZodTypeAny, D extends z.ZodTy
     // 区间记账 (fromSeq, toSeq]；snapshot 帧 fromSeq 固定为 0。
     fromSeq: z.number(),
     toSeq: z.number(),
-    // CLI 时钟，供 clockOffset 估计。
+    // CLI 发帧时的时钟。
     sentAt: timestampSchema,
     payload: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("snapshot"), snapshot: snapshotSchema }),
@@ -208,16 +172,11 @@ type Timestamp = z.infer<typeof timestampSchema>;
 export const conversationTopicFrameSchema = createTopicFrameSchema(
   conversationSnapshotSchema,
   conversationDeltaSchema,
-)
-  .extend({
-    ttft: localTtftFactsSchema.optional(),
-    ttftRelated: z.array(localTtftFactsSchema).max(16).optional(),
-  })
-  .superRefine((frame, context) => {
-    if (!frame.topic.startsWith("conversation/") || frame.topic.length === "conversation/".length) {
-      context.addIssue({ code: "custom", message: "invalid conversation topic", path: ["topic"] });
-    }
-  });
+).superRefine((frame, context) => {
+  if (!frame.topic.startsWith("conversation/") || frame.topic.length === "conversation/".length) {
+    context.addIssue({ code: "custom", message: "invalid conversation topic", path: ["topic"] });
+  }
+});
 export type ConversationTopicFrame = z.infer<typeof conversationTopicFrameSchema>;
 export const conversationTopicWireFrameSchema = createTopicWireFrameSchema(
   conversationTopicFrameSchema,
@@ -357,8 +316,6 @@ export const V4_METHODS = {
   conversationUnsubscribe: "v4/conversation/unsubscribe",
   // 行分页 query（rows/range）：只读、无状态、超时重发安全。
   conversationRowsRange: "v4/conversation/rowsRange",
-  // 手机输入预测（input-prediction.ts）：只读查询；旧 CLI 不认识时手机静默无 hint。
-  conversationInputPrediction: "v4/conversation/inputPrediction",
   // 当前有效分支的终态 ExitPlanMode 目录；只读、无状态、超时重发安全。
   conversationPlans: "v4/conversation/plans",
   conversationFileChanges: "v4/conversation/fileChanges",
@@ -439,19 +396,13 @@ export const v4ConnectionFlowResultSchema = z.object({}).strict();
 export const V4_NOTIFICATIONS = {
   // 下行帧（snapshot / deltas），params = ConversationTopicFrame。
   conversationFrame: "v4/conversation/frame",
-  // 仅 live ingest 的无正文事实；不进入 topic snapshot/recovery。
-  conversationTelemetryFact: "v4/telemetry/event",
-  localTtftFacts: "v4/telemetry/local-ttft",
+  // 会话活动（session-activity.ts）：轮次起止与主轮生成进度，live-only，不进入 topic snapshot/recovery。
+  sessionActivity: "v4/session/activity",
   // 仅当前进程 live ToolCallResult 产生；历史与 replayable 链路不得补造。
   cuaPermissionObservation: "v4/cua/permission-observation",
   pluginUiToolResult: "v4/plugin-ui/tool-result",
   // context 组成变更：只带 { sessionId, revision }，live-only，不进 snapshot。
   conversationContextCompositionChanged: "v4/conversation/contextCompositionChanged",
-  // 模型请求指标（telemetry.ts 的 modelRequestMetricsFactSchema）：live-only，旧 App 不认识即忽略。
-  modelRequestMetrics: "v4/telemetry/model-request-metrics",
-  turnAdmissionTelemetry: "v4/telemetry/turn-admission",
-  // 失败轮的归因（telemetry.ts 的 turnFailureTelemetrySchema）：live-only，在 turn.terminal 之前发送。
-  turnFailureTelemetry: "v4/telemetry/turn-failure",
 } as const;
 
 /** 3.3.6 SSH 历史任务归属证明与 sessions-index 冷种子共享同一有界窗口。 */
@@ -490,7 +441,7 @@ export type V4ConversationSubscribeParams = z.infer<typeof v4ConversationSubscri
 // request-scoped post-response outbox 在 response line 之后作为 owned notification 发出。
 export const v4ConversationSubscribeResultSchema = z
   .object({
-    ack: conversationSubscribeAckSchema,
+    ack: subscribeAckSchema,
   })
   .strict();
 export type V4ConversationSubscribeResult = z.infer<typeof v4ConversationSubscribeResultSchema>;

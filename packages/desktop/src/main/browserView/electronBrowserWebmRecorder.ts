@@ -15,6 +15,7 @@ import type {
   BrowserWebmRecorderFactory,
   BrowserWebmRecorderSession,
 } from "./browserVideoRecorder.js";
+import { disableDownloadedSpellcheckDictionaries } from "../desktopNetworkPolicy.js";
 
 const RECORDER_PORT_CHANNEL = "anet-one-browser-video-recorder:port";
 const RECORDER_START_TIMEOUT_MS = 15_000;
@@ -284,6 +285,7 @@ export async function createElectronBrowserWebmRecorder(
   );
 
   const recorderSession = session.fromPartition(`anet-one-browser-video-recorder-${randomUUID()}`);
+  disableDownloadedSpellcheckDictionaries(recorderSession);
   const recorderWindow = new BrowserWindow({
     show: false,
     width: Math.max(1, input.viewport.width),

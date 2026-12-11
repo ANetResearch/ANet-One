@@ -1,72 +1,9 @@
-// dwf run 发起锚点的解析与读回（apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md「Token telemetry for subagents」）。
+// dwf run 建 run 元数据的读回（run-launched 事件）。
 import { describe, expect, it } from "vitest";
-import { createRootTraceContext, createSessionId, createTurnId } from "@anet-one/contracts";
 import { InMemoryJournalStore } from "@anet-one/dynamic-workflow";
-import {
-  readRunLaunchAnchor,
-  readRunScriptPath,
-  resolveLaunchAnchor,
-} from "../src/app/dynamic-workflow-run-launch-anchor.js";
+import { readRunScriptPath } from "../src/app/dynamic-workflow-run-launch-anchor.js";
 import { runScriptPathField } from "../src/app/dynamic-workflow-run-observation.js";
 
-const trace = createRootTraceContext({
-  sessionId: createSessionId("anchor"),
-  turnId: createTurnId("anchor"),
-});
-
-describe("resolveLaunchAnchor：优先级", () => {
-  it("前驱锚点 > 显式 launchInputId > 活动轮解析 > 铸值", () => {
-    const mint = () => "minted";
-    expect(
-      resolveLaunchAnchor({
-        predecessor: { inputId: "pred" },
-        requested: "req",
-        resolveLaunchInputId: () => "active",
-        trace,
-        mint,
-      }),
-    ).toEqual({ inputId: "pred" });
-    expect(
-      resolveLaunchAnchor({ requested: "req", resolveLaunchInputId: () => "active", trace, mint }),
-    ).toEqual({ inputId: "req" });
-    expect(resolveLaunchAnchor({ resolveLaunchInputId: () => "active", trace, mint })).toEqual({
-      inputId: "active",
-    });
-    expect(resolveLaunchAnchor({ resolveLaunchInputId: () => undefined, trace, mint })).toEqual({
-      inputId: "minted",
-    });
-  });
-
-  it("缺省铸 UUID v7", () => {
-    const { inputId } = resolveLaunchAnchor({ trace });
-    expect(inputId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
-    );
-  });
-});
-
-describe("readRunLaunchAnchor：从 journal 读回", () => {
-  it("首条 run-launched 的 inputId；没有则 undefined", () => {
-    const journal = new InMemoryJournalStore();
-    journal.createRun({
-      runId: "r1",
-      caps: { maxConcurrency: 1 },
-      spentTokens: 0,
-      status: "running",
-    });
-    journal.appendEvent("r1", { type: "run-started", runId: "r1", caps: { maxConcurrency: 1 } });
-    expect(readRunLaunchAnchor(journal, "r1")).toBeUndefined();
-    journal.appendEvent("r1", { type: "run-launched", inputId: "launch-1", toolCallId: "tool-1" });
-    // resume 再发一次 run-started 不影响锚点。
-    journal.appendEvent("r1", { type: "run-started", runId: "r1", caps: { maxConcurrency: 1 } });
-    expect(readRunLaunchAnchor(journal, "r1")).toEqual({ inputId: "launch-1" });
-    expect(readRunLaunchAnchor(journal, "missing")).toBeUndefined();
-  });
-});
-
-// 本 run 的脚本文件（docs/dynamic-workflow/launch.md「Script files」的 Provenance）。
-//
-// 这一组钉的是**冷读路径的缺席语义**：两条读面对一个本进程没有条目的 run 只能扫事件头，而
 // 本特性之前发起的 run 要么整条 `run-launched` 都没有（锚点之前），要么有事件但没有这个键。
 // 两种都必须让读面上的字段**整个不出现**，而不是出现一个值为 undefined 的键——`GetWorkflowRun`
 // 的输出是「无则缺席」的投影，一个 undefined 值会让模型读到一个它无法 `Edit` 的路径。

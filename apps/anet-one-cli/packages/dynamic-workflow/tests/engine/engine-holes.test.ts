@@ -24,7 +24,7 @@ interface SetupOpts {
   journal?: InMemoryJournalStore;
   sitePhases?: ReadonlyMap<string, string>;
   now?: () => number;
-  launch?: { inputId: string; phaseNames?: string[]; holes?: number[] };
+  launch?: { phaseNames?: string[]; holes?: number[] };
 }
 
 function setup(opts: SetupOpts = {}) {
@@ -276,7 +276,7 @@ describe("WorkflowEngine — settlement rejects parked holes", () => {
 describe("WorkflowEngine — holes across lives", () => {
   it("run-launched carries the open-hole index table beside phaseNames", () => {
     const { driver } = setup({
-      launch: { inputId: "in-1", phaseNames: ["Gather", "Verdict"], holes: [1] },
+      launch: { phaseNames: ["Gather", "Verdict"], holes: [1] },
     });
     expect(driver.eventsOfType("run-launched")[0]).toMatchObject({
       phaseNames: ["Gather", "Verdict"],

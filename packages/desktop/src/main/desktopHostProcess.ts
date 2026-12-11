@@ -4,9 +4,7 @@ import {
   executeCredentialCipherRequest,
 } from "@anet-one/shared/credential-security";
 import { getCredentialsFilePath } from "@anet-one/services/node";
-import { ingestToolExecResource } from "./desktopResourceTelemetry.js";
 import { bindAppControlNavigationHost } from "#src/app-control-navigation/main.js";
-import { ingestMcpResourceSamples } from "./processResourceMcpTelemetrySource.js";
 /* eslint-disable max-lines -- host process 统一处理 main↔host 生命周期、日志、ANet One Agent，拆分前先保持跨进程消息收口。 */
 import {
   type HostCuaOperationStateResponse,
@@ -21,9 +19,7 @@ import {
   hostResponseMessageSchema,
   HostResponseTypes,
   InternalChannels,
-  LAUNCH_MARKS_QUERY_KEY,
   RUNTIME_ANET_ONE_DEBUG,
-  serializeLaunchMarks,
   ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
 } from "@anet-one/shared";
 import type {
@@ -42,7 +38,6 @@ import { randomUUID } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { BroadcastHub } from "./broadcastHub.js";
 import { bindDatabaseStartupRelay } from "./databaseStartupRelay.js";
-import { getMainLaunchPartialMarks } from "./desktopLaunchMarks.js";
 import {
   buildHostProcessEnv,
   hostModulePath,
@@ -51,8 +46,6 @@ import {
 import { ingestHostNetworkCapture } from "./resourceManagerNetwork.js";
 import { buildHostE2ECoverageEnv } from "./e2eCoverage.js";
 import { createHostLogRelay } from "./hostLogRelay.js";
-import { ingestCliResourceSample } from "./processResourceCliSource.js";
-import { ingestHostSelfResourceSample } from "./processResourceSelfHeapSource.js";
 import { resolveHostResourceUsageResult } from "./resourceManagerHostSampling.js";
 import {
   registerHostAgentProcess,
@@ -84,7 +77,6 @@ export interface HostInitMessage {
   hostId?: string;
   databaseStartupId?: string;
   deliveryKind?: TaskRealtimeHostDeliveryKind;
-  deviceMid?: string;
   workspacePath?: string;
   workspaceIdentity?: string;
   agentWarmupTargets?: Array<{
@@ -149,14 +141,6 @@ export function loadWindow(
           : String(bootstrap.webRemoteControlEnabled),
     }).filter((entry): entry is [string, string] => entry[1] != null),
   );
-
-  if (page === "index") {
-    const partial = getMainLaunchPartialMarks();
-    query[LAUNCH_MARKS_QUERY_KEY] = serializeLaunchMarks({
-      ...partial,
-      loadUrl: Date.now(), // T3
-    });
-  }
 
   // 生产包不能信任继承环境中的开发服务器地址，否则会被本机开发会话劫持为空白页。
   if (!app.isPackaged && process.env["ELECTRON_RENDERER_URL"]) {
@@ -278,9 +262,8 @@ export function spawnHostProcess(
       ...(process.platform === "darwin" ? { ANET_ONE_CUA_LAUNCHER_PID: String(process.pid) } : {}),
       ...(dependencies.desktopContextPromptEnabled
         ? {
-            [ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]: dependencies.desktopContextPromptEnabled()
-              ? "1"
-              : "0",
+            [ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]:
+              dependencies.desktopContextPromptEnabled() ? "1" : "0",
           }
         : {}),
     },
@@ -383,41 +366,11 @@ export function spawnHostProcess(
       ingestHostNetworkCapture(result.data.batch, child.pid ?? 0);
       return;
     }
-    // CLI 自采的 60 秒样本：按 services 打的 lane 归入 cli_chat / cli_aux 角色。
-    if (result.data.type === HostResponseTypes.AgentResourceSample) {
-      ingestCliResourceSample(
-        result.data.sample,
-        result.data.runtimeSurface,
-        result.data.environmentKey,
-      );
-      return;
-    }
-
-    // Host 自采的 60 秒样本：main 只取 heap 作 host 角色事件的 heap 维度。
-    if (result.data.type === HostResponseTypes.HostResourceSample) {
-      ingestHostSelfResourceSample(result.data.sample);
-      return;
-    }
 
     if (result.data.type === HostResponseTypes.ResourceUsageSnapshotResult) {
       resolveHostResourceUsageResult(label, result.data);
       return;
     }
-
-    if (result.data.type === HostResponseTypes.ToolExecResource) {
-      ingestToolExecResource(result.data.sample, result.data.runtimeSurface);
-      return;
-    }
-
-    if (result.data.type === HostResponseTypes.McpResourceSamples) {
-      ingestMcpResourceSamples(
-        result.data.samples,
-        result.data.runtimeSurface,
-        result.data.environmentKey,
-      );
-      return;
-    }
-
 
     if (result.data.type === HostResponseTypes.LocalMediaPreviewPathAuthorizeRequest) {
       const request = result.data;
@@ -568,8 +521,6 @@ export function spawnHostProcess(
         pid: result.data.pid,
         provider: result.data.provider,
         workspacePath: result.data.workspacePath,
-        command: result.data.command,
-        args: result.data.args,
         startedAt: result.data.startedAt,
       });
       return;

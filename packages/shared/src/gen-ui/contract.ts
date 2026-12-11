@@ -17,15 +17,6 @@ export const GEN_UI_STATE_METHOD = "anet-one/gen-ui/state";
 export const GEN_UI_FOLLOW_UP_METHOD = "anet-one/gen-ui/follow-up";
 export const GEN_UI_TWEAK_METHOD = "anet-one/gen-ui/tweak";
 export const GEN_UI_PRESENTATION_METHOD = "anet-one/gen-ui/presentation";
-export const GEN_UI_STATIC_DOMAINS = [
-  "cdnjs.cloudflare.com",
-  "esm.sh",
-  "cdn.jsdelivr.net",
-  "unpkg.com",
-  "fonts.googleapis.com",
-  "fonts.gstatic.com",
-  "fonts.bunny.net",
-] as const;
 
 /** This is a wire-format check. The executor owns normalization and filesystem authorization. */
 export const genUiPathSchema = z

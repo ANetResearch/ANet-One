@@ -555,7 +555,6 @@ const ruRU: Record<string, string> = {
   "settings.source.info.version": "Версия",
   "settings.source.info.hostname": "Имя хоста",
   "settings.source.info.osUser": "Системный пользователь",
-  "settings.source.info.deviceId": "ID устройства",
   "settings.source.unfinishedConnections": "Незавершённые подключения",
   "settings.source.clearUnfinished": "Очистить все",
   "settings.source.clearUnfinishedDescription":
@@ -760,33 +759,16 @@ const ruRU: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "Их можно снова включить в настройках.",
   "chat.officeSuggestions.closeError": "Не удалось отключить подсказки. Повторите попытку.",
   "occupationOnboarding.suggestionsHeading": "Предлагаемые задачи",
-  "occupationOnboarding.infrastructure": "QA / Эксплуатация / Безопасность",
-  "occupationOnboarding.product": "Продукт / Проекты / Решения",
-  "occupationOnboarding.design": "UI / UX / Визуальный дизайн",
-  "occupationOnboarding.creator": "Медиа / Создание контента",
-  "occupationOnboarding.operations": "Операции / Коммерция / Поддержка клиентов",
-  "occupationOnboarding.marketing": "Маркетинг / Бренд / PR",
-  "occupationOnboarding.finance": "Финансы / Учёт / Консалтинг",
-  "occupationOnboarding.independent": "Предпринимательство / Фриланс / OPC",
-  "occupationOnboarding.accounting": "Бухгалтерия / Аудит / Налоги",
-  "occupationOnboarding.legal": "Право / Администрирование / HR",
   "occupationOnboarding.skip": "Пропустить",
   "occupationOnboarding.start": "Начать",
   "occupationOnboarding.continue": "Далее",
   "occupationOnboarding.saving": "Сохранение…",
   "occupationOnboarding.back": "Назад",
   "occupationOnboarding.error": "Не удалось сохранить. Повторите попытку.",
-  "occupationOnboarding.stepRole": "Ваша работа",
   "occupationOnboarding.stepPreferences": "Предпочтения",
   "occupationOnboarding.heroTitle": "Агенты, работающие вместе",
   "occupationOnboarding.heroDescription":
     "Решайте сложные задачи с несколькими агентами.\nДержите всё под контролем, где бы вы ни были.",
-  "occupationOnboarding.title": "Чем вы занимаетесь?",
-  "occupationOnboarding.description": "Выберите вариант, ближе всего к вашей повседневной работе.",
-  "occupationOnboarding.office": "Офисный специалист",
-  "occupationOnboarding.developer": "ПО / Данные / AI",
-  "occupationOnboarding.student": "Учёба / Преподавание / Исследования",
-  "occupationOnboarding.other": "Другие профессии",
   "occupationOnboarding.preferences": "Настройте своего рабочего ассистента",
   "occupationOnboarding.preferencesDescription": "Выберите, какие функции включить.",
   "occupationOnboarding.migration": "Перенос диалогов",
@@ -1003,10 +985,6 @@ const ruRU: Record<string, string> = {
   "conversationShare.copyFailed": "Не удалось скопировать ссылку",
   "conversationShare.error.serviceUnavailable":
     "Сервис публикации временно недоступен. Повторите позже.",
-  "conversationShare.error.safetyCheckRejected":
-    "Содержимое не прошло проверку безопасности. Измените выбранный диалог или файлы.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Сервис проверки безопасности недоступен. Повторите позже.",
   "conversationShare.error.preparationNotFound":
     "Подготовка публикации больше недоступна. Создайте новую ссылку.",
   "conversationShare.error.preparationExpired":
@@ -1037,8 +1015,6 @@ const ruRU: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Код ошибки",
   "conversationShare.error.network":
     "Соединение прервано или истекло время ожидания. Проверьте сеть и повторите попытку.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Проверка безопасности заняла слишком много времени. Повторите позже.",
   "conversationShare.error.invalidSelection":
     "Выбранный диалог изменился. Откройте панель публикации заново и выберите его снова.",
   "conversationShare.error.invalidConversation":
@@ -2026,7 +2002,8 @@ const ruRU: Record<string, string> = {
   "modelTrajectory.refresh": "Обновить",
   "modelTrajectory.close": "Закрыть",
   "modelTrajectory.loading": "Загрузка траектории…",
-  "modelTrajectory.empty": "Вызовы модели не записаны (model-io пишет только ANet One Agent)",
+  "modelTrajectory.empty":
+    "Для этого разговора вызовы модели не записаны. Вызовы модели записываются, только пока включён параметр «Записывать ввод-вывод модели» в разделе «Настройки > Поведение и инструменты».",
   "modelTrajectory.error": "Не удалось загрузить траекторию",
   "modelTrajectory.truncatedNotice": "Слишком много записей, показаны последние вызовы",
   "modelTrajectory.summaryCalls": "Вызовов: {count}",
@@ -2531,10 +2508,6 @@ const ruRU: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Сообщить о проблеме",
   "workspaceHeader.help.reportVulnerability": "Сообщить об уязвимости",
   "workspaceHeader.help.docs": "Документация",
-  "workspaceHeader.help.copyDeviceMid": "Копировать MID устройства",
-  "workspaceHeader.help.deviceMidCopied": "MID устройства скопирован",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "Не удалось скопировать MID устройства. Проверьте доступ к буферу обмена и повторите.",
   "titleBar.menu.file": "Файл",
   "titleBar.menu.view": "Вид",
   "titleBar.menu.help": "Справка",
@@ -3013,7 +2986,6 @@ const ruRU: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "QR-код удалённого управления обновлён",
   "webRemoteControl.refreshQr.failed": "Не удалось обновить QR-код удалённого управления: {error}",
   "webRemoteControl.stop": "Остановить",
-  "webRemoteControl.pullMobileLogs": "Получить мобильные логи",
   "webRemoteControl.switchWorkspace": "Сменить рабочее пространство",
   "webRemoteControl.expandNavigation": "Развернуть задачи и рабочие пространства",
   "webRemoteControl.collapseNavigation": "Свернуть задачи и рабочие пространства",
@@ -3790,9 +3762,6 @@ const ruRU: Record<string, string> = {
   "settings.notificationSound": "Звук уведомлений",
   "settings.notificationSoundDescription":
     "При включённых уведомлениях можно отдельно отключить звук уведомлений о задачах.",
-  "settings.mobilePush": "Push-уведомления на телефон",
-  "settings.mobilePushDescription":
-    "Когда задача завершена, завершилась с ошибкой или ждёт подтверждения, уведомление отправляется в мобильное приложение, где выполнен вход в этот аккаунт.",
   "notification.taskWithTitle": "Задача: {title}",
   "notification.taskWaiting": "Задача ждёт вашего подтверждения",
   "notification.completed": "Задача завершена",
@@ -3852,9 +3821,9 @@ const ruRU: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "По умолчанию",
   "settings.dynamicWorkflow.saveError":
     "Не удалось сохранить настройку динамических рабочих процессов",
-  "settings.modelIoFullRetention": "Хранить полный ввод-вывод модели",
-  "settings.modelIoFullRetentionDescription":
-    "Хранить полные запросы и ответы модели без сжатия, лимитов размера и автоудаления.",
+  "settings.modelIoRecording": "Записывать ввод-вывод модели",
+  "settings.modelIoRecordingDescription":
+    "Сохранять запросы и ответы модели на этом компьютере для просмотра траектории. Старые записи удаляются автоматически, учётные данные скрываются.",
   "settings.performanceMode": "Режим производительности",
   "settings.performanceModeDescription":
     "Упростить отрисовку вывода для повышения производительности.",
@@ -3984,9 +3953,9 @@ const ruRU: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Вывод инструментов и временные кэши",
   "resourceManager.storage.category.modelTrajectory": "Траектории вызовов моделей",
   "resourceManager.storage.category.devTraces": "Отладочные трассировки",
-  "resourceManager.storage.category.logs": "Логи и отчёты о сбоях",
+  "resourceManager.storage.category.logs": "Логи",
   "resourceManager.storage.category.backups": "Резервные копии",
-  "resourceManager.storage.category.exports": "Экспорт и пакеты обратной связи",
+  "resourceManager.storage.category.exports": "Экспорт",
   "resourceManager.storage.category.runtimes": "Среды выполнения агентов и плагины",
   "resourceManager.storage.category.config": "Настройки, учётные данные и рабочее пространство",
   "resourceManager.storage.category.other": "Прочее",
@@ -4001,11 +3970,10 @@ const ruRU: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Захваты протоколов разработки и устаревшие папки диагностики.",
   "resourceManager.storage.categoryDescription.logs":
-    "Логи приложения и агента, а также отчёты о сбоях; сегодняшние файлы сохраняются.",
+    "Логи приложения и агента; сегодняшние файлы сохраняются.",
   "resourceManager.storage.categoryDescription.backups":
     "Копии баз данных и настроек, созданные перед обновлениями или миграциями.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Экспортированные пакеты логов и вложения обратной связи.",
+  "resourceManager.storage.categoryDescription.exports": "Экспортированные пакеты логов.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Встроенные среды выполнения агентов, компоненты Computer Use и плагины.",
   "resourceManager.storage.categoryDescription.config":
@@ -5603,10 +5571,6 @@ const ruRU: Record<string, string> = {
   "chat.message.copy": "Копировать",
   "chat.message.copy.copied": "Скопировано",
   "chat.message.copy.requiresFull": "Загрузите сообщение полностью перед копированием",
-  "chat.message.like": "Нравится",
-  "chat.message.liked": "Понравилось",
-  "chat.message.dislike": "Не нравится",
-  "chat.message.disliked": "Не понравилось",
   "chat.message.fork": "Ответвить",
   "chat.message.forking": "Ответвление...",
   "chat.message.fork.unavailable": "Ответвить можно после завершения задачи",
@@ -6832,6 +6796,8 @@ const ruRU: Record<string, string> = {
   "chat.attachments.clipboardText": "Вставленный текст",
   "chat.attachments.clipboardText.description": "Строк: {lineCount}",
   "chat.attachments.preview.open": "Открыть превью изображения",
+  "chat.image.remote.load": "Загрузить изображение с {host}",
+  "chat.image.remote.blocked": "Удалённое изображение не загружено",
   "chat.attachments.preview.openVideo": "Открыть превью видео",
   "chat.attachments.preview.openText": "Открыть текстовое вложение",
   "chat.attachments.topicHistory": "История темы · сообщений: {count}",
@@ -7188,6 +7154,7 @@ const ruRU: Record<string, string> = {
     "Система занята. Смените модель, перейдите на подписку Coding Plan или повторите попытку позже.",
   "anet-one.error.providerBusiness.2007":
     "Вышестоящий сервис временно недоступен. Повторите попытку позже.",
+  "anet-one.error.modelSuspiciousEmpty": "Модель не вернула содержимое.",
   "anet-one.error.providerBusiness.429":
     "Вы отправляете запросы слишком часто. Повторите попытку позже.",
   // Debug info bar
@@ -7776,7 +7743,7 @@ const ruRU: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Устройства, запросы на подтверждение и беседы с агентами из ANet Inbox на этом компьютере.",
+    "Этот компьютер в ANet: локальные сервисы, сопряжённые устройства, одобрения и диалоги с агентами.",
   "anetLink.connection.checking": "Подключение к ANet Inbox",
   "anetLink.connection.connected": "Подключено к ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

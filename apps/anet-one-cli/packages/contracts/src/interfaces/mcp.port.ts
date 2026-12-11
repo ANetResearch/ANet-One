@@ -131,23 +131,6 @@ export const ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY =
  * `ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY` 的处置）。
  */
 export const ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY = "anet-one/nodeReplCuaApp";
-/**
- * 本次 node_repl cell 调用过浏览器运行时（list/execute 请求到达主线程的浏览器代理 broker，不论成败），
- * 值为 `true`。会话能力标签 `browser_use` 据此派生（docs/design/v2/model/session-features-header.md）。
- *
- * **只能由 node-repl-host 写入**：只由主线程 broker 记进调用账本，`toMcpRunResult` 先删掉 cell 经
- * sandbox API 写入的同名键，再只按账本 facts 写回；Worker 的结果消息不采信（MR !3207 评审 CR-01）。
- * 已知缺口：cell 可经 `node:inspector` 影响主线程（docs/design/v2/tool/20-node-repl-call-ledger.md
- * 「可信边界」）。不复用 `anet-one/browserUse`：那个键在命令失败时也会写，且属于 Browser Use meta 契约，
- * 含义不随统计口径变化。
- */
-export const ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY = "anet-one/nodeReplBrowserUse";
-/**
- * 本次 node_repl cell 调用过 Computer Use 运行时（任一 CUA 方法的请求到达主线程的 CUA broker，含失败和
- * broker 侧拒绝），值为 `true`。会话能力标签 `computer_use` 据此派生；写入规则同
- * `ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY`。
- */
-export const ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY = "anet-one/nodeReplComputerUse";
 export interface McpToolDescriptor {
   /** live discovery；展示缓存必须显式使用 catalogOnly:true 的投影。 */
   catalogOnly?: false;

@@ -298,55 +298,29 @@ describe("transcript→event 合成", () => {
     ).toMatchObject({ contextWindow: 1_000_000 });
   });
 
-  it("assistant feedback 从 transcript metadata 恢复为权威 row 字段", () => {
+  it("忽略旧版本写入的 assistant 反馈 metadata 与事件", () => {
     const assistant = assistantMessage("a-feedback", "u-feedback", "回复", 1001);
     assistant.info.metadata = { assistantFeedback: "like" };
     const { events, projection } = reduce([userMessage("u-feedback", "问题", 1000), assistant]);
 
-    expect(events).toContainEqual(
-      expect.objectContaining({
-        type: SessionEventType.AssistantFeedbackUpdated,
-        payload: { entityId: "a-feedback", feedback: "like" },
-      }),
-    );
-    expect(
+    expect(events.map((event) => String(event.type))).not.toContain("assistant_feedback_updated");
+    const findRow = () =>
       projection
         .getSnapshot()
-        .rows.window.find((row) => row.kind === "assistantText" && row.entityId === "a-feedback"),
-    ).toMatchObject({ feedback: "like" });
+        .rows.window.find((row) => row.kind === "assistantText" && row.entityId === "a-feedback");
+    expect(findRow()).not.toHaveProperty("feedback");
+    const before = findRow();
     projection.applyEvent({
-      id: "feedback-clear" as never,
+      id: "feedback-legacy" as never,
       sessionId: "s1" as never,
       turnId: events.find((event) => event.type === SessionEventType.TurnStarted)?.turnId,
-      type: SessionEventType.AssistantFeedbackUpdated,
+      type: "assistant_feedback_updated" as never,
       timestamp: new Date(2000),
       traceId: "trace-feedback" as never,
       sequenceNumber: (events.at(-1)?.sequenceNumber ?? 0) + 1,
-      payload: { entityId: "a-feedback", feedback: null },
+      payload: { entityId: "a-feedback", feedback: "dislike" },
     });
-    expect(
-      projection
-        .getSnapshot()
-        .rows.window.find((row) => row.kind === "assistantText" && row.entityId === "a-feedback"),
-    ).not.toHaveProperty("feedback");
-  });
-
-  it("多个文字 part 冷恢复成多行，反馈落在最后一个文字行", () => {
-    const assistant = assistantMessage("a-blocks", "u-blocks", "第一段", 1001);
-    const firstPart = assistant.parts.find((part) => part.type === "text")!;
-    assistant.parts = [
-      ...assistant.parts,
-      { ...firstPart, id: "a-blocks-second" as never, text: "第二段" },
-    ];
-    assistant.info.metadata = { assistantFeedback: "like" };
-    const { projection } = reduce([userMessage("u-blocks", "问题", 1000), assistant]);
-
-    const rows = projection
-      .getSnapshot()
-      .rows.window.filter((row) => row.kind === "assistantText" && row.entityId === "a-blocks");
-    expect(rows.map((row) => (row as { text: string }).text)).toEqual(["第一段", "第二段"]);
-    expect(rows[0]).not.toHaveProperty("feedback");
-    expect(rows[1]).toMatchObject({ feedback: "like" });
+    expect(findRow()).toEqual(before);
   });
 
   it("首订阅晚于完成时仍从真实持久化语义恢复 assistant 正文", () => {

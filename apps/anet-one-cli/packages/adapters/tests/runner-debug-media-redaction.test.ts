@@ -36,7 +36,6 @@ describe("model-io media dataUrl redaction", () => {
     content: unknown,
     options: {
       isDev?: boolean;
-      modelIoFullRetentionEnabled?: boolean;
       providerBody?: unknown;
       sdkMessages?: unknown;
     } = {},
@@ -53,7 +52,6 @@ describe("model-io media dataUrl redaction", () => {
       attempt: 1,
       debugDir,
       isDev: options.isDev ?? false,
-      modelIoFullRetentionEnabled: options.modelIoFullRetentionEnabled ?? false,
       normalizedToolCalls: [],
       options: { messages: options.sdkMessages ?? [] } as unknown as AiSdkStreamTextOptions,
       recordModelIO: true,
@@ -151,10 +149,10 @@ describe("model-io media dataUrl redaction", () => {
     expect(fileText).not.toContain(payload);
   });
 
-  it("redacts Anthropic base64 video sources in full-retention model-io", async () => {
+  it("redacts Anthropic base64 video sources in model-io", async () => {
     const payload = "anthropic-video-wire-sentinel";
     const fileText = await writeAndReadMessage("video", {
-      modelIoFullRetentionEnabled: true,
+      isDev: true,
       providerBody: {
         messages: [
           {

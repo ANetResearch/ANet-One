@@ -57,7 +57,6 @@ import { PersistentCommandIndex } from "../anet-one-protocol-v4/persistent-comma
 import { queueItemIdForCommand } from "../anet-one-protocol-v4/command-inbox.js";
 import { resolveStableForkTargetFromTranscript } from "../anet-one-protocol-v4/stable-fork-target.js";
 import { shouldAutoDrainV4QueueHead } from "../anet-one-protocol-v4/queue-auto-drain.js";
-import { persistAssistantFeedback } from "../anet-one-protocol-v4/assistant-feedback-persistence.js";
 import {
   TASK_LIST_SESSION_TYPES,
   isTaskListSessionType,
@@ -1125,28 +1124,6 @@ export function createConversationV4Gateway(
         .join("");
       return text.length > 0 ? text : null;
     },
-    setAssistantFeedback: async (sessionId, input) => {
-      const record = context.sessions.get(sessionId);
-      const sessionStore = context.deps.sessionStore;
-      if (!record || !sessionStore) throw new Error("proto.sessionNotFound");
-      // 原因：反馈必须先落 transcript，CLI 重启后才能从 cold hydration 恢复；
-      // eventStore/投影随后推进，失败重试仍可从同一持久事实幂等补齐。
-      await persistAssistantFeedback({
-        sessionStore,
-        eventStore: record.eventStore,
-        sessionId,
-        messageId: input.messageId,
-        entityId: input.entityId,
-        feedback: input.feedback,
-        traceId: String(record.traceContext.traceId),
-        onPersistedEvent: (persisted) => context.v4Gateway?.ingest(sessionId, persisted),
-        onLiveProjectionError: (error) =>
-          context.logger?.warn("v4 assistant feedback live projection failed", {
-            error: error instanceof Error ? error.message : String(error),
-            sessionId,
-          }),
-      });
-    },
     // ── 过渡钩子（死期 = M5 波次 2）──────────────────────────────
     // 切模型前确认目标 Provider 已存在于当前 Environment Registry。普通模型命令只提交
     // Selection；Provider 事实始终由 Worker 自己的 Registry 解释。
@@ -1619,7 +1596,6 @@ export function createConversationV4Gateway(
     }
   };
   return new ConversationV4Gateway({
-    cliVersion: context.deps.version,
     isSessionStopping: (sessionId) => context.sessionLifecycle?.isStopping(sessionId) ?? false,
     sessionExists: (sessionId) =>
       context.sessions.has(sessionId) && (context.sessionLifecycle?.isReady(sessionId) ?? true),
@@ -1743,19 +1719,8 @@ export function createConversationV4Gateway(
         method: V4_NOTIFICATIONS.conversationFrame,
         params: wire,
       }),
-    emitLocalTtftFacts: (facts) =>
-      context.notify({ method: V4_NOTIFICATIONS.localTtftFacts, params: facts }),
-    emitConversationTelemetryFact: (fact) =>
-      context.notify({
-        method: V4_NOTIFICATIONS.conversationTelemetryFact,
-        params: fact,
-      }),
-    emitTurnAdmissionTelemetry: (fact) =>
-      context.notify({ method: V4_NOTIFICATIONS.turnAdmissionTelemetry, params: fact }),
-    emitTurnFailureTelemetry: (fact) =>
-      context.notify({ method: V4_NOTIFICATIONS.turnFailureTelemetry, params: fact }),
-    emitModelRequestMetrics: (fact) =>
-      context.notify({ method: V4_NOTIFICATIONS.modelRequestMetrics, params: fact }),
+    emitSessionActivity: (activity) =>
+      context.notify({ method: V4_NOTIFICATIONS.sessionActivity, params: activity }),
     emitPluginUiToolResult: (result) =>
       context.notify({ method: V4_NOTIFICATIONS.pluginUiToolResult, params: result }),
     emitCuaPermissionObservation: (observation) =>
@@ -1767,7 +1732,6 @@ export function createConversationV4Gateway(
     // 覆盖三个种子来源：启动缺省（Workspace 模型偏好 + 项目持久化 mode）、
     // createSession.config（handler 先应用到 runtime 再种）、历史会话 resume
     // （App 恢复结果可以只有模型身份，不能为了投影而绑定半成品执行模型）。
-    getSessionMemoryEnabled: (sessionId) => context.sessions.get(sessionId)?.memoryEnabled,
     getSessionConfigSeed: (sessionId) => {
       const record = context.sessions.get(sessionId);
       if (!record) return null;

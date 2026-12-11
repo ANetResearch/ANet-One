@@ -13,19 +13,7 @@ _FRAGMENT_PLACEHOLDER = "<!--__INLINE_VISUALIZATION_FRAGMENT__-->"
 _MAX_FRAGMENT_BYTES = 1_000_000
 _DOCUMENT_MARKUP = re.compile(r"<!doctype\s|<\s*(?:html|head|body)(?:\s|>)", re.IGNORECASE)
 _HOST_API_REFERENCE = re.compile(r"\b(?:window|globalThis)\.anet-one\b")
-_RESOURCE_SOURCES = " ".join(
-    (
-        "blob:",
-        "data:",
-        "https://cdnjs.cloudflare.com",
-        "https://cdn.jsdelivr.net",
-        "https://esm.sh",
-        "https://fonts.bunny.net",
-        "https://fonts.googleapis.com",
-        "https://fonts.gstatic.com",
-        "https://unpkg.com",
-    ),
-)
+_RESOURCE_SOURCES = "blob: data:"
 _FRAME_CSP = "; ".join(
     (
         "default-src 'none'",

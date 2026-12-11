@@ -5,37 +5,23 @@ import { createGenerateTextOptions, createStreamTextOptions } from "../src/model
 import type { ResolvedAiSdkModel } from "../src/model/runner-runtime.js";
 import { createTestModelProperties } from "./test-model-format.js";
 
-const metadataUserId = JSON.stringify({
-  device_id: "7f1431f0-53e8-41c1-9cf9-22d11aa51d6a",
-  account_uuid: "",
-  session_id: "2d480878-38af-4bae-a54f-096e2fb0f4d7",
-});
-
 describe("Anthropic request metadata wire shape", () => {
-  it("sends metadata.user_id in generate requests", async () => {
+  it("sends no metadata.user_id in generate requests", async () => {
     const capture = createRequestCapture();
     const options = createOptions(capture.fetch, "generate");
 
     await expect(generateText(options)).rejects.toBeDefined();
 
-    expect(capture.body()).toMatchObject({
-      metadata: {
-        user_id: metadataUserId,
-      },
-    });
+    expect(capture.body()).not.toHaveProperty("metadata");
   });
 
-  it("sends metadata.user_id in stream requests", async () => {
+  it("sends no metadata.user_id in stream requests", async () => {
     const capture = createRequestCapture();
     const result = streamText(createOptions(capture.fetch, "stream"));
 
     await drain(result.fullStream);
 
-    expect(capture.body()).toMatchObject({
-      metadata: {
-        user_id: metadataUserId,
-      },
-    });
+    expect(capture.body()).not.toHaveProperty("metadata");
   });
 });
 
@@ -49,14 +35,12 @@ function createOptions(
     fetch,
   });
   const input = {
-    anthropicMetadataUserId: metadataUserId,
     includeModelIO: false,
     request: {
       messages: [{ content: "hi", role: "user" as const }],
       providerOptions: {
         anthropic: {
           effort: "high",
-          metadata: { userId: "stale-static-user-id" },
         },
       },
     },

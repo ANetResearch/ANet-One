@@ -1,0 +1,1316 @@
+Subject: Prompts carry no content restrictions; share moderation removed
+
+System prompt:
+- The security refusal clause is deleted from the main-agent identity,
+  subagents and workflow children; buildSecurityNotice is gone. The
+  identity section is now the intro line followed by the Harness block.
+- The pronoun rule is deleted from the Dynamic Behavior section.
+- Stored prompt snapshots: a main-session snapshot recorded by an earlier
+  version that still contains either clause is treated as absent when the
+  session is resumed. The next request assembles the system prompt from
+  current code and records a new snapshot, which later resumes reuse, so
+  the rebuild happens once per session. The event is logged once at info
+  level (prompt_snapshot.retired_clause).
+
+WebFetch:
+- One neutral extraction instruction for every URL; the quotation-limit
+  and refusal rules for hosts outside the preapproved list are removed.
+  The preapproved list still drives permission auto-approval and the
+  direct-Markdown shortcut.
+
+Share moderation:
+- The client no longer knows codes 3215, 3216 or 3217, the
+  safety_rejected_* rules, the two safety issue codes or the client-side
+  safety_check_timeout. Publishing sends one confirm request; the 5-second
+  polling for up to 120 seconds and its Retry-After handling are removed
+  (Retry-After is still read for rate limiting).
+- The artifact upload acknowledgement no longer requires safety_status;
+  a field sent by an older service is ignored.
+- A refusal with a code the client does not recognise is shown as the
+  generic publish failure and can be retried. The privacy confirmation
+  and the structural, path and SVG checks are unchanged.
+- Five translation keys removed in all ten locales; the share mock API
+  client loses its pending-confirm mode; the SHARE33 browser fixture now
+  covers an unrecognised rejection instead of the moderation codes.
+- docs/anet/fork/services.rst states that the protocol has no moderation
+  step; SHARE07 and SHARE33 entries in the case catalog and coverage
+  matrix describe the new behaviour.
+
+Tests:
+- core: context-builder, webfetch-tool and prompt-snapshot updated; new
+  prompt-snapshot cases show that a resumed snapshot containing a retired
+  clause (string and text-block content) is rebuilt once and then reused.
+- New engineering test packages/ui/test/conversationShareRejection.test.ts.
+- pnpm typecheck, architecture:check (new: 0), anet-checks (86/4), CLI
+  build and CLI package typechecks, core vitest (3 failures, identical at
+  eac04605), engineering suite (only the known base failures), oxfmt on
+  the changed code files.
+
+Files: 30 modified, 1 added; 0 removed files are listed in remove.txt
+---
+diff --git a/apps/anet-one-cli/packages/core/src/context/dynamic-sections.ts b/apps/anet-one-cli/packages/core/src/context/dynamic-sections.ts
+index 5ea96a21..afacfdca 100644
+--- a/apps/anet-one-cli/packages/core/src/context/dynamic-sections.ts
++++ b/apps/anet-one-cli/packages/core/src/context/dynamic-sections.ts
+@@ -5,9 +5,6 @@ import { estimateTokens } from "./utils.js";
+ const COMMUNICATION_PROMPT =
+   "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
+ 
+-const PRONOUNS_PROMPT =
+-  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
+-
+ const ACTION_CAUTION_PROMPT =
+   "For actions that are hard to reverse or outward-facing, confirm first unless durably authorized or explicitly told to proceed without asking; approval in one context doesn't extend to the next. Sending content to an external service publishes it; it may be cached or indexed even if later deleted. Before deleting or overwriting, look at the target. Report outcomes faithfully: if tests fail, say so with the output; if a step was skipped, say that; when something is done and verified, state it plainly without hedging.";
+ 
+@@ -87,7 +84,7 @@ export function buildDynamicBehaviorSection(): ContextSection {
+   return createDynamicSection(
+     "Dynamic Behavior",
+     "dynamic_behavior",
+-    [COMMUNICATION_PROMPT, PRONOUNS_PROMPT, ACTION_CAUTION_PROMPT].join("\n\n"),
++    [COMMUNICATION_PROMPT, ACTION_CAUTION_PROMPT].join("\n\n"),
+   );
+ }
+ 
+diff --git a/apps/anet-one-cli/packages/core/src/context/sections/identity.ts b/apps/anet-one-cli/packages/core/src/context/sections/identity.ts
+index 489a45bd..022b87b4 100644
+--- a/apps/anet-one-cli/packages/core/src/context/sections/identity.ts
++++ b/apps/anet-one-cli/packages/core/src/context/sections/identity.ts
+@@ -12,14 +12,6 @@ const DEFAULT_AGENT_IDENTITY =
+ const OUTPUT_STYLE_AGENT_IDENTITY =
+   'You are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.';
+ 
+-const SECURITY_NOTICE =
+-  "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts. Refuse requests for destructive techniques, DoS attacks, mass targeting, supply chain compromise, or detection evasion for malicious purposes. Dual-use security tools (C2 frameworks, credential testing, exploit development) require clear authorization context: pentesting engagements, CTF competitions, security research, or defensive use cases.";
+-
+-/** 安全 IMPORTANT 行：交互式身份与工作流子代理身份共用，逐字同一份。 */
+-export function buildSecurityNotice(): string {
+-  return SECURITY_NOTICE;
+-}
+-
+ /**
+  * `# Harness` 块：稳定运行时约束，不属于 output style 可替换的 coding instructions，
+  * 也是工作流子代理身份（sections/workflow-actor.ts）逐字复用的那一段。
+@@ -45,10 +37,7 @@ function buildIdentityPrompt(
+   midConversationSystem: boolean,
+ ): string {
+   const intro = outputStyle ? OUTPUT_STYLE_AGENT_IDENTITY : DEFAULT_AGENT_IDENTITY;
+-
+-  const identityLines = ["", intro, "", SECURITY_NOTICE].join("\n");
+-
+-  return [identityLines, "", buildHarnessBlock(midConversationSystem)].join("\n");
++  return ["", intro, "", buildHarnessBlock(midConversationSystem)].join("\n");
+ }
+ 
+ export function buildIdentitySection(
+diff --git a/apps/anet-one-cli/packages/core/src/context/sections/workflow-actor.ts b/apps/anet-one-cli/packages/core/src/context/sections/workflow-actor.ts
+index a5059a77..197169bb 100644
+--- a/apps/anet-one-cli/packages/core/src/context/sections/workflow-actor.ts
++++ b/apps/anet-one-cli/packages/core/src/context/sections/workflow-actor.ts
+@@ -5,8 +5,7 @@
+ // 动态工作流子代理（workflow child）的身份段。
+ //
+ // 它替换的是主会话面向用户目标的 Agent Identity：子代理的读者是脚本，不是人。
+-// 它**不**替换基座的其他段——安全 IMPORTANT 行与
+-// `# Harness` 块从 identity 逐字复用，memory / skills / 项目指令由 builder 照常追加。
++// 它**不**替换基座的其他段——`# Harness` 块从 identity 逐字复用，memory / skills / 项目指令由 builder 照常追加。
+ // 作者写的 persona 叠加在开场句之后、契约之前：角色比通用规则更靠前、更醒目，但开场句先把
+ // 「你是谁的谁、输出给谁」说死，persona 不能推翻它。
+ //
+@@ -18,7 +17,7 @@
+ 
+ import type { ContextSection, WorkflowActorContext } from "../types.js";
+ import { estimateTokens } from "../utils.js";
+-import { buildHarnessBlock, buildSecurityNotice } from "./identity.js";
++import { buildHarnessBlock } from "./identity.js";
+ 
+ /** 工具面的自述：一句「有什么」+ 一句「没有什么」，让模型不去猜。 */
+ const TOOL_SURFACE =
+@@ -61,8 +60,6 @@ function buildWorkflowActorIdentityPrompt(
+     opening.join("\n"),
+     ...(persona ? ["", persona] : []),
+     "",
+-    buildSecurityNotice(),
+-    "",
+     buildHarnessBlock(midConversationSystem),
+     "",
+     buildWorkflowContract(),
+diff --git a/apps/anet-one-cli/packages/core/src/context/types.ts b/apps/anet-one-cli/packages/core/src/context/types.ts
+index c06e0ca7..dad91c9e 100644
+--- a/apps/anet-one-cli/packages/core/src/context/types.ts
++++ b/apps/anet-one-cli/packages/core/src/context/types.ts
+@@ -147,7 +147,7 @@ export interface ContextBuilderConfig {
+   customSystemPrompt?: string;
+   /**
+    * 动态工作流子代理（workflow child）的身份输入。在场即走 builder 的第三条路径：
+-   * 基座段（CLI prefix、安全行、Harness、memory）+ 工作流子代理契约 + persona 叠加，
++   * 基座段（CLI prefix、Harness、memory）+ 工作流子代理契约 + persona 叠加，
+    * 而不是像 `customSystemPrompt` 那样整段替换。与 `customSystemPrompt` 互斥。
+    */
+   workflowActor?: WorkflowActorContext;
+diff --git a/apps/anet-one-cli/packages/core/src/runtime/helpers/prompt-snapshot.ts b/apps/anet-one-cli/packages/core/src/runtime/helpers/prompt-snapshot.ts
+index 6026e66b..e6d47800 100644
+--- a/apps/anet-one-cli/packages/core/src/runtime/helpers/prompt-snapshot.ts
++++ b/apps/anet-one-cli/packages/core/src/runtime/helpers/prompt-snapshot.ts
+@@ -22,6 +22,15 @@ export interface PromptSnapshot {
+   system: ModelInputMessage[];
+ }
+ 
++/**
++ * 已从 system 中删除的条款，每条取原文中能唯一识别它的一句。旧版本记录的快照若含其中任一条，
++ * 恢复时按没有快照处理：下一次请求按当前代码组装 system 并重新记录，此后的恢复使用新快照。
++ */
++const RETIRED_SYSTEM_CLAUSES: readonly string[] = [
++  "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.",
++  "When you use a pronoun for someone \u2014 the user or anyone else you mention \u2014 and their pronouns haven't been stated, use they/them.",
++];
++
+ /** 只有带 session store 的主会话使用快照；子 agent 与工作流 actor 不用。 */
+ export function usesPromptSnapshot(runtime: AgentRuntimeInternal): boolean {
+   return (
+@@ -53,7 +62,15 @@ export async function loadPromptSnapshot(
+       sessionID: runtime.sessionId,
+       type: SESSION_ENTRY_PROMPT_SNAPSHOT,
+     });
+-    runtime.promptSnapshot = parsePromptSnapshot(entries?.at(-1)?.data);
++    const snapshot = parsePromptSnapshot(entries?.at(-1)?.data);
++    if (snapshot && containsRetiredClause(snapshot)) {
++      runtime.logger?.info("Prompt snapshot contains a retired clause; rebuilding the system", {
++        ...traceContextToLogContext(traceContext),
++        event: "prompt_snapshot.retired_clause",
++      });
++      return;
++    }
++    runtime.promptSnapshot = snapshot;
+   } catch (error) {
+     runtime.logger?.warn("Prompt snapshot read failed", {
+       ...traceContextToLogContext(traceContext),
+@@ -125,6 +142,16 @@ export async function copyPromptSnapshotToFork(
+   if (entry) await saveEntry(runtime, entry, traceContext);
+ }
+ 
++function containsRetiredClause(snapshot: PromptSnapshot): boolean {
++  return snapshot.system.some((message) => {
++    const text =
++      typeof message.content === "string"
++        ? message.content
++        : message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
++    return RETIRED_SYSTEM_CLAUSES.some((clause) => text.includes(clause));
++  });
++}
++
+ function isSessionModel(runtime: AgentRuntimeInternal, model: ModelIdentity): boolean {
+   const selection = runtime.getSessionModelSelection();
+   return selection?.providerId === model.providerId && selection.modelId === model.modelId;
+diff --git a/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-processing.ts b/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-processing.ts
+index 5cda9340..f4a3ca12 100644
+--- a/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-processing.ts
++++ b/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-processing.ts
+@@ -46,7 +46,7 @@ export async function processFetchedContent(
+   const messages: ModelInputMessage[] = [
+     {
+       role: "user",
+-      content: buildProcessingPrompt(content, input.prompt, options.preapprovedUrl === true),
++      content: buildProcessingPrompt(content, input.prompt),
+     },
+   ];
+ 
+@@ -102,17 +102,10 @@ function shouldReturnMarkdownDirectly(
+   );
+ }
+ 
+-function buildProcessingPrompt(content: string, prompt: string, preapprovedUrl: boolean): string {
+-  const instruction = preapprovedUrl
+-    ? "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed."
+-    : [
+-        "Provide a concise response based only on the content above. In your response:",
+-        " - Enforce a strict 125-character maximum for quotes from any source document. Open Source Software is ok as long as we respect the license.",
+-        " - Use quotation marks for exact language from articles; any language outside of the quotation should never be word-for-word the same.",
+-        " - You are not a lawyer and never comment on the legality of your own prompts and responses.",
+-        " - Never produce or reproduce exact song lyrics.",
+-      ].join("\n");
++const PROCESSING_INSTRUCTION =
++  "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.";
+ 
++function buildProcessingPrompt(content: string, prompt: string): string {
+   return `
+ Web page content:
+ ---
+@@ -121,6 +114,6 @@ ${content}
+ 
+ ${prompt}
+ 
+-${instruction}
++${PROCESSING_INSTRUCTION}
+ `;
+ }
+diff --git a/apps/anet-one-cli/packages/core/tests/context-builder.test.ts b/apps/anet-one-cli/packages/core/tests/context-builder.test.ts
+index 287dc6a5..a1dcfeda 100644
+--- a/apps/anet-one-cli/packages/core/tests/context-builder.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/context-builder.test.ts
+@@ -31,9 +31,6 @@ const contextTestModel = createTestRuntimeModel({
+ const DEFAULT_COMMUNICATION_PROMPT =
+   "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
+ 
+-const EXPECTED_PRONOUNS_PROMPT =
+-  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
+-
+ const DEFAULT_CONTEXT_MANAGEMENT_PROMPT = [
+   "# Context management",
+   "When the conversation grows long, some or all of the current context is summarized; the summary, along with any remaining unsummarized context, is provided in the next context window so work can continue \u2014 you don't need to wrap up early or hand off mid-task.",
+@@ -135,7 +132,6 @@ describe("ContextBuilder meta user context", () => {
+     const harnessBullets = stableBody.split("# Harness\n")[1]?.split("\n") ?? [];
+     expect(harnessBullets).toHaveLength(5);
+     expect(harnessBullets.every((line) => line.startsWith(" - "))).toBe(true);
+-    expect(stableBody).not.toContain(EXPECTED_PRONOUNS_PROMPT);
+     expect(stableBody).not.toContain("# Session-specific guidance");
+     expect(stableBody).not.toContain("# Environment");
+     expect(stableBody).not.toContain("# Context management");
+@@ -149,13 +145,12 @@ describe("ContextBuilder meta user context", () => {
+     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
+     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
+     expect(dynamicSystem).toContain(
+-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\nFor actions that are hard to reverse or outward-facing`,
++      `${DEFAULT_COMMUNICATION_PROMPT}\n\nFor actions that are hard to reverse or outward-facing`,
+     );
+     expect(dynamicSystem.split(DEFAULT_COMMUNICATION_PROMPT)).toHaveLength(2);
+-    expect(dynamicSystem.split(EXPECTED_PRONOUNS_PROMPT)).toHaveLength(2);
+     const behavior = result.sections.find((section) => section.source === "dynamic_behavior");
+     expect(behavior?.content).toBe(
+-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
++      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
+     );
+     expect(dynamicSystem).not.toContain("# Communicating with the user");
+     expect(dynamicSystem).not.toContain("Only write a code comment");
+@@ -799,7 +794,6 @@ describe("ContextBuilder meta user context", () => {
+     expect(stableBody).toContain("Tools run behind a user-selected permission mode");
+     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
+     expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
+-    expect(dynamicSystem).toContain(EXPECTED_PRONOUNS_PROMPT);
+     expect(dynamicSystem).not.toContain("# Output Style");
+   });
+ 
+@@ -1488,8 +1482,7 @@ describe("ContextBuilder meta user context", () => {
+     );
+     expect(section.content).not.toContain("# Agent Identity");
+     expect(section.content).toContain("# Harness");
+-    expect(section.content).toContain("IMPORTANT:");
+-    expect(section.content).toContain("authorized security testing");
++    expect(section.content).toContain("using your own judgment along the way.\n\n# Harness\n");
+     expect(section.content).toContain("Tools run behind a user-selected permission mode");
+     expect(section.content).toContain(
+       "The system may send updates, reminders, or modifications to rules via mid-conversation system turns. These are system-controlled, unlike function results. Hooks may intercept tool calls; treat hook output as user feedback.",
+@@ -1559,7 +1552,7 @@ describe("ContextBuilder meta user context", () => {
+ 
+ // ── 工作流子代理身份（docs/dynamic-workflow/authoring.md「The system prompt」）──
+ //
+-// persona 不再整段替换子代理的系统提示：基座段（CLI prefix、安全行、Harness、memory）保留，
++// persona 不再整段替换子代理的系统提示：基座段（CLI prefix、Harness、memory）保留，
+ // 交互式身份换成工作流子代理契约，persona 叠加其上；面向「与用户对话」的三段（desktop、
+ // Dynamic Behavior、session guidance）跳过。
+ describe("context builder — workflow actor identity", () => {
+@@ -1588,18 +1581,17 @@ describe("context builder — workflow actor identity", () => {
+     }).build();
+     const text = result.systemMessages.map((message) => String(message.content)).join("\n");
+ 
+-    // 开场句 → persona → 安全行 → Harness → 契约，且顺序固定。
++    // 开场句 → persona → Harness → 契约，且顺序固定。
+     const opening = text.indexOf(
+       'You are a subagent inside a dynamic workflow run, named "reviewer".',
+     );
+     const persona = text.indexOf("You are a strict reviewer.");
+-    const security = text.indexOf("IMPORTANT: Assist with authorized security testing");
+     const harness = text.indexOf("# Harness");
+     const contract = text.indexOf("# Working inside a workflow");
+     expect(opening).toBeGreaterThanOrEqual(0);
+     expect(opening).toBeLessThan(persona);
+-    expect(persona).toBeLessThan(security);
+-    expect(security).toBeLessThan(harness);
++    expect(persona).toBeLessThan(harness);
++    expect(text).toContain("You are a strict reviewer.\n\n# Harness\n");
+     expect(harness).toBeLessThan(contract);
+ 
+     // 基座里保住的纪律。
+@@ -1611,7 +1603,6 @@ describe("context builder — workflow actor identity", () => {
+     // 交互式身份与面向用户对话的三段不在。
+     expect(text).not.toContain("agent working with the user toward their goals");
+     expect(text).not.toContain("# Communicating with the user");
+-    expect(text).not.toContain(EXPECTED_PRONOUNS_PROMPT);
+     expect(text).not.toContain("For actions that are hard to reverse");
+     expect(text).not.toContain("# Session-specific guidance");
+     expect(text).not.toContain("ANet One Desktop");
+@@ -1711,12 +1702,11 @@ describe("context builder — workflow actor identity", () => {
+     ).toThrow(/mutually exclusive/);
+   });
+ 
+-  it("keeps the general-purpose main identity before the security and harness sections", () => {
++  it("keeps the general-purpose main identity directly before the harness section", () => {
+     const text = systemText({ workingDirectory: "/workspace", envInfo });
+     expect(text).toContain(
+-      "\nYou are an agent working with the user toward their goals, using your own judgment along the way.\n\nIMPORTANT: Assist with authorized security testing",
++      "\nYou are an agent working with the user toward their goals, using your own judgment along the way.\n\n# Harness\n - Text you output outside of tool use",
+     );
+-    expect(text).toContain("\n\n# Harness\n - Text you output outside of tool use");
+   });
+ });
+ 
+diff --git a/apps/anet-one-cli/packages/core/tests/prompt-snapshot.test.ts b/apps/anet-one-cli/packages/core/tests/prompt-snapshot.test.ts
+index 969ee638..fa7807ea 100644
+--- a/apps/anet-one-cli/packages/core/tests/prompt-snapshot.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/prompt-snapshot.test.ts
+@@ -358,6 +358,43 @@ describe("prompt snapshot", () => {
+     expect(recordedSystem(coldStore)).toContain("Rules v2");
+   });
+ 
++  it.each([
++    [
++      "a string system message",
++      "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.",
++      false,
++    ],
++    [
++      "a text block system message",
++      "When you use a pronoun for someone \u2014 the user or anyone else you mention \u2014 and their pronouns haven't been stated, use they/them.",
++      true,
++    ],
++  ])(
++    "rebuilds once a resumed snapshot with a retired clause in %s",
++    async (_label, clause, asBlocks) => {
++      await createRuntime().executeTurn("first");
++      const stored = snapshotOf(store)!;
++      const first = stored.system[0]!;
++      const text = `${String(first.content)}\n\n${clause}`;
++      first.content = asBlocks ? [{ type: "text", text }] : text;
++
++      const { runtime: cold, cold: coldStore } = await resume({ systemPrompt: "Rules v2" });
++      expect((cold as unknown as AgentRuntimeInternal).promptSnapshot).toBeUndefined();
++      await cold.executeTurn("resumed");
++      expect(systemTexts(requests.at(-1)).join("")).toContain("Rules v2");
++      expect(systemTexts(requests.at(-1)).join("")).not.toContain(clause);
++      expect(recordedSystem(coldStore)).toContain("Rules v2");
++      expect(recordedSystem(coldStore)).not.toContain(clause);
++
++      // 重新记录的快照不再含已删除的条款，之后的恢复照常使用它。
++      store = coldStore;
++      const { runtime: next } = await resume({ systemPrompt: "Rules v3" });
++      await next.executeTurn("resumed again");
++      expect(systemTexts(requests.at(-1)).join("")).toContain("Rules v2");
++      expect(systemTexts(requests.at(-1)).join("")).not.toContain("Rules v3");
++    },
++  );
++
+   it("assembles and records again when a cold resume finds the cleared snapshot", async () => {
+     const runtime = createRuntime();
+     await runtime.executeTurn("first");
+diff --git a/apps/anet-one-cli/packages/core/tests/webfetch-tool.test.ts b/apps/anet-one-cli/packages/core/tests/webfetch-tool.test.ts
+index 22c7d9d7..2af55f7a 100644
+--- a/apps/anet-one-cli/packages/core/tests/webfetch-tool.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/webfetch-tool.test.ts
+@@ -80,7 +80,7 @@ describe("WebFetch tool", () => {
+     expect(processingPrompt).toContain("---\n# Install");
+     expect(processingPrompt).toContain("\nWhat should I run?\n");
+     expect(processingPrompt).toContain(
+-      "Provide a concise response based only on the content above.",
++      "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.",
+     );
+     expect(processingPrompt).not.toContain(
+       "IMPORTANT: WebFetch WILL FAIL for authenticated or private URLs.",
+@@ -530,7 +530,7 @@ describe("WebFetch tool", () => {
+     });
+   });
+ 
+-  it("uses the preapproved processing prompt branch when direct markdown return does not apply", async () => {
++  it("uses the same processing prompt for a preapproved host when direct markdown return does not apply", async () => {
+     const httpClient = createHttpClient([
+       response({
+         body: "<html><body><h1>Docs</h1><p>Use pathlib.</p></body></html>",
+@@ -552,7 +552,6 @@ describe("WebFetch tool", () => {
+     expect(processingPrompt).toContain(
+       "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.",
+     );
+-    expect(processingPrompt).not.toContain("strict 125-character maximum");
+   });
+ 
+   it("allows same-host redirects modulo www", async () => {
+diff --git a/docs/conversation-session-case-catalog.md b/docs/conversation-session-case-catalog.md
+index ce1fc603..ede3a5b1 100644
+--- a/docs/conversation-session-case-catalog.md
++++ b/docs/conversation-session-case-catalog.md
+@@ -4098,7 +4098,7 @@ Todo139 补充 accepted 用例：SHARE30 在 Root／Recent／公共默认三种
+ | SHARE04 | 手机 web-remote-replayable attachment                       | 调用发布 RPC                                          | service 层拒绝，不产生 preparation                                                                                                                   | accepted |
+ | SHARE05 | 正式 attachment 与 fileChanges 同路径                       | 发布                                                  | 正式事实优先，仅上传一次                                                                                                                             | accepted |
+ | SHARE06 | 文件越界、变化、空 chunk 或哈希不符                         | 发布                                                  | prepare 前 fail closed                                                                                                                               | accepted |
+-| SHARE07 | confirm 返回 3215                                           | 轮询                                                  | 同 preparation/DTO 串行重试，最多 2 分钟                                                                                                             | accepted |
++| SHARE07 | confirm 返回本端不认识的业务码（如旧服务端的 3216）         | 发布                                                  | 只发一次 confirm，不轮询；显示通用失败，可直接重试                                                                                                   | accepted |
+ | SHARE08 | public_importable 分享                                      | deep link 导入                                        | 当前本地 workspace 创建新 task/session，安装全部产物并写 pending shared_context                                                                      | accepted |
+ | SHARE09 | public_readonly 分享                                        | deep link 导入                                        | 403/import_not_allowed，不创建目录                                                                                                                   | accepted |
+ | SHARE10 | 导入下载/rename/SQLite 任一步失败                           | import                                                | 只清理本次 marker/staging/importRoot，不删除用户 workspace                                                                                           | accepted |
+@@ -4698,7 +4698,7 @@ PA158-07/08/11 的失败路径：项目归属查询失败仍发送两种模式
+ 
+ 分享失败回归 SHARE33（accepted，manual-review/pending）：405 接口异常、响应体读取超时和运行中内容问题分别显示正确原因；错误详情可见 HTTP、双方请求 ID、operationId；重试保留轮次。覆盖 390/1200 宽度、深浅主题、中英文。浏览器组件集成路径为 `packages/ui/test/browser/manual-review/pending/share-failure.test.mjs`；真实 Desktop/SSH 发布链路仍由现有 SHARE18 pending E2E 验证，不将组件测试计为正式 Desktop 通过。
+ 
+-2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：3216 内容审核拒绝、3217 审核服务不可用、
++2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：服务端返回本端不认识的业务码（如 3216）、
+ 通用服务异常、3205 校验位置及 3212 准备过期均展示明确原因和下一步；Popover 显示 code、请求 ID、
+ 规则与字段位置。沿用 390/1200 宽度 × 深浅主题 × 中英文组件集成，导入不可恢复错误不提供原样重试，
+ 网页 429/5xx 不误报内容问题。组件证据不等同于 Desktop/手机 shared-host 整链路验证。
+diff --git a/docs/testing/conversation-session-e2e-coverage-matrix.md b/docs/testing/conversation-session-e2e-coverage-matrix.md
+index 2262b806..f9499aef 100644
+--- a/docs/testing/conversation-session-e2e-coverage-matrix.md
++++ b/docs/testing/conversation-session-e2e-coverage-matrix.md
+@@ -4277,7 +4277,7 @@ Todo139：SHARE30/31/32 的共享初始化 Hook／草稿单测与 `packages/ui/t
+ | SHARE04 | covered-unit  | Host clientMode scope + Web gate tests                                          | mobile RPC fail closed                                                                    |
+ | SHARE05 | covered-unit  | artifact discovery/service tests                                                | 正式 attachment 优先和去重                                                                |
+ | SHARE06 | covered-unit  | artifact source tests                                                           | containment、mtime/size、空 chunk                                                         |
+-| SHARE07 | covered-unit  | HTTP/service fake timer tests                                                   | Retry-After、fallback、timeout                                                            |
++| SHARE07 | covered-unit  | `packages/ui/test/conversationShareRejection.test.ts`                           | 未知业务码按通用失败显示、可重试；上传确认不要求额外字段                                  |
+ | SHARE08 | covered-unit  | formatter + import service + SQLite transaction tests                           | publish→continuation→当前 workspace session + pending context                             |
+ | SHARE09 | covered-unit  | Mock permission matrix                                                          | readonly import 拒绝                                                                      |
+ | SHARE10 | partial       | import fault tests；Desktop E2E pending                                         | marker 崩溃恢复仍需真实进程证据；失败不得删除 workspace                                   |
+@@ -5000,7 +5000,7 @@ PA158 合并最新 staging 后 Linux Electron 复跑 1/1 通过，run `desktop-e
+ 
+ 2026-09-17 SHARE33 验证：分享相关 26 个测试文件共 377 项通过；浏览器组件集成 16 组（接口/网络 × 390/1200 × 深浅主题 × 中英文）通过，使用 initialLocale 并逐语言断言。typecheck、lint（0 errors）和 architecture:check --changed 通过。真实 Desktop pending E2E run `desktop-e2e-20260917131941621-p99304-bac41e6f00d4e22f` 在工作区准备阶段停留于 occupation onboarding，未进入分享步骤，不能计为通过；SSH 路径未实跑，保持 partial，不自动提交或转正。线上 405 仍需网关及后端请求日志确认，客户端回归不代表线上路由已修复。
+ 
+-2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：3216 内容审核拒绝、3217 审核服务不可用、
++2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：服务端返回本端不认识的业务码（如 3216）、
+ 通用服务异常、3205 校验位置及 3212 准备过期均展示明确原因和下一步；Popover 显示 code、请求 ID、
+ 规则与字段位置。沿用 390/1200 宽度 × 深浅主题 × 中英文组件集成，导入不可恢复错误不提供原样重试，
+ 网页 429/5xx 不误报内容问题。组件证据不等同于 Desktop/手机 shared-host 整链路验证。
+diff --git a/packages/services/src/conversation-share/conversationShare.ts b/packages/services/src/conversation-share/conversationShare.ts
+index 4cf7b5e6..ea2ac43f 100644
+--- a/packages/services/src/conversation-share/conversationShare.ts
++++ b/packages/services/src/conversation-share/conversationShare.ts
+@@ -94,8 +94,7 @@ export type ConversationShareServiceErrorKind =
+   | ConversationShareClientErrorKind
+   | "artifact_protocol_not_ready"
+   | "connection_unavailable"
+-  | "invalid_selection"
+-  | "safety_check_timeout";
++  | "invalid_selection";
+ 
+ export type ConversationShareFailureReasonCode =
+   | "running_turn"
+@@ -154,8 +153,6 @@ export type ConversationShareFailureIssueCode =
+   | "artifact_upload_missing"
+   | "content_blocks_limit"
+   | "preparation_stale"
+-  | "conversation_safety_rejected"
+-  | "artifact_safety_rejected"
+   | "unknown";
+ 
+ export interface ConversationShareFailureIssue {
+diff --git a/packages/services/src/conversation-share/conversationShareHttpClient.ts b/packages/services/src/conversation-share/conversationShareHttpClient.ts
+index 4f4d65b9..7bfe2122 100644
+--- a/packages/services/src/conversation-share/conversationShareHttpClient.ts
++++ b/packages/services/src/conversation-share/conversationShareHttpClient.ts
+@@ -188,8 +188,8 @@ function readRetryAfterMs(headers: Headers): number | undefined {
+ const MAX_DISPLAYED_RATE_LIMIT_RETRY_AFTER_MS = 10 * 60_000;
+ 
+ /**
+- * 修复原因：此前只为 3215 解析 Retry-After，429 / 3002 的错误永远没有 retryAfterMs，
+- * UI 的“请 N 秒后重试”分支不可达。限流等待只用于提示，超过上限的值丢弃，不截断成错误秒数。
++ * 限流（429 / 3002）时解析 Retry-After，供 UI 显示“请 N 秒后重试”。
++ * 限流等待只用于提示，超过上限的值丢弃，不截断成错误秒数。
+  */
+ function readRateLimitRetryAfterMs(headers: Headers): number | undefined {
+   const retryAfterMs = readRetryAfterMs(headers);
+@@ -199,9 +199,8 @@ function readRateLimitRetryAfterMs(headers: Headers): number | undefined {
+ }
+ 
+ const DEFAULT_TIMEOUT_MS = 30_000;
+-// confirm 期间服务端同步跑安全检查，单次请求会被挂住远超 30s（实测 50s+ 被 abort）。只放宽这一个
+-// 端点：全局抬到 2min 会让断网时的能力发现也僵 2min。与 confirmUntilReady 的轮询超时无关——
+-// 后者管的是服务端已返回 pending 之后的重试窗口，救不了请求本身。
++// confirm 期间服务端同步校验并发布，单次请求可能远超 30s（实测 50s+ 被 abort）。只放宽这一个
++// 端点：全局抬到 2min 会让断网时的能力发现也僵 2min。
+ const CONFIRM_TIMEOUT_MS = 120_000;
+ // uploadArtifact 不能沿用 30s 默认超时——confirm 单请求会被挂 50s+，更大的
+ // artifact 在慢速上行上必然超时，且上传无自动重试，超时即整个发布失败。按体积动态放宽：
+@@ -526,11 +525,7 @@ export class ConversationShareHttpClient {
+         const { code, data: rejection, logid } = parsedError.data;
+         const kind = classifyConversationShareError(response.status, code);
+         const retryAfterMs =
+-          code === 3215
+-            ? readRetryAfterMs(response.headers)
+-            : kind === "rate_limited"
+-              ? readRateLimitRetryAfterMs(response.headers)
+-              : undefined;
++          kind === "rate_limited" ? readRateLimitRetryAfterMs(response.headers) : undefined;
+         const requestId = responseRequestId ?? logid;
+         log.warn(undefined, "conversation share API request rejected", {
+           path,
+@@ -595,7 +590,6 @@ export class ConversationShareHttpClient {
+         "artifact_id",
+         "size_bytes",
+         "sha256",
+-        "safety_status",
+         "projection",
+         "rows",
+         "artifacts",
+diff --git a/packages/services/src/conversation-share/conversationShareService.ts b/packages/services/src/conversation-share/conversationShareService.ts
+index 8913e14e..44b8a619 100644
+--- a/packages/services/src/conversation-share/conversationShareService.ts
++++ b/packages/services/src/conversation-share/conversationShareService.ts
+@@ -1,4 +1,4 @@
+-/* oxlint-disable eslint(max-lines) -- 发布、远端 staging、安全轮询和原子导入共享同一 attempt 生命周期，拆分会让清理与进度状态失去单一 owner。 */
++/* oxlint-disable eslint(max-lines) -- 发布、远端 staging 和原子导入共享同一 attempt 生命周期，拆分会让清理与进度状态失去单一 owner。 */
+ import { execFile } from "node:child_process";
+ import { createHash, randomUUID } from "node:crypto";
+ import type { Dirent } from "node:fs";
+@@ -10,7 +10,6 @@ import { z } from "zod";
+ import type {
+   ConversationShareArtifactDescriptor,
+   ConversationShareCapabilities,
+-  ConversationShareConfirmRequest,
+   ConversationShareContinuation,
+   ConversationShareRecord,
+   Locale,
+@@ -92,8 +91,6 @@ import {
+   type ShareWorkflowReader,
+ } from "./conversationShareWorkflowSnapshot.js";
+ 
+-const DEFAULT_CONFIRM_POLL_INTERVAL_MS = 5_000;
+-const DEFAULT_CONFIRM_POLL_TIMEOUT_MS = 120_000;
+ // download 兜底不能是裸 fetch（无 AbortSignal/超时）：对象存储连接挂住时导入会停在
+ // downloading 阶段直到 undici 默认 ~300s 兜底，体验上等于卡死。120s 覆盖慢速下行的大 artifact。
+ const DOWNLOAD_TIMEOUT_MS = 120_000;
+@@ -105,10 +102,6 @@ const PREVIEW_PREFLIGHT_SNAPSHOT_MAX_ENTRIES = 200;
+ // 网络往返，串行会让「下一步」长时间停在 checking。上限保证不把远端 host 打爆。
+ const SHARE_PREFLIGHT_STAT_CONCURRENCY = 6;
+ 
+-function wait(delayMs: number): Promise<void> {
+-  return new Promise((resolve) => setTimeout(resolve, delayMs));
+-}
+-
+ /**
+  * 有界并发 map，保持输出与输入同序。
+  *
+@@ -322,10 +315,7 @@ export interface ConversationShareServiceOptions {
+   anetOneAgentService: ConversationShareAgentService;
+   client: ConversationShareHttpClient;
+   artifactSource: ConversationShareArtifactSource;
+-  confirmPollIntervalMs?: number;
+-  confirmPollTimeoutMs?: number;
+   now?: () => number;
+-  sleep?: (delayMs: number) => Promise<void>;
+   anetOneSessionService?: Pick<IANetOneSessionService, "createSession" | "listSessions">;
+   download?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+   /** 单个 artifact 下载的超时（含读 body）；缺省 120s。 */
+@@ -764,9 +754,6 @@ const ISSUE_CODE_BY_RULE: Readonly<Record<string, ConversationShareFailureIssueC
+   artifact_descriptor_conflict: "artifact_changed",
+   preparation_state_invalid: "preparation_stale",
+   artifact_upload_missing: "artifact_upload_missing",
+-  // 3216 安全审核。
+-  safety_rejected_conversation: "conversation_safety_rejected",
+-  safety_rejected_artifact: "artifact_safety_rejected",
+ };
+ 
+ /** rule 缺失或本端不认识时，按错误类型回退；只有能定位到文件时才回退，否则沿用原有 kind 文案。 */
+@@ -776,7 +763,6 @@ const ARTIFACT_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailur
+   artifact_not_allowed: "artifact_type_rejected",
+   limit_exceeded: "artifact_size_limit",
+   upload_incomplete: "artifact_upload_missing",
+-  safety_check_rejected: "artifact_safety_rejected",
+ };
+ 
+ const ROW_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailureIssueCode>> = {
+@@ -786,7 +772,7 @@ const ROW_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailureIssu
+ 
+ /**
+  * issue 文案需要的定位。修复原因：此前 rule 在词表里就生成 issue，不看是否定位到文件或轮次；
+- * 旧服务端在 confirm 阶段不回 artifact_id 时，界面显示“第 — 轮的 — 未通过安全检查”，
++ * 旧服务端在 confirm 阶段不回 artifact_id 时，界面显示“第 — 轮的 — 无法上传”，
+  * 也没有「取消选择此轮」入口，比按错误码的单句提示更差。定位不满足时不生成 issue。
+  */
+ const ISSUE_CODES_REQUIRING_ARTIFACT: ReadonlySet<ConversationShareFailureIssueCode> = new Set([
+@@ -796,7 +782,6 @@ const ISSUE_CODES_REQUIRING_ARTIFACT: ReadonlySet<ConversationShareFailureIssueC
+   "artifact_corrupted",
+   "artifact_encoding_invalid",
+   "artifact_upload_rejected",
+-  "artifact_safety_rejected",
+   "artifact_size_limit",
+   "artifact_changed",
+ ]);
+@@ -991,10 +976,7 @@ export class ConversationShareService implements IConversationShareService {
+   private readonly anetOneAgentService: ConversationShareAgentService;
+   private readonly client: ConversationShareHttpClient;
+   private readonly artifactSource: ConversationShareArtifactSource;
+-  private readonly confirmPollIntervalMs: number;
+-  private readonly confirmPollTimeoutMs: number;
+   private readonly now: () => number;
+-  private readonly sleep: (delayMs: number) => Promise<void>;
+   private readonly progressEmitters = new Map<string, Emitter<ConversationSharePublishProgress>>();
+   private readonly importProgressEmitters = new Map<
+     string,
+@@ -1035,10 +1017,7 @@ export class ConversationShareService implements IConversationShareService {
+     this.anetOneAgentService = options.anetOneAgentService;
+     this.client = options.client;
+     this.artifactSource = options.artifactSource;
+-    this.confirmPollIntervalMs = options.confirmPollIntervalMs ?? DEFAULT_CONFIRM_POLL_INTERVAL_MS;
+-    this.confirmPollTimeoutMs = options.confirmPollTimeoutMs ?? DEFAULT_CONFIRM_POLL_TIMEOUT_MS;
+     this.now = options.now ?? Date.now;
+-    this.sleep = options.sleep ?? wait;
+     this.anetOneSessionService = options.anetOneSessionService;
+     this.download = options.download ?? ((url, init) => fetch(url, { signal: init?.signal }));
+     this.downloadTimeoutMs = options.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
+@@ -1932,7 +1911,10 @@ export class ConversationShareService implements IConversationShareService {
+         typeof existingMarker.sessionId === "string" &&
+         existingMarker.sessionId.startsWith("share-import-")
+       ) {
+-        const sessions = await this.anetOneSessionService.listSessions({ workspacePath, limit: 100 });
++        const sessions = await this.anetOneSessionService.listSessions({
++          workspacePath,
++          limit: 100,
++        });
+         const existingSession = sessions.find(
+           (item) => item.sessionId === existingMarker.sessionId,
+         );
+@@ -2772,11 +2754,11 @@ export class ConversationShareService implements IConversationShareService {
+       report("uploading", uploadedArtifacts, publicProjection.artifacts.length);
+     }
+     report("checking", uploadedArtifacts, publicProjection.artifacts.length);
+-    const share = await this.confirmUntilReady(preparation.preparation_id, confirmRequest).catch(
+-      (error: unknown) => {
++    const share = await this.client
++      .confirm(preparation.preparation_id, confirmRequest)
++      .catch((error: unknown) => {
+         throw attachServerRejectionContext(error, { ...rejectionContext, phase: "checking" });
+-      },
+-    );
++      });
+     report("complete", uploadedArtifacts, publicProjection.artifacts.length);
+     // 服务端目前不接收 locale，只能把下发的链接改写到界面语言对应的站点；
+     // localizeConversationShareUrl 只认已知分享路径形状，其它形状原样保留。
+@@ -2987,61 +2969,6 @@ export class ConversationShareService implements IConversationShareService {
+     }
+   }
+ 
+-  private async confirmUntilReady(
+-    preparationId: string,
+-    request: ConversationShareConfirmRequest,
+-  ): Promise<ConversationShareRecord> {
+-    let deadline: number | undefined;
+-    let lastRequestId: string | undefined;
+-    let lastStatus: number | undefined;
+-    let lastCode: number | undefined;
+-    while (true) {
+-      try {
+-        return await this.client.confirm(preparationId, request);
+-      } catch (error) {
+-        if (
+-          !(error instanceof ConversationShareClientError) ||
+-          error.kind !== "safety_check_pending"
+-        ) {
+-          throw error;
+-        }
+-        lastRequestId = error.requestId ?? lastRequestId;
+-        lastStatus = error.status ?? lastStatus;
+-        lastCode = error.code ?? lastCode;
+-
+-        // 3215 是后端安全检查的非终态，同一 preparation/DTO 必须串行重试；
+-        // 不能重新 prepare，也不能无限等待。
+-        const currentTime = this.now();
+-        deadline ??= currentTime + this.confirmPollTimeoutMs;
+-        const remainingMs = deadline - currentTime;
+-        if (remainingMs <= 0) {
+-          throw new ConversationShareServiceError(
+-            "safety_check_timeout",
+-            "Conversation share safety check timed out",
+-            {
+-              ...(lastRequestId === undefined ? {} : { requestId: lastRequestId }),
+-              ...(lastStatus === undefined ? {} : { status: lastStatus }),
+-              ...(lastCode === undefined ? {} : { code: lastCode }),
+-            },
+-          );
+-        }
+-        const requestedDelayMs = error.retryAfterMs ?? this.confirmPollIntervalMs;
+-        await this.sleep(Math.min(requestedDelayMs, remainingMs));
+-        if (this.now() >= deadline) {
+-          throw new ConversationShareServiceError(
+-            "safety_check_timeout",
+-            "Conversation share safety check timed out",
+-            {
+-              ...(lastRequestId === undefined ? {} : { requestId: lastRequestId }),
+-              ...(lastStatus === undefined ? {} : { status: lastStatus }),
+-              ...(lastCode === undefined ? {} : { code: lastCode }),
+-            },
+-          );
+-        }
+-      }
+-    }
+-  }
+-
+   private async loadAllRows(
+     input: Pick<
+       PublishTextConversationInput,
+diff --git a/packages/services/test/helpers/conversationShareMockApiClient.ts b/packages/services/test/helpers/conversationShareMockApiClient.ts
+index 9e7adc79..88c6551e 100644
+--- a/packages/services/test/helpers/conversationShareMockApiClient.ts
++++ b/packages/services/test/helpers/conversationShareMockApiClient.ts
+@@ -58,7 +58,6 @@ export interface ConversationShareMockApiClientOptions {
+   anonymousOwnerToken?: string;
+   shareBaseUrl?: string;
+   scenario?: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
+-  confirmSafetyCheckPendingAttempts?: number;
+ }
+ 
+ interface StoredPreparation {
+@@ -67,7 +66,6 @@ interface StoredPreparation {
+   request: ConversationSharePreparationRequest;
+   expiresAt: number;
+   uploads: Map<string, ConversationShareArtifactDescriptor>;
+-  safetyCheckPendingResponses: number;
+   share?: ConversationShareRecord;
+ }
+ 
+@@ -160,7 +158,6 @@ export class ConversationShareMockApiClient implements ApiClient {
+   private readonly shareBaseUrl: string;
+   private readonly anonymousOwnerToken: string | null;
+   private readonly scenario: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
+-  private readonly confirmSafetyCheckPendingAttempts: number;
+   /** 仅 E2E：下一次管理路由请求返回的一次性失败，消费后清空。 */
+   private nextManageFailure: ConversationShareMockRouteError | undefined;
+   /** 仅 E2E：下一次产物上传返回的一次性拒绝；data 未带 artifact_id 时补成本次上传的产物。 */
+@@ -182,11 +179,6 @@ export class ConversationShareMockApiClient implements ApiClient {
+ 
+   constructor(options: ConversationShareMockApiClientOptions = {}) {
+     this.contentBlockVersions = options.contentBlockVersions ?? { workflow: 1 };
+-    const pendingAttempts = options.confirmSafetyCheckPendingAttempts ?? 0;
+-    if (!Number.isSafeInteger(pendingAttempts) || pendingAttempts < 0) {
+-      throw new TypeError("confirmSafetyCheckPendingAttempts must be a non-negative integer");
+-    }
+-    this.confirmSafetyCheckPendingAttempts = pendingAttempts;
+     this.now = options.now ?? Date.now;
+     this.ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1_000;
+     this.ttlRange =
+@@ -372,7 +364,6 @@ export class ConversationShareMockApiClient implements ApiClient {
+       request: parsed.data,
+       expiresAt: this.now() + this.ttlMs,
+       uploads: new Map(),
+-      safetyCheckPendingResponses: 0,
+     };
+     this.preparations.set(preparation.preparationId, preparation);
+     this.preparationByRequest.set(requestKey, preparation);
+@@ -449,7 +440,6 @@ export class ConversationShareMockApiClient implements ApiClient {
+       size_bytes: parsed.data.size_bytes,
+       sha256,
+       status: "uploaded",
+-      safety_status: "pending",
+     });
+   }
+ 
+@@ -507,15 +497,6 @@ export class ConversationShareMockApiClient implements ApiClient {
+       });
+     }
+ 
+-    if (preparation.safetyCheckPendingResponses < this.confirmSafetyCheckPendingAttempts) {
+-      preparation.safetyCheckPendingResponses += 1;
+-      return failure({
+-        status: 409,
+-        code: 3215,
+-        msg: "share safety check pending",
+-      });
+-    }
+-
+     const shareCode = `mock-share-${++this.sequence}`;
+     // 分享有效期从 confirm 时起算，取 preparation 记录的 ttl_ms，未指定时用默认值。
+     const shareExpiresAt = this.now() + (preparation.request.ttl_ms ?? this.ttlMs);
+diff --git a/packages/shared/src/conversation-share.ts b/packages/shared/src/conversation-share.ts
+index 71effa25..a2a72d9a 100644
+--- a/packages/shared/src/conversation-share.ts
++++ b/packages/shared/src/conversation-share.ts
+@@ -332,7 +332,6 @@ export const conversationShareArtifactUploadDataSchema = z.object({
+   size_bytes: z.number().int().nonnegative(),
+   sha256: conversationShareSha256Schema,
+   status: z.literal("uploaded"),
+-  safety_status: z.string().trim().min(1),
+ });
+ export type ConversationShareArtifactUpload = z.infer<
+   typeof conversationShareArtifactUploadDataSchema
+@@ -477,9 +476,6 @@ export const conversationShareKnownErrorCodeSchema = z.union([
+   z.literal(3212),
+   z.literal(3213),
+   z.literal(3214),
+-  z.literal(3215),
+-  z.literal(3216),
+-  z.literal(3217),
+   z.literal(3218),
+ ]);
+ export type ConversationShareApiErrorCode = z.infer<typeof conversationShareKnownErrorCodeSchema>;
+@@ -501,9 +497,6 @@ const SHARE_ERROR_KIND_BY_CODE = {
+   3212: "expired",
+   3213: "authentication_required",
+   3214: "import_not_allowed",
+-  3215: "safety_check_pending",
+-  3216: "safety_check_rejected",
+-  3217: "safety_check_unavailable",
+   3218: "revoked",
+ } as const satisfies Record<ConversationShareApiErrorCode, string>;
+ 
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 9744d694..46bbe8fd 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -1291,10 +1291,6 @@ const enUS: Record<string, string> = {
+   "conversationShare.copyFailed": "Could not copy share link",
+   "conversationShare.error.serviceUnavailable":
+     "The sharing service is temporarily unavailable. Try again later.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "Content did not pass the safety check. Adjust the selected conversation or files.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "The safety check service is unavailable. Try again later.",
+   "conversationShare.error.preparationNotFound":
+     "Share preparation is no longer available. Generate a new link.",
+   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
+@@ -1326,8 +1322,6 @@ const enUS: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Error code",
+   "conversationShare.error.network":
+     "The share connection was interrupted or timed out. Check your network and retry.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "The share safety check took too long. Try again later.",
+   "conversationShare.error.invalidSelection":
+     "The selected conversation changed. Reopen the share panel and select it again.",
+   "conversationShare.error.invalidConversation":
+@@ -1456,10 +1450,6 @@ const enUS: Record<string, string> = {
+     "The selection contains {actual} content blocks, above the limit of {limit}. Select fewer turns.",
+   "conversationShare.issue.preparationStale":
+     "This share attempt is no longer valid. Generate the link again.",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "The conversation text did not pass the safety check. Select fewer turns or adjust the selection, then try again.",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "{artifactDisplayName} in turn {turnOrdinal} did not pass the safety check. Deselect the turn or remove the file, then try again.",
+   "conversationShare.issue.details": "Error details",
+   "conversationShare.issue.requestIdLabel": "Server request ID",
+   "conversationShare.issue.requestId": "Server request ID: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index e3ea07cd..a1c539ad 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -1322,10 +1322,6 @@ const esES: Record<string, string> = {
+   "conversationShare.copyFailed": "No se pudo copiar el enlace",
+   "conversationShare.error.serviceUnavailable":
+     "El servicio para compartir no está disponible temporalmente. Inténtalo más tarde.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "El contenido no superó la comprobación de seguridad. Ajusta la conversación o los archivos seleccionados.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "El servicio de comprobación de seguridad no está disponible. Inténtalo más tarde.",
+   "conversationShare.error.preparationNotFound":
+     "La preparación para compartir ya no está disponible. Genera un nuevo enlace.",
+   "conversationShare.error.preparationExpired":
+@@ -1361,8 +1357,6 @@ const esES: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Código de error",
+   "conversationShare.error.network":
+     "La conexión se interrumpió o agotó el tiempo de espera. Comprueba tu red e inténtalo de nuevo.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "La comprobación de seguridad tardó demasiado. Inténtalo más tarde.",
+   "conversationShare.error.invalidSelection":
+     "La conversación seleccionada cambió. Vuelve a abrir el panel para compartir y selecciónala de nuevo.",
+   "conversationShare.error.invalidConversation":
+@@ -1491,10 +1485,6 @@ const esES: Record<string, string> = {
+     "La selección contiene {actual} bloques de contenido, por encima del límite de {limit}. Selecciona menos turnos.",
+   "conversationShare.issue.preparationStale":
+     "Este intento de compartir ya no es válido. Vuelve a generar el enlace.",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "El texto de la conversación no superó la comprobación de seguridad. Selecciona menos turnos o ajusta la selección e inténtalo de nuevo.",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "{artifactDisplayName} en el turno {turnOrdinal} no superó la comprobación de seguridad. Deselecciona el turno o elimina el archivo e inténtalo de nuevo.",
+   "conversationShare.issue.details": "Detalles del error",
+   "conversationShare.issue.requestIdLabel": "ID de solicitud del servidor",
+   "conversationShare.issue.requestId": "ID de solicitud del servidor: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 1dda8792..2e3e6636 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -1228,10 +1228,6 @@ const hiIN: Record<string, string> = {
+   "conversationShare.publishSucceededWithSkips": "शेयर लिंक बन गया; कुछ सामग्री पूरी तरह शामिल नहीं है",
+   "conversationShare.copyFailed": "शेयर लिंक कॉपी नहीं हो सका",
+   "conversationShare.error.serviceUnavailable": "शेयर सेवा फ़िलहाल उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+-  "conversationShare.error.safetyCheckRejected":
+-    "सामग्री सुरक्षा जाँच में पास नहीं हुई। चुनी गई बातचीत या फ़ाइलों का चयन बदलें।",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "सुरक्षा जाँच सेवा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+   "conversationShare.error.preparationNotFound":
+     "शेयर की तैयारी का रिकॉर्ड अब उपलब्ध नहीं है। नया लिंक बनाएँ।",
+   "conversationShare.error.preparationExpired":
+@@ -1263,8 +1259,6 @@ const hiIN: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "त्रुटि कोड",
+   "conversationShare.error.network":
+     "शेयर करने के दौरान कनेक्शन टूट गया या उसका समय समाप्त हो गया। अपना नेटवर्क जाँचें और फिर कोशिश करें।",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "शेयर की सुरक्षा जाँच में बहुत समय लग गया। बाद में फिर कोशिश करें।",
+   "conversationShare.error.invalidSelection":
+     "चुनी गई बातचीत बदल गई है। शेयर पैनल फिर से खोलें और बातचीत दोबारा चुनें।",
+   "conversationShare.error.invalidConversation":
+@@ -1390,10 +1384,6 @@ const hiIN: Record<string, string> = {
+   "conversationShare.issue.contentBlocksLimit":
+     "चयन में {actual} सामग्री ब्लॉक हैं, जो {limit} की सीमा से अधिक हैं। कम टर्न चुनें।",
+   "conversationShare.issue.preparationStale": "शेयर करने का यह प्रयास अब मान्य नहीं है। लिंक फिर से बनाएँ।",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "बातचीत का टेक्स्ट सुरक्षा जाँच में पास नहीं हुआ। कम टर्न चुनें या चयन बदलें, फिर दोबारा कोशिश करें।",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "टर्न {turnOrdinal} में {artifactDisplayName} सुरक्षा जाँच में पास नहीं हुई। इस टर्न का चयन हटाएँ या फ़ाइल हटाएँ, फिर दोबारा कोशिश करें।",
+   "conversationShare.issue.details": "त्रुटि का विवरण",
+   "conversationShare.issue.requestIdLabel": "सर्वर अनुरोध ID",
+   "conversationShare.issue.requestId": "सर्वर अनुरोध ID: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 1e639efa..1e17334c 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -1272,10 +1272,6 @@ const idID: Record<string, string> = {
+   "conversationShare.copyFailed": "Tidak dapat menyalin tautan berbagi",
+   "conversationShare.error.serviceUnavailable":
+     "Layanan berbagi sedang tidak tersedia. Coba lagi nanti.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "Konten tidak lolos pemeriksaan keamanan. Sesuaikan percakapan atau file yang dipilih.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "Layanan pemeriksaan keamanan tidak tersedia. Coba lagi nanti.",
+   "conversationShare.error.preparationNotFound":
+     "Persiapan berbagi sudah tidak tersedia. Buat tautan baru.",
+   "conversationShare.error.preparationExpired":
+@@ -1309,8 +1305,6 @@ const idID: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Kode kesalahan",
+   "conversationShare.error.network":
+     "Koneksi berbagi terputus atau habis waktu. Periksa jaringan Anda lalu coba lagi.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "Pemeriksaan keamanan berbagi memakan waktu terlalu lama. Coba lagi nanti.",
+   "conversationShare.error.invalidSelection":
+     "Percakapan yang dipilih telah berubah. Buka kembali panel berbagi dan pilih lagi.",
+   "conversationShare.error.invalidConversation":
+@@ -1439,10 +1433,6 @@ const idID: Record<string, string> = {
+     "Pilihan berisi {actual} blok konten, melebihi batas {limit}. Pilih lebih sedikit giliran.",
+   "conversationShare.issue.preparationStale":
+     "Upaya berbagi ini sudah tidak valid. Buat tautan lagi.",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "Teks percakapan tidak lolos pemeriksaan keamanan. Pilih lebih sedikit giliran atau sesuaikan pilihan, lalu coba lagi.",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "{artifactDisplayName} di giliran {turnOrdinal} tidak lolos pemeriksaan keamanan. Batalkan pilihan giliran tersebut atau hapus file, lalu coba lagi.",
+   "conversationShare.issue.details": "Detail kesalahan",
+   "conversationShare.issue.requestIdLabel": "ID permintaan server",
+   "conversationShare.issue.requestId": "ID permintaan server: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index f49b0b87..a2f60b98 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -1022,10 +1022,6 @@ const jaJP: Record<string, string> = {
+   "conversationShare.copyFailed": "共有リンクをコピーできませんでした",
+   "conversationShare.error.serviceUnavailable":
+     "共有サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
+-  "conversationShare.error.safetyCheckRejected":
+-    "内容が安全性チェックを通過しませんでした。選択した会話やファイルを調整してください。",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "安全性チェックサービスを利用できません。しばらくしてからもう一度お試しください。",
+   "conversationShare.error.preparationNotFound":
+     "共有の準備データは利用できなくなりました。新しいリンクを生成してください。",
+   "conversationShare.error.preparationExpired":
+@@ -1057,8 +1053,6 @@ const jaJP: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "エラーコード",
+   "conversationShare.error.network":
+     "共有の接続が中断されたか、タイムアウトしました。ネットワークを確認して再試行してください。",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "共有の安全性チェックに時間がかかりすぎました。しばらくしてからもう一度お試しください。",
+   "conversationShare.error.invalidSelection":
+     "選択した会話が変更されました。共有パネルを開き直して、もう一度選択してください。",
+   "conversationShare.error.invalidConversation":
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index b751db4a..1fca7a5b 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -978,10 +978,6 @@ const koKR: Record<string, string> = {
+   "conversationShare.copyFailed": "공유 링크를 복사할 수 없습니다",
+   "conversationShare.error.serviceUnavailable":
+     "공유 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "콘텐츠가 안전 검사를 통과하지 못했습니다. 선택한 대화나 파일을 조정하세요.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "안전 검사 서비스를 사용할 수 없습니다. 나중에 다시 시도하세요.",
+   "conversationShare.error.preparationNotFound":
+     "공유 준비 정보를 더 이상 사용할 수 없습니다. 새 링크를 생성하세요.",
+   "conversationShare.error.preparationExpired": "공유 준비가 만료되었습니다. 새 링크를 생성하세요.",
+@@ -1012,8 +1008,6 @@ const koKR: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "오류 코드",
+   "conversationShare.error.network":
+     "공유 연결이 끊어졌거나 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "공유 안전 검사가 너무 오래 걸렸습니다. 나중에 다시 시도하세요.",
+   "conversationShare.error.invalidSelection":
+     "선택한 대화가 변경되었습니다. 공유 패널을 다시 열고 다시 선택하세요.",
+   "conversationShare.error.invalidConversation":
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 9caff270..d259e87a 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -1306,10 +1306,6 @@ const ptBR: Record<string, string> = {
+   "conversationShare.copyFailed": "Não foi possível copiar o link de compartilhamento",
+   "conversationShare.error.serviceUnavailable":
+     "O serviço de compartilhamento está temporariamente indisponível. Tente novamente mais tarde.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "O conteúdo não passou na verificação de segurança. Ajuste a conversa ou os arquivos selecionados.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "O serviço de verificação de segurança está indisponível. Tente novamente mais tarde.",
+   "conversationShare.error.preparationNotFound":
+     "A preparação do compartilhamento não está mais disponível. Gere um novo link.",
+   "conversationShare.error.preparationExpired":
+@@ -1344,8 +1340,6 @@ const ptBR: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Código do erro",
+   "conversationShare.error.network":
+     "A conexão de compartilhamento foi interrompida ou expirou. Verifique sua rede e tente novamente.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "A verificação de segurança do compartilhamento demorou demais. Tente novamente mais tarde.",
+   "conversationShare.error.invalidSelection":
+     "A conversa selecionada foi alterada. Reabra o painel de compartilhamento e selecione-a novamente.",
+   "conversationShare.error.invalidConversation":
+@@ -1474,10 +1468,6 @@ const ptBR: Record<string, string> = {
+     "A seleção contém {actual} blocos de conteúdo, acima do limite de {limit}. Selecione menos turnos.",
+   "conversationShare.issue.preparationStale":
+     "Esta tentativa de compartilhamento não é mais válida. Gere o link novamente.",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "O texto da conversa não passou na verificação de segurança. Selecione menos turnos ou ajuste a seleção e tente novamente.",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "{artifactDisplayName} no turno {turnOrdinal} não passou na verificação de segurança. Desmarque o turno ou remova o arquivo e tente novamente.",
+   "conversationShare.issue.details": "Detalhes do erro",
+   "conversationShare.issue.requestIdLabel": "ID da solicitação no servidor",
+   "conversationShare.issue.requestId": "ID da solicitação no servidor: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 5831c133..21a90128 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -1003,10 +1003,6 @@ const ruRU: Record<string, string> = {
+   "conversationShare.copyFailed": "Не удалось скопировать ссылку",
+   "conversationShare.error.serviceUnavailable":
+     "Сервис публикации временно недоступен. Повторите позже.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "Содержимое не прошло проверку безопасности. Измените выбранный диалог или файлы.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "Сервис проверки безопасности недоступен. Повторите позже.",
+   "conversationShare.error.preparationNotFound":
+     "Подготовка публикации больше недоступна. Создайте новую ссылку.",
+   "conversationShare.error.preparationExpired":
+@@ -1037,8 +1033,6 @@ const ruRU: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Код ошибки",
+   "conversationShare.error.network":
+     "Соединение прервано или истекло время ожидания. Проверьте сеть и повторите попытку.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "Проверка безопасности заняла слишком много времени. Повторите позже.",
+   "conversationShare.error.invalidSelection":
+     "Выбранный диалог изменился. Откройте панель публикации заново и выберите его снова.",
+   "conversationShare.error.invalidConversation":
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 59ebbb9e..bae15784 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -1283,10 +1283,6 @@ const trTR: Record<string, string> = {
+   "conversationShare.copyFailed": "Paylaşım bağlantısı kopyalanamadı",
+   "conversationShare.error.serviceUnavailable":
+     "Paylaşım hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
+-  "conversationShare.error.safetyCheckRejected":
+-    "İçerik güvenlik denetiminden geçemedi. Seçtiğiniz sohbeti veya dosyaları değiştirin.",
+-  "conversationShare.error.safetyCheckUnavailable":
+-    "Güvenlik denetimi hizmeti kullanılamıyor. Daha sonra tekrar deneyin.",
+   "conversationShare.error.preparationNotFound":
+     "Paylaşım için hazırlanan kayda artık erişilemiyor. Yeni bir bağlantı oluşturun.",
+   "conversationShare.error.preparationExpired":
+@@ -1320,8 +1316,6 @@ const trTR: Record<string, string> = {
+   "conversationShare.issue.codeLabel": "Hata kodu",
+   "conversationShare.error.network":
+     "Paylaşım bağlantısı kesildi veya zaman aşımına uğradı. Ağ bağlantınızı kontrol edip tekrar deneyin.",
+-  "conversationShare.error.safetyCheckTimeout":
+-    "Paylaşımın güvenlik denetimi zaman aşımına uğradı. Daha sonra tekrar deneyin.",
+   "conversationShare.error.invalidSelection":
+     "Seçili sohbet değişti. Paylaşım panelini yeniden açıp sohbeti tekrar seçin.",
+   "conversationShare.error.invalidConversation":
+@@ -1449,10 +1443,6 @@ const trTR: Record<string, string> = {
+     "Seçimdeki içerik bloğu sayısı ({actual}) izin verilen sınırı ({limit}) aşıyor. Daha az tur seçin.",
+   "conversationShare.issue.preparationStale":
+     "Bu paylaşım denemesi artık geçerli değil. Bağlantıyı yeniden oluşturun.",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "Sohbet metni güvenlik denetiminden geçemedi. Daha az tur seçin veya seçiminizi değiştirin, ardından yeniden deneyin.",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "{turnOrdinal}. turdaki {artifactDisplayName} güvenlik denetiminden geçemedi. Turu seçimden çıkarın veya dosyayı kaldırın, ardından yeniden deneyin.",
+   "conversationShare.issue.details": "Hata ayrıntıları",
+   "conversationShare.issue.requestIdLabel": "Sunucu istek kimliği",
+   "conversationShare.issue.requestId": "Sunucu istek kimliği: {requestId}",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index e4102aa7..d32dcefd 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -1195,9 +1195,6 @@ const zhCN: Record<string, string> = {
+   "conversationShare.publishSucceededWithSkips": "分享链接已生成，部分内容未完整包含在分享中",
+   "conversationShare.copyFailed": "复制分享链接失败",
+   "conversationShare.error.serviceUnavailable": "分享服务暂时异常，请稍后重试。",
+-  "conversationShare.error.safetyCheckRejected":
+-    "内容未通过安全检查，请调整所选对话或文件后再分享。",
+-  "conversationShare.error.safetyCheckUnavailable": "安全检查服务暂不可用，请稍后重试。",
+   "conversationShare.error.preparationNotFound": "分享准备记录已失效，请重新生成链接。",
+   "conversationShare.error.preparationExpired": "分享准备已过期，请重新生成链接。",
+   "conversationShare.import.notAllowed": "此分享仅支持查看，无法导入。请让分享者开放导入权限。",
+@@ -1223,7 +1220,6 @@ const zhCN: Record<string, string> = {
+   "conversationShare.issue.clientRequestIdLabel": "客户端请求 ID",
+   "conversationShare.issue.codeLabel": "错误码",
+   "conversationShare.error.network": "分享请求连接中断或超时，请检查网络后重试。",
+-  "conversationShare.error.safetyCheckTimeout": "分享安全检查超时，请稍后重试。",
+   "conversationShare.error.invalidSelection": "所选对话已发生变化，请重新打开分享面板并选择。",
+   "conversationShare.error.invalidConversation":
+     "所选对话内容暂时无法发布，请取消最近选择的轮次后重试；仍然失败请在错误详情中复制 request-id 反馈。",
+@@ -1330,10 +1326,6 @@ const zhCN: Record<string, string> = {
+   "conversationShare.issue.contentBlocksLimit":
+     "所选内容包含 {actual} 个内容块，超过上限 {limit}，请减少所选轮次。",
+   "conversationShare.issue.preparationStale": "本次分享的状态已变化，请重新生成链接。",
+-  "conversationShare.issue.conversationSafetyRejected":
+-    "所选对话的文字内容未通过安全检查，请减少或调整所选轮次后重试。",
+-  "conversationShare.issue.artifactSafetyRejected":
+-    "第 {turnOrdinal} 轮的 {artifactDisplayName} 未通过安全检查，请取消该轮或移除该文件后重试。",
+   "conversationShare.issue.details": "错误详情",
+   "conversationShare.issue.requestIdLabel": "服务端请求 ID",
+   "conversationShare.issue.requestId": "服务端请求 ID：{requestId}",
+diff --git a/packages/ui/src/lib/conversationShareError.ts b/packages/ui/src/lib/conversationShareError.ts
+index e339692f..542f8be3 100644
+--- a/packages/ui/src/lib/conversationShareError.ts
++++ b/packages/ui/src/lib/conversationShareError.ts
+@@ -1,5 +1,8 @@
+ import type { ConversationShareFailureIssue } from "@anet-one/services";
+-import { conversationShareRejectionSchema, type ConversationShareRejection } from "@anet-one/shared";
++import {
++  conversationShareRejectionSchema,
++  type ConversationShareRejection,
++} from "@anet-one/shared";
+ 
+ export interface ConversationShareErrorDetails {
+   name: string;
+@@ -25,13 +28,10 @@ const PUBLISH_ERROR_MESSAGE_BY_KIND: Readonly<Record<string, string>> = {
+   rate_limited: "conversationShare.error.rateLimited",
+   network: "conversationShare.error.network",
+   service_unavailable: "conversationShare.error.serviceUnavailable",
+-  safety_check_rejected: "conversationShare.error.safetyCheckRejected",
+-  safety_check_unavailable: "conversationShare.error.safetyCheckUnavailable",
+   not_found: "conversationShare.error.preparationNotFound",
+   expired: "conversationShare.error.preparationExpired",
+   revoked: "conversationShare.error.shareRevoked",
+   unsupported_schema_version: "conversationShare.import.unsupportedVersion",
+-  safety_check_timeout: "conversationShare.error.safetyCheckTimeout",
+   invalid_selection: "conversationShare.error.invalidSelection",
+   invalid_conversation: "conversationShare.error.invalidConversation",
+   unsafe_structure: "conversationShare.error.invalidConversation",
+@@ -323,8 +323,6 @@ const ISSUE_MESSAGE_IDS: Readonly<Record<ConversationShareFailureIssue["code"],
+   artifact_upload_missing: "conversationShare.issue.artifactUploadMissing",
+   content_blocks_limit: "conversationShare.issue.contentBlocksLimit",
+   preparation_stale: "conversationShare.issue.preparationStale",
+-  conversation_safety_rejected: "conversationShare.issue.conversationSafetyRejected",
+-  artifact_safety_rejected: "conversationShare.issue.artifactSafetyRejected",
+   unknown: "conversationShare.issue.unknown",
+ };
+ 
+@@ -346,11 +344,11 @@ export function resolveConversationShareIssueMessageId(
+ }
+ 
+ /**
+- * 服务端已对这份内容给出确定的拒绝（结构、文件内容、超限、安全审核）时，原样重试一定得到同样结果。
++ * 服务端已对这份内容给出确定的拒绝（结构、文件内容、超限）时，原样重试一定得到同样结果。
+  * 此前错误态始终显示可点的“重试生成链接”，用户只会反复撞同一个错误；这类错误必须先取消问题轮次、
+  * 调整选择或关闭错误提示后才能再次生成。网络、5xx、3210 等可以直接重试的错误不受影响。
+  */
+-const SERVER_CODES_REQUIRING_CHANGE = new Set([3205, 3207, 3208, 3209, 3216]);
++const SERVER_CODES_REQUIRING_CHANGE = new Set([3205, 3207, 3208, 3209]);
+ 
+ export function conversationShareErrorRequiresChange(code: number | undefined): boolean {
+   return code !== undefined && SERVER_CODES_REQUIRING_CHANGE.has(code);
+diff --git a/packages/ui/test/browser/manual-review/pending/share-failure.fixture.tsx b/packages/ui/test/browser/manual-review/pending/share-failure.fixture.tsx
+index 932ec1b9..01507214 100644
+--- a/packages/ui/test/browser/manual-review/pending/share-failure.fixture.tsx
++++ b/packages/ui/test/browser/manual-review/pending/share-failure.fixture.tsx
+@@ -13,8 +13,7 @@ import "@/styles.css";
+ const params = new URLSearchParams(location.search);
+ const scenario = params.get("kind") ?? "invalid_contract";
+ const codes: Record<string, number> = {
+-  safety_check_rejected: 3216,
+-  safety_check_unavailable: 3217,
++  unrecognized_rejection: 3216,
+   service_unavailable: 2001,
+   invalid_conversation: 3205,
+   expired: 3212,
+diff --git a/packages/ui/test/browser/manual-review/pending/share-failure.test.mjs b/packages/ui/test/browser/manual-review/pending/share-failure.test.mjs
+index e48bfbcb..2645cbe2 100644
+--- a/packages/ui/test/browser/manual-review/pending/share-failure.test.mjs
++++ b/packages/ui/test/browser/manual-review/pending/share-failure.test.mjs
+@@ -57,8 +57,7 @@ after(async () => {
+ const messages = {
+   invalid_contract: [/接口异常（HTTP 405）/, /returned HTTP 405/],
+   network: [/中断或超时/, /interrupted or timed out/],
+-  safety_check_rejected: [/内容未通过安全检查/, /Content did not pass/],
+-  safety_check_unavailable: [/安全检查服务暂不可用/, /safety check service is unavailable/],
++  unrecognized_rejection: [/生成分享链接失败，请重试/, /Could not generate the share link/],
+   service_unavailable: [/分享服务暂时异常/, /sharing service is temporarily unavailable/],
+   invalid_conversation: [/所选对话/, /selected conversation/i],
+   expired: [/分享准备已过期/, /Share preparation expired/],
+@@ -86,8 +85,7 @@ for (const kind of Object.keys(messages))
+             assert.ok(text.includes("field_type"));
+             assert.ok(text.includes("3205"));
+           }
+-          if (kind === "safety_check_rejected") assert.ok(text.includes("3216"));
+-          if (kind === "safety_check_unavailable") assert.ok(text.includes("3217"));
++          if (kind === "unrecognized_rejection") assert.ok(text.includes("3216"));
+           await page.evaluate(async () => {
+             await Promise.all(
+               document.getAnimations().map((animation) => animation.finished.catch(() => {})),
+diff --git a/packages/ui/test/conversationShareRejection.test.ts b/packages/ui/test/conversationShareRejection.test.ts
+new file mode 100644
+index 00000000..09f4e524
+--- /dev/null
++++ b/packages/ui/test/conversationShareRejection.test.ts
+@@ -0,0 +1,46 @@
++import { describe, expect, it } from "vitest";
++import {
++  classifyConversationShareError,
++  conversationShareArtifactUploadDataSchema,
++} from "@anet-one/shared";
++import {
++  conversationShareErrorRequiresChange,
++  resolveConversationSharePublishErrorMessageId,
++} from "@/lib/conversationShareError.js";
++
++const upload = {
++  artifact_id: "share-artifact-1",
++  size_bytes: 8,
++  sha256: "a".repeat(64),
++  status: "uploaded",
++} as const;
++
++describe("conversation share rejections", () => {
++  it("accepts an upload acknowledgement with or without extra service fields", () => {
++    expect(conversationShareArtifactUploadDataSchema.parse(upload)).toEqual(upload);
++    // 旧版本服务端多带的字段被忽略，不让上传失败。
++    expect(
++      conversationShareArtifactUploadDataSchema.parse({ ...upload, safety_status: "pending" }),
++    ).toEqual(upload);
++  });
++
++  it("shows a refusal with a code the client does not know as a generic failure that can be retried", () => {
++    const kind = classifyConversationShareError(422, 3216);
++    expect(kind).toBe("unknown");
++    expect(resolveConversationSharePublishErrorMessageId({ kind, status: 422, code: 3216 })).toBe(
++      "conversationShare.publishFailed",
++    );
++    expect(conversationShareErrorRequiresChange(3216)).toBe(false);
++  });
++
++  it("does not treat any confirm answer as a state to wait for", () => {
++    expect(classifyConversationShareError(409, 3215)).toBe("unknown");
++    expect(classifyConversationShareError(503, 3217)).toBe("service_unavailable");
++  });
++
++  it("still requires a change after a structural or content rejection", () => {
++    for (const code of [3205, 3207, 3208, 3209]) {
++      expect(conversationShareErrorRequiresChange(code)).toBe(true);
++    }
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 7f955a97..99999387 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -203,6 +203,7 @@
+   "packages/ui/test/motionTokens.test.ts",
+   "packages/ui/test/lieflatCharts.test.ts",
+   "packages/ui/test/anetServices.test.ts",
++  "packages/ui/test/conversationShareRejection.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

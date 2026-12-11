@@ -4,7 +4,7 @@
     DOCX Skill — Environment Setup for Windows (Win10/Win11)
 .DESCRIPTION
     Detects platform, checks and installs all dependencies for the DOCX skill.
-    Supports China mirror fallback for pip/npm.
+    Supports China mirrors for pip/npm when -UseChinaMirror is given.
 #>
 
 param(
@@ -58,26 +58,16 @@ Write-Host "Platform: $WinName (Build $($WinVer.Build)), $([System.Runtime.Inter
 Write-Host "DOCX_SKILL_DIR=$DOCX_SKILL_DIR"
 Write-Host ""
 
-# ── China mirror detection ──
+# ── China mirrors: used only with -UseChinaMirror ──
 $PipMirrorArgs = @()
 $NpmMirrorArgs = @()
 
-if ($UseChinaMirror) {
-    $global:UseCN = $true
-} else {
-    try {
-        $null = Invoke-WebRequest -Uri "https://pypi.org" -TimeoutSec 3 -UseBasicParsing -ErrorAction Stop
-        $global:UseCN = $false
-    } catch {
-        Write-Warn "pypi.org unreachable - enabling China mirrors"
-        $global:UseCN = $true
-    }
-}
+$global:UseCN = [bool]$UseChinaMirror
 
 if ($global:UseCN) {
-    $PipMirrorArgs = @("-i", "https://pypi.tuna.tsinghua.edu.cn/simple", "--trusted-host", "pypi.tuna.tsinghua.edu.cn")
+    $PipMirrorArgs = @("-i", "https://pypi.tuna.tsinghua.edu.cn/simple")
     $NpmMirrorArgs = @("--registry", "https://registry.npmmirror.com")
-    Write-Info "China mirrors enabled (pip: tuna, npm: npmmirror)"
+    Write-Info "China mirrors enabled by -UseChinaMirror (pip: tuna, npm: npmmirror)"
     Write-Host ""
 }
 

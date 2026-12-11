@@ -1,6 +1,21 @@
 import { decodeFilePathUriEscapes, isAbsoluteFilePath, joinFilePath } from "@/lib/path.js";
 import { stripBalancedAssistantPathQuotes } from "@/lib/assistantPathQuotes.js";
 
+/** 会让浏览器向第三方发起请求的图片地址：绝对 http(s) 与协议相对 `//host`。 */
+export function isRemoteImageDestination(destination: string): boolean {
+  const trimmed = destination.trim().replace(/^<|>$/gu, "");
+  return /^(?:https?:)?\/\//iu.test(trimmed);
+}
+
+/** 远程图片地址的主机名，用于点击加载前的提示；无法解析时返回 null。 */
+export function readRemoteImageHost(destination: string): string | null {
+  try {
+    return new URL(destination.trim(), "https://image.invalid").host || null;
+  } catch {
+    return null;
+  }
+}
+
 /** 文件链接里的一段行号（从 1 开始，原样保留写法里的起止行；校验与截断在打开预览时做）。 */
 export interface MarkdownFileLinkLineRange {
   startLine: number;

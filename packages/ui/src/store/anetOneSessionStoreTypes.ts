@@ -24,7 +24,6 @@ import {
   type ANetOneSessionActiveTurnKind,
   type ANetOneContextUsageBreakdownItem,
   type InputId,
-  type SessionCreateSource,
   type ManagedWorktreeCreation,
 } from "@anet-one/shared";
 import type { SessionConfigState, SubmissionMode } from "@anet-one/shared/anet-one-protocol-v4";
@@ -209,7 +208,6 @@ export interface WorkspaceANetOneUIState {
   taskUnreadByTaskId: Record<string, boolean>;
   /** 任务列表的乐观元数据，解决新 task 落盘前左侧列表显示慢半拍的问题 */
   optimisticTaskListByTaskId: Record<string, ANetOneTaskMeta>;
-  draftCreateSource: SessionCreateSource;
   /** 当前 workspace 选中的 ANet One Agent provider */
   selectedProvider: ANetOneProvider;
   /** 当前模型供应商选中键（native/custom/ghost） */
@@ -310,7 +308,6 @@ export interface ANetOneSessionStoreState {
     options?: {
       projectId?: string | null;
       taskGroupId?: string | null;
-      createSource?: SessionCreateSource;
     },
   ) => void;
   bindRuntimeProvider: (
@@ -577,7 +574,6 @@ export function createDefaultWorkspaceState(
     taskConfigOptionsStatusByTaskId: {},
     taskUnreadByTaskId: {},
     optimisticTaskListByTaskId: {},
-    draftCreateSource: "session",
     selectedProvider,
     selectedSupplierKey: buildNativeSupplierKey(selectedProvider),
     isGhostSupplier: false,

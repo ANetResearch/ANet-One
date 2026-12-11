@@ -167,9 +167,6 @@ modules:
   - id: formal-proof
     roots: [packages/formal-proof/src]
     managed: false
-  - id: stream-animate
-    roots: [packages/stream-animate/src]
-    managed: false
   - id: e2e-report
     roots: [packages/e2e-report/src]
     managed: false
@@ -187,47 +184,16 @@ modules:
     roots: [apps/anet-one-cli]
     managed: false
   # sqlite-migrations：由 architecture:adopt 登记
-  # Agent runtime 退出诊断：desktop 稳定性上报与 Host 退出提示共用的纯函数判定。
-  - id: agent-crash-diagnostic
-    roots: [packages/shared/src/agent-crash-diagnostic]
+  # 日志脱敏：导出日志与 CLI 写盘共用的纯函数规则。
+  - id: log-redaction
+    roots: [packages/shared/src/log-redaction]
     managed: true
     requires: []
     publicEntrypoints:
-      - packages/shared/src/agent-crash-diagnostic/index.ts
-      - packages/shared/src/agent-crash-diagnostic/contract.ts
+      - packages/shared/src/log-redaction/index.ts
+      - packages/shared/src/log-redaction/contract.ts
     layers: {app: "."}
     owner: desktop
-  # 反馈排障材料脱敏：工单正文与诊断 ZIP 共用的纯函数规则。
-  - id: feedback-privacy
-    roots: [packages/shared/src/feedback-privacy]
-    managed: true
-    requires: []
-    publicEntrypoints:
-      - packages/shared/src/feedback-privacy/index.ts
-      - packages/shared/src/feedback-privacy/contract.ts
-    layers: {app: "."}
-    owner: desktop
-  - id: conversation-telemetry-engine
-    roots: [packages/shared/src/conversation-telemetry, packages/shared/vitest.config.ts]
-    managed: true
-    requires: [shared]
-    publicEntrypoints:
-      - packages/shared/src/conversation-telemetry/index.ts
-      - packages/shared/src/conversation-telemetry/contract.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-      - packages/shared/src/conversation-telemetry/providerTelemetryIdentity.ts
-      - packages/shared/src/conversation-telemetry/remoteTelemetryEvent.ts
-    layers: {app: "."}
-    owner: conversation
-  - id: conversation-telemetry-service
-    roots: [packages/services/src/conversation-telemetry]
-    managed: true
-    requires: [shared, services, rpc, conversation-telemetry-engine]
-    publicEntrypoints:
-      - packages/services/src/conversation-telemetry/remoteConversationTelemetry.ts
-      - packages/services/src/conversation-telemetry/contract.ts
-    layers: {app: "."}
-    owner: conversation
   - id: sqlite-migrations
     roots:
       - packages/shared/src/sqlite-migrations
@@ -837,30 +803,13 @@ modules:
       - apps/anet-one-cli/packages/core/src/runtime/methods/tool-result-settlement.ts
       - apps/anet-one-cli/packages/core/tests/tool-result-settlement
     managed: true
-    requires: [anet-one-cli, session-features]
+    requires: [anet-one-cli]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/runtime/methods/tool-result-settlement.ts
       - apps/anet-one-cli/packages/core/src/runtime/tool-result-settlement/contract.ts
     layers: {app: .}
     owner: agent
 
-  # remote-input-prediction：手机远控输入预测（v4 线格式、Host 侧开关、CLI 只读查询）。
-  # 规格：docs/web-remote-control/mobile-input-prediction.md。
-  - id: remote-input-prediction
-    roots:
-      - packages/shared/src/anet-one-protocol-v4/input-prediction
-      - packages/services/src/anet-one-agent/inputPredictionSwitch.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/input-prediction-handler.ts
-      - apps/anet-one-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts
-    managed: true
-    requires: [shared, anet-one-cli]
-    publicEntrypoints:
-      - packages/shared/src/anet-one-protocol-v4/input-prediction/contract.ts
-      - packages/services/src/anet-one-agent/inputPredictionSwitch.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/input-prediction-handler.ts
-      - apps/anet-one-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts
-    layers: {app: .}
-    owner: remote
   # context-composition：context 组成（扩展进程 P1）：v4 线格式、CLI 分类/预演/修订号/协议处理、App 侧查询与通知。
   # 规格：apps/anet-one-cli/docs/design/v2/model/context-composition.md。
   - id: context-composition
@@ -996,16 +945,6 @@ modules:
     publicEntrypoints:
       - apps/anet-one-cli/packages/node-repl-host/src/call-ledger/contract.ts
     layers: {adapters: .}
-    owner: agent
-  - id: session-features
-    roots:
-      - apps/anet-one-cli/packages/core/src/runtime/session-features
-      - apps/anet-one-cli/packages/core/tests/session-features
-    managed: true
-    requires: [anet-one-cli]
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/core/src/runtime/session-features/contract.ts
-    layers: {app: .}
     owner: agent
   - id: provider-tool-rounds
     roots:
@@ -1425,65 +1364,6 @@ modules:
       ui: .
     owner: conversation
 
-  # 发行策略使用独立目录；修改后的文件由本模块承担边界检查。
-  - id: request-security-edition
-    roots: [packages/shared/src/request-security-edition]
-    managed: true
-    requires: [shared]
-    publicEntrypoints:
-      - packages/shared/src/request-security-edition/index.ts
-      - packages/shared/src/request-security-edition/policy.ts
-      - packages/shared/src/request-security-edition/verification-policy.ts
-      - packages/shared/src/request-security-edition/contract.ts
-    layers: {adapters: .}
-    owner: request-security
-
-  # local-ttft-contract：由 architecture:adopt 登记
-  - id: local-ttft-contract
-    roots:
-      - packages/shared/src/local-ttft
-    managed: true
-    requires: []
-    publicEntrypoints:
-      - packages/shared/src/local-ttft/contract.ts
-    layers:
-      contract: .
-  # local-ttft-renderer：由 architecture:adopt 登记
-  - id: local-ttft-renderer
-    roots:
-      - packages/ui/src/v4/telemetry/local-ttft
-    managed: true
-    requires:
-      - shared
-      - ui
-    publicEntrypoints:
-      - packages/ui/src/v4/telemetry/local-ttft/contract.ts
-    layers:
-      ui: .
-  # local-ttft-desktop：由 architecture:adopt 登记
-  - id: local-ttft-desktop
-    roots:
-      - packages/desktop/src/renderer/src/local-ttft
-    managed: true
-    requires:
-      - shared
-      - ui
-    publicEntrypoints:
-      - packages/desktop/src/renderer/src/local-ttft/contract.ts
-    layers:
-      ui: .
-  # local-ttft-cli：由 architecture:adopt 登记
-  - id: local-ttft-cli
-    roots:
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/local-ttft
-    managed: true
-    requires:
-      - shared
-      - anet-one-cli
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/local-ttft/contract.ts
-    layers:
-      adapters: .
   # file-open-apps：由 architecture:adopt 登记
   - id: file-open-apps
     roots:
@@ -1956,26 +1836,6 @@ modules:
       ui: .
     owner: conversation
 
-  # cli-memory-diagnostics：由 architecture:adopt 登记
-  - id: cli-memory-diagnostics
-    roots:
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics
-      - apps/anet-one-cli/packages/adapters/tests/memory-diagnostics
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/resource-sampler.ts
-      - packages/services/src/feedback/feedbackLogArchive.ts
-      - packages/desktop/scripts/cli-diagnostic-evidence-smoke.mjs
-      - packages/services/src/anet-one-agent/agentStderrCollector.ts
-    managed: true
-    requires: [shared, anet-one-cli, agent-crash-diagnostic]
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/index.ts
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/contract.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/resource-sampler.ts
-      - packages/services/src/feedback/feedbackLogArchive.ts
-      - packages/services/src/anet-one-agent/agentStderrCollector.ts
-    layers:
-      adapters: .
-    owner: agent
   # shortcuts：快捷键内核（docs/desktop/shortcut-settings-spec.md）。公开入口沿用登记前各处直接引用的文件
   - id: shortcuts
     roots:
@@ -2110,10 +1970,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/ui/src/app-shell/WorkflowRunFillFrames.tsx]
     reason: 上游已有的侧板补全框只修一处崩溃——框的 svg 不再按量到的尺寸定盒子，消除它与滚动条互相触发的无限更新（Maximum update depth）；不新增导入、不改模块边界，本次不接管整个 ui 未受管模块。
-  - id: removed-tool-grouping-action-catalog
-    rule: unmanaged-new-file
-    paths: [packages/ui/src/lib/userActionTraceCatalog.ts]
-    reason: 上游已有埋点目录仅删除已移除分组选项的三个事件声明；本次不接管整个 UI lib 目录。
   - id: assistant-block-order-tool-part-order-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/core/src/agent/tool-part-order.ts]
@@ -2122,14 +1978,10 @@ exceptions:
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/tools/prompt-trajectory/src/message-continuity.ts]
     reason: 已准入的调试工具比较回复前折叠多个文字块，适配每个文字块单独回放（apps/anet-one-cli/docs/design/v2/model/assistant-block-order.md）；只读比较逻辑，不改变模块边界。
-  - id: session-features-attribution-header-edit
+  - id: opencode-session-header-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/adapters/src/model/runner-attribution.ts]
-    reason: 已准入的归因头构造器只追加 x-anet-one-session-features（docs/design/v2/model/session-features-header.md）；它仍是全部归因头的唯一写入点，签名与模块边界不变，接管整个 adapters 包不在本次范围内。
-  - id: session-features-workflow-command-pattern-edit
-    rule: unmanaged-new-file
-    paths: [apps/anet-one-cli/packages/core/src/runtime/methods/dynamic-workflow-activation.ts]
-    reason: 已准入的动态工作流激活只导出既有 `/workflow` 历史判据常量，供 session-features 的历史推导复用同一判据；激活行为、owner 与模块边界不变。
+    reason: 已准入的请求上下文头构造器只保留 OpenCode Go 入口所需的 x-opencode-session；它是模型请求上下文头的唯一写入点，签名与模块边界不变，接管整个 adapters 包不在本次范围内。
   - id: node-repl-call-ledger-cua-bridge-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/cua-bridge.ts]
@@ -2137,11 +1989,11 @@ exceptions:
   - id: node-repl-call-ledger-cua-broker-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/cua-broker.ts]
-    reason: 已准入的 node_repl CUA broker 改为只认 node-repl-call-ledger 签发的本次调用 token，按账本条目构造会话信息并把目标应用身份记进账本（20-node-repl-call-ledger.md「CUA broker」）；MR !3207 再在 token 校验之后把会话能力标签用的 computerUse 记进账本（docs/design/v2/model/session-features-header.md）；runtime 调用与响应格式不变。
+    reason: 已准入的 node_repl CUA broker 改为只认 node-repl-call-ledger 签发的本次调用 token，按账本条目构造会话信息并把目标应用身份记进账本（20-node-repl-call-ledger.md「CUA broker」）；runtime 调用与响应格式不变。
   - id: node-repl-call-ledger-result-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/result.ts]
-    reason: 已准入的 node_repl 结果组装改为只从账本 facts 取可信 key，忽略 Worker 结果消息里的同名字段（20-node-repl-call-ledger.md「结果组装」）；MR !3207 按同样处置追加 anet-one/nodeReplBrowserUse、anet-one/nodeReplComputerUse 两个 key（docs/design/v2/model/session-features-header.md）；结果内容与其他 meta 处置不变。
+    reason: 已准入的 node_repl 结果组装改为只从账本 facts 取可信 key，忽略 Worker 结果消息里的同名字段（20-node-repl-call-ledger.md「结果组装」）；结果内容与其他 meta 处置不变。
   - id: multi-cursor-badge-title-passthrough-edit
     rule: unmanaged-new-file
     paths:
@@ -2418,12 +2270,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/provider/src/config/provider-data-schema.ts]
     reason: 已有 api.type 枚举仅追加 google-interactions 与 google-generative-ai 两个值（apps/anet-one-cli/docs/design/v2/model/google-gemini-protocols.md）；不改其他 Schema、依赖方向或模块边界，本次不接管整个 provider 未受管模块。
-  - id: provider-endpoint-routing-unmanaged-edit
-    rule: unmanaged-new-file
-    paths:
-      - apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
-      - apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-options.ts
-    reason: Existing upstream routing assembly files gain the endpoint origin and injected JWT reader; adopting the full CLI model adapter directory needs a separate module boundary refactor.
   - id: workflow-mode-user-choice-unmanaged-edit
     rule: unmanaged-new-file
     paths:
@@ -2458,22 +2304,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/core/src/tool/handlers/workflow-skill-gate.ts]
     reason: 已入库的工作流技能门只更新一句注释，跟随 compaction 后读取状态改为只留补回的文件；门的判据、代码与 Core 模块边界不变，接管整个 tool 目录不在本次范围内。
-  - id: conversation-telemetry-existing-state-machine-size
-    rule: max-file-lines
-    paths:
-      - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-    reason: Relocate the existing renderer state machine and builders unchanged so desktop and execution share token/step semantics; retain one lifecycle owner instead of splitting state to meet line counts.
-  - id: conversation-telemetry-existing-state-machine-lint
-    rule: disable-count
-    paths:
-      - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-    reason: Preserve the two original file-length annotations while relocating the existing implementation.
-  - id: host-service-telemetry-existing-file
-    rule: unmanaged-new-file
-    paths: [packages/desktop/src/host/hostServiceResourceTelemetry.ts]
-    reason: Existing main-branch registration point gains a Host-only event and capability gate; adopting the whole Host runtime is outside this telemetry change.
   - id: browser-device-presets-export-unmanaged-new-files
     rule: unmanaged-new-file
     paths:
@@ -2509,11 +2339,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/ui/src/settings/FileTreeHtmlOpenSetting.tsx]
     reason: The opt-in "open HTML in the built-in browser on click" switch (docs/browser-use/2026-11-03-browser-element-screenshot-and-live-reload-spec.md) is a self-contained settings row rendered by the existing unmanaged BrowserSettingsSection, following the ProactiveSuggestionsSetting pattern; adopting packages/ui/src/settings needs a separate module boundary refactor.
-  - id: request-verification-config-recovery-presentation
-    rule: unmanaged-new-file
-    paths:
-      - packages/ui/src/request-security-edition/errors.ts
-    reason: 在现有官方版本安全校验展示入口补充配置读取失败的分类与本地化，不改变状态 owner 或模块边界；公共 errors.ts 入口及其开源占位实现承接同一契约，沿用本条精确路径准入；接管整个 UI 安全校验目录不属于本次网络恢复修复。
   - id: node-repl-no-progress-hint-unmanaged-edit
     rule: unmanaged-new-file
     paths:
@@ -2676,8 +2501,7 @@ exceptions:
     paths:
       - apps/anet-one-cli/packages/core/src/runtime/helpers/repetition-loop.ts
       - apps/anet-one-cli/packages/core/src/runtime/methods/turn-repetition-guard.ts
-      - apps/anet-one-cli/packages/adapters/src/model/model-request-headers.ts
-    reason: 模型异常兜底新增单轮重复循环检测（apps/anet-one-cli/docs/design/v2/loop/model-anomaly-fallbacks.md §5）：repetition-loop 是纯函数检测器，turn-repetition-guard 把它接到 model step 的流式回调并复用既有 stream recovery 重发；已有的 model-request-headers 只登记一个由调用上下文拥有的 x-anet-one-anomaly-guard header 名（model/README.md）。不新增 owner、协议或模块边界，接管整个 anet-one-cli 不在本次范围内。
+    reason: 模型异常兜底新增单轮重复循环检测（apps/anet-one-cli/docs/design/v2/loop/model-anomaly-fallbacks.md §5）：repetition-loop 是纯函数检测器，turn-repetition-guard 把它接到 model step 的流式回调并复用既有 stream recovery 重发，检测结果只留在本地。不新增 owner、协议或模块边界，接管整个 anet-one-cli 不在本次范围内。
   - id: dwf-world-run-authorization-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/dynamic-workflow/src/engine/engine-config.ts, apps/anet-one-cli/packages/dynamic-workflow/src/engine/engine-holes.ts, apps/anet-one-cli/packages/dynamic-workflow/src/engine/engine-state.ts, apps/anet-one-cli/packages/dynamic-workflow/src/engine/engine-world.ts, apps/anet-one-cli/packages/dynamic-workflow/src/engine/errors.ts, apps/anet-one-cli/packages/bootstrap/src/app/dynamic-workflow-run-compile.ts]

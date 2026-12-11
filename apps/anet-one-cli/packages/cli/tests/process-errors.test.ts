@@ -4,7 +4,6 @@ import { once } from "node:events";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { Writable } from "node:stream";
-import { parseANetOneProcessDiagnostic } from "@anet-one/shared/process-diagnostic";
 import { isProtocolServerInvocation } from "../src/arguments.js";
 import { interceptKnownRuntimeWarnings } from "../src/runtime-warnings.js";
 import { installProtocolStderrBoundary } from "../src/protocol-stderr.js";
@@ -81,6 +80,12 @@ class FakeProcess implements CliProcessErrorBoundaryTarget {
   }
 }
 
+function processErrorReports(output: string): Array<{ kind: string; origin: string }> {
+  return [...output.matchAll(/^\[anet-one\] process error kind=(\S+) origin=(\S+)$/gm)].map(
+    (match) => ({ kind: match[1]!, origin: match[2]! }),
+  );
+}
+
 function createStderr(): { output: () => string; write: (chunk: string) => boolean } {
   let value = "";
   return {
@@ -103,12 +108,15 @@ test("process error boundary observes uncaught exceptions without throwing", () 
 
   assert.match(stderr.output(), /kind=uncaughtException/);
   assert.match(stderr.output(), /uncaught boom/);
-  const events = stderr.output().split("\n").map(parseANetOneProcessDiagnostic).filter(Boolean);
-  assert.equal(events.length, 1);
-  assert.equal(events[0]?.name, "Error");
-  assert.equal(events[0]?.message, "uncaught boom");
-  assert.equal(events[0]?.stack, error.stack);
-  assert.equal(events[0]?.kind, "uncaughtException");
+  assert.ok(stderr.output().includes(error.stack!));
+  assert.deepEqual(processErrorReports(stderr.output()), [
+    { kind: "uncaughtException", origin: "uncaughtException" },
+  ]);
+  // 只写一段可读文本：标题行加错误栈。
+  assert.equal(
+    stderr.output(),
+    `[anet-one] process error kind=uncaughtException origin=uncaughtException\n${error.stack}\n`,
+  );
   assert.equal(target.listenerCount("uncaughtException"), 1);
   assert.equal(target.listenerCount("unhandledRejection"), 1);
   assert.equal(target.listenerCount("uncaughtExceptionMonitor"), 1);
@@ -128,13 +136,13 @@ test("process error boundary observes non-Error promise rejection reasons", () =
 
   assert.match(stderr.output(), /kind=unhandledRejection/);
   assert.match(stderr.output(), /rejected value/);
-  const event = stderr.output().split("\n").map(parseANetOneProcessDiagnostic).find(Boolean);
-  assert.equal(event?.kind, "unhandledRejection");
-  assert.equal(event?.message, "rejected value");
+  assert.deepEqual(processErrorReports(stderr.output()), [
+    { kind: "unhandledRejection", origin: "unhandledRejection" },
+  ]);
   dispose();
 });
 
-test("fatal diagnostics are bounded and shutdown is requested only once", () => {
+test("fatal error output is bounded and shutdown is requested only once", () => {
   const target = new FakeProcess();
   const stderr = createStderr();
   let fatalCount = 0;
@@ -149,12 +157,11 @@ test("fatal diagnostics are bounded and shutdown is requested only once", () => 
   target.emit("uncaughtExceptionMonitor", error, "uncaughtException");
   target.emit("uncaughtException", error);
   target.emit("uncaughtException", error);
-  const events = stderr.output().split("\n").map(parseANetOneProcessDiagnostic).filter(Boolean);
-  assert.equal(events.length, 1);
+  assert.deepEqual(processErrorReports(stderr.output()), [
+    { kind: "uncaughtException", origin: "uncaughtException" },
+  ]);
   assert.equal(fatalCount, 1);
-  assert.equal(events[0]?.origin, "uncaughtException");
-  assert.equal(events[0]?.message.length, 4000);
-  assert.ok((events[0]?.stack?.length ?? 0) <= 16_000);
+  assert.ok(stderr.output().length <= 16_000 + 200);
   dispose();
 });
 
@@ -227,14 +234,10 @@ for (const rejectionMode of ["throw", "strict"]) {
         const [code, signal] = await probe.exited;
         assert.equal(code, 1);
         assert.equal(signal, null);
-        const events = Buffer.concat(probe.stderr)
-          .toString()
-          .split("\n")
-          .map(parseANetOneProcessDiagnostic)
-          .filter(Boolean);
-        assert.equal(events.length, 1);
+        const reports = processErrorReports(Buffer.concat(probe.stderr).toString());
+        assert.equal(reports.length, 1);
         assert.equal(
-          events[0]?.kind,
+          reports[0]?.kind,
           command === "throw" ? "uncaughtException" : "unhandledRejection",
         );
       },

@@ -255,7 +255,6 @@ describe("AgentRuntime Dream handler", () => {
     expect(dreamContexts).toHaveLength(2);
     for (const context of dreamContexts) {
       expect(context).toMatchObject({
-        modelRequestSessionType: "main",
         metadata: { querySource: "project_memory_dream", skipTranscript: true },
       });
     }

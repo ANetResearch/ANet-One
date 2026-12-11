@@ -155,8 +155,6 @@ export function GeneralSectionContent({
   notificationSoundEnabled,
   closeToTrayOnWindows,
   keepAwakeWhileRunning = false,
-  mobilePushEnabled = true,
-  onMobilePushEnabledChange = async () => {},
   desktopChromiumHardwareAccelerationEnabled = true,
   receivePreviewUpdates,
   autoDownloadAndInstallUpdates,
@@ -199,9 +197,6 @@ export function GeneralSectionContent({
   notificationSoundEnabled: boolean;
   closeToTrayOnWindows: boolean;
   keepAwakeWhileRunning?: boolean;
-  /** 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4），仅桌面端展示 */
-  mobilePushEnabled?: boolean;
-  onMobilePushEnabledChange?: (enabled: boolean) => Promise<void>;
   desktopChromiumHardwareAccelerationEnabled?: boolean;
   receivePreviewUpdates: boolean;
   autoDownloadAndInstallUpdates: boolean;
@@ -700,23 +695,6 @@ export function GeneralSectionContent({
             />
           }
         />
-        {isDesktop ? (
-          <SettingsRow
-            searchId="settings.mobilePush"
-            label={intl.formatMessage({ id: "settings.mobilePush" })}
-            description={intl.formatMessage({ id: "settings.mobilePushDescription" })}
-            control={
-              <Switch
-                aria-label={intl.formatMessage({ id: "settings.mobilePush" })}
-                data-testid="settings-mobile-push-switch"
-                checked={mobilePushEnabled}
-                onCheckedChange={(checked) => {
-                  void onMobilePushEnabledChange(checked);
-                }}
-              />
-            }
-          />
-        ) : null}
         {/* 权限桥（specs/anet-inbox-link.md）：只在连接提供本机 ANet Inbox 服务时显示。 */}
         <ANetPermissionBridgeSetting />
         {isWindowsDesktop || isLinuxDesktop ? (
@@ -882,7 +860,7 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos,
   anetOneInteractionBehavior,
   askUserQuestionAutoResolutionEnabled = true,
-  modelIoFullRetentionEnabled = false,
+  modelIoRecordingEnabled = false,
   onNativeSearchEnhancementsEnabledChange,
   onTotalTokensReminderEnabledChange = async () => {},
   onAgentAlwaysBackgroundEnabledChange = async () => {},
@@ -890,7 +868,7 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange,
   onANetOneInteractionBehaviorChange,
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
-  onModelIoFullRetentionEnabledChange = async () => {},
+  onModelIoRecordingEnabledChange = async () => {},
   replyLanguage,
 }: {
   toolSearchMode?: AppToolSearchMode;
@@ -902,7 +880,7 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos: boolean;
   anetOneInteractionBehavior: ANetOneInteractionBehavior;
   askUserQuestionAutoResolutionEnabled?: boolean;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
   onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
   onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
   onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
@@ -910,7 +888,7 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
   onANetOneInteractionBehaviorChange: (behavior: ANetOneInteractionBehavior) => Promise<void>;
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
-  onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
+  onModelIoRecordingEnabledChange?: (enabled: boolean) => Promise<void>;
   /** 本机设置快照里的 Agent 回复语言；写入走 Main（见 ReplyLanguageSetting）。 */
   replyLanguage?: string;
 }) {
@@ -1065,17 +1043,17 @@ export function AgentBehaviorSectionContent({
         {hasServices ? <PluginAutoRecommendationSetting /> : null}
         {hasServices ? <DynamicWorkflowModeSetting /> : null}
         <SettingsRow
-          searchId="settings.modelIoFullRetention"
-          label={intl.formatMessage({ id: "settings.modelIoFullRetention" })}
+          searchId="settings.modelIoRecording"
+          label={intl.formatMessage({ id: "settings.modelIoRecording" })}
           description={intl.formatMessage({
-            id: "settings.modelIoFullRetentionDescription",
+            id: "settings.modelIoRecordingDescription",
           })}
           control={
             <Switch
-              aria-label={intl.formatMessage({ id: "settings.modelIoFullRetention" })}
-              checked={modelIoFullRetentionEnabled}
+              aria-label={intl.formatMessage({ id: "settings.modelIoRecording" })}
+              checked={modelIoRecordingEnabled}
               onCheckedChange={(checked) => {
-                void onModelIoFullRetentionEnabledChange(checked);
+                void onModelIoRecordingEnabledChange(checked);
               }}
             />
           }

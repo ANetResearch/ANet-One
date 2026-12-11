@@ -23,11 +23,6 @@ import type {
 import type { AppSettings, Locale } from "./protocol.js";
 import type { StorageCleanRequest, StorageCleanResult, StorageUsageSnapshot } from "./storage.js";
 import type {
-  RendererActionTraceBatchV1,
-  RendererActionTraceConfigV1,
-} from "./rendererActionTrace.js";
-import type { RendererHeapSample } from "./validation.js";
-import type {
   ExtensionNotificationClick,
   ExtensionNotificationPayload,
   NotificationsShowResult,
@@ -376,8 +371,6 @@ export const PlatformChannels = {
   StorageScanProgress: "anet-one:storage-scan-progress",
   /** Renderer → Main：打开外部 URL（用于 OAuth 跳转浏览器） */
   OpenExternal: "anet-one:open-external",
-  /** Renderer → Main：读取产品配置的反馈表单地址（未配置时为 null） */
-  GetFeedbackFormUrl: "anet-one:get-feedback-form-url",
   /** Renderer → Main：在系统文件管理器中打开路径 */
   OpenInFileManager: "anet-one:open-in-file-manager",
   /** Renderer → Main：使用系统默认应用打开本地文件 */
@@ -406,15 +399,6 @@ export const PlatformChannels = {
   ShareImport: "anet-one:share-import",
   /** Renderer → Main：renderer 已就绪，可接收缓存的 deep link */
   RendererReady: "anet-one:renderer-ready",
-  /** Renderer → Main：读取 Renderer 用户操作 Trace 灰度配置。 */
-  GetRendererActionTraceConfig: "anet-one:get-renderer-action-trace-config",
-  /** Main → Renderer：Renderer 用户操作 Trace 灰度配置变化。 */
-  RendererActionTraceConfigChanged: "anet-one:renderer-action-trace-config-changed",
-  /** Renderer → Main：发送已结束的 ui_action batch。 */
-  ReportRendererActionTraceBatch: "anet-one:report-renderer-action-trace-batch",
-  /** Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，单向 send，不需要回执。 */
-  ReportRendererHeapSample: "anet-one:report-renderer-heap-sample",
-  ReportLocalTtftBatch: "anet-one:report-local-ttft-batch",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
   ShowTaskNotification: "anet-one:show-task-notification",
   /** Main → Preload：通知 renderer 播放任务通知提示音 */
@@ -425,10 +409,9 @@ export const PlatformChannels = {
   ShowExtensionNotification: "anet-one:show-extension-notification",
   /** Main → Preload：用户点了扩展通知，携带插件 id 与要打开的视图 */
   ExtensionNotificationClick: "anet-one:extension-notification-click",
-  /** Renderer → Main：导出日志（打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示） */
+  /** Renderer → Main：导出日志（把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示） */
   ExportLogs: "anet-one:export-logs",
-  /** Renderer → Main：截取当前窗口作为反馈附件 */
-  CaptureWindowScreenshot: "anet-one:capture-window-screenshot",
+
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
    * main 用 BrowserGuestManager attach 该 guest（fire-and-forget）。CDP-on-guest pivot。
@@ -537,8 +520,6 @@ export const PlatformChannels = {
   SetTitleBarTheme: "anet-one:set-title-bar-theme",
   /** Renderer → Main：迁移旧版 Common MCP 配置 */
   MigrateLegacyCommonMcp: "anet-one:migrate-legacy-common-mcp",
-  /** Renderer → Main：获取当前设备的稳定标识符（deviceMid） */
-  GetDeviceId: "anet-one:get-device-id",
 } as const;
 
 export type PlatformChannelName = (typeof PlatformChannels)[keyof typeof PlatformChannels];
@@ -681,8 +662,6 @@ export const HostMessageTypes = {
   ResourceUsageSnapshotRequest: "resource-usage-snapshot-request",
   ResourceUsageSnapshotCancel: "resource-usage-snapshot-cancel",
   NetworkCapture: "network-capture",
-  /** main → host：Main 的实时界面语言变化（Host 用于 ANet One endpoint 的 X-Client-Language） */
-  ApplicationLocaleChanged: "application-locale-changed",
   /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
   ReplyLanguageChanged: "reply-language-changed",
 } as const;
@@ -721,12 +700,6 @@ export const HostResponseTypes = {
   AgentProcessSpawned: "agent-process-spawned",
   /** host 内的 agent 子进程退出 */
   AgentProcessExited: "agent-process-exited",
-  /** host → main：CLI 进程内自采样的 CPU / RSS */
-  AgentResourceSample: "agent-resource-sample",
-  /** host → main：Host 进程自身每 60 秒自采的 CPU / RSS / heap（资源遥测 host 角色的 heap 来源） */
-  HostResourceSample: "host-resource-sample",
-  McpResourceSamples: "mcp-resource-samples",
-  ToolExecResource: "tool-exec-resource",
   /** host → main：资源管理器采样结果（按 requestId 关联） */
   ResourceUsageSnapshotResult: "resource-usage-snapshot-result",
   NetworkCaptureBatch: "network-capture-batch",
@@ -1075,10 +1048,6 @@ export interface PlatformChannelMap {
     request: BrowserViewResidencyTransitionPayload;
     response: void;
   };
-  [PlatformChannels.GetFeedbackFormUrl]: {
-    request: void;
-    response: string | null;
-  };
   [PlatformChannels.OpenInFileManager]: {
     request: string;
     response: { success: boolean; error?: string };
@@ -1118,23 +1087,6 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.RendererReady]: {
     request: void;
-    response: void;
-  };
-  [PlatformChannels.GetRendererActionTraceConfig]: {
-    request: void;
-    response: RendererActionTraceConfigV1;
-  };
-  [PlatformChannels.RendererActionTraceConfigChanged]: {
-    request: RendererActionTraceConfigV1;
-    response: void;
-  };
-  [PlatformChannels.ReportRendererActionTraceBatch]: {
-    request: RendererActionTraceBatchV1;
-    response: void;
-  };
-  // 单向 send（不是 invoke）：60 秒一条的旁路遥测样本，renderer 不等 main 回执。
-  [PlatformChannels.ReportRendererHeapSample]: {
-    request: RendererHeapSample;
     response: void;
   };
   [PlatformChannels.ShowTaskNotification]: {
@@ -1180,15 +1132,6 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExportLogs]: {
     request: void;
     response: { success: boolean; path?: string; error?: string };
-  };
-  [PlatformChannels.CaptureWindowScreenshot]: {
-    request: void;
-    response: {
-      dataBase64: string;
-      filename: string;
-      contentType: string;
-      size: number;
-    } | null;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

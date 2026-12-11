@@ -23,12 +23,10 @@ import type {
   ANetOneTaskMode,
   ANetOneConfigOption,
   ANetOneError,
-  ANetOneAssistantMessageFeedback,
   ANetOnePromptAttachment,
   ANetOneProvider,
   ANetOneWorkspaceEvent,
   TraceId,
-  ANetOneSessionFile,
   ANetOneAgentMcpServer,
   ANetOneTaskSnapshot,
   ANetOneTaskSnapshotBody,
@@ -545,15 +543,6 @@ export interface IANetOneTaskService {
 
   /** 读取绑定 Session 的原模型选择；不从候选菜单反推，不做有效解析或写入。 */
   getTaskModelSelection(params: { taskId: string }): Promise<ModelSelection | null>;
-
-  /** 持久化用户对 assistant 回复的本地反馈；不会注入 provider 上下文。 */
-  setAssistantMessageFeedback(params: {
-    taskId: string;
-    workspacePath: string;
-    workspaceIdentity?: string;
-    turnIndex: number;
-    feedback: ANetOneAssistantMessageFeedback | null;
-  }): Promise<ANetOneSessionFile>;
 
   /**
    * 补齐 task 已存在的 provider session，使其覆盖当前 canonical task 的完整对话边界。

@@ -1,5 +1,4 @@
 import {
-  isEndpointConfigured,
   type IPlatformService,
   type RemoteTarget,
   type WebRemoteControlStatus,
@@ -106,19 +105,12 @@ export function createWebPlatform(options?: {
     openExternal: (url) => {
       window.open(url, "_blank", "noopener,noreferrer");
     },
-    getFeedbackFormUrl: async () => {
-      const feedbackFormUrl = import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL;
-      return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
-    },
     openInFileManager: () =>
       Promise.resolve({ success: false, error: "Not supported in web mode" }),
     openExternalFile: () => Promise.resolve({ success: false, error: "Not supported in web mode" }),
     onPaymentCallback: () => () => {},
     onShareImport: () => () => {},
     notifyRendererReady: () => {},
-    // 手机端不上报遥测，也不经中继转发给桌面端。
-    reportTelemetryEvent: () => Promise.resolve(),
-    reportArmsCustomEvent: () => Promise.resolve(),
     showTaskNotification: (payload) => {
       if (document.hasFocus()) {
         return;
@@ -155,7 +147,6 @@ export function createWebPlatform(options?: {
     onWindowFullscreenChanged: () => () => {},
     onTaskNotificationClick: () => () => {},
     exportLogs: () => Promise.resolve({ success: false, error: "Not supported in web mode" }),
-    captureWindowScreenshot: () => Promise.resolve(null),
     importChromeBrowserData: (_options) =>
       Promise.resolve({
         success: false,
@@ -193,19 +184,5 @@ export function createWebPlatform(options?: {
     executeDesktopCommand: () => Promise.resolve(),
     setApplicationLocale: (_locale) => Promise.resolve(),
     setTitleBarTheme: () => Promise.resolve(),
-    getDeviceId: () => {
-      const nav = globalThis.navigator as Navigator & { platform?: string };
-      const platform = nav?.platform ?? "";
-      const screenWidth = globalThis.screen?.width;
-      const screenHeight = globalThis.screen?.height;
-      const colorDepth = globalThis.screen?.colorDepth;
-      const parts = [
-        platform,
-        screenWidth !== undefined ? String(screenWidth) : "",
-        screenHeight !== undefined ? String(screenHeight) : "",
-        colorDepth !== undefined ? String(colorDepth) : "",
-      ];
-      return parts.filter(Boolean).join("|");
-    },
   };
 }

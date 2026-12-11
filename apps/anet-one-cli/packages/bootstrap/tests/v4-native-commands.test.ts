@@ -1561,7 +1561,6 @@ describe("supports 分流", () => {
       "applyFileRewind",
       "editUserQuery",
       "retryTurn",
-      "setAssistantFeedback",
       "sendQueuedNow",
       "editQueueItem",
       "applyQueueItemsConfig",

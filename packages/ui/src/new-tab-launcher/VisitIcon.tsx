@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GlobeIcon } from "lucide-react";
+import { isCachedFaviconDataUrl } from "@/store/browserRecentVisitsStore.js";
 
 export function VisitIcon({
   url,
@@ -9,11 +10,10 @@ export function VisitIcon({
   className?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  return url && failedUrl !== url ? (
+  // 只渲染访问时缓存的 data URL 图标，新标签页不向访问过的网站重新请求图标。
+  return isCachedFaviconDataUrl(url) && failedUrl !== url ? (
     <img
       src={url}
-      // 外站图标沿用浏览器标签的请求和拖拽策略。
-      referrerPolicy="no-referrer"
       draggable={false}
       alt=""
       className={`${className} shrink-0 object-contain`}

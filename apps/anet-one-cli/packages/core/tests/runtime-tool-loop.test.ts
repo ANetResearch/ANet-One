@@ -1950,14 +1950,10 @@ describe("AgentRuntime tool loop", () => {
     expect(secondRequestText).toContain("tool-ok");
     expect(secondRequestText).toContain("<task-notification>");
     expect(secondRequestText).toContain("<task-id>active-loop-bg</task-id>");
-    const completedTurns = (await eventStore.getEvents(sessionId))
-      .filter((event) => event.type === SessionEventType.TurnComplete)
-      .map(
-        (event) =>
-          (event.payload as { backgroundSubagentResultConsumed?: boolean })
-            .backgroundSubagentResultConsumed,
-      );
-    expect(completedTurns).toContain(true);
+    const completedTurns = (await eventStore.getEvents(sessionId)).filter(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    expect(completedTurns).toHaveLength(1);
   });
 
   it("drains a subagent message before the next active tool-loop model request", async () => {
@@ -2980,88 +2976,6 @@ describe("AgentRuntime tool loop", () => {
     await runtime.executeTurn("ask a clarification if needed");
 
     expect(toolNames).toContain("AskUserQuestion");
-  });
-
-  it("refreshes provider runtime headers before every model request in a tool loop", async () => {
-    const sessionId = createSessionId("runtime-provider-runtime-headers-per-request");
-    const eventStore = createTestSessionEventStore();
-    const registry = createToolRegistry();
-    registry.register({
-      inputSchema: {},
-      metadata: {
-        concurrentSafe: true,
-        destructive: false,
-        name: "ReadMarker",
-        needsApproval: false,
-        readOnly: true,
-        riskLevel: "low",
-        sideEffectScope: "none",
-      },
-      handler: async () => "marker-ok",
-    });
-    const refreshes: string[] = [];
-    let modelCallCount = 0;
-    const runtime = createTestAgentRuntime(
-      sessionId,
-      {
-        mode: "yolo",
-        modelSelection: createTestModelSelection({
-          providerId: "custom-provider",
-          modelId: "model-a",
-        }),
-      },
-      {
-        eventStore,
-        toolRegistry: registry,
-        providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-provider",
-          async refreshBeforeModelRequest(input) {
-            refreshes.push(`${input.providerId}:${input.reason}`);
-            return {
-              headersApplied: true,
-            };
-          },
-        },
-        modelFactory: createTestModelFactory({
-          async generateText(request: any, observation) {
-            await observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt?.({
-              attempt: 1,
-              abortSignal: request.abortSignal,
-              providerId: String(observation.model.providerId),
-              modelId: String(observation.model.modelId),
-              traceContext: observation.invocationContext?.traceContext,
-            });
-            modelCallCount++;
-            if (modelCallCount === 1) {
-              return {
-                finishReason: "tool-calls",
-                providerMetadata: undefined,
-                text: "",
-                toolCalls: [
-                  {
-                    id: "tool-read-marker",
-                    name: "ReadMarker",
-                    input: {},
-                  },
-                ],
-                usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
-              };
-            }
-            return {
-              finishReason: "stop",
-              providerMetadata: undefined,
-              text: "done",
-              usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
-            };
-          },
-        } as never),
-      },
-    );
-
-    await runtime.executeTurn("read marker then answer");
-
-    expect(modelCallCount).toBe(2);
-    expect(refreshes).toEqual(["custom-provider:model-request", "custom-provider:model-request"]);
   });
 
   it("continues an active target when idle and accounts usage", async () => {
@@ -6589,7 +6503,6 @@ describe("AgentRuntime tool loop", () => {
 
     expect(result?.response).toBe("continuing target");
     expect(modelCallCount).toBe(3);
-    expect(observations[1]?.invocationContext?.modelRequestSessionType).toBe("main");
     expect(stored?.status).toBe("active");
     expect(nextModelContext).toContain("completion verifier");
     expect(nextModelContext).toContain("A completed plan does not prove the target is complete.");

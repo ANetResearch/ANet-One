@@ -48,7 +48,6 @@ describe("办公与编程模式 M1", () => {
     const openModePage = async () => {
       await browser.keys([process.platform === "darwin" ? "Meta" : "Control", "Shift", "o"]);
       await $('[data-testid="onboarding-page"]').waitForDisplayed();
-      await clickText('[data-testid="onboarding-page"] button', "下一步");
       await clickText('[data-testid="onboarding-page"] button[aria-pressed] span', "办公模式");
     };
     await openModePage();
@@ -65,7 +64,7 @@ describe("办公与编程模式 M1", () => {
 
     const toggleByShortcut = () =>
       browser.keys([process.platform === "darwin" ? "Meta" : "Control", "Shift", "u"]);
-    // 快捷键虽由常驻引导组件处理，但不是这三个 UI 入口，不能误归到 app.onboarding。
+    // 快捷键由常驻引导组件处理；引导打开时也直接切换界面模式。
     await toggleByShortcut();
     await waitForMode("coding");
     await openModePage();
@@ -214,7 +213,10 @@ async function clickText(selector: string, text: string) {
 
 async function waitForMode(mode: string) {
   await browser.waitUntil(async () =>
-    browser.execute((expected) => localStorage.getItem("anet-one-interface-mode") === expected, mode),
+    browser.execute(
+      (expected) => localStorage.getItem("anet-one-interface-mode") === expected,
+      mode,
+    ),
   );
 }
 

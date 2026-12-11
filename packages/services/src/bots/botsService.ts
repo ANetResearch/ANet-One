@@ -199,7 +199,6 @@ import { createTelegramChannelRuntime } from "./telegramChannelRuntime.js";
 import { createBotTaskStreamHub } from "#src/bots/taskStreamHub.js";
 import { createWeixinChannelRuntime } from "./weixinChannelRuntime.js";
 import { createFeishuChannelRuntime } from "./feishuChannelRuntime.js";
-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
 
 const botsLogger = createServiceLogger("bots");
 
@@ -810,13 +809,6 @@ export function createBotsService(
   >();
   const runtimeByBotId = new Map<string, BotRuntimeInfo>();
   const pendingSelectionsByContext = new Map<string, SelectionPrompt>();
-  // 只读取任务订阅和运行状态的数量，不暴露消息内容。
-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("bots", () => ({
-    streamSubs: streamSubscriptions.size,
-    runningTasks: runningTasks.size,
-    typingIntervals: typingIntervals.size,
-    liveStatusProgress: liveStatusProgressByTaskId.size,
-  }));
   const pendingTaskSelectionsByContext = new Map<string, Map<string, BotTaskSelectionEntry>>();
   const pendingWorkspaceSelectionsByContext = new Map<
     string,
@@ -9944,7 +9936,6 @@ export function createBotsService(
       if (shutdownPromise) {
         return shutdownPromise;
       }
-      memoryDiagnostics.dispose();
       // 材料下载可能晚于 Host 关闭返回；先同步失效，再回收上传侧的取消代次。
       const pendingTopicKeys = invalidateBotActivity();
       const cancelUploads = (async () => {

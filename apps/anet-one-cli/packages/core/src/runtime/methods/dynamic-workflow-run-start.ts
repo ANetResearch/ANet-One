@@ -161,9 +161,7 @@ export async function startSavedWorkflowRun(
   // (3) toolCallId：`launch-` 前缀，日志与工具卡可辨于模型工具调用 id（`tool_*`）与 resume 重臂。
   const toolCallId = `launch-${randomUUID()}`;
   const hasArgs = Object.keys(validated.args).length > 0;
-  // 发起锚点：直接启动没有用户轮，铸一个 UUID v7 同时充当
-  // run 的 `run-launched.inputId` 与下面 controlOnly 启动轮的 inputId——启动轮 run 卡与子代理的
-  // agent_step 因此挂在同一个 message 下。
+  // 直接启动没有用户轮：铸一个 UUID v7 作为下面 controlOnly 启动轮的 inputId。
   const launchInputId = uuidv7();
   // 提交的声明阶段表读与启动轮 display 同一个「分析结果 → 有界显示图」投影（阶段来自控制流层，
   // 只传因果图就没有阶段），再过同一个 createWorkflowPhaseNames——两条路上同一脚本画同一条侧栏轨道。
@@ -188,7 +186,6 @@ export async function startSavedWorkflowRun(
       ...(hasArgs ? { args: validated.args } : {}),
       parentSessionId: this.sessionId,
       toolCallId,
-      launchInputId,
       ...(phaseNames === undefined ? {} : { phaseNames }),
       ...(phaseAlongside === undefined ? {} : { phaseAlongside }),
       ...(modelSelections === undefined ? {} : { modelBindings: modelSelections }),

@@ -39,8 +39,6 @@ export interface ANetOneProductServices {
   readonly preinstalledToolsBaseUrl: string;
   /** SSH 远端服务端安装包的下载根地址，按顺序尝试。 */
   readonly remoteAssetReleaseRoots: readonly string[];
-  /** 外部反馈表单。 */
-  readonly feedbackFormUrl: string;
   /**
    * ANet 运营的模型服务（OpenAI 兼容，Chat Completions）的基址，例如 `https://models.example.com/v1`。
    * 配置后模型供应商预设列表的第一项为“ANet”，用户只需填写 API Key。
@@ -61,7 +59,6 @@ export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.
   pluginAssetsBaseUrl: "",
   preinstalledToolsBaseUrl: "",
   remoteAssetReleaseRoots: Object.freeze([]) as readonly string[],
-  feedbackFormUrl: "",
   modelServiceUrl: "",
   modelServiceModelIds: Object.freeze([]) as readonly string[],
 });
@@ -79,7 +76,6 @@ export const ANET_ONE_PRODUCT_SERVICE_ENV: Readonly<Record<keyof ANetOneProductS
     pluginAssetsBaseUrl: "ANET_ONE_PLUGIN_ASSETS_BASE_URL",
     preinstalledToolsBaseUrl: "ANET_ONE_PREINSTALLED_TOOLS_BASE_URL",
     remoteAssetReleaseRoots: "ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS",
-    feedbackFormUrl: "ANET_ONE_FEEDBACK_FORM_URL",
     modelServiceUrl: "ANET_ONE_MODEL_SERVICE_URL",
     modelServiceModelIds: "ANET_ONE_MODEL_SERVICE_MODELS",
   });
@@ -138,7 +134,6 @@ export function resolveANetOneProductServices(
             .filter(Boolean),
         )
       : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteAssetReleaseRoots,
-    feedbackFormUrl: read("feedbackFormUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.feedbackFormUrl,
     modelServiceUrl: read("modelServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.modelServiceUrl,
     modelServiceModelIds: modelIds
       ? Object.freeze([

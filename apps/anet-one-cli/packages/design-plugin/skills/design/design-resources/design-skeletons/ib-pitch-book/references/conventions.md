@@ -1,3 +1,4 @@
+<!-- Modified by ZCode and ANet One: removed the disclaimer-slide conventions. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 # Investment-banking pitch book — layout conventions
 
 Use as a self-check before finishing **`index.html`**.
@@ -30,7 +31,3 @@ Use as a self-check before finishing **`index.html`**.
 
 - Four options; **recommended** option uses inverted emphasis (e.g. dark fill).
 - Each cell: headline, indicative value band, **for / against** bullets.
-
-## Disclaimer slide
-
-- Prepared for whom, sources, limitations, no reliance for transaction decisions.

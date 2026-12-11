@@ -7,7 +7,6 @@ const countedExtensions = new Set([".ts", ".tsx"]);
 const ignoredTestDirectories = new Set(["__tests__", "tests"]);
 const ignoredTestFileSuffixes = [".spec.ts", ".spec.tsx", ".test.ts", ".test.tsx"];
 const pathSeparatorPattern = /[\\/]+/u;
-const ignoredWorkspacePackageDirectories = new Set(["packages/debug"]);
 const ignoredDirectories = new Set([
   ".git",
   ".next",
@@ -28,11 +27,6 @@ const compareText = (left, right) => {
 };
 
 const toDisplayPath = (filePath) => filePath.split(pathSeparatorPattern).join("/");
-
-const isIgnoredWorkspacePackageDirectory = (root, directoryPath) => {
-  const relativePath = toDisplayPath(relative(root, directoryPath));
-  return ignoredWorkspacePackageDirectories.has(relativePath);
-};
 
 export const isTestSourceFile = (filePath) => {
   const displayPath = toDisplayPath(filePath);
@@ -79,11 +73,7 @@ export const collectTypeScriptFiles = async (rootDirectory) => {
       const absolutePath = join(directory, entry.name);
 
       if (entry.isDirectory()) {
-        if (
-          !ignoredDirectories.has(entry.name) &&
-          !ignoredTestDirectories.has(entry.name) &&
-          !isIgnoredWorkspacePackageDirectory(root, absolutePath)
-        ) {
+        if (!ignoredDirectories.has(entry.name) && !ignoredTestDirectories.has(entry.name)) {
           await walk(absolutePath);
         }
         continue;

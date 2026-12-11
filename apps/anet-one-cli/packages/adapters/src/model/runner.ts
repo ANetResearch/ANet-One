@@ -1,4 +1,3 @@
-import type { ModelRequestSecurityState } from "./request-security.js";
 // ============================================================
 // Vercel AI SDK model runner
 // ============================================================
@@ -12,7 +11,6 @@ import type {
   Logger,
   Model,
   ModelOptions,
-  ModelRequestAuth,
   ModelStatusSink,
   ModelStreamEvent,
   ModelTextResult,
@@ -21,7 +19,6 @@ import type {
 import type { RegistryModelConfig, RegistryProviderConfig } from "@anet-one/provider";
 import {
   AiSdkModelExecution,
-  type AiSdkResolvedModel,
   type AiSdkNetworkConfig,
   type AiSdkModelExecutionConfig,
   type EnvRecord,
@@ -64,8 +61,6 @@ export interface AiSdkModelAdapterOptions {
   transport?: typeof globalThis.fetch;
   observeTransport?: (transport: typeof globalThis.fetch) => typeof globalThis.fetch;
   defaultHeaders?: AiSdkModelExecutionConfig["defaultHeaders"];
-  requestSecurityState?: ModelRequestSecurityState;
-  endpointRoutingPort?: import("@anet-one/contracts").ProviderEndpointRoutingPort;
   network?: AiSdkNetworkConfig;
   runtime?: AiSdkModelRuntime;
   env?: EnvRecord;
@@ -74,7 +69,7 @@ export interface AiSdkModelAdapterOptions {
   retry?: AiSdkModelRetryOptions;
   statusSink?: ModelStatusSink;
   streamIdleTimeoutMs?: number;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
 }
 
 export interface CreateAiSdkModelOptions {
@@ -93,27 +88,20 @@ export class AiSdkModelAdapter {
   private readonly debugDir?: string;
   private readonly logger?: Logger;
   private readonly retry: ResolvedAiSdkModelRetryOptions;
-  private statusSink?: ModelStatusSink;
+  private readonly statusSink?: ModelStatusSink;
   private readonly streamIdleTimeoutMs: number;
-  private modelIoFullRetentionEnabled: boolean;
+  private modelIoRecordingEnabled: boolean;
 
   constructor(options: AiSdkModelAdapterOptions) {
     this.execution = new AiSdkModelExecution(
       {
         defaultHeaders: options.defaultHeaders,
-        ...(options.endpointRoutingPort
-          ? { endpointRoutingPort: options.endpointRoutingPort }
-          : {}),
         ...(options.network ? { network: options.network } : {}),
         ...(options.env ? { env: options.env } : {}),
       },
       {
         ...(options.transport ? { transport: options.transport } : {}),
         ...(options.observeTransport ? { observeTransport: options.observeTransport } : {}),
-        ...(options.requestSecurityState
-          ? { requestSecurityState: options.requestSecurityState }
-          : {}),
-        ...(options.logger ? { logger: options.logger } : {}),
       },
     );
     this.runtime = options.runtime ?? defaultRuntime;
@@ -123,33 +111,11 @@ export class AiSdkModelAdapter {
     this.retry = resolveAiSdkModelRetryOptions(options.retry, this.env);
     this.statusSink = options.statusSink;
     this.streamIdleTimeoutMs = options.streamIdleTimeoutMs ?? DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS;
-    this.modelIoFullRetentionEnabled = options.modelIoFullRetentionEnabled ?? false;
+    this.modelIoRecordingEnabled = options.modelIoRecordingEnabled ?? false;
   }
 
-  setModelIoFullRetentionEnabled(enabled: boolean): void {
-    this.modelIoFullRetentionEnabled = enabled;
-  }
-
-  addStatusSink(sink: ModelStatusSink): void {
-    const current = this.statusSink;
-    if (!current || current === sink) {
-      this.statusSink = sink;
-      return;
-    }
-    this.statusSink = {
-      async publish(event) {
-        // 多个 sink 必须独立执行：任一 sink 失败不得连带影响其他 sink，
-        // 也不能阻塞原有调用链。
-        const results = await Promise.allSettled([
-          Promise.resolve().then(() => current.publish(event)),
-          Promise.resolve().then(() => sink.publish(event)),
-        ]);
-        const failed = results.find(
-          (result): result is PromiseRejectedResult => result.status === "rejected",
-        );
-        if (failed) throw failed.reason;
-      },
-    };
+  setModelIoRecordingEnabled(enabled: boolean): void {
+    this.modelIoRecordingEnabled = enabled;
   }
 
   createModel(options: CreateAiSdkModelOptions): Model {
@@ -167,15 +133,7 @@ export class AiSdkModelAdapter {
     };
     const optionSpecs = options.modelConfig.optionSpecs;
     const toLegacyRequest = (request: ModelExecutionRequest): AiSdkModelTextRequest => {
-      const context = getCurrentModelInvocationContext();
-      // 调用级 runtime header Port 不下发到 Model：API-key Model 若消费该 Port，
-      // 会把静态鉴权误送到 Host 刷新并在请求前失败。
-      const {
-        refreshRuntimeHeadersBeforeAttempt: _refreshRuntimeHeadersBeforeAttempt,
-        ...invocationContext
-      } = context ?? {};
-      const shouldAttachReasoningTelemetry = request.options.reasoningLevel !== undefined;
-      const selectedReasoningLevel = request.options.reasoningLevel;
+      const invocationContext = getCurrentModelInvocationContext() ?? {};
       return {
         toolSearchEnabled: request.toolSearchEnabled,
         messages: request.messages,
@@ -184,49 +142,21 @@ export class AiSdkModelAdapter {
         abortSignal: request.abortSignal,
         maxOutputTokens: request.options.maxOutputTokens,
         ...invocationContext,
-        ...(shouldAttachReasoningTelemetry
-          ? {
-              modelCall: {
-                ...invocationContext.modelCall,
-                reasoning: {
-                  ...invocationContext.modelCall?.reasoning,
-                  // 过去按 none/off 等档位名称猜测 enabled/disabled，导致 Telemetry
-                  // 把 Provider 方言当成统一语义。这里只记录请求实际选择的公开档位。
-                  ...(selectedReasoningLevel ? { requestedLevel: selectedReasoningLevel } : {}),
-                },
-              },
-            }
-          : {}),
       };
     };
     const resolveForRequest = (
-      request: AiSdkModelTextRequest,
       optionValues: Required<ModelOptions>,
-    ): ((requestAuth?: ModelRequestAuth) => ResolvedAiSdkModel) => {
+    ): (() => ResolvedAiSdkModel) => {
       const maxOutputTokens = requireMaxOutputTokens(optionValues);
-      return request.refreshRuntimeHeadersBeforeAttempt
-        ? (requestAuth) => ({
-            ...assertSameBoundModel(
-              resolved,
-              boundResolution.resolveRequest({
-                options: {
-                  maxOutputTokens,
-                  reasoningLevel: optionValues.reasoningLevel,
-                },
-                requestAuth,
-              }),
-            ),
-            properties,
-          })
-        : () => ({
-            ...boundResolution.resolveRequest({
-              options: {
-                maxOutputTokens,
-                reasoningLevel: optionValues.reasoningLevel,
-              },
-            }),
-            properties,
-          });
+      return () => ({
+        ...boundResolution.resolveRequest({
+          options: {
+            maxOutputTokens,
+            reasoningLevel: optionValues.reasoningLevel,
+          },
+        }),
+        properties,
+      });
     };
     return createModel({
       requestCapabilities: resolveModelRequestCapabilities(options.providerConfig.api.type),
@@ -245,7 +175,7 @@ export class AiSdkModelAdapter {
           return this.generateTextWithResolved(
             legacyRequest,
             resolved,
-            resolveForRequest(legacyRequest, request.options),
+            resolveForRequest(request.options),
           );
         },
         streamText: (request) => {
@@ -253,7 +183,7 @@ export class AiSdkModelAdapter {
           return this.streamTextWithResolved(
             legacyRequest,
             resolved,
-            resolveForRequest(legacyRequest, request.options),
+            resolveForRequest(request.options),
           );
         },
       },
@@ -276,7 +206,7 @@ export class AiSdkModelAdapter {
       retry: this.retry,
       runtime: this.runtime,
       statusSink: this.statusSink,
-      modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
+      modelIoRecordingEnabled: this.modelIoRecordingEnabled,
     });
   }
 
@@ -297,7 +227,7 @@ export class AiSdkModelAdapter {
       runtime: this.runtime,
       statusSink: this.statusSink,
       streamIdleTimeoutMs: this.streamIdleTimeoutMs,
-      modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
+      modelIoRecordingEnabled: this.modelIoRecordingEnabled,
     });
   }
 
@@ -318,16 +248,6 @@ function requireMaxOutputTokens(options: ModelOptions): number {
     );
   }
   return options.maxOutputTokens;
-}
-
-function assertSameBoundModel(
-  bound: ResolvedAiSdkModel,
-  refreshed: AiSdkResolvedModel,
-): AiSdkResolvedModel {
-  if (bound.providerId !== refreshed.providerId || bound.modelId !== refreshed.modelId) {
-    throw new Error("Runtime header refresh changed the bound model identity.");
-  }
-  return refreshed;
 }
 
 function projectRequestHistory(

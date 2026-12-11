@@ -53,7 +53,7 @@ od:
   capabilities_required:
     - file_write
 ---
-<!-- Modified by ZCode and ANet One: rewritten as a Chinese six-section skeleton. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
+<!-- Modified by ZCode and ANet One: rewritten as a Chinese six-section skeleton; system fonts only. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # SaaS Landing Skill · 单页落地页骨架
 
@@ -122,7 +122,7 @@ od:
 
 只输出**单个 self-contained** `{项目名}.html`：
 - 所有 CSS 内联在 `<head>` 的 `<style>` 块
-- 字体走 Google Fonts CDN（含 system-ui fallback）
+- 字体用系统字体栈（以 system-ui 兜底），不引外部字体
 - 不引外部 JS
 - 语义化 HTML：`<header>` / `<main>` / `<section>` / `<footer>`
 

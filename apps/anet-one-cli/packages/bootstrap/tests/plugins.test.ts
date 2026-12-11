@@ -748,7 +748,7 @@ describe("ANet One plugins", () => {
     }
   });
 
-  it("includes the merged ANet One official marketplace and Claude marketplace for empty storage", async () => {
+  it("registers only the merged ANet One official marketplace for empty storage", async () => {
     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-default-marketplace-"));
 
     try {
@@ -770,17 +770,10 @@ describe("ANet One plugins", () => {
             // 未配置远端目录时官方市场只含随包插件。
             source: { source: "bundled" },
           }),
-          expect.objectContaining({
-            id: "claude-plugins-official",
-            isOfficial: true,
-            name: "claude-plugins-official",
-            pluginCount: 0,
-            source: {
-              repo: "anthropics/claude-plugins-official",
-              source: "github",
-            },
-          }),
         ]),
+      );
+      expect(overview.marketplaces.map((marketplace) => marketplace.id)).not.toContain(
+        "claude-plugins-official",
       );
       expect(
         JSON.parse(await readFile(join(pluginStorageRoot, "known_marketplaces.json"), "utf8")),
@@ -788,9 +781,6 @@ describe("ANet One plugins", () => {
         marketplaces: [
           expect.objectContaining({
             id: "anet-one-plugins-official",
-          }),
-          expect.objectContaining({
-            id: "claude-plugins-official",
           }),
         ],
       });

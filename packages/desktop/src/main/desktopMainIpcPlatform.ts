@@ -1,4 +1,3 @@
-import { decorateRequestSecurityLogArgs } from "./request-security-edition/index.js";
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
 import { isAbsolute } from "node:path";
@@ -35,7 +34,6 @@ import {
 import type { FileApplicationTarget } from "@anet-one/shared";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
-import { resolveFeedbackFormUrl } from "./desktopCommandHandlers.js";
 import { openInEditor } from "./openInEditor.js";
 import {
   openResourceManager,
@@ -50,7 +48,7 @@ import { resolveDesktopZoomLevelFromFactor } from "./desktopZoom.js";
 import { resolveDesktopWindowChromeState } from "./desktopWindowChromeState.js";
 import { isWindowTransforming } from "./desktopWindowTransform.js";
 import { handleWindowUnreadCountSync } from "./desktopWindowLifecycle.js";
-import { captureWindowScreenshot, openPathInFileManager } from "./desktopMainIpcHelpers.js";
+import { openPathInFileManager } from "./desktopMainIpcHelpers.js";
 import { registerCuaPermissionIpcHandlers } from "./desktopCuaPermissionIpc.js";
 import {
   registerDesktopBrowserIpcHandlers,
@@ -113,11 +111,11 @@ export function registerPlatformIpcHandlers(options: {
   setAutoDownloadAndInstallUpdates: (enabled: boolean) => Promise<void>;
   syncAppSettings: (patch: ReturnType<typeof appSettingsPatchSchema.parse>) => void;
   /** 关闭驻留托盘能力查询（spec：docs/desktop/linux-close-to-tray.md）；传入 monitor 的 refresh */
-  refreshCloseToTrayCapability: () => Promise<import("@anet-one/shared").DesktopCloseToTrayCapability>;
+  refreshCloseToTrayCapability: () => Promise<
+    import("@anet-one/shared").DesktopCloseToTrayCapability
+  >;
   /** 快捷键设置页录制态开关：true 时 main 重建菜单摘除可配置 accelerator（见 shortcut-settings-spec §7） */
   setShortcutRecordingActive?: (active: boolean, ownerWebContentsId?: number | null) => void;
-  /** 桌面端设备标识符（基于 userData 路径的 SHA-256） */
-  deviceMid: string;
   /** CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。 */
   attachBrowserGuest?: AttachBrowserGuest;
   /** renderer 自由尺寸变化 → 当前窗口所属的受控 tab。 */
@@ -390,7 +388,7 @@ export function registerPlatformIpcHandlers(options: {
     options.setShortcutRecordingActive?.(payload, event.sender.id);
   });
 
-  ipcMain.on(PlatformChannels.Log, (event, payload: unknown) => {
+  ipcMain.on(PlatformChannels.Log, (_event, payload: unknown) => {
     const result = rendererLogPayloadSchema.safeParse(payload);
     if (!result.success) {
       options.logger.warn("[renderer-log] invalid payload:", formatZodError(result.error));
@@ -398,10 +396,7 @@ export function registerPlatformIpcHandlers(options: {
     }
     (
       options.logger as unknown as { fromRenderer(level: string, args: unknown[]): void }
-    ).fromRenderer?.(
-      result.data.level,
-      decorateRequestSecurityLogArgs(result.data.args, event.sender.id),
-    );
+    ).fromRenderer?.(result.data.level, result.data.args);
   });
 
   ipcMain.handle(PlatformChannels.OpenInFileManager, async (_event, rawPath: string) =>
@@ -412,8 +407,6 @@ export function registerPlatformIpcHandlers(options: {
     logger: options.logger,
     currentApplicationLocale: options.currentApplicationLocale,
   });
-
-  ipcMain.handle(PlatformChannels.GetFeedbackFormUrl, () => resolveFeedbackFormUrl());
 
   ipcMain.handle(
     PlatformChannels.AcknowledgePostUpdateReleaseNotes,
@@ -481,12 +474,7 @@ export function registerPlatformIpcHandlers(options: {
     PlatformChannels.GetApplicationIcon,
     (_event, request: string | ApplicationIconRequest) => getApplicationIcon(request),
   );
-  ipcMain.handle(PlatformChannels.GetDeviceId, () => options.deviceMid);
   ipcMain.handle(PlatformChannels.ExportLogs, () => exportLogs());
-  ipcMain.handle(PlatformChannels.CaptureWindowScreenshot, async (event) => {
-    const senderWindow = BrowserWindow.fromWebContents(event.sender);
-    return captureWindowScreenshot(senderWindow);
-  });
   ipcMain.handle(
     PlatformChannels.OpenInEditor,
     (_event, payload: { editorId: string; path: string; options?: OpenInEditorOptions }) =>

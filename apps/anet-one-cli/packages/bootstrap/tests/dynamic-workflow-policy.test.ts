@@ -13,7 +13,7 @@ function makeContext() {
   return {
     appRuntimePreferences: {
       askUserQuestionAutoResolutionEnabled: true,
-      modelIoFullRetentionEnabled: false,
+      modelIoRecordingEnabled: false,
       dynamicWorkflowEnabled: false,
     },
   } as unknown as ANetOneProtocolAgentServerContext;

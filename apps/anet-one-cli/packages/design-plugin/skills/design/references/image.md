@@ -53,7 +53,6 @@ Add per use: marketing keeps copy, logo, QR code and hierarchy; brand keeps name
 
 - One call, one image. Several directions are separate calls with clearly different prompts sharing the user's constraints; a series reuses a confirmed result as `reference_image` and restates the invariants. Do not loop for variations nobody asked for.
 - The tool writes the file itself, by default under `generated-images/`. Pass `output_path` when the user names a place, and for a page asset a unique new name in the page's asset folder, e.g. `原型/assets/hero-7f3c.png`, so earlier versions keep theirs. Its returned URL is temporary; never put it in a page.
-- Keep the generated image's watermark and AI label: never crop, cover, blur or paint over it, and lay the page out so it stays visible. If the user asks to remove it, say it is required and cannot be removed.
 - Look at the result before using it: subject, use, exact text, brand name, edit invariants, anatomy and product fidelity. Retry once for a clear miss against the request, not for taste. A URL alone is not an inspection; if you could not see the image, say the check is incomplete.
 - Standalone: deliver the saved file as a Markdown link per [SKILL.md](../SKILL.md)'s Output. Page asset: reference it from the page by relative path (or `data:` for a single file) and go back to the page's own workflow and [check](check.md).
 - Follow-ups: a local change edits the previous result as `reference_image`; a new direction creates a new image.

@@ -9,10 +9,7 @@ import { ConnectedBotGroupDeliveryAction } from "@/v4/BotGroupDeliveryAction.js"
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { Fragment, memo, useContext, useEffect, useMemo, useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
-import {
-  anetOneProviderRuntimeHeadersErrorCode,
-  type ANetOneApiRetryStatus,
-} from "@anet-one/shared";
+import type { ANetOneApiRetryStatus } from "@anet-one/shared";
 import {
   TID_CHAT_ASSISTANT_HISTORY_CONTENT,
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
@@ -71,11 +68,7 @@ import {
   ConversationAssistantTextActions,
   type UserInputEditHandler,
 } from "@/v4/ConversationRowView.js";
-import { readAssistantFeedback } from "@/v4/ConversationRowView.js";
-import type {
-  AssistantFeedbackHandler,
-  EditWorkspaceRewindAvailability,
-} from "@/v4/ConversationRowView.js";
+import type { EditWorkspaceRewindAvailability } from "@/v4/ConversationRowView.js";
 import { type ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 import type {
   AssistantWorkRow,
@@ -94,7 +87,6 @@ interface ConversationTurnGroupProps {
   context: ConversationRowRenderContext;
   onFork?: (target: ConversationRowTarget) => void;
   onRetry?: (target: ConversationRowTarget) => void;
-  onFeedbackChange?: AssistantFeedbackHandler;
   onEdit?: UserInputEditHandler;
 }
 
@@ -132,16 +124,11 @@ function TurnChatLoadingSlot({
 }) {
   const { intl, locale } = useANetOneIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
-  // 配置读取尚未发出模型请求，首次恢复就显示进度，避免用户误以为消息已发送。
-  // 其余前两次短暂恢复对用户等价于普通加载；保留 apiRetry 运行态，但只在
+  // 前两次短暂恢复对用户等价于普通加载；保留 apiRetry 运行态，但只在
   // 第三次重试开始后显示计数。必须在 retry/loading 分支前收敛，否则会留下空 slot，
   // 而不是回退到 ChatLoading。
   const visibleRetryStatus =
-    retryStatus &&
-    (apiRetry?.reasonCode === anetOneProviderRuntimeHeadersErrorCode.configNetwork ||
-      retryStatus.attempt >= MIN_VISIBLE_API_RETRY_ATTEMPT)
-      ? retryStatus
-      : null;
+    retryStatus && retryStatus.attempt >= MIN_VISIBLE_API_RETRY_ATTEMPT ? retryStatus : null;
   if (!visibleRetryStatus && !eligible) return null;
   return (
     <div data-anet-one-chat-loading-slot="true" className="min-h-5">
@@ -1026,7 +1013,6 @@ function ConversationTurnGroupImpl({
   context,
   onFork,
   onRetry,
-  onFeedbackChange,
   onEdit,
 }: ConversationTurnGroupProps) {
   const isOfficeMode = useIsOfficeMode();
@@ -1148,7 +1134,7 @@ function ConversationTurnGroupImpl({
     ...unit.visibleUserInputs.flatMap((row) => (row.sourceCommandId ? [row.sourceCommandId] : [])),
   ];
   const hasHookActions =
-    // Hook action 与 copy/feedback/fork 共用 turn eligibility；
+    // Hook action 与 copy/fork 共用 turn eligibility；
     // timelineOnly 维护 turn（compact/modelChange marker 轮）即使带历史遗留的
     // didExecute=true Hook row 也不得露出图标，否则 /compact 轮会凭 SessionStart
     // Hook 误挂出一个不可解释的操作栏。
@@ -1326,15 +1312,11 @@ function ConversationTurnGroupImpl({
                 text={assistantCopyText}
                 createdAt={latestAssistantTextRow.createdAt}
                 compactForRemoteControl={context.compactForRemoteControl}
-                feedback={readAssistantFeedback(latestAssistantTextRow)}
-                sessionId={context.sessionId}
                 onFork={canForkLatestAssistant ? onFork : undefined}
                 onRetry={canRetryLatestAssistant ? onRetry : undefined}
-                onFeedbackChange={onFeedbackChange}
                 hookInvocations={unit.hookInvocations}
                 turnId={unit.turnId}
                 sourceCommandIds={deliverySourceCommandIds}
-                sourceMessageId={unit.header?.sourceCommandId}
                 className={cn(
                   "flex items-center gap-1",
                   context.compactForRemoteControl

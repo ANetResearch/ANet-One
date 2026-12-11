@@ -8,50 +8,18 @@ import {
   type PermissionBrokerResult,
 } from "@anet-one/contracts";
 import { deriveChildClientPorts } from "../src/runtime/helpers/child-client-ports.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "../src/runtime/methods/model-runtime-headers.js";
 
 /**
  * docs/anet-one-protocol-model-backed-control-requests.md「反向请求的会话路由与终止保证」契约 2。
  *
  * 回归背景（2026-09-09）：dwf actor 与 legacy workflow child 曾把 workspace 级端口原样塞进
  * runtime deps，于是子 runtime 带着自己的 `sess_dwf-…` 去问桌面；桌面找不到 session，
- * response 永不发出，子代理在首个模型请求前挂死。这里钉住派生的三条性质。
+ * response 永不发出，子代理在首个模型请求前挂死。这里钉住派生的性质。
  */
 describe("deriveChildClientPorts", () => {
   const rootSessionId = createSessionId("root-session");
   const childSessionId = createSessionId("child-session");
   const grandchildSessionId = createSessionId("grandchild-session");
-
-  it("子会话通过 core 原端口刷新 runtime headers，仍路由到根会话", async () => {
-    const received: unknown[] = [];
-    const response = { headersApplied: true };
-    const ports = deriveChildClientPorts(
-      {
-        providerRuntimeHeadersPort: {
-          refreshBeforeModelRequest: async (input) => {
-            received.push(input);
-            return response;
-          },
-        },
-      },
-      { agentId: "agent", agentType: "explore", childSessionId, parentSessionId: rootSessionId },
-    );
-    const refresh = createRefreshRuntimeHeadersBeforeModelAttempt(
-      { sessionId: childSessionId, ...ports } as never,
-      {
-        model: { providerId: "custom-provider", modelId: "model-a" } as never,
-        traceContext: { traceId: createTraceId() },
-      },
-    )!;
-    expect(await refresh({ attempt: 2 })).toEqual(response);
-    expect(received).toEqual([
-      expect.objectContaining({
-        sessionId: rootSessionId,
-        providerId: "custom-provider",
-        modelId: "model-a",
-      }),
-    ]);
-  });
 
   function makeRequest(sessionId = grandchildSessionId): PermissionBrokerRequest {
     return {
@@ -90,66 +58,12 @@ describe("deriveChildClientPorts", () => {
     description: "child agent",
   };
 
-  function headersInput(sessionId: ReturnType<typeof createSessionId>) {
-    return {
-      modelId: "model-a",
-      providerId: "provider-a",
-      reason: "model-request" as const,
-      sessionId,
-      traceContext: { traceId: createTraceId() } as never,
-    };
-  }
-
-  it("provider runtime headers 请求改写成父会话；嵌套两层收敛到根", async () => {
-    const seen: string[] = [];
-    const parentPort = {
-      shouldRefreshBeforeModelRequest: () => true,
-      refreshBeforeModelRequest: async (input: { sessionId: string }) => {
-        seen.push(input.sessionId);
-        return { headersApplied: true };
-      },
-    };
-
-    // root → child
-    const childPorts = deriveChildClientPorts(
-      { providerRuntimeHeadersPort: parentPort },
-      { ...originContext, parentSessionId: rootSessionId },
-    );
-    await childPorts.providerRuntimeHeadersPort!.refreshBeforeModelRequest(
-      headersInput(childSessionId),
-    );
-    expect(seen).toEqual([rootSessionId]);
-    expect(
-      childPorts.providerRuntimeHeadersPort!.shouldRefreshBeforeModelRequest?.({
-        modelId: "model-a",
-        providerId: "provider-a",
-      }),
-    ).toBe(true);
-
-    // child → grandchild：外层（离客户端更近的一层）最后改写，最终值必然是根会话。
-    const grandchildPorts = deriveChildClientPorts(
-      { providerRuntimeHeadersPort: childPorts.providerRuntimeHeadersPort! },
-      {
-        agentId: "agent-2",
-        agentType: "general-purpose",
-        childSessionId: grandchildSessionId,
-        description: "grandchild agent",
-        parentSessionId: childSessionId,
-      },
-    );
-    await grandchildPorts.providerRuntimeHeadersPort!.refreshBeforeModelRequest(
-      headersInput(grandchildSessionId),
-    );
-    expect(seen).toEqual([rootSessionId, rootSessionId]);
-  });
-
   it("父没有端口时不合成空实现（键缺席，不是 undefined 值）", () => {
     const derived = deriveChildClientPorts(
       {},
       { ...originContext, parentSessionId: rootSessionId },
     );
 
-    expect("providerRuntimeHeadersPort" in derived).toBe(false);
     expect("permissionBroker" in derived).toBe(false);
   });
 

@@ -1,6 +1,5 @@
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.js";
 import {
   advanceRecommendedPromptPane,
   getRecommendedPromptsForPane,
@@ -22,11 +21,9 @@ import {
 import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
 import { toast } from "@/components/ui/toast.js";
-import { usePlatform } from "@/hooks/usePlatform.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
-import { reportPromptTemplateClick } from "@/lib/promptTemplateTelemetry.js";
 import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetOneDraftSkillInvalidation.js";
 import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import {
@@ -35,9 +32,7 @@ import {
 } from "@/v4/ConversationDraftSuggestedPrompts.js";
 import { buildDraftSuggestedPluginMention } from "@/v4/draftSuggestedPromptPrefill.js";
 import { resolveDraftSuggestedPromptText } from "@/v4/draftSuggestedPromptItems.js";
-import {
-  DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS,
-} from "@/v4/draftSuggestedPromptItems.js";
+import { DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS } from "@/v4/draftSuggestedPromptItems.js";
 import {
   resolveDraftSuggestedPluginFlowStage,
   resolveSuggestedPluginClientBoundary,
@@ -84,14 +79,11 @@ export function ConversationDraftSuggestedPromptsContainer({
   workspaceIdentity,
   remoteSessionId,
   onOpenAutomations,
-  isDesktop = false,
   isWebRemoteControl = false,
 }: Props) {
   const { intl, locale } = useANetOneIntl();
-  const platform = usePlatform();
   const isOfficeMode = useIsOfficeMode();
   const { update } = useSettings();
-  const onboardingRecordService = useOnboardingRecordService();
   const recommendationPaneId = useId();
   const recommendationMode = isOfficeMode ? "office" : "coding";
   const recommendationRevision = useSyncExternalStore(
@@ -113,12 +105,6 @@ export function ConversationDraftSuggestedPromptsContainer({
     try {
       // 关闭按钮与引导、设置页共用持久化设置，避免另一份本地开关重新显示推荐。
       await update({ proactiveSuggestionsEnabled: false });
-      // 手动修改反向回写 record，换号同步时不会把已关闭的推荐复活；失败不阻塞关闭流程。
-      await onboardingRecordService
-        ?.updateRecordPreferences({ proactiveSuggestionsEnabled: false })
-        .catch((cause: unknown) => {
-          logger.warn("[v4-suggested-prompts] 回写引导记录失败", { error: String(cause) });
-        });
     } catch (error) {
       logger.warn("[v4-suggested-prompts] 关闭推荐失败", { error: String(error) });
       toast(intl.formatMessage({ id: "chat.officeSuggestions.closeError" }));
@@ -422,10 +408,6 @@ export function ConversationDraftSuggestedPromptsContainer({
           let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
           const installRequest = resolution.services.pluginManagementService.installPlugin({
             ...targetParams(),
-            telemetry: {
-              entry: "recommended_prompt",
-              client_kind: isWebRemoteControl ? "mobile" : "desktop",
-            },
             pluginName: flow.result!.pluginName!,
             marketplace: flow.result!.marketplace!,
             scope: "user",
@@ -469,10 +451,6 @@ export function ConversationDraftSuggestedPromptsContainer({
             operation,
             resolution.services.pluginManagementService.setPluginEnabled({
               ...targetParams(),
-              telemetry: {
-                entry: "recommended_prompt",
-                client_kind: isWebRemoteControl ? "mobile" : "desktop",
-              },
               pluginId: flow.plugin.stableId,
               enabled: true,
               operationId: flow.operationId,
@@ -533,16 +511,7 @@ export function ConversationDraftSuggestedPromptsContainer({
     async (item: DraftSuggestedPromptItem) => {
       const requestVersion = requestVersionRef.current + 1;
       requestVersionRef.current = requestVersion;
-      const templateName = resolveDraftSuggestedPromptText(item.label, locale);
       const prompt = resolveDraftSuggestedPromptText(item.prompt, locale);
-      if (isDesktop) {
-        // 埋点是旁路观测，必须早于导航或异步插件解析，且不能阻塞既有交互。
-        void reportPromptTemplateClick(platform, {
-          templateId: item.id,
-          templateName,
-          templatePrompt: prompt,
-        });
-      }
       if (
         onOpenAutomations &&
         item.actions?.includes(DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS)
@@ -701,11 +670,9 @@ export function ConversationDraftSuggestedPromptsContainer({
     [
       cancelOperation,
       clearOperationFeedback,
-      isDesktop,
       isWebRemoteControl,
       locale,
       onOpenAutomations,
-      platform,
       replacePlainPrompt,
       replaceWithResolvedPluginAndPrompt,
       resolution.rpcReady,

@@ -61,6 +61,18 @@ interface CertificateLike {
   issuerCert?: CertificateLike | null;
 }
 
+/**
+ * Windows 与 Linux 上 Chromium 的拼写检查会从 Google 的 CDN 下载 Hunspell 词典；macOS 使用系统
+ * 拼写检查，不下载词典。非 macOS 平台关闭拼写检查，任何 Session 都不发起词典下载。
+ */
+export function disableDownloadedSpellcheckDictionaries(
+  targetSession: Pick<Session, "setSpellCheckerEnabled">,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  if (platform === "darwin") return;
+  targetSession.setSpellCheckerEnabled(false);
+}
+
 const USE_CHROMIUM_DEFAULT_VERIFICATION = -3;
 const ACCEPT_CERTIFICATE = 0;
 const MAX_CERTIFICATE_CHAIN_DEPTH = 16;
@@ -121,6 +133,7 @@ export async function applyDesktopSessionNetworkPolicy(
   logger: DesktopNetworkPolicyLogger,
   options: DesktopSessionNetworkPolicyOptions = {},
 ): Promise<void> {
+  disableDownloadedSpellcheckDictionaries(targetSession);
   const proxyConfig = buildElectronProxyConfig(
     settings.httpProxy,
     settings.httpProxyNoProxy,

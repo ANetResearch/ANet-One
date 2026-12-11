@@ -92,9 +92,9 @@ const PREFIX_RULES: Record<Exclude<StorageCategoryId, "other">, string[]> = {
   ],
   modelTrajectory: ["cli/debug", "cli/rollout"],
   devTraces: ["v2/dev", "v2/acp-traffic-proxy", "v2/acp-stream-diagnostics"],
-  logs: ["v2/logs", "cli/log", "logs", "v2/crash", "v2/perf", "feedback/logs"],
+  logs: ["v2/logs", "cli/log", "logs", "v2/perf"],
   backups: ["backup", "v2/backup", "v2/migrations", "cli/db/backup", "cli/db/backups"],
-  exports: ["export-log", "export-log-stage", "feedback"],
+  exports: ["export-log", "export-log-stage"],
   preinstalledTools: ["preinstalled-tools"],
   runtimes: ["agents", "bundled-agents", "lite", "computer-use", "cli/plugins"],
   // cli/plugins 整体（含 cache）不可清理，插件缓存归运行时。
@@ -134,7 +134,7 @@ const PREFIX_INDEX: Array<{ prefix: string; categoryId: StorageCategoryId }> = O
   )
   .sort((a, b) => b.prefix.length - a.prefix.length);
 
-/** 任何类别下都不能删除的文件：启动引导文件、凭据、Helper broker 凭据、诊断开关、活动崩溃现场。 */
+/** 任何类别下都不能删除的文件：启动引导文件、凭据、Helper broker 凭据、诊断开关。 */
 const PROTECTED_BASENAMES = new Set([
   "setting.json",
   "setting.json.lock",
@@ -143,7 +143,7 @@ const PROTECTED_BASENAMES = new Set([
   ".tokens",
   "anet-one-stdio-tap.json",
 ]);
-const PROTECTED_PREFIXES = ["v2/crash/live", "preinstalled-tools"];
+const PROTECTED_PREFIXES = ["preinstalled-tools"];
 
 export function normalizeStorageRelativePath(relativePath: string): string {
   return relativePath.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");

@@ -14,7 +14,6 @@ import {
   STORED_AGENT_PROVIDER_VALUES,
 } from "./anet-one-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
-import { normalizeANetOneEndpointOrigin } from "./anetOneEndpoint.js";
 import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
@@ -28,25 +27,6 @@ import {
   sourceServerRecordSchema,
   sourceServerWorkspaceHistoryEntrySchema,
 } from "./source-server/contracts.js";
-
-/** 引导职业枚举；单独导出供 onboarding 记录回填 settings 时做窄化校验。 */
-const appSettingsOccupationSchema = z.enum([
-  "office",
-  "developer",
-  "independent",
-  "infrastructure",
-  "product",
-  "design",
-  "student",
-  "creator",
-  "operations",
-  "marketing",
-  "finance",
-  "accounting",
-  "legal",
-  "other",
-]);
-export const appSettingsOccupationEnum = appSettingsOccupationSchema;
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
@@ -159,6 +139,8 @@ const appWorkspaceSessionEntrySchema = z.discriminatedUnion("kind", [
 
 const webRemoteControlRelayV2DeviceSchema = z.object({
   deviceSid: z.string().min(1),
+  /** 注册时生成的 relay 范围随机标识；旧记录没有该字段，下次连接时重新注册。 */
+  deviceMid: z.string().min(1).optional(),
   userId: z.string().min(1),
   endpointOrigin: z.url(),
 });
@@ -177,38 +159,6 @@ const webRemoteControlLastEnabledContextSchema = z.object({
   workspaceIdentity: nonEmptyStringSchema.optional(),
   initialTaskId: nonEmptyStringSchema.optional(),
 });
-const anetOneEndpointOriginSchema = z.preprocess((value) => {
-  if (typeof value !== "string") {
-    return undefined;
-  }
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return undefined;
-  }
-  try {
-    return normalizeANetOneEndpointOrigin(trimmed);
-  } catch {
-    return undefined;
-  }
-}, z.string().optional());
-
-function sanitizeANetOneEndpointOrigin(value: unknown): unknown {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  const raw = value as Record<string, unknown>;
-  if (!("anetOneEndpointOrigin" in raw)) {
-    return value;
-  }
-  const parsed = anetOneEndpointOriginSchema.safeParse(raw.anetOneEndpointOrigin);
-  if (parsed.success && typeof parsed.data === "string") {
-    return { ...raw, anetOneEndpointOrigin: parsed.data };
-  }
-  const { anetOneEndpointOrigin: _anetOneEndpointOrigin, ...next } = raw;
-  // 非生产 endpoint override 是开发辅助字段，坏值只丢弃该字段，不能拖垮整个 settings 读取。
-  return next;
-}
-
 function sanitizeDesktopWindowSize(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return value;
@@ -569,9 +519,6 @@ const appSettingsObjectSchema = z.object({
   // default(false)：新装与存量用户首次启动都视为未归位，由 main 进程按平台决定是否迁移。
   closeToTrayLinuxMigrationInitialized: z.boolean().default(false),
   keepAwakeWhileRunning: z.boolean().default(false),
-  // 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4）。
-  // 必须声明在完整 schema，否则合并后显式 false 会被剥离。
-  mobilePushEnabled: z.boolean().default(true),
   // 权限桥开关（specs/anet-inbox-link.md）：完整 schema 必须声明，否则显式 false 在合并后被剥离。
   anetInboxPermissionBridgeEnabled: z.boolean().default(true),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
@@ -583,7 +530,7 @@ const appSettingsObjectSchema = z.object({
   anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.default("queue"),
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
   pluginAutoRecommendationEnabled: z.boolean().default(false),
-  modelIoFullRetentionEnabled: z.boolean().default(false),
+  modelIoRecordingEnabled: z.boolean().default(false),
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
     ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
@@ -592,7 +539,6 @@ const appSettingsObjectSchema = z.object({
   toolSearchMode: appToolSearchModeSchema.default(DEFAULT_APP_TOOL_SEARCH_MODE),
   totalTokensReminderEnabled: z.boolean().default(false),
   agentAlwaysBackgroundEnabled: z.boolean().default(true),
-  onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
   // 手改出的非法值（空串、超长）按未设置处理，不能让这一项把整份设置读坏。
@@ -622,7 +568,6 @@ const appSettingsObjectSchema = z.object({
   webRemoteControlRelayV2Device: webRemoteControlRelayV2DeviceSchema.optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  anetOneEndpointOrigin: anetOneEndpointOriginSchema.optional(),
 });
 
 export const appSettingsSchema = z.preprocess(
@@ -633,11 +578,9 @@ export const appSettingsSchema = z.preprocess(
           migrateCloseToTrayOnWindowsDefault(
             migrateLegacyLocalePreference(
               applyPersistedUiLocaleFields(
-                sanitizeANetOneEndpointOrigin(
-                  migrateLegacyWorkspaceSession(
-                    migrateLegacyBuiltinAgentCliProviders(
-                      migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
-                    ),
+                migrateLegacyWorkspaceSession(
+                  migrateLegacyBuiltinAgentCliProviders(
+                    migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
                   ),
                 ),
               ),
@@ -671,7 +614,6 @@ export const appSettingsPatchSchema = z.object({
   taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).optional(),
   closeToTrayOnWindows: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
-  mobilePushEnabled: z.boolean().optional(),
   anetInboxPermissionBridgeEnabled: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
@@ -684,7 +626,7 @@ export const appSettingsPatchSchema = z.object({
   anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.optional(),
   askUserQuestionAutoResolutionEnabled: z.boolean().optional(),
   pluginAutoRecommendationEnabled: z.boolean().optional(),
-  modelIoFullRetentionEnabled: z.boolean().optional(),
+  modelIoRecordingEnabled: z.boolean().optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),
@@ -692,24 +634,6 @@ export const appSettingsPatchSchema = z.object({
   toolSearchMode: appToolSearchModeSchema.optional(),
   totalTokensReminderEnabled: z.boolean().optional(),
   agentAlwaysBackgroundEnabled: z.boolean().optional(),
-  onboardingOccupation: z
-    .enum([
-      "office",
-      "developer",
-      "independent",
-      "infrastructure",
-      "product",
-      "design",
-      "student",
-      "creator",
-      "operations",
-      "marketing",
-      "finance",
-      "accounting",
-      "legal",
-      "other",
-    ])
-    .nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
   replyLanguage: replyLanguageSchema.optional(),
@@ -738,5 +662,4 @@ export const appSettingsPatchSchema = z.object({
   webRemoteControlRelayV2Device: webRemoteControlRelayV2DeviceSchema.optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  anetOneEndpointOrigin: anetOneEndpointOriginSchema.optional(),
 });

@@ -10,7 +10,7 @@ import type { PluginUiToolResultNotification } from "@anet-one/shared/mcp-apps";
 import type {
   ContextComposition,
   ContextCompositionChangedEvent,
-  ModelRequestMetricsFact,
+  SessionActivity,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ANetOneAgentContextCompositionParams } from "#src/anet-one-agent/contextCompositionClient.js";
 import type {
@@ -23,7 +23,6 @@ import type {
   ANetOneSessionContentProfile,
 } from "@anet-one/shared";
 /* eslint-disable max-lines -- ANet One agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
-import type { RemoteConversationTelemetryEvent } from "@anet-one/shared/conversation-telemetry";
 import type { Event, IDisposable } from "@anet-one/rpc";
 import { ServiceChannels } from "@anet-one/shared";
 import type { AppUsageRange, AppUsageSnapshot, ANetOneTaskTokenUsageResult } from "@anet-one/shared";
@@ -42,10 +41,6 @@ import type {
   ModelSelection,
   ANetOneSessionImportHistory,
   ANetOnePermissionRequestParams,
-  AgentLaneResourceSample,
-  ANetOneMcpTelemetryEvent,
-  ANetOneMcpResourceSample,
-  ANetOneToolExecResource,
   ANetOneProcessChildProcess,
   ANetOneMcpListResult,
   WorkspaceMcpTrustDecision,
@@ -83,9 +78,6 @@ import type {
   ANetOnePluginsWorkspaceTrustResult,
   ANetOnePluginsCancelOperationResult,
   ANetOnePluginOperationProgressNotification,
-  ANetOneProviderRuntimeHeadersRequestParams,
-  RequestVerificationConfig,
-  ANetOneProviderRuntimeHeadersCancelled,
   ANetOneProviderTestModelConnectivityParams,
   ANetOneProviderTestModelConnectivityResult,
   ANetOneUserInputRequestParams,
@@ -115,7 +107,6 @@ import type {
   CommandKey,
   CommandsQueryResult,
   ConversationTopicWireCandidate,
-  ConversationTelemetryInput,
   CuaPermissionObservation,
   ConversationRowTarget,
   HelloMessage,
@@ -131,7 +122,6 @@ import type {
   V4ConnectionFlowState,
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
-  V4ConversationInputPredictionResult,
   V4ConversationPlansResult,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunArtifactDataResult,
@@ -415,16 +405,6 @@ export interface ANetOneAgentTestModelConnectivityParams extends ANetOneAgentWor
   signal?: AbortSignal;
 }
 
-// 合并时曾混用 Agent 完整鉴权响应；UI 只能回传请求校验，账号鉴权必须由 Host 合成。
-export type ProviderRuntimeHeadersUiResponse =
-  | { headersApplied: true; runtimeProviderHeaders: Record<string, string>; errorMessage?: string }
-  | { headersApplied: false; errorMessage?: string };
-
-export interface ANetOneAgentRespondProviderRuntimeHeadersParams extends ANetOneAgentSessionTarget {
-  requestId: string;
-  response: ProviderRuntimeHeadersUiResponse;
-}
-
 export interface ANetOneAgentSessionRuntimePreferencesRequest extends ANetOneSessionRequestRuntimePreferencesParams {
   requestId: string;
 }
@@ -484,16 +464,6 @@ export interface ANetOneAgentConversationRowsRangeParams extends ANetOneAgentSes
 
 /** 当前有效分支里的终态 ExitPlanMode 目录。 */
 export type ANetOneAgentConversationPlansParams = ANetOneAgentSessionTarget;
-
-/** 手机远控输入预测（ghost hint）；线格式见 docs/web-remote-control/mobile-input-prediction.md。 */
-export interface ANetOneAgentConversationInputPredictionParams extends ANetOneAgentSessionTarget {
-  /** 手机当前看到的会话 revision；参与 CLI 侧缓存键，回包据此丢弃过期结果。 */
-  revision: number;
-  /** 当前草稿；缺省/空 = 预测下一条输入，非空 = 续写草稿。 */
-  draft?: string;
-  /** 手机侧请求 id，原样回声，用于丢弃过期回包。 */
-  requestId?: string;
-}
 
 /** workflow run 的事件日志分页（详情页审计面）；cursor = journal sequence。 */
 export interface ANetOneAgentConversationWorkflowRunEventsParams extends ANetOneAgentSessionTarget {
@@ -580,7 +550,6 @@ export interface ANetOneAgentConversationCommandParams extends ANetOneAgentWorks
 }
 
 export interface ANetOneAgentCommandsQueryParams extends ANetOneAgentWorkspaceTarget {
-  clock?: true;
   commands: CommandKey[];
 }
 
@@ -662,11 +631,6 @@ export interface ANetOneAgentWorkspaceConfigSubscribeParams extends ANetOneAgent
   runtimePolicy?: ANetOneAgentRuntimePolicy;
 }
 
-/** Host 为 App 应答方绑定的本次配置；不扩展 Agent wire 协议。 */
-export type ANetOneAgentProviderRuntimeHeadersRequest = ANetOneProviderRuntimeHeadersRequestParams & {
-  requestVerificationConfig?: RequestVerificationConfig;
-};
-
 export type ANetOneAgentServiceEvent =
   | { type: "session.event"; event: ANetOneSessionEvent }
   | { type: "state.updated"; notification: ANetOneStateUpdatedNotification }
@@ -677,12 +641,11 @@ export type ANetOneAgentServiceEvent =
       requestId: string;
       response: ANetOneUserInputResponse;
     }
-  | { type: "providerRuntimeHeaders.request"; request: ANetOneAgentProviderRuntimeHeadersRequest }
   | { type: "snapshot"; snapshot: ANetOneSessionStateSnapshot };
 
 export interface ANetOneAgentAppRuntimePreferences {
   askUserQuestionAutoResolutionEnabled: boolean;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
   pluginAutoRecommendationEnabled?: boolean;
 }
 
@@ -958,52 +921,12 @@ export interface IANetOneAgentService {
   setModel(params: ANetOneAgentSetModelParams): Promise<ANetOneSessionStateSnapshot>;
   setThoughtLevel(params: ANetOneAgentSetThoughtLevelParams): Promise<ANetOneSessionStateSnapshot>;
   setMode(params: ANetOneAgentSetModeParams): Promise<ANetOneSessionStateSnapshot>;
-  respondProviderRuntimeHeaders(
-    params: ANetOneAgentRespondProviderRuntimeHeadersParams,
-  ): Promise<void>;
   respondSessionRuntimePreferences(
     params: ANetOneAgentRespondSessionRuntimePreferencesParams,
   ): Promise<void>;
-  /**
-   * v4 UI 的 Start Plan runtime-auth bridge 只需要本地 pending request 事件，
-   * 不能为此额外打开旧 `session/subscribe`，否则会把旧 replay/continuous 读路径
-   * 重新带回 v4 pane。
-   */
-  onDynamicProviderRuntimeHeadersRequest(
-    params: ANetOneAgentSessionTarget,
-  ): Event<ANetOneAgentProviderRuntimeHeadersRequest>;
-  /**
-   * Start Plan runtime headers 的 workspace 级订阅入口（生产应答方使用）。
-   * Bug 原因（2026-08-16 web 远控卡死）：session 级入口只随桌面 pane 挂载订阅，
-   * web 远控新建会话在桌面没有 pane、web 端无应答方，请求校验请求滞留 pending，
-   * 任务永久「工作中」。桌面窗口用本入口为每个打开的 workspace tab 维持常驻应答方；
-   * 订阅时先注册 live listener 再按 workspaceKey 前缀补投 pending，与 session 级同语义。
-   */
-  onDynamicWorkspaceProviderRuntimeHeadersRequest(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ANetOneAgentProviderRuntimeHeadersRequest>;
-  /** 只投递本 workspace 的校验取消，不属于 conversation stream。 */
-  onDynamicWorkspaceProviderRuntimeHeadersCancelled(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ANetOneProviderRuntimeHeadersCancelled>;
   onDynamicSessionRuntimePreferencesRequest(): Event<ANetOneAgentSessionRuntimePreferencesRequest>;
-  /**
-   * CLI 进程级资源样本，带 services 打的 lane 标签（CLI 自己不知道 lane）。
-   * 使用 dynamic event 避免 RPC 服务在无人订阅时缓冲周期事件；
-   * 该事件不属于 session/conversation continuous 或 replayable 状态。
-   */
-  onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;
-  /** MCP 进程生命周期与低频内存事件，仅供可信 Host relay 上报 ARMS。 */
-  /** 仅 trusted Host relay 订阅；手机统计不依赖 renderer 生命周期。 */
-  onDynamicRemoteConversationTelemetry(): Event<RemoteConversationTelemetryEvent>;
-
-  onDynamicMcpTelemetry(): Event<ANetOneMcpTelemetryEvent>;
-  /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
-  onDynamicMcpResourceSamples(): Event<ANetOneMcpResourceSample[]>;
-  /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */
-  onDynamicToolExecResource(): Event<ANetOneToolExecResource>;
   /**
    * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
    * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；
@@ -1032,10 +955,6 @@ export interface IANetOneAgentService {
   conversationPlansV4(
     params: ANetOneAgentConversationPlansParams,
   ): Promise<V4ConversationPlansResult>;
-  /** 输入预测：只读、无状态；Host 开关关闭 / 无运行时 / 失败一律回空结果，不抛错。 */
-  conversationInputPredictionV4(
-    params: ANetOneAgentConversationInputPredictionParams,
-  ): Promise<V4ConversationInputPredictionResult>;
   /** workflow run 事件日志分页；与 plans 同族（只读、无状态、超时重发安全）。 */
   conversationWorkflowRunEventsV4(
     params: ANetOneAgentConversationWorkflowRunEventsParams,
@@ -1107,13 +1026,11 @@ export interface IANetOneAgentService {
   onDynamicConversationFrame(
     params: ANetOneAgentWorkspaceTarget,
   ): Event<ConversationTopicWireCandidate>;
-  /** workspace 级 live telemetry 事实；connection facade 仅向可信 desktop-continuous 下游暴露。 */
-  onDynamicLocalTtftFacts(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<import("@anet-one/shared").LocalTtftFacts>;
-  onDynamicConversationTelemetryFact(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ConversationTelemetryInput>;
+  /**
+   * workspace 级会话活动（v4/session/activity）：轮次起止与主轮生成进度，live-only。
+   * 只在 Host 进程内消费（运行中任务计数、扩展生成速率）；connection facade 不向下游暴露。
+   */
+  onDynamicSessionActivity(params: ANetOneAgentWorkspaceTarget): Event<SessionActivity>;
   /**
    * context 组成（apps/anet-one-cli/docs/design/v2/model/context-composition.md §3.6）。
    * existing-only：工作区没有运行中的 CLI、会话不在内存、旧 CLI（method-not-found）都返回 null，不启动 CLI。
@@ -1137,11 +1054,6 @@ export interface IANetOneAgentService {
   onDynamicContextCompositionChanged?(
     target: ANetOneAgentWorkspaceTarget,
   ): Event<ContextCompositionChangedEvent>;
-  /**
-   * 模型请求指标（docs/monitoring/conversation-telemetry-v4.md「模型请求指标」）：每个完成的请求一条，
-   * 带 usage 与首内容时间；按 querySource 区分主轮与旁路。旧 CLI 不发。
-   */
-  onDynamicModelRequestMetrics?(target: ANetOneAgentWorkspaceTarget): Event<ModelRequestMetricsFact>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<ANetOneAgentCuaPermissionObservation>;
   /** 本地桌面窗口创建插件页面，不依赖 conversation 订阅。 */

@@ -1,6 +1,5 @@
 import { genUiModelContextSchema } from "../gen-ui/contract.js";
 import { createSessionRequestedConfigSchema } from "./create-session-config.js";
-import { localTtftContextSchema, localTtftClockSchema } from "../local-ttft/contract.js";
 import { conversationQuotesSchema } from "../conversationSelection.js";
 // Command 层：信封 / ACK / 命令全集 payload。
 // conversation rewind 无独立命令（裁决：= editUserQuery 的 UI 入口）；
@@ -228,10 +227,6 @@ export const commandPayloadSchemas = {
   retryTurn: z.object({ target: conversationRowTargetSchema }),
   // （2026-09-12）：原 setToolWidgetState / setSessionPluginUiState 已删除——插件 UI widgetState
   // 回退为宿主 renderer 内存保存，不再写 CLI 会话存储；模型可见信息改走 ui/update-model-context。
-  setAssistantFeedback: z.object({
-    target: conversationRowTargetSchema,
-    feedback: z.enum(["like", "dislike"]).nullable(),
-  }),
   sendQueuedNow: z.object({ queueItemId: z.string() }),
   // 冻结编辑（docs/ui/composer-edit-mode.md）：lock 只对 queued 且无锁的项成功；
   // editQueueItem 携带 editorId 时必须持有锁，原地替换后同一命令释放锁。
@@ -362,7 +357,6 @@ export const COMMANDS_REQUIRING_BASE_REVISION: ReadonlySet<CommandType> = new Se
   "forkAssistant",
   "editUserQuery",
   "retryTurn",
-  "setAssistantFeedback",
   "sendQueuedNow",
   // editQueueItem 不走 CAS：运行中 revision 随 control/queue 投影频繁递增，用户编辑排队消息的提交
   // 会被 proto.staleRevision 误拒。冻结编辑的并发保护是 CLI 编辑锁（editorId 必须仍持锁）。
@@ -381,7 +375,6 @@ export const ROW_TARGETING_COMMANDS: ReadonlySet<CommandType> = new Set([
   "forkAssistant",
   "editUserQuery",
   "retryTurn",
-  "setAssistantFeedback",
 ]);
 
 // ── 信封 ──
@@ -391,7 +384,6 @@ export const commandEnvelopeSchema = z.object({
   pluginDiscoveryUi: z.literal(true).optional(),
   /** Host 可信 attachment 注入；CLI 保留到原 input intent。 */
   inputOrigin: z.enum(["desktop", "mobile"]).optional(),
-  ttft: localTtftContextSchema.optional(),
   // uuid v7，客户端生成，重试不变。
   commandId: z.string(),
   clientId: z.string(),
@@ -510,9 +502,6 @@ export const commandResultSchema = z.discriminatedUnion("type", [
 export type CommandResult = z.infer<typeof commandResultSchema>;
 
 export const commandAckSchema = z.object({
-  /** 会话创建期采用的 App Memory 开关；旧发送端缺省表示未知。 */
-  memoryEnabled: z.boolean().optional(),
-  ttftExcluded: z.literal("capacity").optional(),
   commandId: z.string(),
   // accepted 不承诺跨 CLI 进程存活；最终收口以权威数据（sourceCommandId）为准。
   status: z.enum(["accepted", "rejected", "stale", "duplicate", "noop", "failed"]),
@@ -543,13 +532,10 @@ export type CommandKey = z.infer<typeof commandKeySchema>;
 export const commandsQueryParamsSchema = z
   .object({
     commands: z.array(commandKeySchema).min(1).max(64),
+    /** 旧版客户端可能携带；读端接受并忽略。 */
     clock: z.literal(true).optional(),
   })
-  .strict()
-  .refine(
-    (params) => !params.clock || params.commands.every((key) => key.sessionId === null),
-    "clock probes cannot query session commands",
-  );
+  .strict();
 export type CommandsQueryParams = z.infer<typeof commandsQueryParamsSchema>;
 
 // 命令对应回合的当前状态：owner 全量投影中 sourceCommandId 匹配的第一个 turnHeader。
@@ -576,7 +562,6 @@ export type CommandQueryItem = z.infer<typeof commandQueryItemSchema>;
 export const commandsQueryResultSchema = z
   .object({
     results: z.array(commandQueryItemSchema).min(1).max(64),
-    clock: localTtftClockSchema.optional(),
   })
   .strict();
 export type CommandsQueryResult = z.infer<typeof commandsQueryResultSchema>;

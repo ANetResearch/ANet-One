@@ -1,7 +1,6 @@
 import { toolSearchNameForMode } from "@anet-one/contracts";
 import { resolveDeferredToolCall } from "../deferred-call.js";
 import {
-  type AgentTelemetryErrorCategory,
   CoreErrorType,
   HookEventName,
   createChildTraceContext,
@@ -10,7 +9,6 @@ import {
   getCurrentTraceContext,
   modelMessageContentToText,
   traceContextToLogContext,
-  type ToolExecutionSpanWriter,
   type SessionEvent,
 } from "@anet-one/contracts";
 import {
@@ -23,7 +21,6 @@ import {
   prepareInitialToolExecutionInput,
 } from "../input-normalization.js";
 import { hasOfficialCuaFrameAuthority } from "../../mcp/image-normalization.js";
-import type { SkillTelemetryMetadata } from "@anet-one/contracts";
 import type { ToolExecutionContext, ToolExecutionResult } from "../types.js";
 import type { ToolEntry } from "../types.js";
 import type { BackgroundTaskTracker } from "./background-tasks.js";
@@ -57,14 +54,12 @@ import {
   resolveTimeoutMs,
 } from "./timeout.js";
 import { createToolModelStatusSink, withDefaultToolModelStatusSink } from "./model-status-sink.js";
-import { runToolCallWithTelemetry } from "./telemetry.js";
 import {
   withAutomationCreateLimitTurnStop,
   withPlanExitDeniedTurnStop,
   withTerminalToolTurnStop,
   withWorkflowRefineDeniedFollowUp,
 } from "./turn-control.js";
-import { mergeToolExecutionTelemetry, readToolExecutionTelemetry } from "../handlers/tool-perf.js";
 import type { ToolExecuteOptions, ToolExecutorDeps } from "./types.js";
 import {
   createUnparsedToolInputError,
@@ -105,27 +100,14 @@ export async function executeToolCall(
   toolCall = admission.call.modelCallWrapper
     ? { ...admission.call, input: structuredClone(admission.call.input) }
     : admission.call;
-  const totalStartedAt = Date.now();
-  const entry = isEmptyToolName(toolCall.name) ? undefined : deps.registry.get(toolCall.name);
-  const canonicalToolCall =
-    entry && toolCall.name !== entry.metadata.name
-      ? { ...toolCall, name: entry.metadata.name }
-      : toolCall;
-  // 隐私与基数边界：未注册工具名来自模型输出，不能假定是受控枚举。
-  // 业务错误仍保留真实名称供模型自修复，远端 Trace 统一落入固定 unknown 桶。
-  const telemetryToolCall = entry ? canonicalToolCall : { ...toolCall, name: "unknown" };
-  return runToolCallWithTelemetry(deps, telemetryToolCall, options, (telemetry) =>
-    executeToolCallImpl(deps, backgroundTasks, toolCall, totalStartedAt, options, telemetry),
-  );
+  return executeToolCallImpl(deps, backgroundTasks, toolCall, options);
 }
 
 async function executeToolCallImpl(
   deps: ToolExecutorDeps,
   backgroundTasks: BackgroundTaskTracker,
   toolCall: ExecutableToolCall,
-  totalStartedAt: number,
   options?: ToolExecuteOptions,
-  telemetry?: ToolExecutionSpanWriter,
 ): Promise<ToolExecutionResult> {
   const fileMutations: NonNullable<ToolExecutionResult["fileMutations"]> = [];
   const pendingFileIO = new Set<Promise<unknown>>();
@@ -135,7 +117,7 @@ async function executeToolCallImpl(
     deps.traceContext ??
     createRootTraceContext({ sessionId: deps.sessionId, turnId: deps.turnId });
   const emptyToolName = isEmptyToolName(toolCall.name);
-  const lookup = await lookupToolEntry(deps, toolCall, options, parentTraceContext, telemetry);
+  const lookup = await lookupToolEntry(deps, toolCall, options, parentTraceContext);
   if (lookup.cancelled) return lookup.cancelled;
   const model = options?.model ?? deps.model;
   const modelContractContext = { model };
@@ -181,15 +163,7 @@ async function executeToolCallImpl(
     result.modelContent = `<tool_use_error>Error: No such tool available: ${toolCall.name}${reason}</tool_use_error>`;
     // registry miss 发生在 handler/ToolCallStarted 之前；旧代码只把失败
     // 返回给 provider，没有发布 ToolCallError，V4 tool row 因而永久停在 inputStreaming。
-    await emitToolCallError(
-      deps,
-      toolCall.id,
-      traceContext,
-      turnId,
-      result.error,
-      undefined,
-      pluginId,
-    );
+    await emitToolCallError(deps, toolCall.id, traceContext, turnId, result.error, pluginId);
     deps.logger?.warn("Tool call rejected because the tool is not registered", {
       ...traceContextToLogContext(traceContext),
       event: "tool.call.not_found",
@@ -198,7 +172,6 @@ async function executeToolCallImpl(
       toolCallId: toolCall.id,
       toolName: toolCall.name,
     });
-    telemetry?.finishFailed("lookup", "configuration", result.error);
     return result;
   }
 
@@ -219,7 +192,6 @@ async function executeToolCallImpl(
       traceContext,
       turnId,
       result.error,
-      undefined,
       pluginId,
     );
     return result;
@@ -239,7 +211,6 @@ async function executeToolCallImpl(
         canonicalToolCall,
         createCoreError(CoreErrorType.ToolCancelled, "Tool execution cancelled"),
       );
-      telemetry?.finishCancelled("abort_signal");
       return result;
     }
 
@@ -252,16 +223,7 @@ async function executeToolCallImpl(
       if (resolution.status === "failed") {
         const result = createErrorResult(canonicalToolCall, resolution.error);
         const id = canonicalToolCall.id;
-        await emitToolCallError(deps, id, traceContext, turnId, result.error, undefined, pluginId);
-        if (resolution.cancelled) {
-          telemetry?.finishCancelled("abort_signal");
-        } else {
-          telemetry?.finishFailed(
-            "lookup",
-            "configuration",
-            "cause" in resolution ? resolution.cause : result.error,
-          );
-        }
+        await emitToolCallError(deps, id, traceContext, turnId, result.error, pluginId);
         return result;
       }
       // 切换为 live entry 后必须重新套用本轮模型契约投影，否则会绕过 resolveModelContract。
@@ -310,10 +272,8 @@ async function executeToolCallImpl(
         traceContext,
         turnId,
         result.error,
-        undefined,
         pluginId,
       );
-      telemetry?.finishFailed("validation", "parse", result.error);
       return result;
     }
 
@@ -335,12 +295,10 @@ async function executeToolCallImpl(
         traceContext,
         turnId,
         result.error,
-        undefined,
         pluginId,
       );
       // 工具专属校验以普通失败结果返回，不走 handler 执行的 try/catch 失败收口。
       // 先发出 ToolCallError 更新工具行，再显式标记遥测失败，避免被记录为 abandoned。
-      telemetry?.finishFailed("validation", "parse", result.error);
       return result;
     }
 
@@ -365,10 +323,8 @@ async function executeToolCallImpl(
           traceContext,
           turnId,
           result.error,
-          undefined,
           pluginId,
         );
-        telemetry?.finishFailed("validation", "parse", result.error);
         return result;
       }
       executionInput = resolution.input;
@@ -418,8 +374,6 @@ async function executeToolCallImpl(
         ),
         await formatPreToolHookContexts(),
       );
-      telemetry?.setPermissionDecision("denied");
-      telemetry?.finishDenied("policy_denied");
       return result;
     }
     if (preToolHookResult.updatedInput !== undefined) {
@@ -438,7 +392,6 @@ async function executeToolCallImpl(
           createErrorResult(canonicalToolCall, hookInputValidation),
           await formatPreToolHookContexts(),
         );
-        telemetry?.finishFailed("validation", "parse", result.error);
         return result;
       }
     }
@@ -456,7 +409,6 @@ async function executeToolCallImpl(
       mode,
       traceContext,
       options?.signal,
-      telemetry,
       {
         mode,
         bashShellSelection,
@@ -477,19 +429,9 @@ async function executeToolCallImpl(
         ),
         await formatPreToolHookContexts(),
       );
-      if (result.error?.type === CoreErrorType.PermissionDenied) {
-        telemetry?.finishDenied("user_denied");
-      } else {
-        telemetry?.finishFailed(
-          "permission",
-          errorCategoryForToolError(result.error?.type),
-          result.error,
-        );
-      }
       return result;
     }
     executionInput = permissionResult.executionInput;
-    const permissionWaitMs = permissionResult.permissionWaitMs;
     const inputAdjustments = permissionResult.inputAdjustments;
 
     const startTime = Date.now();
@@ -531,8 +473,6 @@ async function executeToolCallImpl(
           };
     let readFileStateMetadata: ToolExecutionResult["readFileStateMetadata"];
     let subagent: ToolExecutionResult["subagent"];
-    let skillTelemetryMetadata: SkillTelemetryMetadata | undefined;
-    let failureStage: "handler" | "serialize" | "post_hook" = "handler";
 
     try {
       const model = options?.model ?? deps.model;
@@ -544,7 +484,6 @@ async function executeToolCallImpl(
       const context: ToolExecutionContext = {
         toolCallId: canonicalToolCall.id,
         toolSearch: options?.toolSearch,
-        telemetry,
         logger: deps.logger,
         automationTurn: options?.automationTurn,
         automationId: options?.automationId,
@@ -617,9 +556,6 @@ async function executeToolCallImpl(
             snapshotIndex: deps.nextReadFileStateSnapshotIndex(),
           };
         },
-        recordSkillTelemetryMetadata: (metadata) => {
-          skillTelemetryMetadata = metadata;
-        },
         getDynamicWorkflowToolSurfaceDeferral: deps.getDynamicWorkflowToolSurfaceDeferral,
         recordSubagent: (facts) => {
           subagent = facts;
@@ -664,7 +600,6 @@ async function executeToolCallImpl(
       // CUA SDK 结果带 producer integrity metadata 时，才为本次序列化临时打开原子帧保护；
       // 否则通用 resultBudget 会截断/重排 image_ref，或非 authority 路径会把引用剥掉。
       const modelOutputEntry = resolveModelOutputEntry(entry, output);
-      failureStage = "serialize";
       let serialization = await serializeOutput(
         deps,
         output,
@@ -673,7 +608,6 @@ async function executeToolCallImpl(
         canonicalToolCall.id,
         executionAbortController.signal,
       );
-      failureStage = "post_hook";
       // 修复原因：Hook 原来按“是否抛错”选事件；Bash 非零退出、MCP isError 不抛错，模型收到
       // is_error: true，Hook 却跑 PostToolUse。现在和 is_error 用同一判定（hooks.md「失败的定义」）：
       // 错误结果只跑 PostToolUseFailure，error 是模型看到的 tool_result 正文。
@@ -739,13 +673,6 @@ async function executeToolCallImpl(
         mcp: entry.metadata.mcpPresentation,
         officialCua: entry.modelContentProtection === OFFICIAL_CUA_FRAME_MODEL_CONTENT_PROTECTION,
       });
-      const perf = mergeToolExecutionTelemetry(readToolExecutionTelemetry(output), {
-        permissionWaitMs,
-        // totalMs 是用户感知的工具生命周期：registry lookup、校验、Hook、权限等待、
-        // handler、序列化与 PostToolUse。durationMs 继续只表示 handler 主执行段。
-        totalMs: Date.now() - totalStartedAt,
-      });
-
       const finalModelContent = serialization.modelContent ?? serialization.content;
       const modelContentProtection = modelOutputEntry.modelContentProtection
         ? attestOfficialCuaFrameContent(finalModelContent, modelOutputEntry.modelContentProtection)
@@ -774,7 +701,6 @@ async function executeToolCallImpl(
           ...(hookAdditionalContexts.length > 0 ? { hookAdditionalContexts } : {}),
           ...(readFileStateMetadata ? { readFileStateMetadata } : {}),
           ...(subagent ? { subagent } : {}),
-          performance: perf,
           serialization,
           durationMs,
           startedAt: new Date(startTime),
@@ -791,8 +717,6 @@ async function executeToolCallImpl(
         serialization,
         durationMs,
         display,
-        perf,
-        skillTelemetryMetadata,
         pluginId,
       );
 
@@ -808,9 +732,6 @@ async function executeToolCallImpl(
         toolName: canonicalToolCall.name,
       });
 
-      telemetry?.setOutputBytes(serialization.returnedBytes);
-      telemetry?.setOutputTruncated(serialization.truncated);
-      telemetry?.finishCompleted();
       return fileMutations.length ? { ...result, fileMutations } : result;
     } catch (error) {
       // Stop 可能先于不可取消的系统写入返回；先结算在途 IO，错误结果才包含完整副作用。
@@ -859,15 +780,12 @@ async function executeToolCallImpl(
       // 冷加载只能从模型可见文本里找 agentId 行；失败结果也带上身份，结算写进 tool part。
       if (subagent) result = { ...result, subagent };
 
-      // Skill 已解析成功后，serialize/post_hook 仍可能失败；错误事件也要保留
-      // resolved metadata，否则失败的 Skill agent_step 无法归因到具体 skill。
       await emitToolCallError(
         deps,
         canonicalToolCall.id,
         traceContext,
         turnId,
         result.error,
-        skillTelemetryMetadata,
         pluginId,
       );
 
@@ -884,18 +802,6 @@ async function executeToolCallImpl(
           toolName: canonicalToolCall.name,
         },
       );
-
-      if (options?.signal?.aborted || result.error?.type === CoreErrorType.ToolCancelled) {
-        telemetry?.finishCancelled("abort_signal");
-      } else {
-        telemetry?.finishFailed(
-          failureStage,
-          errorCategoryForToolError(result.error?.type),
-          // 原始异常只交给 Telemetry 做受控脱敏；result.error 是面向业务协议重新包装后的错误，
-          // 不能覆盖 Trace 中用于定位根因的 source message/type/code。
-          error,
-        );
-      }
       return fileMutations.length ? { ...result, fileMutations } : result;
     } finally {
       await Promise.allSettled(pendingFileIO);
@@ -928,26 +834,6 @@ function resolveModelOutputEntry(entry: ToolEntry, output: unknown): ToolEntry {
       preview: { direction: "head" },
     },
   };
-}
-
-function errorCategoryForToolError(type: string | undefined): AgentTelemetryErrorCategory {
-  switch (type) {
-    case CoreErrorType.ConfigurationError:
-    case CoreErrorType.ToolNotFound:
-      return "configuration";
-    case CoreErrorType.PermissionDenied:
-    case CoreErrorType.PermissionEscalation:
-    case CoreErrorType.PermissionTimeout:
-      return "permission";
-    case CoreErrorType.InvalidInput:
-      return "parse";
-    case CoreErrorType.ToolCancelled:
-      return "cancelled";
-    case CoreErrorType.ToolTimeout:
-      return "timeout";
-    default:
-      return "internal";
-  }
 }
 
 /**

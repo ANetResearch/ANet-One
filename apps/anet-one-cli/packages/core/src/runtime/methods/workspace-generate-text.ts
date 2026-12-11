@@ -15,12 +15,10 @@ import type {
   TraceContext,
 } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import { normalizeStreamError } from "../helpers/index.js";
 import { auxiliaryModelOptions } from "../../model/auxiliary-model-options.js";
-import { INPUT_PREDICTION_QUERY_SOURCE } from "./input-prediction-sidecar.js";
 
 const WORKSPACE_GENERATE_TEXT_TIMEOUT_MS = 60_000;
 const CONNECTIVITY_PROBE_MAX_OUTPUT_TOKENS = 512;
@@ -55,7 +53,7 @@ export async function testModelConnectivity(
   input: ModelConnectivityTestInput,
   options?: { abortSignal?: AbortSignal; traceContext?: TraceContext },
 ): Promise<void> {
-  const baseModel = createRuntimeModel(this, { selection: input.selection, scope: "workspace" });
+  const baseModel = createRuntimeModel(this, { selection: input.selection });
   // 1 Token 会被部分上游的输出下限校验拒绝；连接测试以独立的 512 预算为目标。
   // 预算不能超过模型上限，否则合法的小容量模型会在本地 bind 时失败，无法发出请求。
   const model = baseModel.bind({
@@ -86,14 +84,8 @@ export async function testModelConnectivity(
   await runWithModelInvocationContext(
     {
       metadata: traceContextToLogContext(traceContext),
-      modelCall: { operation: "workspace_generate_text" },
       statusSink,
       traceContext,
-      refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-        abortSignal,
-        model,
-        traceContext,
-      }),
     },
     async () => {
       for await (const event of model.streamText(request)) {
@@ -111,48 +103,12 @@ export async function generateWorkspaceText(
   options?: { abortSignal?: AbortSignal; traceContext?: TraceContext },
 ): Promise<WorkspaceGenerateTextResult> {
   assertWorkspaceModelInput(input);
-  const querySource = input.querySource.trim() || "workspace_generate_text";
-  const traceContext = options?.traceContext ?? this.rootTraceContext;
-  const operationTelemetry = this.agentTelemetry.detached({
-    executionKind: "foreground",
-    operation:
-      querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE
-        ? "workspace_git_commit_message"
-        : "workspace_generate_text",
-    targetKind: "workspace",
-    trigger: "user",
-    traceContext,
-  });
-  return operationTelemetry.run(async () => {
-    try {
-      const result = await generateWorkspaceTextImpl.call(this, input, options);
-      operationTelemetry.setResultType("text");
-      operationTelemetry.finishCompleted();
-      return result;
-    } catch (error) {
-      if (options?.abortSignal?.aborted) {
-        operationTelemetry.finishCancelled("abort_signal");
-      } else {
-        operationTelemetry.finishFailed("execute", "unknown", error);
-      }
-      throw error;
-    }
-  });
-}
-
-async function generateWorkspaceTextImpl(
-  this: AgentRuntimeInternal,
-  input: WorkspaceGenerateTextInput,
-  options?: { abortSignal?: AbortSignal; traceContext?: TraceContext },
-): Promise<WorkspaceGenerateTextResult> {
-  assertWorkspaceModelInput(input);
   const requestedSelection = input.selection;
   const querySource = input.querySource.trim() || "workspace_generate_text";
-  const baseModel = createRuntimeModel(this, { selection: requestedSelection, scope: "workspace" });
+  const baseModel = createRuntimeModel(this, { selection: requestedSelection });
   // 辅助请求需要的是最低公开档位，不是扫描 off/nothink 等名称后强制关闭。
-  // 输入预测按键触发、要求低延迟，同样走最低档位。
   const model =
-    querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE || querySource === INPUT_PREDICTION_QUERY_SOURCE
+    querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE
       ? baseModel.bind(auxiliaryModelOptions(baseModel))
       : baseModel;
   const baseTraceContext = options?.traceContext ?? this.rootTraceContext;
@@ -204,22 +160,8 @@ async function generateWorkspaceTextImpl(
   const result = await runWithModelInvocationContext(
     {
       metadata: traceContextToLogContext(modelTraceContext),
-      modelCall: {
-        operation:
-          querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE
-            ? "workspace_git_commit_message"
-            : "workspace_generate_text",
-        ...(querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE && model.options.reasoningLevel
-          ? { reasoning: { requestedLevel: model.options.reasoningLevel } }
-          : {}),
-      },
       statusSink,
       traceContext: modelTraceContext,
-      refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-        abortSignal,
-        model,
-        traceContext: modelTraceContext,
-      }),
     },
     () => model.generateText(modelRequest),
   ).catch(async (error: unknown) => {

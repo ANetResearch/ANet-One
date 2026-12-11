@@ -573,7 +573,6 @@ const jaJP: Record<string, string> = {
   "settings.source.info.version": "バージョン",
   "settings.source.info.hostname": "ホスト名",
   "settings.source.info.osUser": "システムユーザー",
-  "settings.source.info.deviceId": "デバイス ID",
   "settings.source.unfinishedConnections": "未完了の接続",
   "settings.source.clearUnfinished": "すべてクリア",
   "settings.source.clearUnfinishedDescription":
@@ -773,33 +772,16 @@ const jaJP: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "設定でいつでもオンに戻せます。",
   "chat.officeSuggestions.closeError": "提案をオフにできませんでした。もう一度お試しください。",
   "occupationOnboarding.suggestionsHeading": "おすすめのタスク",
-  "occupationOnboarding.infrastructure": "QA / 運用 / セキュリティ",
-  "occupationOnboarding.product": "プロダクト / プロジェクト / ソリューション",
-  "occupationOnboarding.design": "UI / UX / ビジュアルデザイン",
-  "occupationOnboarding.creator": "メディア / コンテンツ制作",
-  "occupationOnboarding.operations": "オペレーション / コマース / カスタマーサービス",
-  "occupationOnboarding.marketing": "マーケティング / ブランド / 広報",
-  "occupationOnboarding.finance": "金融 / 会計 / コンサルティング",
-  "occupationOnboarding.independent": "起業 / フリーランス / OPC",
-  "occupationOnboarding.accounting": "会計 / 監査 / 税務",
-  "occupationOnboarding.legal": "法務 / 総務 / 人事",
   "occupationOnboarding.skip": "スキップ",
   "occupationOnboarding.start": "はじめる",
   "occupationOnboarding.continue": "次へ",
   "occupationOnboarding.saving": "保存中…",
   "occupationOnboarding.back": "戻る",
   "occupationOnboarding.error": "保存できませんでした。もう一度お試しください。",
-  "occupationOnboarding.stepRole": "お仕事",
   "occupationOnboarding.stepPreferences": "設定",
   "occupationOnboarding.heroTitle": "協働するエージェント",
   "occupationOnboarding.heroDescription":
     "複数のエージェントで複雑な目標に取り組む。\nどこにいてもコントロールを手元に。",
-  "occupationOnboarding.title": "どのようなお仕事をされていますか？",
-  "occupationOnboarding.description": "日々の業務に最も近いものを選んでください。",
-  "occupationOnboarding.office": "オフィスワーカー",
-  "occupationOnboarding.developer": "ソフトウェア / データ / AI",
-  "occupationOnboarding.student": "学生 / 教育 / 研究",
-  "occupationOnboarding.other": "その他の職種",
   "occupationOnboarding.preferences": "作業アシスタントをカスタマイズ",
   "occupationOnboarding.preferencesDescription": "有効にする機能を選択してください。",
   "occupationOnboarding.migration": "会話を移行",
@@ -1022,10 +1004,6 @@ const jaJP: Record<string, string> = {
   "conversationShare.copyFailed": "共有リンクをコピーできませんでした",
   "conversationShare.error.serviceUnavailable":
     "共有サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
-  "conversationShare.error.safetyCheckRejected":
-    "内容が安全性チェックを通過しませんでした。選択した会話やファイルを調整してください。",
-  "conversationShare.error.safetyCheckUnavailable":
-    "安全性チェックサービスを利用できません。しばらくしてからもう一度お試しください。",
   "conversationShare.error.preparationNotFound":
     "共有の準備データは利用できなくなりました。新しいリンクを生成してください。",
   "conversationShare.error.preparationExpired":
@@ -1057,8 +1035,6 @@ const jaJP: Record<string, string> = {
   "conversationShare.issue.codeLabel": "エラーコード",
   "conversationShare.error.network":
     "共有の接続が中断されたか、タイムアウトしました。ネットワークを確認して再試行してください。",
-  "conversationShare.error.safetyCheckTimeout":
-    "共有の安全性チェックに時間がかかりすぎました。しばらくしてからもう一度お試しください。",
   "conversationShare.error.invalidSelection":
     "選択した会話が変更されました。共有パネルを開き直して、もう一度選択してください。",
   "conversationShare.error.invalidConversation":
@@ -2052,7 +2028,7 @@ const jaJP: Record<string, string> = {
   "modelTrajectory.close": "閉じる",
   "modelTrajectory.loading": "軌跡を読み込み中…",
   "modelTrajectory.empty":
-    "モデル呼び出しの記録はありません（model-io を書き込むのは ANet One Agent のみです）",
+    "この会話にはモデル呼び出しの記録がありません。モデル呼び出しは、「設定 > 動作とツール」の「モデルの入出力を記録」がオンの間のみ記録されます。",
   "modelTrajectory.error": "軌跡を読み込めませんでした",
   "modelTrajectory.truncatedNotice": "記録が多すぎるため、最新の呼び出しのみ表示しています",
   "modelTrajectory.summaryCalls": "{count} 回の呼び出し",
@@ -2564,10 +2540,6 @@ const jaJP: Record<string, string> = {
   "workspaceHeader.help.issueReport": "問題を報告",
   "workspaceHeader.help.reportVulnerability": "脆弱性を報告",
   "workspaceHeader.help.docs": "製品ドキュメント",
-  "workspaceHeader.help.copyDeviceMid": "デバイス MID をコピー",
-  "workspaceHeader.help.deviceMidCopied": "デバイス MID をコピーしました",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "デバイス MID をコピーできませんでした。クリップボードへのアクセスを確認してもう一度お試しください。",
   "titleBar.menu.file": "ファイル",
   "titleBar.menu.view": "表示",
   "titleBar.menu.help": "ヘルプ",
@@ -3044,7 +3016,6 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "リモート操作の QR を更新しました",
   "webRemoteControl.refreshQr.failed": "リモート操作の QR を更新できませんでした: {error}",
   "webRemoteControl.stop": "停止",
-  "webRemoteControl.pullMobileLogs": "モバイルのログを取得",
   "webRemoteControl.switchWorkspace": "ワークスペースを切り替え",
   "webRemoteControl.expandNavigation": "タスクとワークスペースを展開",
   "webRemoteControl.collapseNavigation": "タスクとワークスペースを折りたたむ",
@@ -3818,9 +3789,6 @@ const jaJP: Record<string, string> = {
   "settings.notificationSound": "通知音",
   "settings.notificationSoundDescription":
     "通知が有効な場合、タスク通知の音だけを個別にミュートできます。",
-  "settings.mobilePush": "モバイルプッシュ通知",
-  "settings.mobilePushDescription":
-    "タスクの完了・失敗・確認待ちを、このアカウントでサインインしているモバイルアプリにプッシュします。",
   "notification.taskWithTitle": "タスク: {title}",
   "notification.taskWaiting": "タスクがあなたの確認を待っています",
   "notification.completed": "タスクが完了しました",
@@ -3879,9 +3847,9 @@ const jaJP: Record<string, string> = {
     "/workflow と入力できるほか、リクエストに必要な場合はモデルが自らワークフローを開始することもできます。",
   "settings.dynamicWorkflow.defaultTag": "デフォルト",
   "settings.dynamicWorkflow.saveError": "動的ワークフローの設定を保存できませんでした",
-  "settings.modelIoFullRetention": "モデルの入出力を完全に保持",
-  "settings.modelIoFullRetentionDescription":
-    "圧縮、サイズ制限、自動削除なしで、モデルのリクエストと応答を完全に保持します。",
+  "settings.modelIoRecording": "モデルの入出力を記録",
+  "settings.modelIoRecordingDescription":
+    "モデルのリクエストと応答をこのコンピューターに保存し、呼び出し履歴で表示できるようにします。古い記録は自動的に削除され、認証情報はマスクされます。",
   "settings.performanceMode": "パフォーマンスモード",
   "settings.performanceModeDescription": "描画する出力を簡素化してパフォーマンスを向上させます。",
   "settings.taskAutoArchive": "古いセッションを自動アーカイブ",
@@ -4010,9 +3978,9 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "ツールの出力と一時キャッシュ",
   "resourceManager.storage.category.modelTrajectory": "モデル呼び出しの軌跡",
   "resourceManager.storage.category.devTraces": "開発用トレース",
-  "resourceManager.storage.category.logs": "ログとクラッシュレポート",
+  "resourceManager.storage.category.logs": "ログ",
   "resourceManager.storage.category.backups": "バックアップ",
-  "resourceManager.storage.category.exports": "エクスポートとフィードバックバンドル",
+  "resourceManager.storage.category.exports": "エクスポート",
   "resourceManager.storage.category.runtimes": "エージェントランタイムとプラグイン",
   "resourceManager.storage.category.config": "設定、認証情報、ワークスペース",
   "resourceManager.storage.category.other": "その他",
@@ -4027,11 +3995,10 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "開発用のプロトコルキャプチャと廃止された診断ディレクトリ。",
   "resourceManager.storage.categoryDescription.logs":
-    "アプリとエージェントのログ、クラッシュレポート。当日のファイルは保持されます。",
+    "アプリとエージェントのログ。当日のファイルは保持されます。",
   "resourceManager.storage.categoryDescription.backups":
     "アップグレードや移行の前に作成されたデータベースと設定のコピー。",
-  "resourceManager.storage.categoryDescription.exports":
-    "エクスポートしたログバンドルとフィードバックの添付ファイル。",
+  "resourceManager.storage.categoryDescription.exports": "エクスポートしたログバンドル。",
   "resourceManager.storage.categoryDescription.runtimes":
     "同梱のエージェントランタイム、Computer Use コンポーネント、プラグイン。",
   "resourceManager.storage.categoryDescription.config":
@@ -5636,10 +5603,6 @@ const jaJP: Record<string, string> = {
   "chat.message.copy": "コピー",
   "chat.message.copy.copied": "コピーしました",
   "chat.message.copy.requiresFull": "コピーする前にメッセージ全体を読み込んでください",
-  "chat.message.like": "高評価",
-  "chat.message.liked": "高評価済み",
-  "chat.message.dislike": "低評価",
-  "chat.message.disliked": "低評価済み",
   "chat.message.fork": "フォーク",
   "chat.message.forking": "フォーク中...",
   "chat.message.fork.unavailable": "タスク完了後にフォークできます",
@@ -6870,6 +6833,8 @@ const jaJP: Record<string, string> = {
   "chat.attachments.clipboardText": "貼り付けたテキスト",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "画像のプレビューを開く",
+  "chat.image.remote.load": "{host} の画像を読み込む",
+  "chat.image.remote.blocked": "リモート画像は読み込まれていません",
   "chat.attachments.preview.openVideo": "動画のプレビューを開く",
   "chat.attachments.preview.openText": "テキストの添付ファイルを開く",
   "chat.attachments.topicHistory": "トピックの履歴 · {count} 件のメッセージ",
@@ -7232,6 +7197,7 @@ const jaJP: Record<string, string> = {
     "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
   "anet-one.error.providerBusiness.2007":
     "上流サービスが一時的に利用できません。しばらくしてからもう一度お試しください。",
+  "anet-one.error.modelSuspiciousEmpty": "モデルからコンテンツが返されませんでした。",
   "anet-one.error.providerBusiness.429":
     "リクエストの送信が速すぎます。しばらくしてからもう一度お試しください。",
 
@@ -7815,7 +7781,7 @@ const jaJP: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "このコンピューターの ANet Inbox にあるデバイス、承認待ちのリクエスト、エージェントとの会話です。",
+    "ANet 上のこのコンピューター：ローカルサービス、ペアリング済みのデバイス、承認、エージェントとの会話。",
   "anetLink.connection.checking": "ANet Inbox に接続しています",
   "anetLink.connection.connected": "ANet Inbox に接続済み",
   "anetLink.connection.inbox": "Inbox",

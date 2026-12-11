@@ -3,7 +3,6 @@ import type {
   CompactPhase,
   CompactReason,
   MessageId,
-  ModelAnomalyGuardMarker,
   ModelStreamRecoveryStatus,
   Model,
   OutputStylePromptConfig,
@@ -78,10 +77,6 @@ export interface RegularTurnLoopState {
   /** CronCreate 命中全局上限后，本用户 turn 永久切为纯文本回复，禁止模型自行恢复。 */
   automationCreateLimitReached?: boolean;
   anomalyWarningsInjected: number;
-  /** 本轮是否已消费来源为 subagent 的后台结果通知。 */
-  backgroundSubagentResultConsumed: boolean;
-  /** 本轮是否已消费来源为 workflow（dynamic-workflow run）的后台通知。 */
-  workflowResultConsumed: boolean;
   compactTracking?: CompactLoopTracking;
   currentUserMessageId: MessageId;
   drainedSteerForNextRequest?: DrainedPendingInputDiagnostics;
@@ -121,8 +116,6 @@ export interface RegularTurnLoopState {
   repeatedToolResultWarnedKeys?: string[];
   /** 当前模型请求链因重复循环已重发的次数（§5）；一次模型请求正常结束后清零。 */
   repetitionLoopResendCount?: number;
-  /** 下一次模型请求要写入 `x-anet-one-anomaly-guard` 的标记；请求发出时取走。 */
-  pendingAnomalyGuardMarkers?: ModelAnomalyGuardMarker[];
   pendingStreamRecoveryRequest?: PendingStreamRecoveryRequest;
   stopHookContinuationCount: number;
   /** 最终成功 product turn 的 raw transcript 起点；只有确认不再 continue 时才赋值。 */

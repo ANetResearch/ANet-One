@@ -80,7 +80,7 @@ describe("WebFetch tool", () => {
     expect(processingPrompt).toContain("---\n# Install");
     expect(processingPrompt).toContain("\nWhat should I run?\n");
     expect(processingPrompt).toContain(
-      "Provide a concise response based only on the content above.",
+      "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.",
     );
     expect(processingPrompt).not.toContain(
       "IMPORTANT: WebFetch WILL FAIL for authenticated or private URLs.",
@@ -530,7 +530,7 @@ describe("WebFetch tool", () => {
     });
   });
 
-  it("uses the preapproved processing prompt branch when direct markdown return does not apply", async () => {
+  it("uses the same processing prompt for a preapproved host when direct markdown return does not apply", async () => {
     const httpClient = createHttpClient([
       response({
         body: "<html><body><h1>Docs</h1><p>Use pathlib.</p></body></html>",
@@ -552,7 +552,6 @@ describe("WebFetch tool", () => {
     expect(processingPrompt).toContain(
       "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.",
     );
-    expect(processingPrompt).not.toContain("strict 125-character maximum");
   });
 
   it("allows same-host redirects modulo www", async () => {

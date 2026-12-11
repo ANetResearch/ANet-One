@@ -15,7 +15,7 @@ Metadata loads nothing and a failed read is not a read. Adopt, borrow, combine o
 
 ## Typefaces
 
-Settle the faces before setting type. Skeleton examples and some design systems link theirs from Google Fonts; a linked font does not ship — the page stands alone and the audit fails an external request whatever the baseline did, so a `<link>` stripped at the end leaves the type you tuned on system-ui. Decide instead, before the first line of CSS: a stack the device already has, chosen for this subject and named in full (display, body, a CJK family when the copy needs one, a Windows fallback), or the face embedded in the file as a `data:` `@font-face` under a license that permits it. The fallback chain the craft files ask for is what actually renders, so it carries the identity.
+Settle the faces before setting type. Skeleton examples and design systems name faces a device may not have, and a linked font does not ship — the page stands alone and the audit fails an external request whatever the baseline did, so a `<link>` stripped at the end leaves the type you tuned on system-ui. Decide instead, before the first line of CSS: a stack the device already has, chosen for this subject and named in full (display, body, a CJK family when the copy needs one, a Windows fallback), or the face embedded in the file as a `data:` `@font-face` under a license that permits it. The fallback chain the craft files ask for is what actually renders, so it carries the identity.
 
 ## Principles
 

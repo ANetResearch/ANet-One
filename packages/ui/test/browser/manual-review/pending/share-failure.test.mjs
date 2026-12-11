@@ -57,8 +57,7 @@ after(async () => {
 const messages = {
   invalid_contract: [/接口异常（HTTP 405）/, /returned HTTP 405/],
   network: [/中断或超时/, /interrupted or timed out/],
-  safety_check_rejected: [/内容未通过安全检查/, /Content did not pass/],
-  safety_check_unavailable: [/安全检查服务暂不可用/, /safety check service is unavailable/],
+  unrecognized_rejection: [/生成分享链接失败，请重试/, /Could not generate the share link/],
   service_unavailable: [/分享服务暂时异常/, /sharing service is temporarily unavailable/],
   invalid_conversation: [/所选对话/, /selected conversation/i],
   expired: [/分享准备已过期/, /Share preparation expired/],
@@ -86,8 +85,7 @@ for (const kind of Object.keys(messages))
             assert.ok(text.includes("field_type"));
             assert.ok(text.includes("3205"));
           }
-          if (kind === "safety_check_rejected") assert.ok(text.includes("3216"));
-          if (kind === "safety_check_unavailable") assert.ok(text.includes("3217"));
+          if (kind === "unrecognized_rejection") assert.ok(text.includes("3216"));
           await page.evaluate(async () => {
             await Promise.all(
               document.getAnimations().map((animation) => animation.finished.catch(() => {})),

@@ -131,6 +131,58 @@ export async function captureBrowserElementScreenshot({
   });
 }
 
+const FAVICON_CACHE_SIZE = 32;
+const MAX_FAVICON_SOURCE_BYTES = 256 * 1024;
+
+/** 在访问中的页面里读取它声明的图标（通常命中页面自身的缓存），以 data URL 返回。 */
+function readGuestFaviconScript(url: string): string {
+  return `(async () => {
+  try {
+    const response = await fetch(${JSON.stringify(url)}, { cache: "force-cache", credentials: "omit" });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if (!blob.type.startsWith("image/") || blob.size > ${MAX_FAVICON_SOURCE_BYTES}) return null;
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+})()`;
+}
+
+async function rasterizeFavicon(source: string): Promise<string | null> {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = FAVICON_CACHE_SIZE;
+  canvas.height = FAVICON_CACHE_SIZE;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, FAVICON_CACHE_SIZE, FAVICON_CACHE_SIZE);
+  return canvas.toDataURL("image/png");
+}
+
+/**
+ * 访问时把页面图标缓存成 32px PNG data URL，供最近访问列表离线显示。
+ * data 图标直接栅格化；http(s) 图标由页面自身读取，主界面不向网站发请求。读取失败时返回 null。
+ */
+export async function cacheBrowserFavicon(
+  webview: Pick<BrowserElementScreenshotWebview, "executeJavaScript">,
+  faviconUrl: string,
+): Promise<string | null> {
+  let source: unknown = null;
+  if (/^data:image\//iu.test(faviconUrl)) source = faviconUrl;
+  else if (/^https?:\/\//iu.test(faviconUrl))
+    source = await webview.executeJavaScript(readGuestFaviconScript(faviconUrl));
+  if (typeof source !== "string" || !/^data:image\//iu.test(source)) return null;
+  return rasterizeFavicon(source);
+}
+
 /** 最近网站预览复用主进程取帧；压缩在 renderer 完成，不写入历史元数据。 */
 export async function captureBrowserVisitPreview(
   captureGuestPage: (

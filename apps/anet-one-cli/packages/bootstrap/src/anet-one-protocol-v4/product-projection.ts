@@ -15,7 +15,6 @@ import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@anet-one/shared/anet-one-prot
 // compact marker、goal 状态机、fork marker。传输外壳（TopicFrame/subscribe）在后续片。
 import { pluginInstallRequestPayloadSchema } from "@anet-one/shared/anet-one-protocol-v4";
 import type {
-  AssistantFeedbackUpdatedPayload,
   CompactLifecyclePayload,
   DynamicWorkflowRunProgressPayload,
   HookRunLifecyclePayload,
@@ -66,7 +65,6 @@ import {
   AMEND_WORKFLOW_TOOL_NAME,
   CREATE_WORKFLOW_TOOL_NAME,
   CoreErrorType,
-  ModelErrorCode,
   SessionEventType,
   getModelUsageContextTokens,
 } from "@anet-one/contracts";
@@ -392,8 +390,7 @@ export type ConversationRowTargetAction =
   | "retryTurn"
   | "applyFileRewind"
   | "fileChanges"
-  | "fileRewindPreview"
-  | "setAssistantFeedback";
+  | "fileRewindPreview";
 
 export type ConversationRowTargetResolution =
   | {
@@ -1275,17 +1272,6 @@ export class ProductProjection {
       }
       return { ok: true, action, row, messageId };
     }
-    if (action === "setAssistantFeedback") {
-      const messageId = this.messageIdByRowId.get(row.rowId);
-      if (row.kind !== "assistantText" || !messageId) {
-        return {
-          ok: false,
-          status: "rejected",
-          reasonCode: "guard.actionUnavailable",
-        };
-      }
-      return { ok: true, action, row, messageId };
-    }
     if (row.kind !== "turnHeader") {
       return {
         ok: false,
@@ -1530,16 +1516,14 @@ export class ProductProjection {
       event.type === SessionEventType.CheckpointCreated ||
       event.type === SessionEventType.WorkspaceFileChangeSummary
         ? this.onFileChanges(event)
-        : event.type === SessionEventType.AssistantFeedbackUpdated
-          ? this.onAssistantFeedbackUpdated(event)
-          : (() => {
-              const fact = normalizeConversationEvent(event, {
-                productTurnId,
-                openAssistantSegments: this.openAssistantSegments(),
-              });
-              this.normalizationDiagnostics.push(...fact.diagnostics);
-              return this.reduce(fact);
-            })();
+        : (() => {
+            const fact = normalizeConversationEvent(event, {
+              productTurnId,
+              openAssistantSegments: this.openAssistantSegments(),
+            });
+            this.normalizationDiagnostics.push(...fact.diagnostics);
+            return this.reduce(fact);
+          })();
     // 只有真实输入已接纳才收起上一轮结束明细；保留权威记录和运行项，供目录与冷恢复使用。
     // Goal/Todo 属于会话常驻状态，不随 Activity 的展示阶段变化。
     const hasNewUserInput = reduced.some(
@@ -3008,8 +2992,6 @@ export class ProductProjection {
                 : {}),
               // 自动中断必须关联实际执行输入，不能由客户端按最后一条消息猜测。
               ...(fact.sourceCommandId ? { sourceCommandId: fact.sourceCommandId } : {}),
-              // 发起方只认启动本轮的输入事实，供 sessions-index 派生 activeInputClientId。
-              ...(workKind === "primaryTurn" && fact.clientId ? { clientId: fact.clientId } : {}),
               startedAt: this.ms(event),
             },
           ],
@@ -3267,10 +3249,7 @@ export class ProductProjection {
           attempt,
           maxAttempts,
           nextRetryAt: this.ms(event) + nonNegativeInteger(payload.delayMs, 0),
-          reasonCode:
-            payload.errorCode === ModelErrorCode.ModelRequestVerificationConfigNetwork
-              ? ModelErrorCode.ModelRequestVerificationConfigNetwork
-              : modelRetryReasonCode(payload.reason),
+          reasonCode: modelRetryReasonCode(payload.reason),
         });
       }
       case "model_request_started":
@@ -3292,14 +3271,10 @@ export class ProductProjection {
       case "model_request_failed":
         return payload.retryable ? [] : this.setApiRetry(null);
       case "model_stream_stalled":
-      case "model_first_provider_event":
-      case "model_first_content":
-      case "model_first_text":
       // 准入等待的两端是 runtime 观测，不是 UI 状态：
       // 不映射成重试/等待标签。
       case "model_request_queued":
       case "model_request_admitted":
-      case "model_request_observation":
         return [];
     }
   }
@@ -3484,7 +3459,6 @@ export class ProductProjection {
       const {
         actions: _actions,
         assistantResponseId: _assistantResponseId,
-        feedback: _feedback,
         ...continuedBase
       } = continuationRow;
       const row: AssistantTextRow = {
@@ -3532,24 +3506,6 @@ export class ProductProjection {
     this.streamingTextRowId = null;
     if (row?.kind !== "assistantText") return [];
     return [{ op: "row.upserted", row: { ...row, state } }];
-  }
-
-  private onAssistantFeedbackUpdated(event: SessionEvent): ConversationDelta[] {
-    const payload = event.payload as AssistantFeedbackUpdatedPayload;
-    // 一条消息有多个文字块时，live 与冷恢复都是一块一行；UI 从最后一个文字行读反馈，
-    // 写到第一行会让反馈在多行时不显示（docs/chat/assistant-latest-part-actions.md）。
-    const row = this.snapshot.rows.window.findLast(
-      (candidate): candidate is AssistantTextRow =>
-        candidate.kind === "assistantText" && candidate.entityId === payload.entityId,
-    );
-    if (!row) return [];
-    if (payload.feedback === null) {
-      if (row.feedback === undefined) return [];
-      const { feedback: _removedFeedback, ...withoutFeedback } = row;
-      return [{ op: "row.upserted", row: withoutFeedback }];
-    }
-    if (row.feedback === payload.feedback) return [];
-    return [{ op: "row.upserted", row: { ...row, feedback: payload.feedback } }];
   }
 
   private openReasoningRow(

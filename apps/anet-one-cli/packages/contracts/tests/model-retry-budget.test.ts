@@ -20,7 +20,6 @@ describe("ModelRetryBudget", () => {
     const properties = (modelTextRequestJsonSchema as { properties: Record<string, unknown> })
       .properties;
     expect(properties).not.toHaveProperty("modelRetryBudget");
-    expect(properties).not.toHaveProperty("modelRequestSessionType");
   });
 
   it("allows maxAttempts = 0 (unbounded marker) in the network status schema", () => {

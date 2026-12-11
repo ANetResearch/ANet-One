@@ -1,5 +1,4 @@
 import type { SessionLifecycleSnapshot } from "@anet-one/shared";
-import { getLocalTtftObserver } from "@/v4/telemetry/local-ttft/contract.js";
 /* eslint-disable max-lines -- projection/base/recovery/optimistic 必须共享一个原子 store 状态机，拆分会重新引入跨对象竞态。 */
 // Per-session projection store（只读 projection store）。
 // 唯一写入方是订阅推送；UI 只读。客户端遵守三条规则：
@@ -17,7 +16,6 @@ import {
   type ConversationRow,
   type ConversationRowsPartition,
   type ConversationSnapshot,
-  type ConversationOpenTiming,
   type ConversationTopicFrame,
   type SessionModelTransition,
   type ToolCallRow,
@@ -28,7 +26,6 @@ import type { IntlInstance } from "@/i18n/IntlProvider.js";
 import type { ConversationTurnNavigatorHydrationResult } from "@/v4/conversationTurnNavigatorHelpers.js";
 import type { ConversationTransport } from "@/v4/transport.js";
 import { ConversationRowPool } from "@/v4/conversationRowSharing.js";
-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
 
 /**
  * runtime 换代打断 subscribe 后的退避节奏。
@@ -160,10 +157,6 @@ export interface ConversationStoreState {
   snapshot: ConversationSnapshot | null;
   subscriptionId: string | null;
   lastError: string | null;
-  /** 首次 conversation subscribe 的低频 Host/CLI timing；不进入 snapshot 事实。 */
-  openTiming?: ConversationOpenTiming;
-  /** Renderer 首帧 timing；与 snapshot 一起通知，避免 UI 读取到半更新的诊断状态。 */
-  rendererTiming?: SessionOpenRendererTiming;
   optimisticCommands: readonly OptimisticCommand[];
   /** 编辑重发期间仅供显示的旧 rows；不参与权威 snapshot、命令或恢复裁决。 */
   editPresentation: {
@@ -189,19 +182,11 @@ export interface ConversationStoreState {
   turnNavigatorDirectoryRevision: number;
 }
 
-export interface SessionOpenRendererTiming {
-  rendererPrepareMs?: number;
-  initialFrameTransportMs?: number;
-  rendererSnapshotApplyMs?: number;
-  snapshotAppliedAt?: number;
-}
-
 const INITIAL_STATE: ConversationStoreState = {
   status: "connecting",
   snapshot: null,
   subscriptionId: null,
   lastError: null,
-  rendererTiming: undefined,
   optimisticCommands: [],
   editPresentation: null,
   loadingOlder: false,
@@ -435,16 +420,6 @@ function splitConversationRows(rows: readonly ConversationRow[]): ConversationRo
  * 外部 store（useSyncExternalStore 兼容：subscribe + getState 返回稳定引用）。
  * 生命周期由 SessionDataLayer 管（引用计数 + keep-warm），组件不直接 new。
  */
-// 内存诊断计数器：统计存活 store 数与其 rows.window 行数之和，
-// 用于观察窗口数据的内存增长。构造时加入、close() 时移除。
-const liveProjectionStores = new Set<ConversationProjectionStore>();
-uiMemoryDiagnosticsRegistry.register("projection", () => {
-  let rows = 0;
-  for (const store of liveProjectionStores) {
-    rows += store.countProjectionRows();
-  }
-  return { stores: liveProjectionStores.size, rows };
-});
 
 export class ConversationProjectionStore {
   private state: ConversationStoreState = INITIAL_STATE;
@@ -486,8 +461,6 @@ export class ConversationProjectionStore {
   private readonly offRuntimeLifecycle: (() => void) | null = null;
   private runtimeRecycleRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private runtimeRecycleRetryAttempt = 0;
-  private sessionOpenRendererTiming: SessionOpenRendererTiming = {};
-  private initialSubscribeAckAt: number | null = null;
   private planQueryInFlight = false;
   private planQueryPending = false;
   /** accepted input 的 projection confirmation watchdog；不承载命令，也不生成本地事实。 */
@@ -510,7 +483,6 @@ export class ConversationProjectionStore {
     // SessionDataLayer 注入跨 store 共享的池，独立构造时退化为 store 内共享。
     private readonly rowPool: ConversationRowPool = new ConversationRowPool(),
   ) {
-    liveProjectionStores.add(this);
     this.offSessionLifecycle = transport.onSessionLifecycle?.((snapshot) =>
       this.handleSessionLifecycle(snapshot),
     );
@@ -546,10 +518,6 @@ export class ConversationProjectionStore {
 
   getState(): ConversationStoreState {
     return this.state;
-  }
-
-  getSessionOpenRendererTiming(): SessionOpenRendererTiming {
-    return { ...this.sessionOpenRendererTiming };
   }
 
   subscribe(listener: () => void): () => void {
@@ -646,14 +614,12 @@ export class ConversationProjectionStore {
       forceSnapshot?: boolean;
       retryInitialization?: string;
       initialOverflowRetry?: boolean;
-      rendererPrepareStartedAt?: number;
     } = {},
   ): Promise<void> {
     if (this.closed) return;
     const generation = ++this.generation;
     this.discardRecovery();
     const snapshot = options.forceSnapshot ? null : this.state.snapshot;
-    const connectStartedAt = options.rendererPrepareStartedAt ?? monotonicNow();
     const subscribeStartedAt = monotonicNow();
     logger.lifecycle.info("v4 conversation store connect started", {
       event: "v4.conversation.store.connect.started",
@@ -663,15 +629,10 @@ export class ConversationProjectionStore {
       status: "started",
       topic: this.topic,
     });
-    this.sessionOpenRendererTiming = {
-      rendererPrepareMs: roundedDuration(connectStartedAt, subscribeStartedAt),
-    };
-    this.initialSubscribeAckAt = null;
     this.connectInFlight += 1;
     this.setState({
       status: "connecting",
       projectionReady: false,
-      rendererTiming: this.sessionOpenRendererTiming,
     });
     try {
       const sessionId = parseConversationTopic(this.topic);
@@ -710,12 +671,10 @@ export class ConversationProjectionStore {
       // 会原子替换整个投影，旧恢复流已无意义；否则其迟到失败会把 live 的新订阅打成 error。
       this.discardRecovery();
       this.runtimeRecycleRetryAttempt = 0;
-      this.initialSubscribeAckAt = monotonicNow();
       this.setState({
         status: "live",
         subscriptionId: result.ack.subscriptionId,
         lastError: null,
-        openTiming: result.ack.openTiming,
       });
       this.subscriptionHasAppliedBase = Boolean(
         snapshot && result.ack.mode === "resume" && result.ack.logEpoch === snapshot.logEpoch,
@@ -894,7 +853,6 @@ export class ConversationProjectionStore {
     const awaitingInitial =
       this.awaitingInitial?.subscriptionId === frame.subscriptionId ? this.awaitingInitial : null;
     const deliveryKind = delivery?.deliveryKind ?? "online";
-    const frameReceivedAt = monotonicNow();
     // RPC 时序无法证明帧用途。只有 publisher 标记的 initial 才消费
     // awaitingInitial；recovery 必须优先清除此状态，避免 recovery gap 被误判为
     // original subscribe gap 而换新 subId。迟到 online duplicate 不得消费任何闸门。
@@ -926,7 +884,6 @@ export class ConversationProjectionStore {
       subscribeMode: initial?.mode ?? null,
       recovery: deliveryKind === "recovery",
       online: deliveryKind === "online",
-      frameReceivedAt,
     });
   }
 
@@ -936,7 +893,6 @@ export class ConversationProjectionStore {
       subscribeMode: "snapshot" | "resume" | null;
       recovery: boolean;
       online: boolean;
-      frameReceivedAt?: number;
     },
   ): void {
     if (frame.payload.kind === "snapshot") {
@@ -958,23 +914,6 @@ export class ConversationProjectionStore {
       // applied base；其中的持久 transition 可能早于本次订阅，不能冒充实时新事件。
       // 首帧只播种观察基线，后续 online 跃迁才通知 pane。
       this.observeModelTransition(snapshot, context.online && hadAppliedBase);
-      if (context.subscribeMode !== null && context.frameReceivedAt !== undefined) {
-        const snapshotAppliedAt = monotonicNow();
-        this.sessionOpenRendererTiming = {
-          ...this.sessionOpenRendererTiming,
-          ...(this.initialSubscribeAckAt === null
-            ? {}
-            : {
-                initialFrameTransportMs: roundedDuration(
-                  this.initialSubscribeAckAt,
-                  context.frameReceivedAt,
-                ),
-              }),
-          rendererSnapshotApplyMs: roundedDuration(context.frameReceivedAt, snapshotAppliedAt),
-          snapshotAppliedAt,
-        };
-        this.setState({ rendererTiming: this.sessionOpenRendererTiming });
-      }
       if (context.recovery) this.markRecoveryFrameSeen();
       return;
     }
@@ -1038,7 +977,6 @@ export class ConversationProjectionStore {
     this.reconcileOptimistic(next);
     this.reconcileAcceptedInputProjection(next);
     this.observeModelTransition(next, context.online);
-    if (context.online && !context.recovery) getLocalTtftObserver()?.projected(frame);
     if (context.recovery) this.markRecoveryFrameSeen();
     for (const listener of this.liveDeltaListeners) listener(frame.payload.deltas);
   }
@@ -1725,15 +1663,9 @@ export class ConversationProjectionStore {
     }
   }
 
-  /** 内存诊断：当前 rows.window 行数；只读。 */
-  countProjectionRows(): number {
-    return this.state.snapshot?.rows.window.length ?? 0;
-  }
-
   /** 退订并终结本 store（仅 SessionDataLayer 调用）。 */
   async close(options?: { forget?: boolean }): Promise<void> {
     if (this.closed) return;
-    liveProjectionStores.delete(this);
     const closeStartedAt = monotonicNow();
     logger.lifecycle.info("v4 conversation store close started", {
       event: "v4.conversation.store.close.started",

@@ -47,9 +47,6 @@ describe("legacy turn payload 映射", () => {
   // 见 session-mapper-legacy-strip.test.ts；App 对它的兼容由下一条直接解析线协议的用例覆盖。
   it("turn.started 映射后的 CLI 全部字段都被 App strict schema 接受", () => {
     const payload: Required<TurnStartedPayloadBase> = {
-      isFirstMessage: true,
-      inputOrigin: "desktop",
-      executionStartedAt: 1_700_000_000_000.5,
       turnNumber: 2,
       input: "hello",
       messageId: "message-1" as TurnStartedPayloadBase["messageId"] & string,

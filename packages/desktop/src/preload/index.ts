@@ -24,19 +24,6 @@ import {
 /* eslint-disable max-lines -- preload bridge 集中暴露桌面平台 IPC，拆散会让 contextBridge 权限边界更难审计。 */
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
-/** 从 command-line 参数中解析 --device-id= */
-function parseDeviceIdFromArgs(): string {
-  for (const arg of process.argv) {
-    if (arg.startsWith("--device-id=")) {
-      return arg.slice("--device-id=".length);
-    }
-  }
-  return "";
-}
-
-// 在 contextBridge 建立之前就暴露同步值，让 renderer 在 React 渲染前就能读到
-contextBridge.exposeInMainWorld("__ANET_ONE_DEVICE_ID__", parseDeviceIdFromArgs());
-
 import type {
   AppSettings,
   ApplicationIconRequest,
@@ -71,9 +58,6 @@ import type {
   FileApplicationTarget,
   RemoteTarget,
   TaskNotificationPayload,
-  RendererActionTraceBatchV1,
-  RendererActionTraceConfigV1,
-  RendererHeapSample,
   PostUpdateReleaseNotesPayload,
   RemoteSessionClosedEvent,
   RemoteSessionReconnectedEvent,
@@ -759,9 +743,6 @@ contextBridge.exposeInMainWorld("anetone", {
   },
   /** 在系统浏览器中打开外部 URL */
   openExternal: (url: string) => ipcRenderer.send(PlatformChannels.OpenExternal, url),
-  /** 读取产品配置的反馈表单地址；未配置时为 null */
-  getFeedbackFormUrl: (): Promise<string | null> =>
-    ipcRenderer.invoke(PlatformChannels.GetFeedbackFormUrl),
   /** 在系统文件管理器中打开指定路径 */
   openInFileManager: (path: string) => ipcRenderer.invoke(PlatformChannels.OpenInFileManager, path),
   /** 使用系统默认应用打开本地文件 */
@@ -798,29 +779,6 @@ contextBridge.exposeInMainWorld("anetone", {
   },
   /** 通知 main process renderer 已就绪 */
   notifyRendererReady: () => ipcRenderer.send(PlatformChannels.RendererReady),
-  /** 读取 Renderer 用户操作 Trace 灰度配置。 */
-  getRendererActionTraceConfig: (): Promise<RendererActionTraceConfigV1> =>
-    ipcRenderer.invoke(PlatformChannels.GetRendererActionTraceConfig),
-  /** 订阅 Main 推送的 Renderer 用户操作 Trace 配置变化。 */
-  onRendererActionTraceConfigChanged: (
-    callback: (config: RendererActionTraceConfigV1) => void,
-  ): (() => void) => {
-    const handler = (_event: unknown, config: RendererActionTraceConfigV1) => callback(config);
-    ipcRenderer.on(PlatformChannels.RendererActionTraceConfigChanged, handler);
-    return () =>
-      ipcRenderer.removeListener(PlatformChannels.RendererActionTraceConfigChanged, handler);
-  },
-  /** 发送已结束 Span；使用 send 避免遥测往返阻塞业务。 */
-  reportLocalTtftBatch: (batch: import("@anet-one/shared").LocalTtftBatch): void =>
-    ipcRenderer.send(PlatformChannels.ReportLocalTtftBatch, batch),
-  reportRendererActionTraceBatch: (batch: RendererActionTraceBatchV1): void =>
-    ipcRenderer.send(PlatformChannels.ReportRendererActionTraceBatch, batch),
-  /**
-   * 主窗口 renderer 的 60 秒 heap 读数。
-   * 只提供单向 send：main 不回执，renderer 也不能靠它反查 main 的进程事实。
-   */
-  reportRendererHeapSample: (sample: RendererHeapSample): void =>
-    ipcRenderer.send(PlatformChannels.ReportRendererHeapSample, sample),
   /** 通过 main process 触发原生任务通知 */
   showTaskNotification: (payload: TaskNotificationPayload) =>
     ipcRenderer.send(PlatformChannels.ShowTaskNotification, payload),
@@ -828,14 +786,12 @@ contextBridge.exposeInMainWorld("anetone", {
     payload: ExtensionNotificationPayload,
   ): Promise<NotificationsShowResult> =>
     ipcRenderer.invoke(PlatformChannels.ShowExtensionNotification, payload),
-  /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+  /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示 */
   exportLogs: (): Promise<{
     success: boolean;
     path?: string;
     error?: string;
   }> => ipcRenderer.invoke(PlatformChannels.ExportLogs),
-  /** 截取当前窗口，用于错误反馈携带现场画面 */
-  captureWindowScreenshot: () => ipcRenderer.invoke(PlatformChannels.CaptureWindowScreenshot),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),
@@ -1013,8 +969,6 @@ contextBridge.exposeInMainWorld("anetone", {
   /** 同步标题栏亮暗色 */
   setTitleBarTheme: (theme: DesktopTitleBarTheme) =>
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),
-  /** 获取桌面端设备标识符（deviceMid） */
-  getDeviceId: () => ipcRenderer.invoke(PlatformChannels.GetDeviceId),
 });
 
 installPluginSandboxHostBridge();

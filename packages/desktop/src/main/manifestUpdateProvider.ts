@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { posix } from "node:path";
+import type { OutgoingHttpHeaders } from "node:http";
 import type { CustomPublishOptions, PackageFileInfo } from "builder-util-runtime";
 import type { ElectronReleaseChannel } from "@anet-one/shared";
 import {
@@ -16,6 +18,28 @@ import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Prov
 import { parse as parseYaml } from "yaml";
 
 const MANIFEST_ACCEPT_HEADER = "application/x-yaml,text/yaml,text/plain,*/*";
+const UPDATER_STAGING_ID_HEADER = "x-user-staging-id";
+
+/**
+ * electron-updater keeps a per-installation id in `<userData>/.updaterId` and sends it as
+ * `x-user-staging-id` on every update request. The id is replaced by one held in memory for
+ * this process only, so nothing is written to disk; the provider drops the header.
+ */
+export function keepUpdaterStagingIdInMemory(updater: AppUpdater): void {
+  const value = Promise.resolve(randomUUID());
+  Object.defineProperty(updater, "stagingUserIdPromise", {
+    configurable: true,
+    value: { hasValue: true, value },
+  });
+}
+
+function withoutStagingIdHeader(headers: OutgoingHttpHeaders | null): OutgoingHttpHeaders | null {
+  if (!headers) return headers;
+  const next = Object.fromEntries(
+    Object.entries(headers).filter(([name]) => name.toLowerCase() !== UPDATER_STAGING_ID_HEADER),
+  );
+  return Object.keys(next).length > 0 ? next : null;
+}
 
 /**
  * 发布源（manifest）地址由产品配置给出，不再指向上游厂商的服务，也不携带登录凭据或设备标识。
@@ -200,6 +224,10 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
 
   override get isUseMultipleRangeRequest(): boolean {
     return false;
+  }
+
+  override setRequestHeaders(value: OutgoingHttpHeaders | null): void {
+    super.setRequestHeaders(withoutStagingIdHeader(value));
   }
 
   override async getLatestVersion(): Promise<UpdateInfo> {

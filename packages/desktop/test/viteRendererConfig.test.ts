@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createServer, loadConfigFromFile } from "vite";
-import { resolveANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
+import { loadConfigFromFile } from "vite";
 import { desktopRendererDependencyAliases } from "../vite.config";
 
 describe("desktop renderer Vite dependency aliases", () => {
@@ -30,37 +29,29 @@ describe("desktop renderer Vite dependency aliases", () => {
     ).toBe(true);
   });
 
-  // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
-  const isWindows = process.platform === "win32";
+  it("injects no control-plane endpoint into the renderer", async () => {
+    vi.stubEnv("ANET_ONE_ENV", "test");
+    vi.stubEnv("ANET_ONE_BASE_URL", "https://control.example.com");
+    const desktopRoot = resolve(import.meta.dirname, "..");
+    const configFile = resolve(desktopRoot, "vite.config.ts");
+    const result = await loadConfigFromFile(
+      {
+        command: "build",
+        mode: "production",
+        isPreview: false,
+        isSsrBuild: false,
+      },
+      configFile,
+      desktopRoot,
+      "silent",
+    );
 
-  (isWindows ? it.skip : it)(
-    "injects the selected ANet One endpoint origin into renderer env",
-    async () => {
-      vi.stubEnv("ANET_ONE_ENV", "test");
-      vi.stubEnv("ANET_ONE_BASE_URL", "");
-      const desktopRoot = resolve(import.meta.dirname, "..");
-      const configFile = resolve(desktopRoot, "vite.config.ts");
-      const result = await loadConfigFromFile(
-        {
-          command: "build",
-          mode: "production",
-          isPreview: false,
-          isSsrBuild: false,
-        },
-        configFile,
-        desktopRoot,
-        "silent",
-      );
-
-      // 未配置地址覆盖时，renderer 注入测试档位的默认控制面地址。
-      const testEndpointOrigin = resolveANetOneEndpointOrigin({ env: "test" });
-      expect(result?.config.define).toMatchObject({
-        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(testEndpointOrigin),
-        "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(testEndpointOrigin),
-        __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
-      });
-    },
-  );
+    const defineKeys = Object.keys(result?.config.define ?? {});
+    expect(defineKeys.filter((key) => /BASE_URL|ENDPOINT_ORIGIN/u.test(key))).toEqual([]);
+    expect(result?.config.define).toMatchObject({
+      __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
+    });
+  });
 
   it("marks non-production renderer builds as local development runtime", async () => {
     vi.stubEnv("ANET_ONE_ENV", "production");
@@ -152,67 +143,4 @@ describe("desktop renderer Vite dependency aliases", () => {
       __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify("preview"),
     });
   });
-});
-
-describe("desktop React Scan development tools", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  async function loadReactScanPlugin(command: "serve" | "build", mode: string) {
-    const desktopRoot = resolve(import.meta.dirname, "..");
-    const result = await loadConfigFromFile(
-      { command, mode },
-      resolve(desktopRoot, "vite.config.ts"),
-      desktopRoot,
-      "silent",
-    );
-    return result?.config.plugins?.flat().find((plugin) => plugin?.name === "anet-one:react-scan");
-  }
-
-  it("serves Scan before React only in the main development entry", async () => {
-    vi.stubEnv("ANET_ONE_ENV", "production");
-    vi.stubEnv("ANET_ONE_REACT_SCAN", undefined);
-    const plugin = await loadReactScanPlugin("serve", "development");
-    expect(plugin).toBeDefined();
-    const server = await createServer({
-      configFile: false,
-      plugins: [plugin],
-      server: { middlewareMode: true, watch: null },
-      optimizeDeps: { noDiscovery: true, include: [] },
-    });
-    try {
-      const html =
-        '<html><head></head><body><script type="module">window.app = true</script></body></html>';
-      const transformed = await server.transformIndexHtml("/index.html", html);
-      const scanScript = transformed.match(/<script src="([^"]+react-scan[^"]+)"><\/script>/);
-      expect(scanScript).not.toBeNull();
-      expect(scanScript?.[1]).toMatch(/^\/@fs\//);
-      expect(transformed.indexOf(scanScript![0])).toBeLessThan(
-        transformed.indexOf('type="module"'),
-      );
-      for (const entry of ["resource-manager", "plugin-sandbox", "cua-permission-panel"]) {
-        expect(await server.transformIndexHtml(`/${entry}.html`, html)).not.toContain("react-scan");
-      }
-    } finally {
-      await server.close();
-    }
-  });
-
-  it("allows opting out of development instrumentation", async () => {
-    vi.stubEnv("ANET_ONE_REACT_SCAN", "0");
-    expect(await loadReactScanPlugin("serve", "development")).toBeUndefined();
-  });
-
-  it.each([
-    ["serve", "production", "1"],
-    ["build", "production", "0"],
-    ["build", "production", "1"],
-    ["build", "development", "0"],
-    ["build", "development", "1"],
-  ] as const)(
-    "excludes Scan from %s in %s mode with ANET_ONE_REACT_SCAN=%s",
-    async (command, mode, scan) => {
-      vi.stubEnv("ANET_ONE_REACT_SCAN", scan);
-      expect(await loadReactScanPlugin(command, mode)).toBeUndefined();
-    },
-  );
 });

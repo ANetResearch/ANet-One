@@ -1236,8 +1236,8 @@ queue、fork、重启、remote、主题或 locale 叉乘；I64 只跑 desktop lo
 
 2026-07-22 已完成 fixture check、E2E TypeScript 检查和真实 Electron replay。最终运行结果为 1 个 spec / 1
 个 case passed；artifact 位于
-`packages/desktop/.e2e-artifacts/desktop-e2e-20260722-133804-806/summary.md`。实际请求与 Agent telemetry
-的模型名均为 `nvidia/nemotron-3-ultra-550b-a55b:free`。当前等待人工 review，尚未 promotion。
+`packages/desktop/.e2e-artifacts/desktop-e2e-20260722-133804-806/summary.md`。实际请求
+的模型名为 `nvidia/nemotron-3-ultra-550b-a55b:free`。当前等待人工 review，尚未 promotion。
 
 ## P0-18: 草稿预热等待 process provider registry 就绪
 

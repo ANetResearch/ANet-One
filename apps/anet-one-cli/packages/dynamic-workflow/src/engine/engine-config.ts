@@ -65,9 +65,9 @@ export interface EngineConfig {
    */
   resumedFrom?: string;
   /**
-   * 发起 run 那一轮的锚点。引擎不读它，只在建 run 那一世
-   * 紧跟首条 `run-started` 记一条 `run-launched`；resume 命中既有行时不再记（锚点跨生命周期唯一）。
-   * `phaseNames` 随锚点同车：脚本声明的阶段表，引擎同样不读，只落 journal。`phaseAlongside`
+   * 建 run 的宿主元数据。引擎不读它，只在建 run 那一世
+   * 紧跟首条 `run-started` 记一条 `run-launched`；resume 命中既有行时不再记。
+   * `phaseNames`：脚本声明的阶段表，引擎同样不读，只落 journal。`phaseAlongside`
    * 与它按位置对齐（下标指向同一张表），同车同规。
    * `subagentModel` 也同车：本 run 子代理的选型（规范 picker 串），引擎同样不读——模型面整个
    * 在宿主侧（bootstrap 的 workflow-actor-model.ts），宿主从这条事件读回它，零 SQL。

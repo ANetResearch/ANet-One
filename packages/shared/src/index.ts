@@ -48,7 +48,7 @@ export type {
 } from "./locale.js";
 export { ANET_ONE_VERSION, ANET_ONE_COMMIT, ANET_ONE_BUILD_TIME } from "./version.js";
 export type { HelloMessage, HelloAckMessage } from "./handshake.js";
-export type { ArmsRumEnv, ANetOneEnv, ANetOneProductFlavor } from "./env.js";
+export type { ANetOneEnv, ANetOneProductFlavor } from "./env.js";
 export type { RemoteAssetInstallMode } from "./remoteAssetInstallMode.js";
 export type {
   RemoteResourcePackageId,
@@ -82,14 +82,11 @@ export {
   ANET_ONE_ENV,
   ANET_ONE_PRODUCT_FLAVOR,
   ANET_ONE_APP_VERSION_ENV,
-  ANET_ONE_BUILD_COMMIT_ID_ENV,
-  ANET_ONE_CLIENT_LANGUAGE_ENV,
   RUNTIME_ANET_ONE_DEBUG,
   ANET_ONE_AUTO_UPDATE_ENABLED,
   ANET_ONE_RELEASE_FEED_URL,
   ANET_ONE_BUILD_PRODUCT_SERVICE_ENV,
   resolveRuntimeANetOneProductServices,
-  mapANetOneEnvToArmsRumEnv,
   normalizeANetOneEnv,
   normalizeANetOneProductFlavor,
 } from "./env.js";
@@ -98,7 +95,6 @@ export {
   USER_INSTRUCTIONS_MAX_BYTES,
   USER_INSTRUCTIONS_TOO_LARGE_ERROR_CODE,
 } from "./userInstructions.js";
-export * from "./rendererActionTrace.js";
 export * from "./validation.js";
 export * from "./api.js";
 export * from "./anet-one-protocol/index.js";
@@ -119,9 +115,8 @@ export * from "./anet-one-session-task-status.js";
 export * from "./anet-one-session-content-profile.js";
 export * from "./anet-one-tool-projection-memory.js";
 export * from "./anet-one-slash-command-help.js";
-export * from "./anetOneEndpoint.js";
+export * from "./webRemoteControlRelayUrl.js";
 export * from "./anetOneProduct.js";
-export * from "./anet-one-source-headers.js";
 export * from "./anet-one-agent-runtime-id.js";
 export * from "./anet-one-agent-policy.js";
 export * from "./anet-one-media-policy.js";
@@ -162,46 +157,6 @@ export {
   createOpenInEditorRemoteTarget,
   unwrapRemoteWorkspaceBindResult,
 } from "./platform.js";
-export type {
-  ArmsCustomEventPayload,
-  MobilePluginDiscoveryTelemetry,
-  RendererTelemetryEventPayload,
-  TelemetryEventPayload,
-  TelemetryRendererContext,
-  TelemetryUiMode,
-} from "./telemetry.js";
-export {
-  PLUGIN_TELEMETRY_EVENTS,
-  mobilePluginDiscoveryTelemetrySchema,
-  sanitizePluginTelemetryDetail,
-  collectTelemetryRendererContext,
-  normalizeTelemetryUiMode,
-  telemetryUiModeSchema,
-  resolveSafeTelemetryHostname,
-  sanitizeTelemetryErrorMessage,
-  sanitizeTelemetrySkillName,
-  sanitizeTelemetryEventDetail,
-  normalizeToolErrorCode,
-  sanitizeToolErrorCode,
-} from "./telemetry.js";
-export type {
-  RedactTelemetryTextOptions,
-  TelemetryProviderIdentity,
-  TelemetryProviderScope,
-} from "./telemetryRedaction.js";
-export {
-  TELEMETRY_SAFE_BUILTIN_MODEL_IDS,
-  TELEMETRY_TEXT_MAX_LENGTH,
-  redactTelemetryText,
-  redactTelemetryUrl,
-  resolveTelemetryModelId,
-  resolveTelemetryProviderScope,
-  sanitizeTelemetryModelValue,
-} from "./telemetryRedaction.js";
-export * from "./remoteUsageTelemetry.js";
-export * from "./sessionCreateTelemetry.js";
-export type { LaunchMarks } from "./launchMarks.js";
-export { LAUNCH_MARKS_QUERY_KEY, parseLaunchMarks, serializeLaunchMarks } from "./launchMarks.js";
 export type {
   BrowserViewSurfaceScaleMode,
   CancelPendingRemoteConnectionRequest,
@@ -341,12 +296,9 @@ export * from "./theme-ids.js";
 export * from "./uuid.js";
 export * from "./usage-stats.js";
 export * from "./forceUpdate.js";
-export * from "./intranetProbe.js";
-export * from "./intranetDefaults.js";
 export * from "./hooks.js";
 export * from "./memory.js";
 export * from "./output-style.js";
-export * from "./openrouter-attribution.js";
 export * from "./workspaceSessionRestore.js";
 export * from "./skill-scan-policy.js";
 export * from "./browser-use/index.js";
@@ -355,9 +307,7 @@ export {
   parseSubagentMarkdownSelection,
   formatSubagentMarkdownModel,
 } from "./subagent-markdown-selection.js";
-export * from "./memoryDiagnostics.js";
 export * from "./database-startup.js";
-export * from "./processResourceTelemetry.js";
 export * from "./execution-state.js";
 
 export { bashOutputDisplaySchema } from "./bash-output-display.js";
@@ -367,28 +317,16 @@ export * from "./subagent-runtime-config.js";
 export * from "./subagent-profile.js";
 export { parseAgentProfileFromMarkdown } from "./subagent-profile-parser.js";
 
-export * from "./local-ttft/contract.js";
 export * from "./pluginStoreOrder.js";
 export * from "./clientConfig.js";
 export * from "./pluginStoreOrdering.js";
 export * from "./session-debug.js";
-export {
-  isTokenCountKeyName,
-  redactDiagnosticLogText,
-  redactFeedbackText,
-  sanitizeSensitiveLogChunk,
-} from "./feedback-privacy/index.js";
+export { isTokenCountKeyName, sanitizeSensitiveLogChunk } from "./log-redaction/index.js";
 
 export * from "./conversationSelection.js";
 export * from "./attachment-source.js";
 
 export * from "./channel-mention.js";
 export * from "./plugin-store-visibility.js";
-
-export {
-  requestSecuritySensitiveHeaders,
-  isRequestSecurityFailure,
-} from "./request-security-edition/policy.js";
-export * from "./request-security-edition/verification-policy.js";
 
 export * from "./conversation-share-tool-presentation.js";

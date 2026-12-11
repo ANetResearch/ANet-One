@@ -122,7 +122,7 @@ export interface ConversationResyncRequest {
 }
 
 export interface ConversationTopicPublisherOptions {
-  /** CLI 时钟（frame.sentAt / clockOffset 估计源）。 */
+  /** CLI 时钟（frame.sentAt）。 */
   now?: () => number;
   /** 事件保留窗（条），默认 PROTOCOL_V4_LIMITS.eventRetentionPerSession。 */
   retention?: number;

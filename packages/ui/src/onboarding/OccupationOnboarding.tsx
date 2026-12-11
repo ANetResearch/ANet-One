@@ -1,15 +1,10 @@
-import { useSetInterfaceModeWithTelemetry } from "@/lib/appTelemetry.js";
-import { useOnboardingTelemetry } from "@/onboarding/useOnboardingTelemetry.js";
 import { OnboardingHeader } from "@/onboarding/OnboardingHeader.js";
 import { OccupationOnboardingVisual } from "@/onboarding/OccupationOnboardingVisual.js";
-import { occupations, type OccupationValue } from "@/onboarding/occupationOptions.js";
 import { OnboardingModeSelector } from "@/onboarding/OnboardingModeSelector.js";
-import { OnboardingOccupationGrid } from "@/onboarding/OnboardingOccupationGrid.js";
 import { useOnboardingTrigger } from "@/onboarding/useOnboardingTrigger.js";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.js";
-import { usePlatform } from "@/hooks/usePlatform.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
 import { matchesShortcutBinding } from "@/shortcuts/bindings.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -19,17 +14,16 @@ import { useANetOneStore } from "@/store/StoreProvider.js";
 import type { InterfaceMode } from "@/lib/interfaceMode.js";
 import { logger } from "@/logger.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import type { OnboardingRecordEntry } from "@anet-one/shared";
 
-/** 追加本地引导记录（userId 由 host 补全）；channel 缺失挂起时 5 秒超时按写失败处理。 */
-async function appendOnboardingRecord(
+/** 记录本机已完成首次引导；channel 缺失挂起时 5 秒超时按写失败处理。 */
+async function completeOnboardingRecord(
   service: NonNullable<ReturnType<typeof useOnboardingRecordService>>,
-  deviceMid: string,
-  entry: Parameters<typeof service.appendRecord>[1],
 ): Promise<void> {
   await Promise.race([
-    service.appendRecord(deviceMid, entry),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("appendRecord timeout")), 5000)),
+    service.completeOnboarding(),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("completeOnboarding timeout")), 5000),
+    ),
   ]);
 }
 
@@ -49,23 +43,18 @@ export function OccupationOnboarding({
   isWindowsDesktop?: boolean;
 }) {
   const { settings, update } = useSettings();
-  const platform = usePlatform();
   const onboardingRecord = useOnboardingRecordService();
   const shortcutBindings = useEffectiveShortcutBindings();
   const requested = useANetOneStore((state) => state.newUserOnboardingOpen);
   const setRequested = useANetOneStore((state) => state.setNewUserOnboardingOpen);
-  // 登录态变化（useRootOAuthEffects 登录成功后 setUser）时按 userId 重新判定是否触发引导。
-  const userId = useANetOneStore((state) => state.user?.id) ?? null;
   const { intl } = useANetOneIntl();
   const t = (key: string) => intl.formatMessage({ id: `occupationOnboarding.${key}` });
-  const [occupation, setOccupation] = useState<OccupationValue | null>("developer");
   const savedInterfaceMode = useANetOneStore((state) => state.interfaceMode);
   const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
-  const applyInterfaceMode = useSetInterfaceModeWithTelemetry(platform, "app.onboarding");
-  // mode 为 null 表示模式页被"跳过"（跳过是显式答案，记录里保留 null 而非兜底值）。
+  // mode 为 null 表示模式页被"跳过"，保存时不改当前界面模式。
   const [mode, setMode] = useState<InterfaceMode | null>(savedInterfaceMode);
-  const [step, setStep] = useState<0 | 1 | 2>(0);
-  const preferences = step === 2;
+  const [step, setStep] = useState<0 | 1>(0);
+  const preferences = step === 1;
   const requestOnboardingDialog = useANetOneStore((state) => state.requestOnboardingDialog);
   const [migration, setMigration] = useState(false);
   const [memory, setMemory] = useState(savedInterfaceMode === "office");
@@ -75,39 +64,19 @@ export function OccupationOnboarding({
   const savingRef = useRef(false);
   const [error, setError] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const loadDeviceMid = useCallback(() => platform.getDeviceId(), [platform]);
-  const [needsOnboarding, markOnboarded] = useOnboardingTrigger({
-    onboardingRecord,
-    userId,
-    loadDeviceMid,
-    update,
-  });
+  const [needsOnboarding, markOnboarded] = useOnboardingTrigger({ onboardingRecord });
   const onboardingVisible = requested || (needsOnboarding === true && !dismissed);
-  const captureEnd = useOnboardingTelemetry({
-    platform,
-    visible:
-      Boolean(settings) &&
-      onboardingVisible &&
-      (requested || needsOnboarding !== null || Boolean(settings?.onboardingOccupation)),
-    step,
-    occupation,
-    mode,
-    memory,
-    suggestions,
-    migration,
-  });
   const closeOnboarding = useCallback(() => {
     if (savingRef.current) return;
-    captureEnd("close", intl.formatMessage({ id: "occupationOnboarding.close" }))();
     setStep(0);
     setDismissed(true);
     setRequested(false);
     if (onboardingRecord) {
-      void onboardingRecord.dismissOnboarding(platform.getDeviceId()).catch((cause: unknown) => {
+      void onboardingRecord.dismissOnboarding().catch((cause: unknown) => {
         logger.warn("[occupation-onboarding] 写入关闭决策失败", { error: String(cause) });
       });
     }
-  }, [captureEnd, intl, onboardingRecord, platform, setRequested]);
+  }, [onboardingRecord, setRequested]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -160,83 +129,45 @@ export function OccupationOnboarding({
     setInterfaceMode,
     mode,
   ]);
-  // 引导再次打开（换账号触发 / 快捷键手动打开）时，用该用户在 record 里的最近作答预填，
-  // 而不是每次都从写死的默认选项开始；跳过页记 null 的字段落默认值。
-  const [latestEntry, setLatestEntry] = useState<OnboardingRecordEntry | null>(null);
-  // 预填异步后到时不得覆盖用户已经做出的选择。
-  const userEditedRef = useRef(false);
-  useEffect(() => {
-    if (!onboardingRecord) return;
-    let cancelled = false;
-    onboardingRecord.getLatestEntry().then(
-      (entry) => {
-        if (!cancelled) setLatestEntry(entry);
-      },
-      (cause) => {
-        logger.warn("[occupation-onboarding] 读取预填作答失败", { error: String(cause) });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [onboardingRecord, userId]);
-  const markUserEdited = () => {
-    userEditedRef.current = true;
-  };
-
-  const applyLatestEntry = () => {
-    const entry = latestEntry;
+  // 引导再次打开（快捷键或设置页手动打开）时，用当前设置预填，而不是从写死的默认选项开始。
+  const savedMemoryEnabled = settings?.memoryEnabled;
+  const savedSuggestionsEnabled = settings?.proactiveSuggestionsEnabled;
+  const applySavedPreferences = () => {
     setStep(0);
-    setOccupation(
-      entry?.occupation && (occupations as readonly string[]).includes(entry.occupation)
-        ? (entry.occupation as OccupationValue)
-        : "developer",
-    );
-    const initialMode = entry?.interfaceMode ?? savedInterfaceMode;
-    setMode(initialMode);
-    // 编程模式默认关闭主动工作记忆；办公模式才恢复该用户之前的勾选。
-    setMemory(initialMode === "office" && (entry?.memoryEnabled ?? true));
-    setSuggestions(entry?.proactiveSuggestionsEnabled ?? initialMode === "office");
+    setMode(savedInterfaceMode);
+    // 编程模式默认关闭主动工作记忆；办公模式才沿用已保存的勾选。
+    setMemory(savedInterfaceMode === "office" && (savedMemoryEnabled ?? true));
+    setSuggestions(savedSuggestionsEnabled ?? savedInterfaceMode === "office");
     setMigration(false);
     setError(false);
   };
   useEffect(() => {
     if (!requested) return;
-    userEditedRef.current = false;
     suggestionsEditedRef.current = false;
-    applyLatestEntry();
-    // latestEntry 异步到达时若引导已打开，重新预填一次（用户未交互前覆盖默认值）。
+    applySavedPreferences();
   }, [requested]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!onboardingVisible || userEditedRef.current) return;
-    applyLatestEntry();
-    // eslint-disable-line react-hooks/exhaustive-deps
-  }, [latestEntry]);
   if (!settings) return showChildrenWhileLoading ? <>{children}</> : null;
   // 判定进行中先不渲染，避免引导闪现后立即消失（判定为需引导）或先闪引导再进主界面。
-  // 只有疑似首跑（settings 里也没有职业）才等待记录判定；存量用户（已有
-  // onboardingOccupation）不等 RPC 直接进主界面，杜绝黑屏。
-  if (!requested && needsOnboarding === null && !settings.onboardingOccupation) return null;
+  // 只有疑似首跑（settings 里也没有引导写入过的推荐偏好）才等待记录判定；存量用户
+  // 不等 RPC 直接进主界面，杜绝黑屏。
+  if (!requested && needsOnboarding === null && settings.proactiveSuggestionsEnabled === undefined)
+    return null;
   if (!onboardingVisible) return <>{children}</>;
   const save = async (skip = false) => {
     if (savingRef.current) return;
     savingRef.current = true;
-    const reportEnd = captureEnd(skip ? "skip" : "start", t(skip ? "skip" : "start"));
     setSaving(true);
     setError(false);
     try {
-      // 卡片是草稿；实际应用才报切换，后续偏好保存失败重试也不重报同值。
-      if (mode) applyInterfaceMode(mode);
+      // 卡片是草稿；保存时才应用所选模式。
+      if (mode) setInterfaceMode(mode);
       logger.info("[occupation-onboarding] 保存偏好", { interfaceMode: mode });
       await update({
-        // settings 侧保持既有语义：跳过落保守默认值（职业 other / 偏好关），
-        // "跳过也算答案"的区分度只体现在 onboarding-record.json 里。
-        onboardingOccupation: occupation ?? "other",
+        // 跳过偏好页落保守默认值（偏好关）。
         memoryEnabled: skip ? false : memory,
         proactiveSuggestionsEnabled: !skip && mode === "office" && suggestions,
       });
-      reportEnd();
-      // 保存成功就是本次引导的终点；本地记录失败不应留下可再次上报的引导页面。
+      // 保存成功就是本次引导的终点；本地记录失败不应留下引导页面。
       setStep(0);
       setDismissed(true);
       setRequested(false);
@@ -244,17 +175,8 @@ export function OccupationOnboarding({
       logger.info("[occupation-onboarding] 偏好保存完成", { interfaceMode: mode });
       if (onboardingRecord) {
         try {
-          // 追加本地引导记录（userId 由 host 按登录态补全），后续上传服务器。
-          // appendRecord 走 RPC，channel 缺失时会挂起导致保存按钮永远转圈，加超时保护。
-          // 跳过是显式答案：该页被跳过时记 null（occupation 在第 1 步跳过时已是 null，
-          // mode 在第 2 步跳过时置 null，偏好页整体跳过时两个布尔记 null）。
-          await appendOnboardingRecord(onboardingRecord, platform.getDeviceId(), {
-            occupation,
-            interfaceMode: mode,
-            memoryEnabled: skip ? null : memory,
-            proactiveSuggestionsEnabled: skip ? null : mode === "office" && suggestions,
-            completedAt: new Date().toISOString(),
-          });
+          // completeOnboarding 走 RPC，channel 缺失时会挂起导致保存按钮永远转圈，加超时保护。
+          await completeOnboardingRecord(onboardingRecord);
           markOnboarded();
         } catch (cause) {
           // 偏好已保存成功，记录写失败只留 warn 日志，不打断用户；下次启动按记录会再次触发引导。
@@ -271,7 +193,7 @@ export function OccupationOnboarding({
   };
   return (
     <main
-      aria-label={t("title")}
+      aria-label={t(preferences ? "preferences" : "modeTitle")}
       data-testid="onboarding-page"
       className="relative flex h-dvh w-full min-h-0 flex-col overflow-hidden bg-background text-foreground"
     >
@@ -288,7 +210,7 @@ export function OccupationOnboarding({
             step={step}
             saving={saving}
             t={t}
-            onBack={() => setStep(step === 2 ? 1 : 0)}
+            onBack={() => setStep(0)}
             onClose={closeOnboarding}
           />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4 sm:px-10">
@@ -297,24 +219,17 @@ export function OccupationOnboarding({
               <section className="flex w-full flex-col">
                 <div className="w-full">
                   <h1 className="text-ui-xl font-semibold tracking-tight text-center">
-                    {t(preferences ? "preferences" : step === 1 ? "modeTitle" : "title")}
+                    {t(preferences ? "preferences" : "modeTitle")}
                   </h1>
                   <p className="mx-auto mt-3 max-w-md text-center text-ui-base leading-relaxed text-foreground-subtle">
-                    {t(
-                      preferences
-                        ? "preferencesDescription"
-                        : step === 1
-                          ? "modeDescription"
-                          : "description",
-                    )}
+                    {t(preferences ? "preferencesDescription" : "modeDescription")}
                   </p>
-                  {step === 1 ? (
+                  {!preferences ? (
                     <OnboardingModeSelector
                       mode={mode}
                       saving={saving}
                       onSelect={(value) => {
-                        markUserEdited();
-                        // 重选当前编程模式也应清除旧记录带来的默认勾选。
+                        // 重选当前编程模式也应清除已保存设置带来的默认勾选。
                         setMemory(value === "office");
                         if (value !== mode) {
                           if (value === "office" && !suggestionsEditedRef.current)
@@ -344,7 +259,6 @@ export function OccupationOnboarding({
                               }
                               disabled={saving}
                               onCheckedChange={(checked) => {
-                                markUserEdited();
                                 if (key === "migration") setMigration(checked === true);
                                 else if (key === "memory") setMemory(checked === true);
                                 else {
@@ -360,18 +274,7 @@ export function OccupationOnboarding({
                           </label>
                         ))}
                     </div>
-                  ) : (
-                    <OnboardingOccupationGrid
-                      occupation={occupation}
-                      saving={saving}
-                      onSelect={(value) => {
-                        markUserEdited();
-                        setOccupation(value);
-                      }}
-                      label={t("title")}
-                      formatLabel={(value) => t(value)}
-                    />
-                  )}
+                  ) : null}
                   {error ? (
                     <p role="alert" className="mt-4 text-ui-sm text-destructive">
                       {t("error")}
@@ -384,12 +287,10 @@ export function OccupationOnboarding({
                     disabled={saving}
                     className="order-2 h-9 self-center rounded-xl px-3 text-ui-base text-foreground-subtle"
                     onClick={() => {
-                      markUserEdited();
                       if (preferences) void save(true);
                       else {
-                        if (step === 0) setOccupation(null);
-                        else setMode(null);
-                        setStep(step === 0 ? 1 : 2);
+                        setMode(null);
+                        setStep(1);
                       }
                     }}
                   >
@@ -397,10 +298,10 @@ export function OccupationOnboarding({
                   </Button>
                   <div className="flex w-full gap-3">
                     <Button
-                      disabled={saving || (step === 0 && !occupation)}
+                      disabled={saving}
                       className="h-11 flex-1 rounded-xl px-5 text-ui-base"
                       onClick={() => {
-                        if (!preferences) setStep(step === 0 ? 1 : 2);
+                        if (!preferences) setStep(1);
                         else void save();
                       }}
                     >

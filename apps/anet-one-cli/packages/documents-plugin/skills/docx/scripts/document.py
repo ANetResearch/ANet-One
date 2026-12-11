@@ -94,15 +94,15 @@ class DocxXMLEditor(XMLEditor):
     """
 
     def __init__(
-        self, xml_path, rsid: str, author: str = "ANet One", initials: str = "A"
+        self, xml_path, rsid: str, author: str = "", initials: str = ""
     ):
         """Initialize with required RSID and optional author.
 
         Args:
             xml_path: Path to XML file to edit
             rsid: RSID to automatically apply to new elements
-            author: Author name for tracked changes and comments (default: "ANet One")
-            initials: Author initials (default: "C")
+            author: Author name for tracked changes and comments, as the user gives it (default: empty)
+            initials: Author initials (default: empty, attribute omitted)
         """
         super().__init__(xml_path)
         self.rsid = rsid
@@ -221,7 +221,7 @@ class DocxXMLEditor(XMLEditor):
                 elem.setAttribute("w:author", self.author)
             if not elem.hasAttribute("w:date"):
                 elem.setAttribute("w:date", timestamp)
-            if not elem.hasAttribute("w:initials"):
+            if self.initials and not elem.hasAttribute("w:initials"):
                 elem.setAttribute("w:initials", self.initials)
 
         def add_comment_extensible_date(elem):
@@ -654,8 +654,8 @@ class Document:
         unpacked_dir,
         rsid=None,
         track_revisions=False,
-        author="ANet One",
-        initials="C",
+        author="",
+        initials="",
     ):
         """
         Initialize with path to unpacked Word document directory.
@@ -665,8 +665,8 @@ class Document:
             unpacked_dir: Path to unpacked DOCX directory (must contain word/ subdirectory)
             rsid: Optional RSID to use for all comment elements. If not provided, one will be generated.
             track_revisions: If True, enables track revisions in settings.xml (default: False)
-            author: Default author name for comments (default: "ANet One")
-            initials: Default author initials for comments (default: "C")
+            author: Default author name for comments and tracked changes, as the user gives it (default: empty)
+            initials: Default author initials for comments (default: empty, attribute omitted)
         """
         self.original_path = Path(unpacked_dir)
 
@@ -711,8 +711,9 @@ class Document:
         # Setup tracked changes infrastructure
         self._setup_tracking(track_revisions=track_revisions)
 
-        # Add author to people.xml
-        self._add_author_to_people(author)
+        # Add a named author to people.xml
+        if author:
+            self._add_author_to_people(author)
 
     def __getitem__(self, xml_path: str) -> DocxXMLEditor:
         """

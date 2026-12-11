@@ -41,6 +41,17 @@ it("packages the same pinned runtime assets used by standalone export", async ()
       expect(bytes).toEqual(await readFile(new URL(file, source)));
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(manifest.files[file].sha256);
     }
+    // inner kit 只引用随包文件；Gen UI 不列任何外部来源。
+    const kit = await readFile(new URL("visualize.html", source), "utf8");
+    const sources = [...kit.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
+    expect(sources).toEqual([
+      "vendor/floating-ui-core-1.7.3.min.js",
+      "vendor/floating-ui-dom-1.7.4.min.js",
+      "vendor/lucide-1.17.0.js",
+    ]);
+    const bundled = new Set(vendors.resources.map((resource: { file: string }) => resource.file));
+    for (const src of sources) expect(bundled.has(src.slice("vendor/".length))).toBe(true);
+    expect(kit).not.toMatch(/https?:\/\/[^"'\s]*\.(?:js|css|woff2?)\b/);
     const tweak = await readFile(
       new URL("../src/renderer/src/plugin-sandbox/genUiTweakRuntime.js", import.meta.url),
     );

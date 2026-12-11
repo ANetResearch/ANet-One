@@ -1,10 +1,8 @@
 import { resolveANetOneProductServices, type ANetOneProductServices } from "./anetOneProduct.js";
-import type { ANetOneRuntimeEnv } from "./runtimeEnv.js";
 
 export type ANetOneEnv = "test" | "production";
 /** 安装包身份：决定应用名、app id、Electron 数据目录与更新策略；与后端环境 `ANetOneEnv` 是两个轴。 */
 export type ANetOneProductFlavor = "production" | "preview";
-export type ArmsRumEnv = "local" | "prod";
 
 // 非构建环境（如 e2e 测试的 mocha）下 define 不存在，用 typeof 检查 + fallback 避免 ReferenceError
 declare const __ANET_ONE_ENV__: string;
@@ -42,13 +40,6 @@ export const ANET_ONE_PRODUCT_FLAVOR = normalizeANetOneProductFlavor(
   ANET_ONE_ENV,
 );
 export const ANET_ONE_APP_VERSION_ENV = "ANET_ONE_APP_VERSION" as const;
-export const ANET_ONE_BUILD_COMMIT_ID_ENV = "ANET_ONE_BUILD_COMMIT_ID" as const;
-/**
- * Desktop 启动 Agent 子进程时写入的当前界面语言（BCP-47），供 Agent 模型请求的 X-Client-Language。
- * Agent 进程 Intl 只代表系统语言（Dock 启动无 LANG 时回退 en-US），所以由 Host 在 spawn 时显式下发；
- * 规则见 apps/anet-one-cli/docs/design/v2/model/README.md。
- */
-export const ANET_ONE_CLIENT_LANGUAGE_ENV = "ANET_ONE_CLIENT_LANGUAGE" as const;
 
 // ── 运行时环境变量（不经过编译打包，启动时从 process.env 读取） ──
 // 启用调试模式，值为 inspect-brk 的端口号，如 ANET_ONE_DEBUG=9230
@@ -58,7 +49,9 @@ export const RUNTIME_ANET_ONE_DEBUG =
 // ── 构建期可选能力（见 docs/desktop/build-time-optional-capabilities.md），未注入时一律关闭 ──
 /** 桌面自动更新是否启用。 */
 export const ANET_ONE_AUTO_UPDATE_ENABLED: boolean =
-  typeof __ANET_ONE_AUTO_UPDATE_ENABLED__ !== "undefined" ? __ANET_ONE_AUTO_UPDATE_ENABLED__ : false;
+  typeof __ANET_ONE_AUTO_UPDATE_ENABLED__ !== "undefined"
+    ? __ANET_ONE_AUTO_UPDATE_ENABLED__
+    : false;
 /** 桌面更新的发布源（产品配置 releaseFeedUrl，构建期写入）；为空时不检查更新。 */
 export const ANET_ONE_RELEASE_FEED_URL: string =
   typeof __ANET_ONE_RELEASE_FEED_URL__ !== "undefined" ? __ANET_ONE_RELEASE_FEED_URL__ : "";
@@ -103,9 +96,4 @@ export function resolveRuntimeANetOneProductServices(
     if (typeof value === "string") merged[key] = value;
   }
   return resolveANetOneProductServices(merged);
-}
-
-/** 将本地运行态与编译期 ANET_ONE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
-export function mapANetOneEnvToArmsRumEnv(runtimeEnv: ANetOneRuntimeEnv): ArmsRumEnv {
-  return runtimeEnv !== "development" && ANET_ONE_ENV === "production" ? "prod" : "local";
 }

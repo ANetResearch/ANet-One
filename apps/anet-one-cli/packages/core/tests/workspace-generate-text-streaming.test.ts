@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createTestModelSelection } from "./test-model-selection.js";
 import type {
   Model,
-  ModelInvocationContext,
   ModelOptions,
   ModelRequest,
   SessionTaskType,
 } from "@anet-one/contracts";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
-import { createSessionId, getCurrentModelInvocationContext } from "@anet-one/contracts";
-import { createRuntimeModel } from "../src/runtime/methods/runtime-model.js";
+import { createSessionId } from "@anet-one/contracts";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFormatProperties } from "./test-runtime-model.js";
 
@@ -83,50 +81,6 @@ function createRuntimeWithModel(model: Model, taskType: SessionTaskType = "inter
 }
 
 describe("workspace generateText streaming aggregation", () => {
-  it.each([
-    ["interactive", "main"],
-    ["subagent_child", "subagent"],
-    ["selection_side_chat", "side_chat"],
-  ] as const)(
-    "workspace calls borrowing a %s runtime stay other without reclassifying session requests",
-    async (taskType, expectedSessionType) => {
-      const seen: (ModelInvocationContext | undefined)[] = [];
-      const model = createStreamingModel({
-        onRequest: () => seen.push(getCurrentModelInvocationContext()),
-        streamEvents: (async function* () {
-          yield { type: "finish", finishReason: "stop" };
-        })(),
-      });
-      model.generateText = async () => {
-        seen.push(getCurrentModelInvocationContext());
-        return { text: "ok", finishReason: "stop" };
-      };
-      const runtime = createRuntimeWithModel(model, taskType);
-      const selection = { providerId: "test-provider", modelId: "model-test" };
-      await Promise.all([
-        runtime.testModelConnectivity({ selection }),
-        runtime.generateWorkspaceText({
-          selection,
-          prompt: "Write a commit message",
-          querySource: "git_commit_message",
-        }),
-        createRuntimeModel(runtime as never, { selection }).generateText({ messages: [] }),
-      ]);
-      expect(seen).toHaveLength(3);
-      expect(
-        seen.find((context) => context?.metadata?.querySource === "provider_settings_connectivity")
-          ?.modelRequestSessionType,
-      ).toBe("other");
-      expect(
-        seen.find((context) => context?.metadata?.querySource === "git_commit_message")
-          ?.modelRequestSessionType,
-      ).toBe("other");
-      expect(seen.find((context) => !context?.metadata?.querySource)?.modelRequestSessionType).toBe(
-        expectedSessionType,
-      );
-    },
-  );
-
   it("connectivity test creates the selected formal Model and consumes streamText", async () => {
     let streamConsumed = false;
     async function* events() {

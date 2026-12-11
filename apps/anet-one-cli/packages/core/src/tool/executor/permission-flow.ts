@@ -7,7 +7,6 @@ import {
   type PermissionBrokerResult,
   type PermissionRuleset,
   type TraceContext,
-  type ToolExecutionSpanWriter,
 } from "@anet-one/contracts";
 import type { HookRunResult } from "../../hooks/index.js";
 import type {
@@ -138,7 +137,6 @@ export async function resolveToolPermission(
   mode: CollaborationMode,
   traceContext: TraceContext,
   signal?: AbortSignal,
-  telemetry?: ToolExecutionSpanWriter,
   preparedContext?: ToolRuntimePermissionCapabilityContext,
 ): Promise<PermissionFlowResult> {
   const context = resolvePermissionFlowContext(deps, mode, preparedContext);
@@ -159,7 +157,6 @@ export async function resolveToolPermission(
   }
   let firstInput = true;
   let hooksAvailable = true;
-  let permissionWaitMs = 0;
   // 根因：递归重入会重跑 Hook，并把问答答案当新操作；显式转换仅重判新输入。
   while (true) {
     if (signal?.aborted)
@@ -211,11 +208,9 @@ export async function resolveToolPermission(
       toolName: toolCall.name,
     });
     if (decision.allowed) {
-      telemetry?.setPermissionDecision(permissionWaitMs ? "granted" : "not_required");
-      return { allowed: true, executionInput, permissionWaitMs };
+      return { allowed: true, executionInput };
     }
     if (decision.decision === "deny") {
-      telemetry?.setPermissionDecision("denied");
       await emitPermissionDenied(deps, toolCall, decision.reason, traceContext);
       deps.logger?.warn("Tool permission denied", {
         ...traceContextToLogContext(traceContext),
@@ -249,12 +244,10 @@ export async function resolveToolPermission(
         ? { ...toolApproval, optionsPolicy: decision.optionsPolicy }
         : toolApproval;
     if (approval.gate === "proceed") {
-      telemetry?.setPermissionDecision("not_required");
-      return { allowed: true, executionInput, permissionWaitMs };
+      return { allowed: true, executionInput };
     }
 
     const requestId = "perm_" + crypto.randomUUID();
-    const startedAt = Date.now();
     const suggestedPermissionUpdates =
       decision.approvalMode === "user-once"
         ? []
@@ -264,7 +257,6 @@ export async function resolveToolPermission(
             executionInput,
             entry.permissionCapabilityGroup,
           ));
-    telemetry?.markPermissionRequested();
     let transition: PermissionResponseTransition;
     let resolved: PermissionBrokerResult;
     try {
@@ -347,7 +339,6 @@ export async function resolveToolPermission(
         result: { allowed: false, result: createErrorResult(toolCall, coreError) },
       };
     }
-    permissionWaitMs += Math.max(0, Date.now() - startedAt);
     // 只有此处结束请求：校验错误、取消、改写和正常响应都发一次终态。
     await emitPermissionResolved(deps, toolCall, requestId, resolved, traceContext);
     deps.logger?.info("Tool permission resolved", {
@@ -369,7 +360,6 @@ export async function resolveToolPermission(
       continue;
     }
     const result = transition.result;
-    telemetry?.setPermissionDecision(result.allowed ? "granted" : "denied");
     if (!result.allowed) return result;
     if (signal?.aborted)
       return {
@@ -402,7 +392,6 @@ export async function resolveToolPermission(
     return {
       ...result,
       executionInput: adjusted.executionInput,
-      permissionWaitMs,
       ...(adjusted.applied === undefined ? {} : { inputAdjustments: adjusted.applied }),
     };
   }

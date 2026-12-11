@@ -2,7 +2,6 @@ import {
   CoreErrorType,
   createCoreError,
   traceContextToLogContext,
-  type ToolExecutionSpanWriter,
   type TraceContext,
 } from "@anet-one/contracts";
 import type { ExecutableToolCall, ToolEntry, ToolExecutionResult } from "../types.js";
@@ -28,7 +27,6 @@ export async function lookupToolEntry(
   toolCall: ExecutableToolCall,
   options: ToolExecuteOptions | undefined,
   traceContext: TraceContext,
-  telemetry: ToolExecutionSpanWriter | undefined,
 ): Promise<{ entry?: ToolEntry; cancelled?: ToolExecutionResult }> {
   if (isEmptyToolName(toolCall.name)) return {};
   const registered = deps.registry.get(toolCall.name);
@@ -54,7 +52,6 @@ export async function lookupToolEntry(
     );
     const turnId = traceContext.turnId ?? deps.turnId;
     await emitToolCallError(deps, toolCall.id, traceContext, turnId, result.error);
-    telemetry?.finishCancelled("abort_signal");
     return { cancelled: result };
   }
 }

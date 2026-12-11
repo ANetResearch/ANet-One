@@ -816,7 +816,6 @@ const idID: Record<string, string> = {
   "settings.source.info.version": "Versi",
   "settings.source.info.hostname": "Nama host",
   "settings.source.info.osUser": "Pengguna sistem",
-  "settings.source.info.deviceId": "ID perangkat",
   "settings.source.unfinishedConnections": "Koneksi yang belum selesai",
   "settings.source.clearUnfinished": "Hapus semua",
   "settings.source.clearUnfinishedDescription":
@@ -1015,33 +1014,16 @@ const idID: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "Anda dapat mengaktifkannya kembali di Pengaturan.",
   "chat.officeSuggestions.closeError": "Tidak dapat menonaktifkan saran. Silakan coba lagi.",
   "occupationOnboarding.suggestionsHeading": "Saran tugas",
-  "occupationOnboarding.infrastructure": "QA / Operasional / Keamanan",
-  "occupationOnboarding.product": "Produk / Proyek / Solusi",
-  "occupationOnboarding.design": "UI / UX / Desain Visual",
-  "occupationOnboarding.creator": "Media / Pembuatan Konten",
-  "occupationOnboarding.operations": "Operasional / Perdagangan / Layanan Pelanggan",
-  "occupationOnboarding.marketing": "Pemasaran / Merek / PR",
-  "occupationOnboarding.finance": "Keuangan / Akuntansi / Konsultasi",
-  "occupationOnboarding.independent": "Wirausaha / Freelance / OPC",
-  "occupationOnboarding.accounting": "Akuntansi / Audit / Pajak",
-  "occupationOnboarding.legal": "Hukum / Administrasi / SDM",
   "occupationOnboarding.skip": "Lewati",
   "occupationOnboarding.start": "Mulai",
   "occupationOnboarding.continue": "Berikutnya",
   "occupationOnboarding.saving": "Menyimpan…",
   "occupationOnboarding.back": "Kembali",
   "occupationOnboarding.error": "Gagal menyimpan. Silakan coba lagi.",
-  "occupationOnboarding.stepRole": "Pekerjaan Anda",
   "occupationOnboarding.stepPreferences": "Preferensi",
   "occupationOnboarding.heroTitle": "Agen yang bekerja bersama",
   "occupationOnboarding.heroDescription":
     "Selesaikan tujuan kompleks dengan banyak agen.\nTetap memegang kendali, di mana pun Anda berada.",
-  "occupationOnboarding.title": "Apa pekerjaan Anda?",
-  "occupationOnboarding.description": "Pilih yang paling sesuai dengan pekerjaan sehari-hari Anda.",
-  "occupationOnboarding.office": "Profesional kantor",
-  "occupationOnboarding.developer": "Perangkat Lunak / Data / AI",
-  "occupationOnboarding.student": "Pelajar / Pengajar / Riset",
-  "occupationOnboarding.other": "Profesi lainnya",
   "occupationOnboarding.preferences": "Personalisasi asisten kerja Anda",
   "occupationOnboarding.preferencesDescription": "Pilih fitur yang ingin diaktifkan.",
   "occupationOnboarding.migration": "Migrasikan percakapan",
@@ -1272,10 +1254,6 @@ const idID: Record<string, string> = {
   "conversationShare.copyFailed": "Tidak dapat menyalin tautan berbagi",
   "conversationShare.error.serviceUnavailable":
     "Layanan berbagi sedang tidak tersedia. Coba lagi nanti.",
-  "conversationShare.error.safetyCheckRejected":
-    "Konten tidak lolos pemeriksaan keamanan. Sesuaikan percakapan atau file yang dipilih.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Layanan pemeriksaan keamanan tidak tersedia. Coba lagi nanti.",
   "conversationShare.error.preparationNotFound":
     "Persiapan berbagi sudah tidak tersedia. Buat tautan baru.",
   "conversationShare.error.preparationExpired":
@@ -1309,8 +1287,6 @@ const idID: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Kode kesalahan",
   "conversationShare.error.network":
     "Koneksi berbagi terputus atau habis waktu. Periksa jaringan Anda lalu coba lagi.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Pemeriksaan keamanan berbagi memakan waktu terlalu lama. Coba lagi nanti.",
   "conversationShare.error.invalidSelection":
     "Percakapan yang dipilih telah berubah. Buka kembali panel berbagi dan pilih lagi.",
   "conversationShare.error.invalidConversation":
@@ -1439,10 +1415,6 @@ const idID: Record<string, string> = {
     "Pilihan berisi {actual} blok konten, melebihi batas {limit}. Pilih lebih sedikit giliran.",
   "conversationShare.issue.preparationStale":
     "Upaya berbagi ini sudah tidak valid. Buat tautan lagi.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "Teks percakapan tidak lolos pemeriksaan keamanan. Pilih lebih sedikit giliran atau sesuaikan pilihan, lalu coba lagi.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} di giliran {turnOrdinal} tidak lolos pemeriksaan keamanan. Batalkan pilihan giliran tersebut atau hapus file, lalu coba lagi.",
   "conversationShare.issue.details": "Detail kesalahan",
   "conversationShare.issue.requestIdLabel": "ID permintaan server",
   "conversationShare.issue.requestId": "ID permintaan server: {requestId}",
@@ -2456,7 +2428,7 @@ const idID: Record<string, string> = {
   "modelTrajectory.close": "Tutup",
   "modelTrajectory.loading": "Memuat jejak panggilan…",
   "modelTrajectory.empty":
-    "Belum ada panggilan model yang tercatat (hanya ANet One Agent yang menulis model-io)",
+    "Tidak ada panggilan model yang terekam untuk percakapan ini. Panggilan model hanya direkam saat Rekam I/O model diaktifkan di Pengaturan > Perilaku dan alat.",
   "modelTrajectory.error": "Gagal memuat jejak panggilan",
   "modelTrajectory.truncatedNotice":
     "Terlalu banyak catatan. Hanya panggilan terbaru yang ditampilkan",
@@ -2966,10 +2938,6 @@ const idID: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Laporkan masalah",
   "workspaceHeader.help.reportVulnerability": "Laporkan kerentanan",
   "workspaceHeader.help.docs": "Dokumentasi produk",
-  "workspaceHeader.help.copyDeviceMid": "Salin MID perangkat",
-  "workspaceHeader.help.deviceMidCopied": "MID perangkat berhasil disalin",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "Gagal menyalin MID perangkat. Periksa izin akses clipboard, lalu coba lagi.",
   "titleBar.menu.file": "File",
   "titleBar.menu.view": "Tampilan",
   "titleBar.menu.help": "Bantuan",
@@ -3440,7 +3408,6 @@ const idID: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Kode QR kendali jarak jauh berhasil disegarkan",
   "webRemoteControl.refreshQr.failed": "Gagal menyegarkan kode QR kendali jarak jauh: {error}",
   "webRemoteControl.stop": "Hentikan",
-  "webRemoteControl.pullMobileLogs": "Ambil log ponsel",
   "webRemoteControl.switchWorkspace": "Ganti workspace",
   "webRemoteControl.expandNavigation": "Perluas daftar tugas dan workspace",
   "webRemoteControl.collapseNavigation": "Ciutkan daftar tugas dan workspace",
@@ -4214,9 +4181,6 @@ const idID: Record<string, string> = {
   "settings.notificationSound": "Suara notifikasi",
   "settings.notificationSoundDescription":
     "Saat notifikasi aktif, Anda dapat mematikan suara notifikasi tugas secara terpisah.",
-  "settings.mobilePush": "Notifikasi push seluler",
-  "settings.mobilePushDescription":
-    "Saat tugas selesai, gagal, atau perlu konfirmasi Anda, notifikasi dikirim ke aplikasi seluler yang masuk dengan akun ini.",
   "notification.taskWithTitle": "Tugas: {title}",
   "notification.taskWaiting": "Tugas menunggu konfirmasi Anda",
   "notification.completed": "Tugas selesai",
@@ -4269,9 +4233,9 @@ const idID: Record<string, string> = {
     "Anda dapat mengetik /workflow. Model juga dapat memulai alur kerja sendiri jika permintaan Anda memerlukannya.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Gagal menyimpan pengaturan alur kerja dinamis",
-  "settings.modelIoFullRetention": "Simpan I/O model secara lengkap",
-  "settings.modelIoFullRetentionDescription":
-    "Simpan seluruh permintaan dan respons model tanpa kompresi, batas ukuran, atau penghapusan otomatis.",
+  "settings.modelIoRecording": "Rekam I/O model",
+  "settings.modelIoRecordingDescription":
+    "Simpan permintaan dan respons model di komputer ini untuk tampilan lintasan model. Catatan lama dihapus secara otomatis, dan kredensial disamarkan.",
   "settings.performanceMode": "Mode performa",
   "settings.performanceModeDescription":
     "Sederhanakan hasil perenderan untuk meningkatkan performa.",
@@ -4399,9 +4363,9 @@ const idID: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Keluaran alat dan cache sementara",
   "resourceManager.storage.category.modelTrajectory": "Jejak pemanggilan model",
   "resourceManager.storage.category.devTraces": "Jejak pengembangan",
-  "resourceManager.storage.category.logs": "Log dan laporan crash",
+  "resourceManager.storage.category.logs": "Log",
   "resourceManager.storage.category.backups": "Cadangan",
-  "resourceManager.storage.category.exports": "Hasil ekspor dan paket umpan balik",
+  "resourceManager.storage.category.exports": "Hasil ekspor",
   "resourceManager.storage.category.runtimes": "Runtime agen dan plugin",
   "resourceManager.storage.category.config": "Pengaturan, kredensial, dan workspace",
   "resourceManager.storage.category.other": "Lainnya",
@@ -4416,11 +4380,10 @@ const idID: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Rekaman lalu lintas protokol selama pengembangan dan direktori diagnostik yang sudah tidak digunakan.",
   "resourceManager.storage.categoryDescription.logs":
-    "Log aplikasi dan agen serta laporan crash. File hari ini tetap disimpan.",
+    "Log aplikasi dan agen. File hari ini tetap disimpan.",
   "resourceManager.storage.categoryDescription.backups":
     "Salinan basis data dan pengaturan yang dibuat sebelum peningkatan versi atau migrasi.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Paket log yang diekspor dan lampiran umpan balik.",
+  "resourceManager.storage.categoryDescription.exports": "Paket log yang diekspor.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Runtime agen bawaan, komponen Computer Use, dan plugin.",
   "resourceManager.storage.categoryDescription.config":
@@ -6028,10 +5991,6 @@ const idID: Record<string, string> = {
   "chat.message.copy": "Salin",
   "chat.message.copy.copied": "Disalin",
   "chat.message.copy.requiresFull": "Muat pesan lengkap sebelum menyalinnya",
-  "chat.message.like": "Suka",
-  "chat.message.liked": "Disukai",
-  "chat.message.dislike": "Tidak suka",
-  "chat.message.disliked": "Tidak disukai",
   "chat.message.fork": "Buat cabang",
   "chat.message.forking": "Membuat cabang...",
   "chat.message.fork.unavailable": "Buat cabang setelah tugas selesai",
@@ -7271,6 +7230,8 @@ const idID: Record<string, string> = {
   "chat.attachments.clipboardText": "Teks yang ditempel",
   "chat.attachments.clipboardText.description": "{lineCount} baris",
   "chat.attachments.preview.open": "Buka pratinjau gambar",
+  "chat.image.remote.load": "Muat gambar dari {host}",
+  "chat.image.remote.blocked": "Gambar jarak jauh tidak dimuat",
   "chat.attachments.preview.openVideo": "Buka pratinjau video",
   "chat.attachments.preview.openText": "Buka lampiran teks",
   "chat.attachments.topicHistory": "Riwayat topik · {count} pesan",
@@ -7618,6 +7579,7 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "anet-one.error.providerBusiness.2007":
     "Layanan hulu untuk sementara tidak tersedia. Coba lagi nanti.",
+  "anet-one.error.modelSuspiciousEmpty": "Model tidak mengembalikan konten apa pun.",
   "anet-one.error.providerBusiness.429":
     "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "debugInfo.taskId": "ID tugas",
@@ -8202,7 +8164,7 @@ const idID: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Perangkat, persetujuan, dan percakapan dengan Agent dari ANet Inbox di komputer ini.",
+    "Komputer ini di ANet: layanan lokal, perangkat yang dipasangkan, persetujuan, dan percakapan agen.",
   "anetLink.connection.checking": "Menghubungkan ke ANet Inbox",
   "anetLink.connection.connected": "Terhubung ke ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

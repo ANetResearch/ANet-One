@@ -51,7 +51,7 @@ Light tasks skip typesetting files entirely. Standard tasks load them on demand 
 ### ⚠️ Pre-Routing Checks (run BEFORE matching brief)
 
 1. **Emoji Check** - Scan user content for intentional emoji (decorative 📊🎯🔥, not OS-level emoji input). If found → **force Creative brief** regardless of document type. ReportLab renders emoji as □ squares; LaTeX drops them entirely.
-2. **CJK Check** - Chinese/Japanese/Korean content needs font coverage. Report brief must use `UniSong`/`UniHei` registered fonts; Creative brief must load Google Fonts Noto Sans SC with `font-display: swap`; Academic brief must use `\usepackage{ctex}`.
+2. **CJK Check** - Chinese/Japanese/Korean content needs font coverage. Report brief must use `UniSong`/`UniHei` registered fonts; Creative brief must name an installed CJK family in its font stack (`Noto Sans SC`, `Noto Sans CJK SC`, `PingFang SC`, `Microsoft YaHei`; see `configs/fonts.md`) — rendering is offline, so web font links do not load; Academic brief must use `\usepackage{ctex}`.
 3. **Size Check** - Non-standard page sizes (not A4/Letter/A3) → prefer Creative brief (Playwright handles any dimension). ReportLab can do custom sizes but pagination is manual.
 4. **Character Safety Check** - Before writing any content string, scan for Japanese kana (の、が、は etc.), unusual Unicode symbols, or non-CJK characters that may corrupt during encoding transit ( Especially when code is written via heredoc/base64/LLM output). Replace with plain Chinese equivalents: `の`→`之/的/缔`, `々`→omit or write full character. **If content must preserve Japanese, use only standard CJK Unified Ideographs (U+4E00-U+9FFF) and common kana; avoid rare/private-use codepoints.**
 
@@ -197,7 +197,7 @@ These are referenced by multiple briefs. **Do not load upfront** - each brief te
 | Cover Backgrounds | `typesetting/cover-backgrounds.md` | **Report + Creative + Academic** | Cover background rendering, transparency constraints |
 | Visual Framework | `configs/visual_framework.md` | Creative | Palette mode, color harmony, SVG background params |
 | Components Library | `configs/components.md` | Creative | Non-grid composition components (floating cards, oversized text, etc.) |
-| Font Stacks | `configs/fonts.md` | All pipelines | Font families per pipeline (Google Fonts, ReportLab, LaTeX) |
+| Font Stacks | `configs/fonts.md` | All pipelines | Font families per pipeline (local font stacks, ReportLab, LaTeX) |
 
 ---
 
@@ -565,7 +565,7 @@ These CSS properties **silently break** in Playwright's PDF renderer:
 After generating any Playwright PDF, **verify every page has content** (pypdf text extraction, check non-empty).
 
 ### PDF Metadata (all briefs)
-ALL PDFs must have: Title, Author (the person or organisation the document is for when known, otherwise "ANet One"), Creator ("ANet One"), Subject.
+ALL PDFs must have a Title and a Subject. Set Author only to the person or organisation the user names; otherwise leave it empty. Leave Creator empty.
 
 ### Delivery Summary (all briefs)
 Report to user: file path, size, page count. Academic adds word/image count. Creative adds per-page verification.
@@ -594,14 +594,14 @@ env.fix                      # Auto-install missing
 # Quality
 code.sanitize <script>       # Sanitize forbidden Unicode
 content.sanitize <file> [--apply]  # Fix content issues (CJK, encoding)
-meta.brand <pdf> [-a <author>]  # Set title, author and creator metadata
+meta.brand <pdf> [-a <author>]  # Set title metadata, and author when given
 font.check <pdf>             # Scan for missing glyphs
 toc.check <pdf>              # Validate TOC
 
 # Conversion
 convert.blueprint <llm_json_response.md> -o final.pdf  # CRITICAL FOR CREATIVE: Auto-extracts JSON, compiles, and renders PDF.
 convert.html <html>          # HTML → PDF (Playwright)
-convert.latex <tex>           # LaTeX → PDF (Tectonic). Bundled binary is macOS arm64 only; see academic.md for other-platform install.
+convert.latex <tex>           # LaTeX → PDF (Tectonic). Bundled binary is macOS arm64 only; see academic.md for other-platform install. First compile downloads the TeX bundle (tell the user); TeX Live + xelatex is the offline alternative.
 convert.office <file>         # Office → PDF (LibreOffice)
 
 # Processing
@@ -693,7 +693,7 @@ palette.cascade --title "..." --format reportlab           # Ready-to-paste Repo
 | Report | ReportLab + pypdf | **ReportLab cover (`cover_render.py`)** | ❌ (tofu □) | Manual pagination |
 | Creative | Playwright *(optional)* | html2pdf-next.js (pdf-lib for post-processing) | ✅ native | ✅ any size |
 | Academic | Tectonic *(optional)* + pypdf | **ReportLab cover (`cover_render.py`)** | ❌ (dropped) | Template-dependent |
-| Process | pikepdf, pdfplumber | LibreOffice (soffice) *(install on demand — not substitutable)* | N/A | N/A |
+| Process | pikepdf, pdfplumber | LibreOffice (soffice) *(install on demand, after the user agrees)* | N/A | N/A |
 
 > **Cover System (V4.0)**: Report and Academic covers are rendered with **ReportLab** via
 > `scripts/cover_render.py` (templates 01–05 report, 06–08 academic dark, 09 institutional) and

@@ -11,24 +11,12 @@ import {
 } from "#e2e/helpers/preinstalled-tools-fixture";
 import { seedSidebarRichContentFixture } from "./test/e2e/helpers/sidebar-rich-content-fixture.js";
 import { createConversationShareMockRoute } from "./test/e2e/helpers/conversation-share-mock-route.js";
-import { prepareTtftOtlpFixture } from "./test/e2e/helpers/ttft-otlp-fixture.js";
 import { resolveWindowsE2EMobileBrowserExecutable } from "./test/e2e/helpers/e2e-mobile-browser-executable.js";
 import {
   loadToolSearchResponses,
   toolSearchResponseStage,
   type ToolSearchRequest,
 } from "./test/e2e/helpers/toolsearch-provider.js";
-import {
-  requestSecurityCaptureMocks,
-  recordRequestSecurityCaptureMode,
-  requestSecurityWorkerEnv,
-  restoreRequestSecurityEndpointEnv,
-  requestSecurityClientConfig,
-  requestSecurityAgentConfig,
-  requestSecuritySpecTimeout,
-  startRequestSecurityFixture,
-  stopRequestSecurityFixture,
-} from "./test/e2e/helpers/request-security-edition/index.js";
 /* eslint-disable max-lines -- WDIO 配置需要集中维护 Electron、Xvfb、代理和容器 demo 参数，拆开会让测试入口更难追踪。 */
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -115,7 +103,6 @@ import {
   installOfficialPluginCacheTemplate,
   prepareOfficialPluginCacheTemplate,
 } from "./test/e2e/helpers/official-plugin-cache-prewarm.js";
-import { getE2EProviderEndpointEnv } from "#e2e/helpers/e2e-provider-endpoint";
 import { prepareWebRemoteControlAuthGateFixture } from "./test/e2e/helpers/web-remote-control-auth-gate-fixture.js";
 import { prepareMcpFailureGuidanceFixture } from "#e2e/helpers/mcp-failure-guidance-fixture";
 import { createE2EReplayFixtureVariables } from "./test/e2e/helpers/e2e-runtime-paths.js";
@@ -351,7 +338,6 @@ const SMALL_AGENT_WARMUP_SPECS = [
 const TASK_INDEX_ROW_AUTHORITY_SPEC = "conversation-session-task-index-row-authority.test.ts";
 const TASK_TITLE_MARQUEE_SPEC = "conversation-session-task-title-marquee.test.ts";
 const GIT_REVIEW_ENTRY_SPEC = "conversation-session-git-review-entry.test.ts";
-const WINDOWS_AGENT_METRIC_PROBE_ABSENCE_SPEC = "windows-agent-metric-probe-absence.test.ts";
 const HOOKS_LIFECYCLE_SPEC = "conversation-session-hooks-lifecycle.test.ts";
 const HOOK_TRUST_SPEC = "conversation-session-hook-trust.test.ts";
 const HOOK_TRUST_WORKTREE_SPEC = "conversation-session-hook-trust-worktree.test.ts";
@@ -629,7 +615,6 @@ let codingPlanTeamMockBaseUrl = "";
 let codingPlanDataPlaneProxy: E2ENetworkCaptureProxy | null = null;
 let modelContextBudgetConfigMockServer: ModelContextBudgetConfigMockServer | null = null;
 let dynamicWorkflowConfigMockServer: DynamicWorkflowConfigMockServer | null = null;
-let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
 let stopWebRemoteControlAuthGateFixture: (() => Promise<void>) | null = null;
 let stopMcpFailureGuidanceFixture: (() => Promise<void>) | null = null;
 let pluginCdnZipFixtureServer: PluginCdnZipFixtureServer | null = null;
@@ -858,13 +843,6 @@ function applyE2EProviderEnv(specs: string[] = configuredE2ESpecs) {
   process.env.E2E_PROVIDER_ALTERNATE_PROVIDER_NAME = E2E_PROVIDER_ALTERNATE_PROVIDER_NAME;
   process.env.E2E_PROVIDER_ALTERNATE_MODEL = E2E_PROVIDER_SECONDARY_MODEL;
   process.env.E2E_PROVIDER_THOUGHT_LEVEL = providerEnv.thoughtLevel;
-  // 修复原因：runnerEnv 只保证 WDIO spec 进程可见，Electron/Host 启动链继承的是
-  // wdio config 进程环境。请求安全 capture 选择的生产控制面只写 runnerEnv
-  // 会让 Agent 继续访问测试域。
-  Object.assign(
-    process.env,
-    getE2EProviderEndpointEnv(specs, e2eProviderPresetName, upstreamE2EHttpMode),
-  );
 }
 
 function readE2EThoughtLevel() {
@@ -1319,9 +1297,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
         code: 0,
         success: true,
         data: {
-          configs: {
-            ...requestSecurityClientConfig(),
-          },
+          configs: {},
         },
       });
       return;
@@ -1329,7 +1305,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (url.pathname === "/api/v1/agent/configs") {
       writeJson(response, {
         code: 0,
-        data: requestSecurityAgentConfig(),
+        data: {},
       });
       return;
     }
@@ -1540,7 +1516,6 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
       )
     : undefined;
   const apiKey = toolSearchFixture ? E2E_PROVIDER_REPLAY_API_KEY : readE2EProviderApiKey();
-  const responseMocks = requestSecurityCaptureMocks(process.env, e2eProviderPresetName);
   upstreamCaptureProxy = await startE2ENetworkCaptureProxy({
     artifactPath: UPSTREAM_CAPTURE_ARTIFACT_PATH,
     // Bugfix: beforeSession 会在启动 capture proxy 后重置 .e2e-home；
@@ -1551,7 +1526,6 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
     responsePreviewLimitBytes: UPSTREAM_CAPTURE_RESPONSE_PREVIEW_BYTES,
     responseMocks: toolSearchFixture
       ? [
-          ...(responseMocks ?? []),
           {
             body: (body) =>
               toolSearchResponses!.get(
@@ -1563,7 +1537,7 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
             path: "/api/anthropic/v1/messages",
           },
         ]
-      : responseMocks,
+      : undefined,
   });
   process.env.E2E_PROVIDER_API_KEY = apiKey;
   upstreamE2EBaseUrl = e2eProviderPreset.baseUrl;
@@ -1579,7 +1553,6 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
   process.env.E2E_PROVIDER_EXPECTED_HOST = e2eProviderPreset.expectedHost;
   process.env.E2E_PROVIDER_EXPECTED_PROTOCOL = e2eProviderPreset.expectedProtocol;
   process.env.E2E_PROVIDER_RUNTIME_BASE_URL = e2eProviderPreset.baseUrl;
-  recordRequestSecurityCaptureMode(process.env, Boolean(responseMocks));
   writeUpstreamE2ERuntimeFile("capture", e2eProviderPreset.baseUrl);
 }
 
@@ -1615,21 +1588,6 @@ async function stopUpstreamE2EHttp() {
     await upstreamReplayServer.stop();
     upstreamReplayServer = null;
   }
-}
-
-function restoreE2EProviderEndpointEnv() {
-  const endpointEnv = getE2EProviderEndpointEnv(
-    configuredE2ESpecs,
-    e2eProviderPresetName,
-    upstreamE2EHttpMode,
-  );
-  if (Object.keys(endpointEnv).length > 0) {
-    // 修复原因：每轮 beforeSession 都会执行 mock 清理；请求安全 capture
-    // 的生产控制面选择必须恢复，否则生产凭据会被送到测试域。
-    Object.assign(process.env, endpointEnv);
-    return;
-  }
-  restoreRequestSecurityEndpointEnv(process.env, e2eProviderPresetName, upstreamE2EHttpMode);
 }
 
 async function startModelContextBudgetConfigE2EMock(specs: string[] = []) {
@@ -2157,7 +2115,6 @@ function forceFinalizeE2ERunnerFromGuard() {
     try {
       await stopUpstreamE2EHttp();
       await stopCodingPlanTeamMock();
-      await stopRequestSecurityFixture();
       await stopModelContextBudgetConfigE2EMock();
       await stopDynamicWorkflowConfigE2EMock();
       await stopPluginCdnZipFixture();
@@ -2193,7 +2150,6 @@ async function resetE2EHome(specs: string[] = []) {
     enabled: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
     specs,
     appConfigDir: E2E_APP_CONFIG_DIR,
-    userId: E2E_USER_PROFILE.id,
   });
   if (workerSpecsContain(specs, PROJECT_UPGRADE_ORDER_SPEC)) {
     await seedProjectUpgradeOrderFixture(E2E_HOME_DIR, E2E_APP_SETTINGS_FILE);
@@ -2542,10 +2498,7 @@ function seedE2EStartupState(specs: string[] = []) {
 }
 
 function usesProviderReadinessColdStartFixture(specs: string[] = []) {
-  return (
-    workerSpecsContain(specs, PROVIDER_READINESS_AGENT_STARTUP_SPEC) ||
-    workerSpecsContain(specs, WINDOWS_AGENT_METRIC_PROBE_ABSENCE_SPEC)
-  );
+  return workerSpecsContain(specs, PROVIDER_READINESS_AGENT_STARTUP_SPEC);
 }
 
 function usesContextWindowColdResumeFixture(specs: string[] = []) {
@@ -3472,7 +3425,7 @@ function resolveMochaTimeout(specs: string[]): number {
   );
   return (
     Math.max(
-      requestSecuritySpecTimeout(specs, 120000),
+      120000,
       ...[
         {
           // 独立 SSH 用例要等真实首装；WDIO 外层不能先于用例声明的预算截断。
@@ -3677,7 +3630,6 @@ export const config: WebdriverIO.Config = {
     E2E_PROVIDER_ID: resolveActiveE2EProviderEnv().providerId,
     E2E_PROVIDER_NAME: resolveActiveE2EProviderEnv().providerName,
     E2E_PROVIDER_PRESET: e2eProviderPresetName,
-    ...requestSecurityWorkerEnv(process.env),
     E2E_PROVIDER_THOUGHT_LEVEL: resolveActiveE2EProviderEnv().thoughtLevel,
     ...(upstreamE2EHttpMode === "replay"
       ? { E2E_PROVIDER_API_KEY: E2E_PROVIDER_REPLAY_API_KEY }
@@ -3705,20 +3657,6 @@ export const config: WebdriverIO.Config = {
     ANET_ONE_E2E_DEFER_APP_DATA_CLEANUP: "1",
     ANET_ONE_E2E_RUN_ID: E2E_RUN_ID,
     ANET_ONE_ENV: "test",
-    // 修复原因：普通 E2E 的 ANET_ONE_ENV=test 会把配置接口路由到测试域；
-    // 请求安全 capture 显式覆盖生产控制面，其他用例保持原行为。
-    ...getE2EProviderEndpointEnv(configuredE2ESpecs, e2eProviderPresetName, upstreamE2EHttpMode),
-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
-      ? {
-          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH:
-            process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
-        }
-      : {}),
-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT?.trim()
-      ? {
-          ANET_ONE_TELEMETRY_PARITY_VARIANT: process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT,
-        }
-      : {}),
   },
   framework: "mocha",
   reporters: ["spec"],
@@ -3868,8 +3806,6 @@ export const config: WebdriverIO.Config = {
             [CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]: codingPlanTeamMockBaseUrl,
           });
         }
-        // 构建前按本批 spec 恢复 Provider 端点环境，与每轮 beforeSession 的恢复保持一致。
-        restoreE2EProviderEndpointEnv();
         const buildAndStage = async () =>
           withE2EDesktopBuildLock({}, async () => {
             prepareDesktopAppBuild();
@@ -4084,7 +4020,6 @@ export const config: WebdriverIO.Config = {
           recordBeforeSession: e2eReporter.beforeSession,
           resetHome: resetE2EHome,
           startCodingPlanTeamMockIfNeeded,
-          restoreProviderEndpointEnv: restoreE2EProviderEndpointEnv,
           startUpstreamHttpIfNeeded: startUpstreamE2EHttp,
           startCodingPlanDataPlaneProxyIfNeeded: startCodingPlanDataPlaneProxy,
           startPluginCdnZipFixtureIfNeeded,
@@ -4167,9 +4102,6 @@ export const config: WebdriverIO.Config = {
             "dir",
           );
         }
-        await stopTtftOtlpFixture?.();
-        stopTtftOtlpFixture = await prepareTtftOtlpFixture(specs);
-        await startRequestSecurityFixture(specs, E2E_HOME_DIR);
         stopWebRemoteControlAuthGateFixture = await prepareWebRemoteControlAuthGateFixture({
           specs,
           credentialsFile: E2E_APP_CREDENTIALS_FILE,
@@ -4321,12 +4253,9 @@ export const config: WebdriverIO.Config = {
         } finally {
           await e2eChromedriverServer?.stop();
           e2eChromedriverServer = undefined;
-          await stopRequestSecurityFixture();
           await stopModelContextBudgetConfigE2EMock();
           await stopDynamicWorkflowConfigE2EMock();
           currentE2EElectronAppPid = null;
-          await stopTtftOtlpFixture?.();
-          stopTtftOtlpFixture = null;
           await stopWebRemoteControlAuthGateFixture?.();
           stopWebRemoteControlAuthGateFixture = null;
           await stopMcpFailureGuidanceFixture?.();
@@ -4407,7 +4336,6 @@ export const config: WebdriverIO.Config = {
         try {
           await stopUpstreamE2EHttp();
           await stopCodingPlanTeamMock();
-          await stopRequestSecurityFixture();
           await stopModelContextBudgetConfigE2EMock();
           await stopDynamicWorkflowConfigE2EMock();
           await stopWebRemoteControlAuthGateFixture?.();

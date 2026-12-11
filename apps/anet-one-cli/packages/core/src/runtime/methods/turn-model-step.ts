@@ -2,7 +2,6 @@ import { committedToolSearchDelivery } from "./turn-output-token-continuation.js
 import type { ToolSearchExecutionContext } from "@anet-one/contracts";
 import { getTurnTools } from "./turn-tool-visibility.js";
 
-import { beginLocalTurnPreparation } from "@anet-one/contracts";
 import {
   CompactTrigger,
   CoreErrorType,
@@ -15,7 +14,7 @@ import {
   traceContextToLogContext,
   TurnMachineImpl,
 } from "../deps.js";
-import type { MessageId, ModelNetworkStatusEvent, ModelToolContract } from "../deps.js";
+import type { ModelNetworkStatusEvent, ModelToolContract } from "../deps.js";
 import {
   buildAssistantEntries,
   createRuntimeAssistantEntry,
@@ -55,7 +54,6 @@ import {
   completeRepetitionGuardStep,
   createModelStepRepetitionGuard,
   recordRepetitionLoopFailure,
-  takePendingAnomalyGuardMarkers,
 } from "./turn-repetition-guard.js";
 import {
   captureAssistantPersistenceAnchor,
@@ -112,52 +110,6 @@ export async function runModelBackedTurnStep(
   },
 ): Promise<ModelStepResult> {
   const assistantMessageId = createMessageId();
-  const stepTelemetry = this.agentTelemetry.step({
-    stepId: assistantMessageId,
-    stepIndex: state.modelStepCount,
-  });
-  return stepTelemetry.run(async () => {
-    try {
-      const result = await runModelBackedTurnStepImpl.call(
-        this,
-        state,
-        options,
-        assistantMessageId,
-      );
-      stepTelemetry.finishCompleted(
-        result === "output_continuation"
-          ? "model_completed"
-          : result === "continue"
-            ? "tool_requested"
-            : "turn_completed",
-      );
-      return result;
-    } catch (error) {
-      if (isTurnCancellationError(error, state.turnAbortSignal)) {
-        stepTelemetry.finishCancelled("abort_signal");
-      } else {
-        stepTelemetry.finishFailed("unhandled", "unknown", error);
-      }
-      throw error;
-    }
-  });
-}
-
-async function runModelBackedTurnStepImpl(
-  this: AgentRuntimeInternal,
-  state: RegularTurnLoopState,
-  options: {
-    drainedSteerForNextRequest?: DrainedPendingInputDiagnostics;
-    latestRealUserMessageIndex?: number;
-    messages: RunModelTextRequestOptions["messages"];
-    sourceEntries: readonly (RuntimeMessageEntry | undefined)[];
-    originEntries?: readonly (readonly RuntimeMessageEntry[])[];
-    requestEntries: readonly RuntimeMessageEntry[];
-    tools: ModelToolContract[];
-    toolSearch?: ToolSearchExecutionContext;
-  },
-  assistantMessageId: MessageId,
-): Promise<ModelStepResult> {
   const model = state.model;
   const modelStepIndex = state.modelStepCount;
   const modelStartedAt = Date.now();
@@ -185,7 +137,6 @@ async function runModelBackedTurnStepImpl(
     modelStepCount: state.modelStepCount,
     traceContext: modelTraceContext,
   });
-  const finishPersistence = beginLocalTurnPreparation(modelTraceContext, "persistence");
   await this.persistAssistantMessage(
     assistantMessageId,
     state.currentUserMessageId,
@@ -218,7 +169,6 @@ async function runModelBackedTurnStepImpl(
   );
   await this.appendEvent(modelRequestEvent, modelTraceContext);
   state.events.push(modelRequestEvent);
-  finishPersistence();
   const streamingToolCoordinator = createStreamingToolCoordinator(this, state, {
     assistantMessageId,
     model,
@@ -243,7 +193,6 @@ async function runModelBackedTurnStepImpl(
 
   // model-anomaly-fallbacks.md §5：按请求创建；重发预算用完时为空实现。
   const repetitionGuard = createModelStepRepetitionGuard(this, state);
-  const anomalyGuardMarkers = takePendingAnomalyGuardMarkers(state);
   let result: RuntimeModelTextResult;
   try {
     const baselineMaxOutputTokens = resolveNormalRequestMaxOutputTokens({
@@ -289,7 +238,6 @@ async function runModelBackedTurnStepImpl(
         streamingToolCoordinator.accept(toolCall);
       },
       streamRecovery: streamRecoveryRequest,
-      ...(anomalyGuardMarkers ? { anomalyGuardMarkers } : {}),
       tools: options.tools,
       toolSearchEnabled: options.toolSearch?.mode === "native",
       traceContext: modelTraceContext,

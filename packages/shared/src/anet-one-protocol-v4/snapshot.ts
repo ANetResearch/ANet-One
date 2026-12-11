@@ -62,9 +62,6 @@ export const activeWorkSummarySchema = z.object({
   ]),
   foregroundExecutionId: z.string().min(1).optional(),
   sourceCommandId: z.string().min(1).optional(),
-  // 启动该工作的输入在命令信封上的 clientId，只在 primaryTurn 写入；sessions-index 由它派生
-  // activeInputClientId，供手机推送识别 ZBot 派发的执行（mobile-event-push.md §3.3）。
-  clientId: z.string().min(1).optional(),
   startedAt: timestampSchema,
 });
 export type ActiveWorkSummary = z.infer<typeof activeWorkSummarySchema>;

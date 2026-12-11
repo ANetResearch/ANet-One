@@ -3,7 +3,11 @@ import { PluginUiWorkspaceProvider } from "@/plugin-ui/index.js";
 /* eslint-disable max-lines -- App 当前集中编排 workspace 级状态、导航、Git 派生数据和 shell wiring；已将新增 side pane memory 桥接抽出，剩余拆分需要按 shell 边界单独重构。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { resolveWorkspaceKey, type GitChangeSourceId, type WorkspacePurpose } from "@anet-one/shared";
+import {
+  resolveWorkspaceKey,
+  type GitChangeSourceId,
+  type WorkspacePurpose,
+} from "@anet-one/shared";
 import { useANetOneStore } from "@/store/StoreProvider.js";
 import { getVisibleTaskMetas, useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import { useTaskQueryCacheStore } from "@/store/taskQueryCacheStore.js";
@@ -13,7 +17,6 @@ import { useGitRepository } from "@/hooks/useGitRepository.js";
 import { useAppKeyboard } from "@/hooks/useAppKeyboard.js";
 import { useSidePaneFullView } from "@/side-pane-full-view/index.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { openIssueReport } from "@/lib/helpMenuActions.js";
 import { useWorkspaceProviderConfigFile } from "@/hooks/useWorkspaceProviderConfigFile.js";
 import { useWorkspaceActiveTaskState } from "@/hooks/useWorkspaceActiveTaskState.js";
@@ -89,7 +92,6 @@ import { useWorkbenchGroupStore } from "@/v4/workbenchGroupStore.js";
 import type { SavedWorkflowHubTarget } from "@/v4/savedWorkflowHubContext.js";
 import type { SavedWorkflowsOpenTarget } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import type { AssistantPreviewCardsAutoOpenRequest } from "@/lib/assistantPreviewCards.js";
-import { startMemoryDiagnosticsLogger } from "@/lib/memoryDiagnostics.js";
 import {
   adoptDraftTaskSidePaneFullView,
   buildTaskSidePaneMemoryKey,
@@ -151,16 +153,6 @@ export function App({
   const platform = usePlatform();
   // 命令中心「重新加载扩展」：只有桌面本机 Host 提供扩展门面时才出现。
   const reloadExtensions = useReloadExtensions();
-  // 进程内存本地诊断日志：每窗口一个 60s 采样器，
-  // 经门控后写桌面主日志；Web 端无日志桥时为 no-op。同一次读数还经 preload 桥把 heap 送 main 的
-  // renderer_main 资源事件，无桥时同样 no-op。
-  const reportRendererHeapSample = platform.reportRendererHeapSample;
-  useEffect(() => {
-    const memoryDiagnosticsLogger = startMemoryDiagnosticsLogger({
-      reportHeapSample: reportRendererHeapSample,
-    });
-    return () => memoryDiagnosticsLogger.stop();
-  }, [reportRendererHeapSample]);
   const activeWorkspaceRpcTarget = useTabStore(
     useShallow((state) => {
       if (!state.activeTabId) {
@@ -710,13 +702,9 @@ export function App({
   const handleOpenQuickPick = useCallback(() => {
     setIsQuickPickOpen((open) => !open);
   }, []);
-  const feedbackFormUrl = useFeedbackFormUrl();
   const handleOpenIssueReport = useCallback(() => {
     openIssueReport(platform);
   }, [platform]);
-  const handleOpenFeedbackForm = useCallback(() => {
-    if (feedbackFormUrl) platform.openExternal(feedbackFormUrl);
-  }, [feedbackFormUrl, platform]);
   const handleOpenProductDocs = useCallback(() => {
     platform.openExternal(ANET_ONE_PRODUCT_DOCS_URL);
   }, [platform]);
@@ -742,7 +730,6 @@ export function App({
       targetWorkspacePath: string,
       targetWorkspaceIdentity?: string,
       targetWorkspacePurpose?: WorkspacePurpose,
-      createSource?: import("@anet-one/shared").SessionCreateSource,
     ) => {
       const store = useANetOneSessionStore.getState();
       // 首次新建补全 tab 分类曾重建侧栏回调；点击时读取唯一 tab owner，避免依赖整份列表。
@@ -807,7 +794,6 @@ export function App({
         targetWorkspacePath,
         targetSelectedProvider,
         resolvedTargetWorkspaceIdentity,
-        { createSource: createSource ?? "project" },
       );
     },
     [
@@ -1052,7 +1038,6 @@ export function App({
         supportsTerminal: !isOfficeMode,
         supportsReview: !isOfficeMode,
         allowOpenWorkspace,
-        canOpenFeedbackForm: feedbackFormUrl !== null,
         isSidebarVisible,
         supportsEmbeddedBrowser,
         themeTarget,
@@ -1076,7 +1061,6 @@ export function App({
           },
           switchTheme: handleSwitchTheme,
           openIssueReport: handleOpenIssueReport,
-          openFeedbackForm: handleOpenFeedbackForm,
           openProductDocs: handleOpenProductDocs,
           toggleSidebar: () => runVisibleWorkspaceCommand(handleToggleSidebar),
           toggleTerminal: () => runVisibleWorkspaceCommand(handleToggleTerminalIfWritable),
@@ -1098,8 +1082,6 @@ export function App({
       handleOpenExtensionLogs,
       allowOpenWorkspace,
       isOfficeMode,
-      feedbackFormUrl,
-      handleOpenFeedbackForm,
       handleOpenIssueReport,
       handleOpenProductDocs,
       handleOpenSettingsSection,

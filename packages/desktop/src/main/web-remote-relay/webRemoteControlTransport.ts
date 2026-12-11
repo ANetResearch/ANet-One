@@ -37,6 +37,7 @@ export class WebRemoteControlDeviceTransport {
   private generation = 0;
   private pairedGeneration = 0;
   private deviceSid?: string;
+  private deviceMid?: string;
   private authenticated = false;
   private registrationRetried = false;
   private registrationPending = false;
@@ -97,18 +98,20 @@ export class WebRemoteControlDeviceTransport {
     this.setState("connecting");
     try {
       // 首次注册和失效后的重注册共用连接尝试，网络失败均由此处退避，不能在 manager 裸 await。
-      if (!this.deviceSid || this.registrationPending) {
-        const sid = await this.options.resolveDeviceSid(signal, this.registrationPending);
+      if (!this.deviceSid || !this.deviceMid || this.registrationPending) {
+        const device = await this.options.resolveDevice(signal, this.registrationPending);
         if (signal.aborted || generation !== this.generation) return;
-        this.deviceSid = sid;
+        this.deviceSid = device.deviceSid;
+        this.deviceMid = device.deviceMid;
         this.registrationPending = false;
       }
       const deviceSid = this.deviceSid;
+      const deviceMid = this.deviceMid;
       const token = await this.options.getToken(signal);
       if (signal.aborted || generation !== this.generation) return;
       const url = new URL(this.options.relayWsUrl);
       url.searchParams.set("token", token);
-      url.searchParams.set("mid", this.options.deviceMid);
+      url.searchParams.set("mid", deviceMid);
       const socket = new WebSocket(url, { perMessageDeflate: true });
       this.socket = socket;
       this.handshakeTimer = setTimeout(

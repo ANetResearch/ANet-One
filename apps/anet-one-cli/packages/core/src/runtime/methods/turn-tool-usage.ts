@@ -19,7 +19,6 @@ export async function recordToolUsageFromResult(
       id: toolUsageId(runtime.sessionId, result.toolCallId),
       sessionID: runtime.sessionId,
       turnID: traceContext.turnId,
-      traceID: traceContext.traceId,
       toolCallID: result.toolCallId,
       toolName: result.toolName,
       sideEffectScope: metadata?.sideEffectScope,
@@ -31,18 +30,11 @@ export async function recordToolUsageFromResult(
       firstOutputAt: result.completedAt.getTime(),
       completedAt: result.completedAt.getTime(),
       durationMs: result.durationMs,
-      exitCode:
-        result.performance?.detail?.kind === "command"
-          ? result.performance.detail.command.exitCode
-          : undefined,
       timeToFirstOutputMs: result.completedAt.getTime() - result.startedAt.getTime(),
       outputBytes,
       truncated: result.serialization?.truncated,
-      retryCount: 0,
-      retryable: false,
       cancelledByUser: errorType?.includes("cancel") ?? false,
       errorType,
-      errorMessage: result.error?.message,
     });
   } catch (error) {
     // 结果路径的 SQLite Usage 写入没有旁路保护，磁盘/锁异常会阻断后续

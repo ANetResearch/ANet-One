@@ -1350,8 +1350,7 @@ describe("ANetOneProtocolAgentServer", () => {
           clientMode: "desktop-continuous",
         },
       });
-      // staging 已在 ACK 内加入可选 openTiming 诊断；这里守住 response 仍只承载 ACK，
-      // 初始 frame 仍必须进入 request-scoped outbox，不把诊断字段误判成 initial payload。
+      // response 只承载 ACK；初始 frame 必须进入 request-scoped outbox。
       expect(response).toMatchObject({
         id,
         result: {
@@ -1359,9 +1358,6 @@ describe("ANetOneProtocolAgentServer", () => {
             subscriptionId: expect.any(String),
             mode: "snapshot",
             logEpoch: expect.any(String),
-            // 会话主题的 ACK 额外携带 session open 计时遥测（staging 的 ARMS 面）；
-            // 列表/配置主题没有会话可计时，不带这个键。
-            ...(index === 0 ? { openTiming: expect.any(Object) } : {}),
           },
         },
       });
@@ -3586,150 +3582,6 @@ describe("ANetOneProtocolAgentServer", () => {
     expect(createdAppOptions[0]?.runtimeConfig?.remoteSessionId).toBe(
       remoteWorkspace.remoteSessionId,
     );
-  });
-
-  it("preserves unapplied runtime headers original failure", async () => {
-    const createdAppOptions: ANetOneAppOptions[] = [];
-    const requestClient = vi.fn(async () => ({
-      headersApplied: false,
-      errorMessage: "Runtime headers helper timed out after 5000ms.",
-    }));
-
-    await createWorkspaceANetOneApp(
-      {
-        deps: {
-          createANetOneApp: (options) => {
-            createdAppOptions.push(options ?? {});
-            return createFakeApp(options);
-          },
-        },
-        notify: () => undefined,
-        requestClient,
-        sessions: new Map(),
-      },
-      workspace,
-      {
-        runtimeConfig: {
-          workingDirectory: workspace.workspacePath,
-        },
-      },
-    );
-
-    const runtimeHeadersPort = createdAppOptions[0]?.providerRuntimeHeadersPort;
-    expect(
-      runtimeHeadersPort?.shouldRefreshBeforeModelRequest?.({
-        providerId: "custom-provider",
-        modelId: "model-5.1",
-      }),
-    ).toBe(true);
-
-    await expect(
-      runtimeHeadersPort?.refreshBeforeModelRequest({
-        providerId: "custom-provider",
-        modelId: "model-5.1",
-        reason: "model-request",
-        sessionId: "sess_test" as never,
-        traceContext: {} as never,
-      }),
-    ).rejects.toThrow("Runtime headers helper timed out after 5000ms.");
-    expect(requestClient).toHaveBeenCalledWith(
-      anetOneProtocolMethods.interactionRequestProviderRuntimeHeaders,
-      expect.objectContaining({
-        providerId: "custom-provider",
-        modelSelection: { providerId: "custom-provider", modelId: "model-5.1" },
-        reason: "model-request",
-      }),
-      expect.anything(),
-      expect.anything(),
-    );
-  });
-
-  it("returns per-request auth and distinct IDs for concurrent runtime header refreshes", async () => {
-    const createdAppOptions: ANetOneAppOptions[] = [];
-    const requestClient = vi.fn(async () => ({
-      headersApplied: true,
-      requestAuth: {
-        apiKey: "request-key",
-        apiKeyId: "real-key-id",
-        headers: { "X-Request": "request-header" },
-      },
-    }));
-
-    await createWorkspaceANetOneApp(
-      {
-        deps: {
-          createANetOneApp: (options) => {
-            createdAppOptions.push(options ?? {});
-            return createFakeApp(options);
-          },
-        },
-        notify: () => undefined,
-        requestClient,
-        sessions: new Map(),
-      },
-      workspace,
-      {
-        runtimeConfig: {
-          workingDirectory: workspace.workspacePath,
-        },
-      },
-    );
-
-    await expect(
-      createdAppOptions[0]?.providerRuntimeHeadersPort?.refreshBeforeModelRequest({
-        providerId: "custom-provider",
-        modelId: "model-5.1",
-        reason: "model-request",
-        sessionId: "sess_test" as never,
-        traceContext: {} as never,
-      }),
-    ).resolves.toMatchObject({
-      headersApplied: true,
-      requestAuth: {
-        apiKey: "request-key",
-        apiKeyId: "real-key-id",
-        headers: { "X-Request": "request-header" },
-      },
-    });
-    const clock = vi.spyOn(Date, "now").mockReturnValue(1234);
-    try {
-      const port = createdAppOptions[0]!.providerRuntimeHeadersPort!;
-      const input = {
-        providerId: "custom-provider",
-        modelId: "model-5.1",
-        reason: "model-request" as const,
-        sessionId: "sess_test" as never,
-        traceContext: {} as never,
-      };
-      const results = await Promise.all([
-        port.refreshBeforeModelRequest(input),
-        port.refreshBeforeModelRequest(input),
-      ]);
-      expect(results.map((result) => result.requestAuth)).toEqual([
-        {
-          apiKey: "request-key",
-          apiKeyId: "real-key-id",
-          headers: { "X-Request": "request-header" },
-        },
-        {
-          apiKey: "request-key",
-          apiKeyId: "real-key-id",
-          headers: { "X-Request": "request-header" },
-        },
-      ]);
-      const requests = (
-        requestClient.mock.calls as unknown as Array<
-          [string, { requestId: string; reason: string }]
-        >
-      ).slice(-2);
-      expect(requests[0][1].requestId).not.toBe(requests[1][1].requestId);
-      expect(requests.map(([, request]) => request.reason)).toEqual([
-        "model-request",
-        "model-request",
-      ]);
-    } finally {
-      clock.mockRestore();
-    }
   });
 
   it("injects protocol MCP servers into session runtime config", async () => {

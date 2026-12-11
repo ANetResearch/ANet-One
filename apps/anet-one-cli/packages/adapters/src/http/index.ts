@@ -28,7 +28,6 @@ import {
 import { readIncomingResponse } from "../network/incoming-response.js";
 import { readResponseBody, type ResponseLike } from "./response-body.js";
 
-const TRACE_HEADER = "x-anet-one-trace-id";
 const DEFAULT_TIMEOUT_MS = 180_000;
 const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 
@@ -296,11 +295,7 @@ function safeProxyHost(proxyUrl: string): string | undefined {
 }
 
 function buildHeaders(request: HttpClientRequest): Headers {
-  const headers = new Headers(request.headers);
-  if (request.trace?.traceId && !headers.has(TRACE_HEADER)) {
-    headers.set(TRACE_HEADER, request.trace.traceId);
-  }
-  return headers;
+  return new Headers(request.headers);
 }
 
 function headersToOutgoing(headers: Headers): http.OutgoingHttpHeaders {

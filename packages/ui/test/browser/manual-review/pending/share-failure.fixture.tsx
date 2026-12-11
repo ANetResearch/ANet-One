@@ -13,8 +13,7 @@ import "@/styles.css";
 const params = new URLSearchParams(location.search);
 const scenario = params.get("kind") ?? "invalid_contract";
 const codes: Record<string, number> = {
-  safety_check_rejected: 3216,
-  safety_check_unavailable: 3217,
+  unrecognized_rejection: 3216,
   service_unavailable: 2001,
   invalid_conversation: 3205,
   expired: 3212,

@@ -813,7 +813,6 @@ const trTR: Record<string, string> = {
   "settings.source.info.version": "Sürüm",
   "settings.source.info.hostname": "Ana makine adı",
   "settings.source.info.osUser": "Sistem kullanıcısı",
-  "settings.source.info.deviceId": "Cihaz kimliği",
   "settings.source.unfinishedConnections": "Tamamlanmamış bağlantılar",
   "settings.source.clearUnfinished": "Tümünü temizle",
   "settings.source.clearUnfinishedDescription":
@@ -1022,33 +1021,16 @@ const trTR: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "Önerileri Ayarlar'dan yeniden açabilirsiniz.",
   "chat.officeSuggestions.closeError": "Öneriler kapatılamadı. Lütfen yeniden deneyin.",
   "occupationOnboarding.suggestionsHeading": "Önerilen görevler",
-  "occupationOnboarding.infrastructure": "Kalite güvencesi / BT operasyonları / Güvenlik",
-  "occupationOnboarding.product": "Ürün / Proje / Çözümler",
-  "occupationOnboarding.design": "UI / UX / Görsel tasarım",
-  "occupationOnboarding.creator": "Medya / İçerik üretimi",
-  "occupationOnboarding.operations": "Operasyon / Ticaret / Müşteri hizmetleri",
-  "occupationOnboarding.marketing": "Pazarlama / Marka / Halkla ilişkiler",
-  "occupationOnboarding.finance": "Finans / Muhasebe / Danışmanlık",
-  "occupationOnboarding.independent": "Girişimcilik / Serbest çalışma / OPC",
-  "occupationOnboarding.accounting": "Muhasebe / Denetim / Vergi",
-  "occupationOnboarding.legal": "Hukuk / İdari işler / İnsan kaynakları",
   "occupationOnboarding.skip": "Atla",
   "occupationOnboarding.start": "Başla",
   "occupationOnboarding.continue": "İleri",
   "occupationOnboarding.saving": "Kaydediliyor...",
   "occupationOnboarding.back": "Geri",
   "occupationOnboarding.error": "Kaydedilemedi. Lütfen yeniden deneyin.",
-  "occupationOnboarding.stepRole": "İşiniz",
   "occupationOnboarding.stepPreferences": "Tercihler",
   "occupationOnboarding.heroTitle": "Birlikte çalışan ajanlar",
   "occupationOnboarding.heroDescription":
     "Birden fazla ajanla karmaşık hedeflere ulaşın.\nNerede olursanız olun, kontrol sizde kalsın.",
-  "occupationOnboarding.title": "Ne iş yapıyorsunuz?",
-  "occupationOnboarding.description": "Günlük işinize en yakın seçeneği belirleyin.",
-  "occupationOnboarding.office": "Ofis çalışanı",
-  "occupationOnboarding.developer": "Yazılım / Veri / Yapay zekâ",
-  "occupationOnboarding.student": "Öğrenci / Öğretim / Araştırma",
-  "occupationOnboarding.other": "Diğer meslekler",
   "occupationOnboarding.preferences": "İş asistanınızı kişiselleştirin",
   "occupationOnboarding.preferencesDescription": "Etkinleştirmek istediğiniz özellikleri seçin.",
   "occupationOnboarding.migration": "Sohbetleri taşı",
@@ -1283,10 +1265,6 @@ const trTR: Record<string, string> = {
   "conversationShare.copyFailed": "Paylaşım bağlantısı kopyalanamadı",
   "conversationShare.error.serviceUnavailable":
     "Paylaşım hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
-  "conversationShare.error.safetyCheckRejected":
-    "İçerik güvenlik denetiminden geçemedi. Seçtiğiniz sohbeti veya dosyaları değiştirin.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Güvenlik denetimi hizmeti kullanılamıyor. Daha sonra tekrar deneyin.",
   "conversationShare.error.preparationNotFound":
     "Paylaşım için hazırlanan kayda artık erişilemiyor. Yeni bir bağlantı oluşturun.",
   "conversationShare.error.preparationExpired":
@@ -1320,8 +1298,6 @@ const trTR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Hata kodu",
   "conversationShare.error.network":
     "Paylaşım bağlantısı kesildi veya zaman aşımına uğradı. Ağ bağlantınızı kontrol edip tekrar deneyin.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Paylaşımın güvenlik denetimi zaman aşımına uğradı. Daha sonra tekrar deneyin.",
   "conversationShare.error.invalidSelection":
     "Seçili sohbet değişti. Paylaşım panelini yeniden açıp sohbeti tekrar seçin.",
   "conversationShare.error.invalidConversation":
@@ -1449,10 +1425,6 @@ const trTR: Record<string, string> = {
     "Seçimdeki içerik bloğu sayısı ({actual}) izin verilen sınırı ({limit}) aşıyor. Daha az tur seçin.",
   "conversationShare.issue.preparationStale":
     "Bu paylaşım denemesi artık geçerli değil. Bağlantıyı yeniden oluşturun.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "Sohbet metni güvenlik denetiminden geçemedi. Daha az tur seçin veya seçiminizi değiştirin, ardından yeniden deneyin.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{turnOrdinal}. turdaki {artifactDisplayName} güvenlik denetiminden geçemedi. Turu seçimden çıkarın veya dosyayı kaldırın, ardından yeniden deneyin.",
   "conversationShare.issue.details": "Hata ayrıntıları",
   "conversationShare.issue.requestIdLabel": "Sunucu istek kimliği",
   "conversationShare.issue.requestId": "Sunucu istek kimliği: {requestId}",
@@ -2477,7 +2449,7 @@ const trTR: Record<string, string> = {
   "modelTrajectory.close": "Kapat",
   "modelTrajectory.loading": "Çağrı geçmişi yükleniyor...",
   "modelTrajectory.empty":
-    "Kaydedilmiş model çağrısı yok (model-io verilerini yalnızca ANet One Agent yazar)",
+    "Bu konuşma için kaydedilmiş model çağrısı yok. Model çağrıları yalnızca Ayarlar > Davranış ve araçlar bölümündeki Model girdilerini ve çıktılarını kaydet seçeneği açıkken kaydedilir.",
   "modelTrajectory.error": "Çağrı geçmişi yüklenemedi",
   "modelTrajectory.truncatedNotice": "Çok fazla kayıt var. En son çağrılar gösteriliyor",
   "modelTrajectory.summaryCalls": "{count} çağrı",
@@ -2982,10 +2954,6 @@ const trTR: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Sorun bildir",
   "workspaceHeader.help.reportVulnerability": "Güvenlik açığı bildir",
   "workspaceHeader.help.docs": "Ürün belgeleri",
-  "workspaceHeader.help.copyDeviceMid": "Cihaz MID’sini kopyala",
-  "workspaceHeader.help.deviceMidCopied": "Cihaz MID’si kopyalandı",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "Cihaz MID’si kopyalanamadı. Panoya erişim iznini kontrol edip yeniden deneyin.",
   "titleBar.menu.file": "Dosya",
   "titleBar.menu.view": "Görünüm",
   "titleBar.menu.help": "Yardım",
@@ -3454,7 +3422,6 @@ const trTR: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Uzaktan denetim QR kodu yenilendi",
   "webRemoteControl.refreshQr.failed": "Uzaktan denetim QR kodu yenilenemedi: {error}",
   "webRemoteControl.stop": "Durdur",
-  "webRemoteControl.pullMobileLogs": "Telefon günlüklerini al",
   "webRemoteControl.switchWorkspace": "Çalışma alanını değiştir",
   "webRemoteControl.expandNavigation": "Görevleri ve çalışma alanlarını genişlet",
   "webRemoteControl.collapseNavigation": "Görevleri ve çalışma alanlarını daralt",
@@ -4222,9 +4189,6 @@ const trTR: Record<string, string> = {
   "settings.notificationSound": "Bildirim sesi",
   "settings.notificationSoundDescription":
     "Bildirimler açıkken görev bildirimlerinin sesini ayrıca kapatabilirsiniz.",
-  "settings.mobilePush": "Mobil anlık bildirimler",
-  "settings.mobilePushDescription":
-    "Bir görev tamamlandığında, başarısız olduğunda veya onayınızı beklediğinde, bu hesapla oturum açılmış mobil uygulamaya bildirim gönderilir.",
   "notification.taskWithTitle": "Görev: {title}",
   "notification.taskWaiting": "Görev onayınızı bekliyor",
   "notification.completed": "Görev tamamlandı",
@@ -4277,9 +4241,9 @@ const trTR: Record<string, string> = {
     "/workflow yazabilirsiniz. Model de isteğiniz gerektirdiğinde kendiliğinden bir iş akışı başlatabilir.",
   "settings.dynamicWorkflow.defaultTag": "Varsayılan",
   "settings.dynamicWorkflow.saveError": "Dinamik iş akışı ayarı kaydedilemedi",
-  "settings.modelIoFullRetention": "Model girdilerini ve çıktılarını eksiksiz sakla",
-  "settings.modelIoFullRetentionDescription":
-    "Model isteklerini ve yanıtlarını sıkıştırmadan, boyut sınırı uygulamadan veya otomatik olarak silmeden eksiksiz saklar.",
+  "settings.modelIoRecording": "Model girdilerini ve çıktılarını kaydet",
+  "settings.modelIoRecordingDescription":
+    "Model isteklerini ve yanıtlarını, model izleği görünümü için bu bilgisayarda saklar. Eski kayıtlar otomatik olarak silinir ve kimlik bilgileri gizlenir.",
   "settings.performanceMode": "Performans modu",
   "settings.performanceModeDescription":
     "Performansı artırmak için görüntülenen çıktıyı sadeleştirir.",
@@ -4408,9 +4372,9 @@ const trTR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Araç çıktıları ve geçici önbellekler",
   "resourceManager.storage.category.modelTrajectory": "Model çağrı izleri",
   "resourceManager.storage.category.devTraces": "Geliştirme izleri",
-  "resourceManager.storage.category.logs": "Günlükler ve çökme raporları",
+  "resourceManager.storage.category.logs": "Günlükler",
   "resourceManager.storage.category.backups": "Yedekler",
-  "resourceManager.storage.category.exports": "Dışa aktarılanlar ve geri bildirim paketleri",
+  "resourceManager.storage.category.exports": "Dışa aktarılanlar",
   "resourceManager.storage.category.runtimes": "Ajan çalışma zamanları ve eklentiler",
   "resourceManager.storage.category.config": "Ayarlar, kimlik bilgileri ve çalışma alanı",
   "resourceManager.storage.category.other": "Diğer",
@@ -4425,11 +4389,10 @@ const trTR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Geliştirme sırasında kaydedilen protokol trafiği ve artık kullanılmayan tanılama dizinleri.",
   "resourceManager.storage.categoryDescription.logs":
-    "Uygulama ve ajan günlükleriyle çökme raporları. Bugüne ait dosyalar korunur.",
+    "Uygulama ve ajan günlükleri. Bugüne ait dosyalar korunur.",
   "resourceManager.storage.categoryDescription.backups":
     "Yükseltme veya taşıma öncesinde oluşturulan veritabanı ve ayar kopyaları.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Dışa aktarılan günlük paketleri ve geri bildirim ekleri.",
+  "resourceManager.storage.categoryDescription.exports": "Dışa aktarılan günlük paketleri.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Uygulamayla birlikte gelen ajan çalışma zamanları, Computer Use bileşenleri ve eklentiler.",
   "resourceManager.storage.categoryDescription.config":
@@ -6051,10 +6014,6 @@ const trTR: Record<string, string> = {
   "chat.message.copy": "Kopyala",
   "chat.message.copy.copied": "Kopyalandı",
   "chat.message.copy.requiresFull": "Kopyalamadan önce mesajın tamamını yükleyin",
-  "chat.message.like": "Beğen",
-  "chat.message.liked": "Beğendiniz",
-  "chat.message.dislike": "Beğenme",
-  "chat.message.disliked": "Beğenmediniz",
   "chat.message.fork": "Dallandır",
   "chat.message.forking": "Dallandırılıyor...",
   "chat.message.fork.unavailable": "Görev tamamlandığında dallandırabilirsiniz",
@@ -7292,6 +7251,8 @@ const trTR: Record<string, string> = {
   "chat.attachments.clipboardText": "Yapıştırılan metin",
   "chat.attachments.clipboardText.description": "{lineCount} satır",
   "chat.attachments.preview.open": "Görsel önizlemesini aç",
+  "chat.image.remote.load": "{host} adresinden görseli yükle",
+  "chat.image.remote.blocked": "Uzak görsel yüklenmedi",
   "chat.attachments.preview.openVideo": "Video önizlemesini aç",
   "chat.attachments.preview.openText": "Metin ekini aç",
   "chat.attachments.topicHistory": "Konu geçmişi · {count} mesaj",
@@ -7637,6 +7598,7 @@ const trTR: Record<string, string> = {
     "Sistem meşgul. Lütfen başka bir modele veya Coding Plan aboneliğine geçin ya da daha sonra tekrar deneyin.",
   "anet-one.error.providerBusiness.2007":
     "Üst hizmet geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+  "anet-one.error.modelSuspiciousEmpty": "Model herhangi bir içerik döndürmedi.",
   "anet-one.error.providerBusiness.429":
     "Çok sık istek gönderiyorsunuz. Lütfen daha sonra tekrar deneyin.",
   "debugInfo.taskId": "Görev kimliği",
@@ -8209,7 +8171,7 @@ const trTR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Bu bilgisayardaki ANet Inbox'tan cihazlar, onaylar ve ajanlarla konuşmalar.",
+    "ANet'te bu bilgisayar: yerel hizmetler, eşlenmiş cihazlar, onaylar ve ajan konuşmaları.",
   "anetLink.connection.checking": "ANet Inbox'a bağlanılıyor",
   "anetLink.connection.connected": "ANet Inbox'a bağlı",
   "anetLink.connection.inbox": "Inbox",

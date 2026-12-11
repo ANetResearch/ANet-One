@@ -11,12 +11,7 @@ import { createANetOneAgentConnectionScope } from "#src/anet-one-agent/anetOneAg
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import {
-  Emitter,
-  Event,
-  emitNetworkTelemetryObservation,
-  type NetworkObservation,
-} from "@anet-one/rpc";
+import { Emitter, Event } from "@anet-one/rpc";
 import {
   coalesceConsecutiveANetOneAssistants,
   createSessionTraceId,
@@ -55,7 +50,6 @@ import {
   anetOneTaskNetworkDebugStatusFromPayload,
   shouldMaterializeANetOneStreamingToolInputPreview,
   type ANetOneApiRetryStatus,
-  type ANetOneAssistantMessageFeedback,
   type ANetOneBackgroundTaskNotificationInfo,
   type ANetOneBackgroundTaskControlItem,
   type ANetOneBackgroundTurnAttribution,
@@ -74,7 +68,6 @@ import {
   type ANetOnePersistedToolCall,
   type ANetOnePromptAttachment,
   type ANetOneProvider,
-  type ANetOneSessionFile,
   type ANetOneTaskGoal,
   type ANetOneTaskGoalStats,
   type ANetOneTaskMode,
@@ -179,7 +172,6 @@ import {
   settingsToConfigOptions,
 } from "./anetOneConfigOptions.js";
 import type { CuaProductMcpServerResolver } from "#src/cua-permission-broker/index.js";
-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
 
 interface CreateANetOneTaskServiceAdapterOptions {
   anetOneAgentService: IANetOneAgentService;
@@ -250,7 +242,10 @@ export function createANetOneTaskServiceAdapter(
 ): IANetOneTaskService {
   // Bot 原来绕过连接 facade，导致真实附件 admission 缺少可信身份；复用既有 scope，
   // 同一 Bot 接入的附件、命令及对账共用连接，不改变桌面与手机各自的传输模式。
-  const botConnectionScopes = new Map<string, ReturnType<typeof createANetOneAgentConnectionScope>>();
+  const botConnectionScopes = new Map<
+    string,
+    ReturnType<typeof createANetOneAgentConnectionScope>
+  >();
   function botAgent(workspace: ANetOneAgentWorkspaceTarget) {
     const key = JSON.stringify([resolveWorkspaceKey(workspace), workspace.remoteSessionId ?? ""]);
     let scope = botConnectionScopes.get(key);
@@ -279,13 +274,6 @@ export function createANetOneTaskServiceAdapter(
   const liveToolProjectionsByTaskKey = new Map<string, Map<string, LiveToolProjection>>();
   let liveToolProjectionOrder = 0;
   const legacySnapshotTaskKeys = new Set<string>();
-  // 内存诊断计数器（docs/monitoring/memory-diagnostics-log.md）：对应审计里 deleteTask
-  // 不清理的 per-task 表，只读 size。
-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("task", () => ({
-    runtimeCommands: runtimeCommands.size,
-    toolMemoryTasks: toolProjectionMemoryByTaskKey.size,
-    taskEmitters: taskEmitters.size,
-  }));
   const taskIndexRepo = options.taskIndexRepo ?? new TaskIndexRepo();
   const taskIndexSyncer = options.taskIndexSyncer;
 
@@ -1591,12 +1579,7 @@ export function createANetOneTaskServiceAdapter(
       return;
     }
 
-    if (event.type === "providerRuntimeHeaders.request") {
-      return;
-    }
-
     if (event.type === "session.event") {
-      recordAgentModelNetworkTelemetry(event.event);
       if (event.event.type === "turn.started") {
         const payload = asRecord(event.event.payload);
         const inputId = stringValue(payload.inputId);
@@ -2697,19 +2680,6 @@ export function createANetOneTaskServiceAdapter(
       return snapshot.settings.model.current ?? null;
     },
 
-    async setAssistantMessageFeedback(params): Promise<ANetOneSessionFile> {
-      const snapshot = await service.getTaskSnapshot(params);
-      if (!snapshot) {
-        unsupported("setAssistantMessageFeedback");
-      }
-      const assistantMessages = snapshot.messages.filter((message) => message.role === "assistant");
-      const targetMessage = assistantMessages[params.turnIndex];
-      if (targetMessage) {
-        targetMessage.feedback = params.feedback as ANetOneAssistantMessageFeedback | undefined;
-      }
-      return snapshot;
-    },
-
     async syncTaskSessionBinding(): Promise<ANetOneSyncTaskSessionBindingResult> {
       unsupported("syncTaskSessionBinding");
     },
@@ -3214,7 +3184,6 @@ export function createANetOneTaskServiceAdapter(
         return;
       }
       disposed = true;
-      memoryDiagnostics.dispose();
       // syncer 持有 agentService 的 v4 帧订阅（sessions-index/workspace-config），
       // 必须在 agentService.disposeAll 前释放，否则 emitter dispose 时仍会回调到已失效的 syncer。
       // workspaceEmitters 已下沉到 syncer，由 syncer.disposeAll 统一回收。
@@ -3888,7 +3857,8 @@ function textFromParts(parts: readonly ANetOneMessagePart[]): string {
 function reasoningFromParts(parts: readonly ANetOneMessagePart[]): string | undefined {
   const text = parts
     .filter(
-      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> => part.type === "reasoning",
+      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> =>
+        part.type === "reasoning",
     )
     .map((part) => part.text)
     .join("");
@@ -5520,7 +5490,9 @@ function apiRetryFromSessionInfoPayload(
     return runtimeRetry;
   }
 
-  const metaRetry = normalizeANetOneApiRetryStatus(asRecord(asRecord(payload._meta).anetone).apiRetry);
+  const metaRetry = normalizeANetOneApiRetryStatus(
+    asRecord(asRecord(payload._meta).anetone).apiRetry,
+  );
   if (metaRetry !== undefined) {
     return metaRetry;
   }
@@ -5529,104 +5501,6 @@ function apiRetryFromSessionInfoPayload(
     anetOneApiRetryFromStreamRecoveryPayload(payload) ??
     anetOneApiRetryFromModelNetworkStatusPayload(payload)
   );
-}
-
-function recordAgentModelNetworkTelemetry(event: ANetOneSessionEvent): void {
-  const observation = agentModelNetworkObservationFromEvent(event);
-  if (!observation) {
-    return;
-  }
-  try {
-    emitNetworkTelemetryObservation(observation);
-  } catch (error) {
-    // 修复原因：agent 模型网络遥测属于旁路指标，sink 异常不能影响主会话消息流。
-    logger.warn(undefined, "上报 agent 模型网络遥测失败", error);
-  }
-}
-
-function agentModelNetworkObservationFromEvent(
-  event: ANetOneSessionEvent,
-): NetworkObservation | null {
-  const payload = asRecord(event.payload);
-  const type = stringValue(payload.type);
-  if (type !== "model_request_completed" && type !== "model_request_failed") {
-    return null;
-  }
-  // 修复原因：retryable failed 只是同一次逻辑请求的中间 attempt，最终 completed/failed 会带总 attempt。
-  // 如果这里也计数，会把成功率、失败率和重试率同时放大。
-  if (type === "model_request_failed" && booleanValue(payload.retryable) === true) {
-    return null;
-  }
-
-  const durationMs = Math.max(0, Math.round(numberValue(payload.durationMs) ?? 0));
-  const statusCode = nonNegativeIntegerValue(payload.statusCode);
-  const ok = type === "model_request_completed";
-  return {
-    transport: "http",
-    interface: buildAgentModelNetworkInterface(payload),
-    durationMs,
-    ok,
-    ...(statusCode !== undefined ? { statusCode } : {}),
-    ...(ok ? {} : { errorKind: classifyAgentModelNetworkError(payload, statusCode) }),
-    attempt: positiveIntegerValue(payload.attempt) ?? 1,
-  };
-}
-
-function buildAgentModelNetworkInterface(payload: Record<string, unknown>): string {
-  const providerKind = safeNetworkDimension(stringValue(payload.providerKind)) ?? "unknown";
-  const transport = safeNetworkDimension(stringValue(payload.transport)) ?? "unknown";
-  const base = normalizeAgentModelBaseUrl(stringValue(payload.baseURL));
-  return `anet_one_agent.model.${providerKind}.${transport}.${base}`;
-}
-
-function normalizeAgentModelBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return "unknown";
-  }
-  try {
-    const parsed = new URL(value);
-    const pathname = parsed.pathname.replace(/\/+$/u, "") || "/";
-    const safePath = pathname.length > 80 ? `${pathname.slice(0, 80)}...` : pathname;
-    return `${parsed.host}${safePath}`;
-  } catch {
-    return safeNetworkDimension(value, 120) ?? "unknown";
-  }
-}
-
-function safeNetworkDimension(value: string | undefined, maxLength = 48): string | undefined {
-  const trimmed = value?.trim();
-  if (!trimmed) {
-    return undefined;
-  }
-  const safe = trimmed.replace(/[?#[\]{}|\\^`"'<>\s]+/gu, "_");
-  return safe.length > maxLength ? `${safe.slice(0, maxLength)}...` : safe;
-}
-
-function classifyAgentModelNetworkError(
-  payload: Record<string, unknown>,
-  statusCode: number | undefined,
-): string {
-  const reason = stringValue(payload.reason);
-  switch (reason) {
-    case "timeout":
-    case "stream_idle_timeout":
-      return "timeout";
-    case "network_error":
-    case "stale_connection":
-      return "connection_reset";
-    case "proxy_error":
-      return "proxy_error";
-    case "tls_error":
-      return "tls_error";
-    default:
-      if (statusCode !== undefined && statusCode >= 500) {
-        return "server_error";
-      }
-      if (statusCode !== undefined && statusCode >= 400) {
-        return "client_error";
-      }
-      return "other";
-  }
 }
 
 type ContextUsageUpdate = Pick<

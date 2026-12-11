@@ -3376,9 +3376,6 @@ describe("AgentRuntime session persistence", () => {
     await waitFor(async () =>
       store.modelUsages.some((usage) => usage.querySource === "session_title"),
     );
-    expect(
-      store.modelUsages.find((usage) => usage.querySource === "session_title")?.reasoningLevel,
-    ).toBe("low");
   });
 
   it("requests the lowest-reasoning Model for session title generation", async () => {
@@ -3404,7 +3401,7 @@ describe("AgentRuntime session persistence", () => {
         modelFactory: createTestModelFactory({
           async generateText(request, observation) {
             requests.push({
-              operation: observation.invocationContext?.modelCall?.operation,
+              operation: modelRequestQuerySource(observation),
               reasoningLevel: observation.model.options.reasoningLevel,
             });
             return {
@@ -3426,10 +3423,8 @@ describe("AgentRuntime session persistence", () => {
       return session?.title === "No Thinking Title";
     });
 
-    const mainRequest = requests.find((request) => request.operation === "agent_step");
-    const titleRequest = requests.find(
-      (request) => request.operation === "session_title_generation",
-    );
+    const mainRequest = requests.find((request) => request.operation === "main_turn");
+    const titleRequest = requests.find((request) => request.operation === "session_title");
     expect(mainRequest?.reasoningLevel).toBe("high");
     expect(titleRequest).toMatchObject({
       reasoningLevel: "low",
@@ -3454,7 +3449,7 @@ describe("AgentRuntime session persistence", () => {
           reasoningLevels: null,
           async generateText(_request, observation) {
             requests.push({
-              operation: observation.invocationContext?.modelCall?.operation,
+              operation: modelRequestQuerySource(observation),
               reasoningLevel: observation.model.options.reasoningLevel,
             });
             return {
@@ -3473,8 +3468,8 @@ describe("AgentRuntime session persistence", () => {
     await runtime.executeTurn("generate a title without a reasoning option spec");
     await waitFor(async () => (await store.getSession(sessionId))?.title === "No Reasoning Spec");
 
-    expect(requests.find((request) => request.operation === "session_title_generation")).toEqual({
-      operation: "session_title_generation",
+    expect(requests.find((request) => request.operation === "session_title")).toEqual({
+      operation: "session_title",
       reasoningLevel: "disabled",
     });
   });
@@ -3526,7 +3521,6 @@ describe("AgentRuntime session persistence", () => {
   it("uses the disabled reasoning baseline for Git commit generation", async () => {
     const modelSelection = createTestModelSelection("custom-provider/no-reasoning-model", {});
     let capturedModel: TestModelExecutionObservation["model"] | undefined;
-    let capturedModelCall: TestModelExecutionObservation["invocationContext"];
     const runtime = createTestAgentRuntime(
       createSessionId("runtime-persistence-git-commit-no-reasoning-spec"),
       { modelSelection },
@@ -3536,7 +3530,6 @@ describe("AgentRuntime session persistence", () => {
           reasoningLevels: null,
           async generateText(_request, observation) {
             capturedModel = observation.model;
-            capturedModelCall = observation.invocationContext;
             return {
               finishReason: "stop",
               text: "fix(git): preserve models without reasoning",
@@ -3554,10 +3547,6 @@ describe("AgentRuntime session persistence", () => {
     });
 
     expect(capturedModel?.options.reasoningLevel).toBe("disabled");
-    expect(capturedModelCall?.modelCall).toEqual({
-      operation: "workspace_git_commit_message",
-      reasoning: { requestedLevel: "disabled" },
-    });
   });
 
   it("uses values[0] and the bounded auxiliary output budget", async () => {
@@ -3566,7 +3555,6 @@ describe("AgentRuntime session persistence", () => {
     });
     let capturedRequestMaxOutputTokens: unknown;
     let capturedModelSelection: unknown;
-    let capturedModelCall: unknown;
     const runtime = createTestAgentRuntime(
       createSessionId("runtime-persistence-git-commit-selected-thinking"),
       {
@@ -3577,7 +3565,6 @@ describe("AgentRuntime session persistence", () => {
         modelFactory: createTestModelFactory({
           async generateText(request, observation) {
             capturedModelSelection = observation.model;
-            capturedModelCall = observation.invocationContext?.modelCall;
             capturedRequestMaxOutputTokens = request.options?.maxOutputTokens;
             return {
               finishReason: "stop",
@@ -3600,10 +3587,6 @@ describe("AgentRuntime session persistence", () => {
       providerId: modelSelection.providerId,
       modelId: modelSelection.modelId,
       options: { reasoningLevel: "low" },
-    });
-    expect(capturedModelCall).toEqual({
-      operation: "workspace_git_commit_message",
-      reasoning: { requestedLevel: "low" },
     });
     expect(capturedModelSelection).toMatchObject({
       options: { maxOutputTokens: 5_000, reasoningLevel: "low" },
@@ -3799,7 +3782,7 @@ describe("AgentRuntime session persistence", () => {
         eventStore: createTestSessionEventStore(),
         modelFactory: createTestModelFactory({
           async generateText(_request, observation) {
-            modelRequestOperations.push(observation.invocationContext?.modelCall?.operation);
+            modelRequestOperations.push(modelRequestQuerySource(observation));
             return {
               finishReason: "stop",
               text: "done",
@@ -3816,72 +3799,7 @@ describe("AgentRuntime session persistence", () => {
 
     expect(session?.title).toBe("hi");
     expect(session?.titleSource).toBe("first_input");
-    expect(modelRequestOperations).toEqual(["agent_step"]);
-  });
-
-  it("defers runtime-header-backed session title generation until after the main request", async () => {
-    const sessionId = createSessionId("runtime-persistence-title-runtime-headers-deferred");
-    const store = createRecordingSessionStore();
-    const modelRequests: string[] = [];
-    const refreshes: string[] = [];
-    const defaultModel = createTestModelSelection("custom-provider/model-a", {});
-    const runtime = createTestAgentRuntime(
-      sessionId,
-      {
-        mode: "plan",
-        modelSelection: createTestModelSelection(defaultModel),
-        titleGeneration: {
-          modelSelection: createTestModelSelection(defaultModel),
-          timeoutMs: 1_000,
-        },
-      },
-      {
-        eventStore: createTestSessionEventStore(),
-        modelFactory: createTestModelFactory({
-          async generateText(request, observation) {
-            await observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt?.({
-              attempt: 1,
-              abortSignal: request.abortSignal,
-              providerId: String(observation.model.providerId),
-              modelId: String(observation.model.modelId),
-              traceContext: observation.invocationContext?.traceContext,
-            });
-            modelRequests.push(observation.invocationContext?.modelCall?.operation ?? "none");
-            if (isTitleGenerationObservation(observation)) {
-              return {
-                finishReason: "stop",
-                text: '{"title":"Fix first send"}',
-                usage: { inputTokens: 3, outputTokens: 2, totalTokens: 5 },
-              };
-            }
-            return {
-              finishReason: "stop",
-              text: "main done",
-              usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
-            };
-          },
-        } as never),
-        providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-provider",
-          async refreshBeforeModelRequest(input) {
-            refreshes.push(input.providerId);
-            return {
-              headersApplied: true,
-            };
-          },
-        },
-        sessionStore: store,
-      },
-    );
-
-    await runtime.executeTurn("fix first send runtime header failure");
-    await waitFor(async () => {
-      const session = await store.getSession(sessionId);
-      return session?.title === "Fix first send";
-    });
-
-    expect(modelRequests).toEqual(["agent_step", "session_title_generation"]);
-    expect(refreshes).toEqual(["custom-provider", "custom-provider"]);
+    expect(modelRequestOperations).toEqual(["main_turn"]);
   });
 
   it("starts generated title after the first user query even when the main turn is cancelled", async () => {
@@ -3904,7 +3822,7 @@ describe("AgentRuntime session persistence", () => {
         eventStore: createTestSessionEventStore(),
         modelFactory: createTestModelFactory({
           async generateText(request, observation) {
-            modelRequestOperations.push(observation.invocationContext?.modelCall?.operation);
+            modelRequestOperations.push(modelRequestQuerySource(observation));
             if (isTitleGenerationObservation(observation)) {
               return {
                 finishReason: "stop",
@@ -3923,7 +3841,7 @@ describe("AgentRuntime session persistence", () => {
     const pending = runtime.executeTurn("解释 Streamdown 流式动画", undefined, {
       abortSignal: abortController.signal,
     });
-    await waitFor(async () => modelRequestOperations.includes("session_title_generation"));
+    await waitFor(async () => modelRequestOperations.includes("session_title"));
     abortController.abort(new Error("test cancelled"));
 
     await expect(pending).rejects.toMatchObject({ type: CoreErrorType.TurnCancelled });
@@ -4055,7 +3973,7 @@ describe("AgentRuntime session persistence", () => {
           logger,
           modelFactory: createTestModelFactory({
             async generateText(_request, observation) {
-              operations.push(observation.invocationContext?.modelCall?.operation);
+              operations.push(modelRequestQuerySource(observation));
               return {
                 finishReason: "stop",
                 text: isTitleGenerationObservation(observation) ? `{"title":"${title}"}` : "done",
@@ -4072,7 +3990,7 @@ describe("AgentRuntime session persistence", () => {
     const firstRuntime = createTitleRuntime(firstOperations, "First generated title");
     await firstRuntime.executeTurn("investigate the first long session query");
     await waitFor(async () => (await store.getSession(sessionId))?.titleSource === "generated");
-    expect(firstOperations).toContain("session_title_generation");
+    expect(firstOperations).toContain("session_title");
 
     const compactId = createMessageId("title-once-compact-summary");
     await store.saveMessage({
@@ -4117,7 +4035,7 @@ describe("AgentRuntime session persistence", () => {
       "Session title generation skipped",
       expect.objectContaining({ reason: "generated_title" }),
     );
-    expect(resumedOperations).not.toContain("session_title_generation");
+    expect(resumedOperations).not.toContain("session_title");
     expect(session).toMatchObject({ title: "First generated title", titleSource: "generated" });
   });
 
@@ -4539,11 +4457,14 @@ async function waitFor(predicate: () => Promise<boolean>): Promise<void> {
   expect(await predicate()).toBe(true);
 }
 
+function modelRequestQuerySource(observation: TestModelExecutionObservation): string | undefined {
+  const querySource = observation.invocationContext?.metadata?.querySource;
+  return typeof querySource === "string" ? querySource : undefined;
+}
+
 function isTitleGenerationObservation(observation: TestModelExecutionObservation): boolean {
-  return (
-    observation.invocationContext?.modelCall?.operation === "session_title_generation" ||
-    observation.invocationContext?.modelCall?.operation === "goal_title_generation"
-  );
+  const querySource = modelRequestQuerySource(observation);
+  return querySource === "session_title" || querySource === "goal_summary_title";
 }
 
 async function waitForAbort(signal: AbortSignal): Promise<void> {

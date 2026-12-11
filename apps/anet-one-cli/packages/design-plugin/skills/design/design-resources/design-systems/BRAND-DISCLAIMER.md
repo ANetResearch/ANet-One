@@ -29,47 +29,7 @@ vue · webflow · zoom · ...
 
 ---
 
-## 三、合法使用边界
-
-使用 `design-systems/<brand>/DESIGN.md` 生成设计稿时，**允许**：
-
-- ✅ 将该品牌的视觉风格作为审美参考（颜色、字体、间距等设计语言层面）
-- ✅ 在内部设计探索 / 学习 / 原型阶段使用
-- ✅ 生成"风格类似但内容不同"的设计稿（不混淆产品身份）
-
-**禁止**：
-
-- ❌ 在生成的设计稿中**直接使用该品牌的 Logo / 商标 / 注册标识**（除非已获得授权）
-- ❌ 把生成的设计稿以**该品牌名义**对外发布（比如做一个使用 Linear 视觉风格的稿，却挂上 Linear 品牌名说是 Linear 的产品）
-- ❌ 用于**仿冒、混淆、欺诈**等违法用途
-- ❌ 用于与该品牌存在**直接商业竞争**且可能造成市场混淆的产品
-
----
-
-## 四、Agent 输出时的硬规则
-
-当 `TASK_ROUTER` 选定某个 `design-systems/<brand>/` 作为本次任务的视觉来源时，**生成的 HTML 必须**：
-
-1. **在 footer 或 HTML 注释中加入一行 attribution**，例如：
-   ```html
-   <!-- Style inspired by [Brand Name], not affiliated. -->
-   ```
-   或者在页面 footer 小字区显示：
-   ```
-   Style inspired by [Brand Name] · Not an official [Brand] product.
-   ```
-
-2. **不得在设计稿可见区域使用该品牌的 Logo / 商标**——除非用户明确证明其拥有合法授权
-
-3. **若用户要求生成涉及该品牌的内容时，Agent 必须主动提示**：
-   ```
-   提醒：你正在使用 [Brand] 的视觉风格做参考，但生成的稿件不是 [Brand]
-   官方产品。请勿对外宣称这是 [Brand] 的设计。
-   ```
-
----
-
-## 五、争议处理
+## 三、争议处理
 
 如果 [Brand] 的所有者认为本仓库 `design-systems/<brand>/` 的内容存在不当使用或要求移除：
 
@@ -79,7 +39,7 @@ vue · webflow · zoom · ...
 
 ---
 
-## 六、致谢
+## 四、致谢
 
 本 `design-systems/` 目录的初始内容来源于开源项目 [open-design.ai](https://github.com/OpenCoworkAI/open-codesign)，遵循 MIT 协议。详细 attribution 见 [`../NOTICE.md`](../NOTICE.md)。
 
@@ -87,4 +47,4 @@ vue · webflow · zoom · ...
 
 **版本**：v1.0
 **生效日期**：2026-05-18
-**维护**：新增品牌时，请检查并更新本声明的「商标归属」清单与「合法使用边界」条款
+**维护**：新增品牌时，请检查并更新本声明的「商标归属」清单

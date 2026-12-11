@@ -3,9 +3,7 @@ import { getPluginSandboxHost } from "./pluginSandbox/index.js";
 import { readANetOneStdioTapDevState, setANetOneStdioTapDevEnabled } from "@anet-one/services/node";
 import {
   DesktopCommandIds,
-  isEndpointConfigured,
   PlatformChannels,
-  resolveANetOneProductServices,
   ANET_ONE_PRODUCT,
   ANET_ONE_PRODUCT_FLAVOR,
   type AppSettings,
@@ -246,26 +244,9 @@ async function clearAllDataAndRelaunch(options: {
   app.exit(0);
 }
 
-/** 产品配置的外部反馈表单（feedbackFormUrl）；未配置时为 null，菜单不显示该入口。 */
-export function resolveFeedbackFormUrl(
-  env: Record<string, string | undefined> = process.env,
-): string | null {
-  const { feedbackFormUrl } = resolveANetOneProductServices(env);
-  return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
-}
-
 /** 问题上报：产品仓库的 issue 页。 */
 async function reportIssue() {
   await shell.openExternal(ANET_ONE_PRODUCT.issuesUrl);
-}
-
-async function openFeedbackForm(logger: { warn: (...args: unknown[]) => void }) {
-  const feedbackFormUrl = resolveFeedbackFormUrl();
-  if (!feedbackFormUrl) {
-    logger.warn("[feedback-form] feedbackFormUrl is not configured");
-    return;
-  }
-  await shell.openExternal(feedbackFormUrl);
 }
 
 async function persistDesktopZoomLevel(options: {
@@ -319,8 +300,6 @@ export async function executeDesktopCommand(options: {
   };
   credentialsDir: string;
   currentApplicationLocale: Locale;
-  /** 远控诊断：向已配对手机拉取日志并导出（窗口 id 为命令来源窗口）。 */
-  pullMobileLogs?: (windowId: number | undefined) => Promise<unknown>;
 }) {
   const targetWindow = resolveTargetWindow(options.senderWindow);
   options.logger.info(
@@ -424,14 +403,8 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.ReportIssue:
       await reportIssue();
       return;
-    case DesktopCommandIds.OpenFeedbackForm:
-      await openFeedbackForm(options.logger);
-      return;
     case DesktopCommandIds.ExportLogs:
       await exportLogs();
-      return;
-    case DesktopCommandIds.PullMobileLogs:
-      await options.pullMobileLogs?.(targetWindow?.id);
       return;
     case DesktopCommandIds.ToggleDevTools:
       targetWindow?.webContents.toggleDevTools();

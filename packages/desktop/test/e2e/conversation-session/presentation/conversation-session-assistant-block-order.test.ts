@@ -8,7 +8,6 @@ import { chromium } from "playwright-core";
 import {
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
   TID_TASK_ITEM,
-  TID_V4_FEEDBACK_LIKE,
   TID_V4_TIMELINE,
   testId,
 } from "@anet-one/shared/test-ids";
@@ -161,7 +160,7 @@ describe("I76 assistant block order", () => {
     await expectEachRequestAppends("E2E_BO_S1 go");
   });
 
-  it("keeps finished blocks on stop, feedback on the last row, the first text in search, and the order on the phone", async function () {
+  it("keeps finished blocks on stop, the first text in search, and the order on the phone", async function () {
     this.timeout(600_000);
     await prepareV4ConversationE2E();
 
@@ -179,11 +178,9 @@ describe("I76 assistant block order", () => {
 
     await sendV4Prompt("E2E_BO_FB go");
     await waitForV4TimelineContaining("E2E_BO_FB_TEXT_Q", 60_000);
-    await waitForV4Pane((state) => !state.canStop, "反馈轮次未结束");
+    await waitForV4Pane((state) => !state.canStop, "两段文字的轮次未结束");
     const liveRows = await readRows(SF_ROW_MARKERS);
     expectSfRowOrder(liveRows);
-    // 反馈按钮只在轮尾行；这条消息有两行文字，轮尾是文字 Q 所在行。
-    await clickFeedbackLike(liveRows, "E2E_BO_FB_TEXT_Q");
 
     await sendV4Prompt("E2E_BO_SF_FOLLOW_LIVE 冷恢复前续发。");
     await waitForV4TimelineContaining("E2E_BO_SF_FOLLOW_LIVE_DONE", 60_000);
@@ -193,8 +190,6 @@ describe("I76 assistant block order", () => {
     await waitForV4TimelineContaining("E2E_BO_SF_FOLLOW_LIVE_DONE", COLD_RESTORE_TIMEOUT_MS);
     const coldRows = await readRows(SF_ROW_MARKERS);
     expectSfRowOrder(coldRows);
-    // 反馈写在消息最后一个文字行；冷恢复读取同一行，按钮仍是按下状态。
-    expect(await feedbackLikePressed(coldRows, "E2E_BO_FB_TEXT_Q")).toBe(true);
 
     await sendV4Prompt("E2E_BO_SF_FOLLOW_COLD 冷恢复后续发。");
     await waitForV4TimelineContaining("E2E_BO_SF_FOLLOW_COLD_DONE", 60_000);
@@ -463,49 +458,12 @@ function expectOaRowOrder(rows: Rows) {
   expect(rows.texts.slice(p + 1, q).some((text) => text.includes("a.txt"))).toBe(true);
 }
 
-// 按标记取这条消息在请求里的块；停止和反馈两条消息各自独立。
+// 按标记取这条消息在请求里的块；停止和两段文字的两条消息各自独立。
 function assistantCodesByMarker(request: RequestJson, marker: string): string[] {
   const message = request.messages.find(
     (item) => item.role === "assistant" && JSON.stringify(item.content).includes(marker),
   );
   return message ? blocksOf(message.content).map(describeBlock) : [];
-}
-
-async function rowIdOf(rows: Rows, marker: string): Promise<string> {
-  const rowId = await browser.execute(
-    (rowIndex) =>
-      document
-        .querySelectorAll<HTMLElement>("[data-row-id]")
-        [rowIndex]?.getAttribute("data-row-id") ?? "",
-    rows[marker]!,
-  );
-  expect(rowId).not.toBe("");
-  return rowId;
-}
-
-async function clickFeedbackLike(rows: Rows, marker: string) {
-  const button = await $(
-    `[data-testid="${testId(TID_V4_FEEDBACK_LIKE, await rowIdOf(rows, marker))}"]`,
-  );
-  // 修复原因：展开过程区后轮尾行可能停在输入框下方；moveTo 自带的滚动在 Electron 下不可用
-  // （Browser.getWindowForTarget 不支持），点击会落到输入框的模式按钮上。先用页面滚动把按钮
-  // 放到视口中间，等它不被遮挡再点。
-  await browser.execute((element) => element.scrollIntoView({ block: "center" }), button);
-  await button.moveTo();
-  await button.waitForClickable({ timeout: 10_000 });
-  await button.click();
-  await browser.waitUntil(async () => (await button.getAttribute("aria-pressed")) === "true", {
-    timeout: 10_000,
-    timeoutMsg: "点击后反馈按钮没有按下",
-  });
-}
-
-async function feedbackLikePressed(rows: Rows, marker: string): Promise<boolean> {
-  const button = await $(
-    `[data-testid="${testId(TID_V4_FEEDBACK_LIKE, await rowIdOf(rows, marker))}"]`,
-  );
-  await button.waitForExist({ timeout: 10_000 });
-  return (await button.getAttribute("aria-pressed")) === "true";
 }
 
 async function expectTaskSearchFinds(query: string, sessionId: string) {
@@ -528,7 +486,7 @@ async function expectTaskSearchFinds(query: string, sessionId: string) {
   await browser.keys("Escape");
 }
 
-// 手机远控读取同一会话：展开过程区后，停止消息与反馈消息的文字行顺序和桌面相同。
+// 手机远控读取同一会话：展开过程区后，停止消息与两段文字消息的文字行顺序和桌面相同。
 async function expectPhoneRowOrder(sessionId: string) {
   const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
   const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;

@@ -175,7 +175,7 @@ async function streamResponseFor(apiType: ApiType) {
 describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () => {
   for (const apiType of API_TYPES) {
     for (const stream of [false, true]) {
-      it(`${apiType} / ${stream ? "streamText" : "generateText"} 带来源、版本且不新增设备身份`, async () => {
+      it(`${apiType} / ${stream ? "streamText" : "generateText"} 只带 User-Agent 与鉴权，不带身份或归因`, async () => {
         const { model, requests } = createFixture({ apiType });
         if (stream) {
           const events = [];
@@ -185,56 +185,40 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
         } else await model.generateText(requestInput);
         expect(requests).toHaveLength(1);
         const headers = requests[0]!.headers;
-        expect(headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
-        expect(headers.get("x-title")).toBe("ANet One");
-        expect(headers.get("http-referer")).toBe("https://github.com/ANetResearch/ANet-One");
-        // 不发送设备、系统、语言、时区与发布渠道。
-        for (const key of [
-          "x-anet-one-app-version",
-          "x-anet-one-agent",
-          "x-release-channel",
-          "x-client-language",
-          "x-client-timezone",
-          "x-platform",
-          "x-os-category",
-          "x-os-version",
-        ])
-          expect(headers.has(key)).toBe(false);
+        // User-Agent 精确为 ANetOne/<version>，不带 AI SDK 或运行时版本后缀。
+        expect(headers.get("user-agent")).toBe(`ANetOne/${CLIENT_VERSION}`);
         expect(headers.get("authorization")).toBe("Bearer fixture-key");
-        expect(headers.has("x-device-mid")).toBe(false);
-        expect(headers.has("x-openrouter-title")).toBe(false);
+        const names = [...headers.keys()];
+        expect(names.filter((name) => name.startsWith("x-") && !isProtocolHeader(name))).toEqual(
+          [],
+        );
+        for (const key of ["http-referer", "x-request-id", "x-session-id", "x-query-id"])
+          expect(headers.has(key)).toBe(false);
         expect((await requests[0]!.json()).model).toBe(MODEL_ID);
       });
     }
   }
 
-  it.each([
-    ["https://openrouter.ai/api/v1", true],
-    ["https://API.OPENROUTER.AI/api/v1", true],
-    ["https://openrouter.ai.example.test/v1", false],
-    ["http://openrouter.ai/api/v1", false],
-  ])("按真实 URL 匹配 OpenRouter，不按 Provider 名称：%s", async (baseUrl, matches) => {
-    const { model, requests } = createFixture({ baseUrl, apiType: "openai-chat-completions" });
+  it("OpenRouter 请求不带应用归因 Header", async () => {
+    const { model, requests } = createFixture({
+      baseUrl: "https://openrouter.ai/api/v1",
+      apiType: "openai-chat-completions",
+    });
     await model.generateText(requestInput);
-    expect(requests[0]!.headers.get("x-openrouter-title")).toBe(matches ? "ANet One" : null);
-    expect(requests[0]!.headers.get("x-openrouter-categories")).toBe(
-      matches ? "programming-app" : null,
-    );
+    for (const key of ["x-openrouter-title", "x-openrouter-categories", "x-title", "http-referer"])
+      expect(requests[0]!.headers.has(key)).toBe(false);
   });
 
-  it("用户 Header 大小写不敏感地覆盖默认值，不拼接重复值", async () => {
+  it("用户 Header 大小写不敏感地覆盖默认值，User-Agent 原样发送", async () => {
     const headers = {
       "x-title": "User Title",
       "USER-AGENT": "Custom/1",
-      "x-openrouter-title": "User Router",
       "http-referer": "https://user.example.test",
     };
     const { model, requests } = createFixture({ baseUrl: "https://openrouter.ai/api/v1", headers });
     await model.generateText(requestInput);
     expect(requests[0]!.headers.get("x-title")).toBe("User Title");
-    expect(requests[0]!.headers.get("user-agent")).toMatch(/^Custom\/1(?: |$)/);
-    expect(requests[0]!.headers.get("user-agent")).not.toContain("ANetOne/");
-    expect(requests[0]!.headers.get("x-openrouter-title")).toBe("User Router");
+    expect(requests[0]!.headers.get("user-agent")).toBe("Custom/1");
     expect(requests[0]!.headers.get("http-referer")).toBe("https://user.example.test");
     expect(headers["x-title"]).toBe("User Title");
   });
@@ -257,14 +241,12 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
   ])("版本只出现在 User-Agent，非法或缺失时为 unknown：$sourceTitle / $expected", async (options) => {
     const { model, requests } = createFixture(options);
     await model.generateText(requestInput);
-    expect(requests[0]!.headers.get("user-agent")).toContain(
+    expect(requests[0]!.headers.get("user-agent")).toBe(
       `ANetOne/${options.expected ?? "unknown"}`,
     );
-    expect(requests[0]!.headers.has("x-anet-one-app-version")).toBe(false);
-    expect(requests[0]!.headers.get("x-title")).toBe("ANet One");
   });
 
-  it("真实 Runtime 标题 sidecar 沿公共工厂携带版本、宿主类型和会话追踪", async () => {
+  it("真实 Runtime 标题 sidecar 沿公共工厂只携带版本，不带会话或用途标识", async () => {
     const { model, requests } = createFixture();
     const sessionId = createSessionId("header-title-session");
     const updateSession = vi.fn(async (input) => input);
@@ -302,15 +284,16 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
       ),
     );
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
-    // 标题用途不改变宿主会话分类；两个 Header 分别表达归属和用途。
-    expect(requests[0]!.headers.get("x-anet-one-session-type")).toBe("main");
-    expect(requests[0]!.headers.get("x-anet-one-query-source")).toBe("session_title");
-    // 既有请求归因会去掉内部 sess_ 前缀；本次不改变服务端看到的会话身份格式。
-    expect(requests[0]!.headers.get("x-session-id")).toBe("header-title-session");
-    expect(requests[0]!.headers.get("x-anet-one-trace-id")).toBeTruthy();
+    expect(requests[0]!.headers.get("user-agent")).toBe(`ANetOne/${CLIENT_VERSION}`);
+    const names = [...requests[0]!.headers.keys()];
+    expect(names.filter((name) => name.startsWith("x-") && !isProtocolHeader(name))).toEqual([]);
     expect(JSON.stringify(await requests[0]!.json())).toContain(
       "This is a title-generation task, not a conversation.",
     );
   });
 });
+
+/** Provider protocol headers that the SDKs send themselves (API key and version negotiation). */
+function isProtocolHeader(name: string): boolean {
+  return name === "x-api-key" || name.startsWith("x-stainless-");
+}

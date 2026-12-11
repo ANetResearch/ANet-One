@@ -117,14 +117,14 @@ function fixture(
     snapshot: initial,
   });
   const events: WorkspaceHookReviewLifecycleEvent[] = [];
-  const telemetry: Array<{
+  const warnings: Array<{
     message: string;
     context?: Record<string, unknown>;
   }> = [];
   const logger: Logger = {
     debug: () => undefined,
-    info: (message, context) => telemetry.push({ message, context }),
-    warn: () => undefined,
+    info: () => undefined,
+    warn: (message, context) => warnings.push({ message, context }),
     error: () => undefined,
     child: () => logger,
   };
@@ -178,7 +178,7 @@ function fixture(
     events,
     mutation,
     store,
-    telemetry,
+    warnings,
   };
 }
 
@@ -403,37 +403,6 @@ describe("WorkspaceHookReviewController", () => {
       reasonCode: "workspace_hooks_review_superseded",
     });
     expect(value.store.grant).toHaveBeenCalledTimes(1);
-  });
-
-  it("记录 review request 与精确持久信任的安全 telemetry，不包含命令原文", async () => {
-    const value = fixture();
-    const { activation, request } = await pendingRequest(value);
-
-    await expect(
-      value.controller.respond(
-        {
-          sessionId: request.sessionId,
-          taskId: request.taskId,
-          runId: request.runId,
-          workspaceIdentity: request.workspaceIdentity,
-          bundleDigest: request.bundleDigest,
-          reviewFlowId: request.reviewFlowId,
-          generation: request.generation,
-          interactionId: request.interactionId,
-        },
-        { action: "trust_selected", reviewItemIds: ["item-0"] },
-      ),
-    ).resolves.toMatchObject({ accepted: true });
-    await activation;
-
-    expect(value.telemetry.map((entry) => entry.context?.event)).toEqual(
-      expect.arrayContaining([
-        "workspace_hook.review_request_created",
-        "workspace_hook.trust_selected",
-      ]),
-    );
-    expect(JSON.stringify(value.telemetry)).not.toContain("echo project");
-    expect(JSON.stringify(value.telemetry)).not.toContain("command");
   });
 
   it("Trust selected 原子写 store 后才提升 coordinator 并 resolve activation", async () => {
@@ -1068,12 +1037,12 @@ describe("WorkspaceHookReviewController", () => {
     );
   });
 
-  it("applyDecision 失败时 telemetry 记录 errorMessage，不再静默丢弃 cause（错误归属）", async () => {
+  it("applyDecision 失败时本地日志记录 errorMessage，不再静默丢弃 cause（错误归属）", async () => {
     // Bug 原因：respond 的裸 catch 把 applyDecision 的全部失败一律报成
     // trust_store_corrupt，且 trustStoreFailure 不接收 errorMessage，原始 cause
     // 被彻底丢弃。日志里只剩 reasonCode，无法区分是 store 损坏、coordinator 错误
     // 还是 resolveWorkspaceHookReviewDigests 对未知 reviewItemId 抛错。
-    // 修法：catch (error) 并把 error.message 透传进 telemetry。
+    // 修法：catch (error) 并把 error.message 写进本地日志。
     const value = fixture();
     const { request } = await pendingRequest(value);
     value.store.grant.mockReset();
@@ -1102,9 +1071,9 @@ describe("WorkspaceHookReviewController", () => {
       accepted: false,
       reasonCode: "workspace_hooks_trust_store_corrupt",
     });
-    // telemetry 必须携带 errorMessage，否则排查时无法区分非存储失败。
-    const failure = value.telemetry.find(
-      (entry) => entry.context?.event === "workspace_hook.trust_store_failure",
+    // 日志必须携带 errorMessage，否则排查时无法区分非存储失败。
+    const failure = value.warnings.find(
+      (entry) => entry.context?.event === "workspace_hook.trust_decision.failed",
     );
     expect(failure).toBeDefined();
     expect(failure?.context?.errorMessage).toBe(

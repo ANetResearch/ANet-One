@@ -80,13 +80,11 @@ export function createDesktopContextPromptRollout(options: {
 
 /**
  * 读取产品配置服务的 /api/v1/client/configs。配置服务未配置时返回 null，灰度沿用默认值、不发请求。
- * 请求不带登录凭据与设备标识，只带版本、平台与界面语言。
+ * 请求不带登录凭据与设备标识，只带版本与平台查询参数。
  */
 export function createElectronDesktopContextPromptConfigFetcher(options: {
   appVersion: string;
   configServiceUrl: string;
-  /** 当前界面语言，写入 X-Client-Language。 */
-  getClientLanguage: () => string;
 }): ((signal: AbortSignal) => Promise<unknown>) | null {
   const baseUrl = buildConfigServiceUrl("/api/v1/client/configs", options.configServiceUrl);
   if (!baseUrl) return null;
@@ -101,7 +99,6 @@ export function createElectronDesktopContextPromptConfigFetcher(options: {
       const request = net.request(url.toString());
       // 不复用 Chromium 的 HTTP 缓存，每次向配置服务取最新灰度。
       request.setHeader("Cache-Control", "no-cache");
-      request.setHeader("X-Client-Language", options.getClientLanguage() || "unknown");
       let responseBytes = 0;
       let body = "";
       let settled = false;

@@ -11,9 +11,7 @@ import type {
   SessionEvent,
   TraceContext,
 } from "../deps.js";
-import type { AgentTelemetryCausation } from "@anet-one/contracts";
 import type { AgentRuntimeInternal } from "../internal.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import { cloneModelSelection } from "../model-selection.js";
@@ -67,42 +65,6 @@ export async function generateTitleCandidate(
   this: AgentRuntimeInternal,
   input: string,
   options: {
-    causation?: AgentTelemetryCausation;
-    messageID?: MessageId;
-    querySource: string;
-    traceContext: TraceContext;
-    modelContext?: TitleModelContext;
-  },
-): Promise<{ modelSelection: ModelSelection; title: string; traceContext: TraceContext } | null> {
-  const titleTelemetry = this.agentTelemetry.detached({
-    causation: options.causation,
-    executionKind: "background",
-    operation:
-      options.querySource === GOAL_SUMMARY_TITLE_QUERY_SOURCE
-        ? "goal_title_generation"
-        : "session_title_generation",
-    targetKind: options.querySource === GOAL_SUMMARY_TITLE_QUERY_SOURCE ? "goal" : "session",
-    trigger: "turn",
-    traceContext: options.traceContext,
-  });
-  return titleTelemetry.run(async () => {
-    try {
-      const result = await generateTitleCandidateImpl.call(this, input, options);
-      titleTelemetry.setResultType(result ? "metadata" : "other");
-      titleTelemetry.finishCompleted();
-      return result;
-    } catch (error) {
-      titleTelemetry.finishFailed("execute", "unknown", error);
-      throw error;
-    }
-  });
-}
-
-async function generateTitleCandidateImpl(
-  this: AgentRuntimeInternal,
-  input: string,
-  options: {
-    causation?: AgentTelemetryCausation;
     messageID?: MessageId;
     querySource: string;
     traceContext: TraceContext;
@@ -151,20 +113,8 @@ async function generateTitleCandidateImpl(
   using statusSink = this.createModelStatusSink(modelTraceContext, events);
   const invocationContext = {
     metadata: traceContextToLogContext(modelTraceContext),
-    modelCall: {
-      operation:
-        options.querySource === GOAL_SUMMARY_TITLE_QUERY_SOURCE
-          ? ("goal_title_generation" as const)
-          : ("session_title_generation" as const),
-      reasoning: { requestedLevel: model.options.reasoningLevel },
-    },
     statusSink,
     traceContext: modelTraceContext,
-    refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-      abortSignal: titleAbortSignal,
-      model,
-      traceContext: modelTraceContext,
-    }),
   };
 
   const resultPromise = runWithModelInvocationContext(invocationContext, () =>
@@ -180,7 +130,6 @@ async function generateTitleCandidateImpl(
       events,
       model,
       networkEventStartIndex,
-      ...(options.messageID ? { parentUserMessageId: options.messageID } : {}),
       querySource: options.querySource,
       startedAt: modelStartedAt,
       status: "error",
@@ -206,7 +155,6 @@ async function generateTitleCandidateImpl(
     events,
     model,
     networkEventStartIndex,
-    ...(options.messageID ? { parentUserMessageId: options.messageID } : {}),
     querySource: options.querySource,
     result,
     startedAt: modelStartedAt,

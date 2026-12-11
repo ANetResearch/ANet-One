@@ -31,7 +31,7 @@ Read this file in full before authoring. Reread truncated ranges in smaller call
 
 - Write only an HTML fragment: no `<!doctype>`, `<html>`, `<head>`, or `<body>`.
 - Write literal markup: use `<div class="card">Hi</div>` plus a real newline, never `<div class=\"card\">Hi</div>\n`. Never embed the fragment in an inline Python, JavaScript, or shell string. Read it back; rewrite literal `\"` or `\n`.
-- Keep CSS and JavaScript in the fragment only when base classes are insufficient. Load static resources only from the CDN allowlist. Never use `fetch`, XHR, WebSocket, or other API calls.
+- Keep CSS and JavaScript in the fragment only when base classes are insufficient. Load only the files listed under Bundled resources; everything else is inline. Never use `fetch`, XHR, WebSocket, or other API calls.
 - Give the fragment root a unique ID and select it with `document.getElementById(...)`. Never derive the root from `document.currentScript`; scripts may sit outside the root.
 - Keep visualizations under 1 MB. Aggregate, bin, downsample, reduce precision, or drop unused fields from large inline datasets.
 - Check that JavaScript has no undefined identifiers, every queried element exists, and the primary interaction updates the visual. The bundled `python3 scripts/render.py <absolute-fragment-path> [<destination>.html] [--serve]` can wrap a fragment as standalone HTML or temporarily serve it for browser inspection when a preview would help with layout, theme, or runtime behavior. The rendered preview places the fragment inside a sandboxed iframe: scope Playwright locators to `page.frameLocator("iframe")` and evaluation to that frame.
@@ -55,10 +55,10 @@ Read this file in full before authoring. Reread truncated ranges in smaller call
 - The JSON object may also include a `title` when needed.
 - Emit only the content reference for the fragment. Never announce it as an artifact, website, output, attachment, link, or download, and never add a Markdown link to it. Do not append a Markdown table or repeat the visual's data; add at most one short conclusion when the user needs an explanation.
 
-### External resources
+### Bundled resources
 
-- Floating UI Core 1.7.3 / DOM 1.7.4, Lucide 1.17.0, and D3 7.9.0 are bundled. Keep their prescribed script URLs unchanged: the Desktop host resolves those exact URLs locally, and standalone export embeds the files. Use a literal `<script src="...">` for D3 so exports remain offline; do not add another copy or fetch a fallback. Other versions, query strings, libraries, fonts, and map data are not bundled by this rule.
-- The CSP allows only `cdnjs.cloudflare.com`, `esm.sh`, `cdn.jsdelivr.net`, `unpkg.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, and `fonts.bunny.net`. Other origins are blocked and fail silently.
+- Floating UI Core 1.7.3 / DOM 1.7.4 and Lucide 1.17.0 load with the runtime. Load the other bundled files with a literal classic `<script src="...">` using exactly these paths: `vendor/d3-7.9.0.min.js` (global `d3`), `vendor/topojson-client-3.1.0.min.js` (global `topojson`), `vendor/world-countries-110m-1.0.0.js` (global `vizMaps.worldCountries110m`), and `vendor/us-counties-10m-3.0.1.js` (global `vizMaps.usCounties10m`). The Desktop host serves these files locally and standalone export embeds them; do not add another copy, a module import, or a fallback.
+- No external origin is allowed: the CSP blocks every network resource, including CDN scripts, web fonts, remote images, and remote data. Use system font stacks, inline SVG, data URLs, and inline data.
 
 ## Exporting an existing visualization
 
@@ -131,7 +131,7 @@ Choose the smallest composition that fits.
 
 ### Graphs and plots
 
-- Use D3 for data-rich Cartesian or statistical plots and handwritten SVG for simple, directly labeled values. Keep diagrams, simulations, and maps under their existing guidance. Load the bundled version on demand with `<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>` before using `d3`.
+- Use D3 for data-rich Cartesian or statistical plots and handwritten SVG for simple, directly labeled values. Keep diagrams, simulations, and maps under their existing guidance. Load the bundled version on demand with `<script src="vendor/d3-7.9.0.min.js"></script>` before using `d3`.
 - Render the figure, legend, and subplots directly on the transparent host surface. Frame only the SVG plot area; never wrap charts in `.card`, rounded panels, filled backgrounds, or shadowed containers.
 - Give the figure a concise visible title. Render each Cartesian subplot in its own responsive SVG with a matching `viewBox`, a thin frame, and visible `text.axis-title[data-axis="x"]` and `text.axis-title[data-axis="y"]` showing quantities and units.
 - Set each SVG `viewBox` from its own container's measured width, redraw with `ResizeObserver`, and reserve at least 64px for the y axis. Never scale down a fixed-width `viewBox`.
@@ -149,11 +149,11 @@ Choose the smallest composition that fits.
 ### Maps
 
 - Let the map dominate the composition. Use at most one compact selection/detail area and only requested controls.
-- Always project published GeoJSON/TopoJSON and sourced longitude/latitude with `d3-geo`; never hard-code or hand-draw geographic outlines. Use schematic maps only when asked.
-- For world countries, import `https://esm.sh/@d3-maps/atlas@1.0.0/world/countries/countries-110m` and convert it with `topojson-client@3.1.0` using `feature(world, world.objects.features).features`. Join input ISO3 directly to `feature.properties.id`, which is already ISO3; do not convert it to numbers.
-- For US states or counties, use `https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json/+esm`. For ZIP/ZCTA or city boundaries, download official Census or local open-data GeoJSON; do not guess sibling atlas paths or import raw JSON as JavaScript.
-- Keep maps geographically legible: for local points, fetch published neighborhood, street, or comparable geometry; a blank field or lone administrative outline is not a basemap. Show the full city or region behind points or partial choropleths, and frame the locations with modest padding.
-- Include the verified geometry in the final HTML. Open it before replying and fix blank basemaps, failed imports, missing labels, or unprojected points.
+- Always project published GeoJSON/TopoJSON and sourced longitude/latitude with `d3-geo` (part of D3); never hard-code or hand-draw geographic outlines. Use schematic maps only when asked.
+- For world countries, load `vendor/topojson-client-3.1.0.min.js` and `vendor/world-countries-110m-1.0.0.js`, then use `topojson.feature(vizMaps.worldCountries110m, vizMaps.worldCountries110m.objects.features).features`. Join input ISO3 directly to `feature.properties.id`, which is already ISO3; do not convert it to numbers.
+- For US states or counties, load `vendor/topojson-client-3.1.0.min.js` and `vendor/us-counties-10m-3.0.1.js`, then convert `vizMaps.usCounties10m.objects.states` or `.objects.counties` with `topojson.feature`; ids are FIPS codes. For ZIP/ZCTA or city boundaries, obtain official Census or local open-data GeoJSON while authoring and include it inline; do not guess other bundled paths.
+- Keep maps geographically legible: for local points, obtain published neighborhood, street, or comparable geometry while authoring and include it inline; a blank field or lone administrative outline is not a basemap. Show the full city or region behind points or partial choropleths, and frame the locations with modest padding.
+- Include the verified geometry in the final HTML, either from the bundled map data or inline. Open it before replying and fix blank basemaps, failed script loads, missing labels, or unprojected points.
 
 ### Dense categorical grid
 
@@ -248,7 +248,7 @@ Use the host typography scale: body and controls use the body size; h1 is body +
 
 ## Charts
 
-- Prefer inline SVG for simple charts and version-pinned approved-CDN libraries when native interaction, scales, legends, or layout materially improve the result.
+- Prefer inline SVG for simple charts and the bundled D3 when scales, interaction, legends, or layout materially improve the result.
 - Resolve theme colors before passing them to canvas or chart APIs that cannot parse CSS variables or `light-dark(...)`; redraw when the theme changes.
 - Use a tooltip unless it would distract from a simple, directly labeled chart. Keep chart-library tooltips and grouped legend interactions native; never replace them with a custom one-point tooltip. For SVG, attach `data-tooltip` directly to the real pointer-accessible mark and include its label, value, and units; the sandbox handles themed positioning, keyboard focus, and touch.
 - Animate transitions between chart states so lines and marks move to their new values, resampling paths when point counts differ. Do not animate initial appearance or use fade-only effects; never loop motion, and honor `prefers-reduced-motion`.

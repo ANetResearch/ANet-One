@@ -21,7 +21,6 @@ describe("server tsup config", () => {
         "combined-stream",
         "proxy-from-env",
         "follow-redirects",
-        "yazl",
         "node-forge",
         "yaml",
       ]),

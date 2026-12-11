@@ -1,5 +1,8 @@
 import type { ConversationShareFailureIssue } from "@anet-one/services";
-import { conversationShareRejectionSchema, type ConversationShareRejection } from "@anet-one/shared";
+import {
+  conversationShareRejectionSchema,
+  type ConversationShareRejection,
+} from "@anet-one/shared";
 
 export interface ConversationShareErrorDetails {
   name: string;
@@ -25,13 +28,10 @@ const PUBLISH_ERROR_MESSAGE_BY_KIND: Readonly<Record<string, string>> = {
   rate_limited: "conversationShare.error.rateLimited",
   network: "conversationShare.error.network",
   service_unavailable: "conversationShare.error.serviceUnavailable",
-  safety_check_rejected: "conversationShare.error.safetyCheckRejected",
-  safety_check_unavailable: "conversationShare.error.safetyCheckUnavailable",
   not_found: "conversationShare.error.preparationNotFound",
   expired: "conversationShare.error.preparationExpired",
   revoked: "conversationShare.error.shareRevoked",
   unsupported_schema_version: "conversationShare.import.unsupportedVersion",
-  safety_check_timeout: "conversationShare.error.safetyCheckTimeout",
   invalid_selection: "conversationShare.error.invalidSelection",
   invalid_conversation: "conversationShare.error.invalidConversation",
   unsafe_structure: "conversationShare.error.invalidConversation",
@@ -323,8 +323,6 @@ const ISSUE_MESSAGE_IDS: Readonly<Record<ConversationShareFailureIssue["code"], 
   artifact_upload_missing: "conversationShare.issue.artifactUploadMissing",
   content_blocks_limit: "conversationShare.issue.contentBlocksLimit",
   preparation_stale: "conversationShare.issue.preparationStale",
-  conversation_safety_rejected: "conversationShare.issue.conversationSafetyRejected",
-  artifact_safety_rejected: "conversationShare.issue.artifactSafetyRejected",
   unknown: "conversationShare.issue.unknown",
 };
 
@@ -346,11 +344,11 @@ export function resolveConversationShareIssueMessageId(
 }
 
 /**
- * 服务端已对这份内容给出确定的拒绝（结构、文件内容、超限、安全审核）时，原样重试一定得到同样结果。
+ * 服务端已对这份内容给出确定的拒绝（结构、文件内容、超限）时，原样重试一定得到同样结果。
  * 此前错误态始终显示可点的“重试生成链接”，用户只会反复撞同一个错误；这类错误必须先取消问题轮次、
  * 调整选择或关闭错误提示后才能再次生成。网络、5xx、3210 等可以直接重试的错误不受影响。
  */
-const SERVER_CODES_REQUIRING_CHANGE = new Set([3205, 3207, 3208, 3209, 3216]);
+const SERVER_CODES_REQUIRING_CHANGE = new Set([3205, 3207, 3208, 3209]);
 
 export function conversationShareErrorRequiresChange(code: number | undefined): boolean {
   return code !== undefined && SERVER_CODES_REQUIRING_CHANGE.has(code);

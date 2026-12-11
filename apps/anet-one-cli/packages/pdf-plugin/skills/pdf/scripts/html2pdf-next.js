@@ -18,11 +18,13 @@
  *   2. Pre-render hooks: Mermaid, KaTeX, oversized element fixes
  *   3. Post-render: pdf-lib for merge, metadata, page count extraction
  *   4. No Paged.js, no paged.polyfill.js — CSS @page handles pagination natively
+ *   5. Offline: only file:, data: and blob: resources load; network requests are
+ *      blocked and listed as warnings
  */
 
 const fs = require('fs');
 const path = require('path');
-const { execSync, spawnSync } = require('child_process');
+const { execSync } = require('child_process');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -65,7 +67,29 @@ function loadPdfLib() {
   throw new Error('pdf-lib not found. Install: npm install -g pdf-lib');
 }
 
-function resolveChromium(chromiumObj, allowInstall = false) {
+// A locally installed KaTeX (project, NODE_PATH or global npm root); null when none is installed.
+function findKatexDist() {
+  try { return path.dirname(require.resolve('katex/dist/katex.min.js')); } catch (_) {}
+  const roots = (process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean);
+  try { roots.push(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()); } catch (_) {}
+  for (const base of roots) {
+    const dist = path.join(base, 'katex', 'dist');
+    if (fs.existsSync(path.join(dist, 'katex.min.js'))) return dist;
+  }
+  return null;
+}
+
+// Rendering never fetches from the network: requests other than file:, data:, blob: and about: are aborted and recorded.
+async function blockNetwork(page) {
+  const blocked = new Set();
+  await page.route((u) => !/^(file|data|blob|about):$/.test(u.protocol), (route) => {
+    blocked.add(new URL(route.request().url()).host);
+    return route.abort('blockedbyclient');
+  });
+  return blocked;
+}
+
+function resolveChromium(chromiumObj) {
   let exe;
   try { exe = chromiumObj.executablePath(); } catch (_) { exe = null; }
 
@@ -83,14 +107,6 @@ function resolveChromium(chromiumObj, allowInstall = false) {
 
   for (const c of candidates) {
     if (fs.existsSync(c)) return { status: 'fallback', executablePath: c };
-  }
-
-  if (allowInstall) {
-    const r = spawnSync('npx', ['playwright', 'install', 'chromium'], { stdio: 'inherit', shell: true });
-    if (r.status === 0) {
-      try { exe = chromiumObj.executablePath(); } catch (_) {}
-      if (exe && fs.existsSync(exe)) return { status: 'installed', executablePath: exe };
-    }
   }
 
   return { status: 'missing', executablePath: exe || '' };
@@ -188,24 +204,24 @@ async function preRenderHooks(page) {
     raw: /\$[^$]+\$|\$\$[^$]+\$\$|\\\(.*?\\\)|\\\[.*?\\\]/.test(document.body.innerText),
   }));
 
-  // Auto-inject KaTeX CDN if raw math detected but library not loaded
+  // Raw math but no KaTeX on the page: inject a locally installed KaTeX, or warn
   if (!katexStatus.lib && katexStatus.raw && !katexStatus.rendered) {
-    console.log('  ⏳ Auto-injecting KaTeX CDN (math formulas detected but KaTeX not loaded)...');
-    await page.addStyleTag({ url: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css' });
-    await page.addScriptTag({ url: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js' });
-    await page.addScriptTag({ url: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js' });
-    await sleep(2000); // Wait for CDN scripts to load
-    // Re-check
-    const recheckLib = await page.evaluate(() => typeof renderMathInElement === 'function');
-    if (recheckLib) {
-      console.log('  ✓ KaTeX CDN loaded successfully');
+    const dist = findKatexDist();
+    if (dist) {
+      console.log(`  ⏳ Injecting local KaTeX from ${dist}...`);
+      // Font URLs in the stylesheet are relative to dist/; make them absolute file URLs.
+      const fontBase = require('url').pathToFileURL(dist).href + '/';
+      const css = fs.readFileSync(path.join(dist, 'katex.min.css'), 'utf-8').replace(/url\((['"]?)fonts\//g, `url($1${fontBase}fonts/`);
+      await page.addStyleTag({ content: css });
+      await page.addScriptTag({ path: path.join(dist, 'katex.min.js') });
+      await page.addScriptTag({ path: path.join(dist, 'contrib', 'auto-render.min.js') });
     } else {
-      console.log('  ⚠ KaTeX CDN failed to load — math will render as raw text');
-      warnings.push('KaTeX CDN injection failed; math formulas may appear as raw LaTeX code');
+      console.log('  ⚠ Math detected but KaTeX is not installed — math will render as raw text');
+      warnings.push('KaTeX is not installed locally (npm install -g katex); math formulas appear as raw LaTeX code');
     }
   }
 
-  // Re-evaluate after potential CDN injection
+  // Re-evaluate after potential local injection
   const katexReady = await page.evaluate(() => ({
     lib: typeof renderMathInElement === 'function' || typeof katex !== 'undefined',
     rendered: document.querySelectorAll('.katex').length > 0,
@@ -558,12 +574,11 @@ async function convert(inputFile, outputFile, customCSS, options = {}) {
   const playwright = loadPlaywright();
   const { chromium } = playwright;
 
-  // Resolve browser
-  const canInstall = process.env.PDF_SKIP_BROWSER_INSTALL !== '1';
-  const bInfo = resolveChromium(chromium, canInstall);
+  // Resolve browser; a missing browser is reported, never downloaded here
+  const bInfo = resolveChromium(chromium);
 
   if (bInfo.status === 'missing') {
-    console.error('\n✗ Chromium not found. Run: npx playwright install chromium\n');
+    console.error('\n✗ Chromium not found. Ask the user before downloading it (about 150 MB): npx playwright install chromium\n');
     process.exit(2);
   }
   if (bInfo.status === 'fallback') {
@@ -609,6 +624,7 @@ async function convert(inputFile, outputFile, customCSS, options = {}) {
 
   try {
     const page = await browser.newPage();
+    const blocked = await blockNetwork(page);
     const loadFile = customCSS ? absIn + '.tmp.html' : absIn;
     await page.goto('file://' + loadFile, { waitUntil: 'networkidle' });
 
@@ -616,6 +632,7 @@ async function convert(inputFile, outputFile, customCSS, options = {}) {
     console.log('\n📋 Pre-render checks:');
     const preRenderResult = await preRenderHooks(page);
     const warnings = preRenderResult.warnings;
+    if (blocked.size) warnings.push(`Network resources were not loaded (offline rendering): ${[...blocked].join(', ')}; embed fonts, scripts and images in the HTML or reference local files`);
     const measuredContentHeight = preRenderResult.contentHeight;
 
     // ── Detect continuous-canvas mode (design_engine.py output) ──

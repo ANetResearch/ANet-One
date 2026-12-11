@@ -4,26 +4,16 @@
 
 ### Creative Pipeline (Playwright / HTML)
 
-Fonts are loaded via Google Fonts CDN in the HTML `<head>`:
-
-```html
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
-```
+Rendering is offline: the renderers load only local files, so fonts come from the fonts installed on the machine (system CJK fonts, or fonts the environment setup installed from a configured `ANET_ONE_FONT_BASE_URL`). Do not add `<link>` or `@import` to a web font service; it is blocked and the stack falls through to the next installed family. To use a face that is not installed, embed it as a `data:` `@font-face` under a license that permits it.
 
 #### Variable Font (for Tension Typesetting)
 
-When `tension_score` is used on `Glass_Canvas`, the engine switches to **Inter Variable** for continuous weight interpolation (100–900):
-
-```html
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
-```
-
-This enables `font-variation-settings: 'wght' <value>` for smooth, non-discrete weight transitions. The standard discrete-weight URL is still used when tension is not active.
+When `tension_score` is used on `Glass_Canvas`, the engine uses `font-variation-settings: 'wght' <value>` for smooth, non-discrete weight transitions. This needs a variable font in the stack (for example an installed **Inter Variable**); with a static font the weight snaps to the nearest installed weight.
 
 | Variable | Stack | Usage |
 |----------|-------|-------|
-| `--font-sans` | Inter, Noto Sans SC, Helvetica Neue, Apple Color Emoji, Segoe UI Emoji, sans-serif | Body text, UI elements, stats |
-| `--font-serif` | Playfair Display, Noto Serif SC, Cormorant Garamond, Apple Color Emoji, serif | Hero text, editorial headlines |
+| `--font-sans` | Inter, Noto Sans SC, Noto Sans CJK SC, Source Han Sans SC, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Helvetica Neue, Arial, Apple Color Emoji, Segoe UI Emoji, sans-serif | Body text, UI elements, stats |
+| `--font-serif` | Playfair Display, Noto Serif SC, Noto Serif CJK SC, Source Han Serif SC, Songti SC, SimSun, Cormorant Garamond, Georgia, Apple Color Emoji, serif | Hero text, editorial headlines |
 | `--font-mono` | SF Mono, Consolas, Apple Color Emoji, monospace | Floating meta, timestamps, codes |
 
 ### Report Pipeline (ReportLab)
@@ -73,7 +63,7 @@ Chromium (used by Playwright) on macOS renders emoji natively — no extra confi
 | 700 | Bold | Bold | Headlines, emphasis |
 | 900 | Black | Black | Hero text, stat numbers |
 
-> **Tip**: Noto Sans SC weights 300–900 cover most use cases. Always load at least 400 and 700 via Google Fonts.
+> **Tip**: Noto Sans SC weights 300–900 cover most use cases. Check that at least 400 and 700 are installed (`fc-list :lang=zh`); otherwise the browser synthesizes bold.
 
 ## Font Size Scale
 

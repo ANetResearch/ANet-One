@@ -1,5 +1,4 @@
 import type { ModelToolReferenceContentBlock } from "../tools/tool-search.js";
-import { anetOneProviderRuntimeHeadersErrorCode } from "@anet-one/shared";
 // ============================================================
 // Model Protocol - provider-neutral model contracts
 // ============================================================
@@ -12,12 +11,9 @@ import type {
   ToolResultBudget,
 } from "../tools/contract.js";
 import type { TraceContext } from "../tracing/tracer.js";
-import type {
-  ModelApiCallObservation,
-  ModelApiErrorPhase,
-  ResolvedModelApiCallObservation,
-} from "../telemetry/index.js";
+import type { ModelApiErrorPhase } from "./failure-attribution.js";
 
+export * from "./failure-attribution.js";
 export * from "./image-media.js";
 export * from "./model.js";
 export * from "./invocation-context.js";
@@ -26,13 +22,6 @@ export type JsonSchema = Record<string, unknown>;
 
 export type ModelProviderId = string & { readonly __brand: "ModelProviderId" };
 export type ModelId = string & { readonly __brand: "ModelId" };
-
-export const ModelRequestSessionType = {
-  Main: "main",
-  Other: "other",
-  SideChat: "side_chat",
-  Subagent: "subagent",
-} as const;
 
 /**
  * 模型请求的重试预算档位（runtime-only）。
@@ -100,9 +89,6 @@ export interface ModelRequestTarget {
   modelId: string;
 }
 
-export type ModelRequestSessionType =
-  (typeof ModelRequestSessionType)[keyof typeof ModelRequestSessionType];
-
 export const ModelErrorCode = {
   InvalidModelSelection: "invalid_model_selection",
   ModelConfigMissing: "model_config_missing",
@@ -113,7 +99,6 @@ export const ModelErrorCode = {
   InvalidModelResponse: "invalid_model_response",
   ModelRequestFailed: "model_request_failed",
   ModelRequestAuthMissing: "model_request_auth_missing",
-  ModelRequestVerificationConfigNetwork: anetOneProviderRuntimeHeadersErrorCode.configNetwork,
   ModelRequestCancelled: "model_request_cancelled",
   ModelRequestTimeout: "model_request_timeout",
   ModelRateLimited: "model_rate_limited",
@@ -187,14 +172,7 @@ interface ModelNetworkStatusBase {
   responseHeaders?: Record<string, string>;
   requestHeaderCount?: number;
   responseHeaderCount?: number;
-  modelCall?: ResolvedModelApiCallObservation;
 }
-
-/**
- * 模型异常兜底触发的请求标记，写入 `x-anet-one-anomaly-guard` header 供线上统计识别
- * （docs/design/v2/loop/model-anomaly-fallbacks.md §4.3、§5）。
- */
-export type ModelAnomalyGuardMarker = "repetition_loop_resend" | "repeated_tool_result_reminder";
 
 export interface ModelStreamRecoveryStatus {
   attemptId: string;
@@ -276,44 +254,23 @@ export interface ModelStreamStalledStatusEvent extends ModelNetworkStatusBase {
   message: string;
 }
 
-/**
- * 仅供实时观测 Sink 消费的 Provider 里程碑。它们不进入 SessionEvent/回放协议，
- * 避免为了 Trace 事件扩大产品状态面。
- */
-export interface ModelTelemetryMilestoneStatusEvent extends ModelNetworkStatusBase {
-  type: "model_first_provider_event" | "model_first_content" | "model_first_text";
-  elapsedMs: number;
-}
-
-/** 仅投递进程内 telemetry statusSink，不进入请求 UI 事件；字段不得携带凭据或用户内容。 */
+/** Request-security edition observation; fields must not carry credentials or user content. */
 export type ModelRequestObservation = Readonly<{
   kind: string;
   [field: string]: string | number | boolean | undefined;
 }>;
 
-export interface ModelRequestObservationStatusEvent extends ModelNetworkStatusBase {
-  type: "model_request_observation";
-  observation: ModelRequestObservation;
-}
-
 export type ModelNetworkStatusEvent =
   | ModelRequestQueuedStatusEvent
   | ModelRequestAdmittedStatusEvent
-  | ModelRequestObservationStatusEvent
   | ModelRequestStartedStatusEvent
   | ModelRequestCompletedStatusEvent
   | ModelRequestFailedStatusEvent
   | ModelRetryScheduledStatusEvent
-  | ModelStreamStalledStatusEvent
-  | ModelTelemetryMilestoneStatusEvent;
+  | ModelStreamStalledStatusEvent;
 
 export interface ModelStatusSink {
   publish(event: ModelNetworkStatusEvent): void | Promise<void>;
-  /**
-   * Transport 捕获失败时可把原始异常直接交给进程级观测 Sink。产品 SessionEvent/日志仍只消费
-   * publish(event)，避免原始异常对象和消息正文进入持久化领域状态。
-   */
-  publishFailure?(event: ModelRequestFailedStatusEvent, error: unknown): void | Promise<void>;
 }
 
 export class ModelProtocolError extends Error {
@@ -749,16 +706,9 @@ export interface ModelTextRequest extends ModelRequestSettings {
    * Runtime-only trace context. Serialized requests should pass trace ids through metadata.
    */
   traceContext?: TraceContext;
-  /** Runtime-only、强类型的模型 API 调用分类；不会进入 Provider 请求。 */
-  modelCall?: ModelApiCallObservation;
   /**
-   * Runtime-only 的宿主 session 粗分类。Adapter 将它写入受控归因 header；
-   * 不允许调用方通过 provider 静态 headers 覆盖。
-   */
-  modelRequestSessionType?: ModelRequestSessionType;
-  /**
-   * Runtime-only 重试预算档位（见 {@link ModelRetryBudget}）。与 modelRequestSessionType 同族：
-   * 不进 JSON schema、不进 provider 请求。缺省即 `default`。
+   * Runtime-only 重试预算档位（见 {@link ModelRetryBudget}）：不进 JSON schema、不进 provider 请求。
+   * 缺省即 `default`。
    */
   modelRetryBudget?: ModelRetryBudget;
   /**
@@ -771,7 +721,7 @@ export interface ModelTextRequest extends ModelRequestSettings {
    * 每重试一次在 adapter base timeout 上加 30000ms。
    */
   streamIdleTimeoutRetryNumber?: number;
-  /** Runtime-only recovery attribution；只进入 status/telemetry，不发送给 Provider。 */
+  /** Runtime-only recovery attribution；只进入 status 事件，不发送给 Provider。 */
   streamRecovery?: ModelStreamRecoveryStatus;
   /**
    * Runtime-only provider stream 边界开关。compact 隐藏流用它保留首个真实 provider event

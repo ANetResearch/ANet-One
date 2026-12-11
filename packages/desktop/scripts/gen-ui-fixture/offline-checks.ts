@@ -15,15 +15,23 @@ export function installOfflineChecks() {
       },
     );
     session.webRequest.onCompleted({ urls: ["anet-one-sandbox://*/*"] }, (details) => {
-      if (details.url.includes("/__anet_one__/vendor/")) localScripts.add(details.url);
+      if (details.url.includes("/vendor/")) localScripts.add(details.url);
     });
   });
   return {
     async check(read: (code: string) => Promise<any>) {
       assert.equal(await read("typeof d3"), "undefined", "D3 must stay demand-loaded");
-      await read(`new Promise((resolve,reject)=>{
+      assert.equal(
+        await read(`new Promise((resolve)=>{
         const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js';
-        s.onload=resolve;s.onerror=()=>reject(new Error('Offline D3 failed'));document.head.append(s);
+        s.onload=()=>resolve('loaded');s.onerror=()=>resolve('blocked');document.head.append(s);
+      })`),
+        "blocked",
+        "External scripts must not load",
+      );
+      await read(`new Promise((resolve,reject)=>{
+        const s=document.createElement('script');s.src='vendor/d3-7.9.0.min.js';
+        s.onload=resolve;s.onerror=()=>reject(new Error('Bundled D3 failed'));document.head.append(s);
       })`);
       assert.equal(await read("d3.version"), "7.9.0");
       assert.equal(
@@ -34,12 +42,24 @@ export function installOfflineChecks() {
       })()`),
         "60",
       );
+      await read(`Promise.all(['vendor/topojson-client-3.1.0.min.js','vendor/world-countries-110m-1.0.0.js'].map((src)=>new Promise((resolve,reject)=>{
+        const s=document.createElement('script');s.src=src;s.async=false;
+        s.onload=resolve;s.onerror=()=>reject(new Error(src+' failed'));document.head.append(s);
+      })))`);
+      assert.equal(
+        await read(
+          "topojson.feature(vizMaps.worldCountries110m, vizMaps.worldCountries110m.objects.features).features.find((f) => f.properties.id === 'FJI').properties.name",
+        ),
+        "Fiji",
+      );
       const loaded = [...localScripts].map((url) => url.split("/").at(-1));
       for (const file of [
         "floating-ui-core-1.7.3.min.js",
         "floating-ui-dom-1.7.4.min.js",
         "lucide-1.17.0.js",
         "d3-7.9.0.min.js",
+        "topojson-client-3.1.0.min.js",
+        "world-countries-110m-1.0.0.js",
       ])
         assert.ok(loaded.includes(file), `${file} did not load locally`);
       assert.deepEqual(networkRequests, [], "Preset resources must never reach HTTP headers");

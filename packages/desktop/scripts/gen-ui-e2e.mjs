@@ -113,7 +113,7 @@ await writeFile(
 process.stdout.write(`Gen UI E2E artifacts: ${output}\n`);
 await writeFile(
   join(output, "standalone-fragment.html"),
-  '<p>Standalone state</p><i data-lucide="search"></i><button data-tooltip="Offline tooltip">Details</button><viz-calendar date="2026-09-29" start="09:00" end="12:00"></viz-calendar><script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script>window.initialCount=window.anetone.widgetState?.privateContent?.count??0;window.calendarWasReady=typeof customElements.get("viz-calendar")==="function";d3.select(document.body).append("svg").append("rect").attr("data-d3-probe","").attr("width",d3.sum([3,4]));</script>',
+  '<p>Standalone state</p><i data-lucide="search"></i><button data-tooltip="Offline tooltip">Details</button><viz-calendar date="2026-09-29" start="09:00" end="12:00"></viz-calendar><script src="vendor/d3-7.9.0.min.js"></script><script>window.initialCount=window.anetone.widgetState?.privateContent?.count??0;window.calendarWasReady=typeof customElements.get("viz-calendar")==="function";d3.select(document.body).append("svg").append("rect").attr("data-d3-probe","").attr("width",d3.sum([3,4]));</script>',
 );
 await promisify(execFile)("python3", [
   join(root, "apps/anet-one-cli/packages/visualize-plugin/skills/visualize/scripts/render.py"),

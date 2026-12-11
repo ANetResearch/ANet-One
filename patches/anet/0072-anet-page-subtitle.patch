@@ -1,0 +1,137 @@
+Subject: ANet page subtitle names the local services
+
+The ANet page subtitle described only ANet Inbox (devices, approvals, agent conversations). Since 4.5.0 the page also holds the local services, devices, data and diagnostics of the local core; the subtitle now says so, in all ten locales.
+
+Files: 10 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index cd5e2c77..9744d694 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -8205,7 +8205,7 @@ const enUS: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Devices, approvals and agent conversations from ANet Inbox on this computer.",
++    "This computer on ANet: local services, paired devices, approvals and agent conversations.",
+   "anetLink.connection.checking": "Connecting to ANet Inbox",
+   "anetLink.connection.connected": "Connected to ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index 4b0bdc59..e3ea07cd 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -8327,7 +8327,7 @@ const esES: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Dispositivos, aprobaciones y conversaciones con agentes de ANet Inbox en este equipo.",
++    "Este ordenador en ANet: servicios locales, dispositivos emparejados, aprobaciones y conversaciones con agentes.",
+   "anetLink.connection.checking": "Conectando con ANet Inbox",
+   "anetLink.connection.connected": "Conectado a ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 6049ec48..1dda8792 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -7923,7 +7923,8 @@ const hiIN: Record<string, string> = {
+   // ANet 页（specs/anet-inbox-link.md）
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+-  "anetLink.description": "इस कंप्यूटर पर ANet Inbox से डिवाइस, स्वीकृतियाँ और एजेंट के साथ बातचीत।",
++  "anetLink.description":
++    "ANet पर यह कंप्यूटर: स्थानीय सेवाएँ, युग्मित डिवाइस, मंज़ूरियाँ और एजेंट के साथ बातचीत।",
+   "anetLink.connection.checking": "ANet Inbox से कनेक्ट किया जा रहा है",
+   "anetLink.connection.connected": "ANet Inbox से कनेक्ट है",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 7ccfeed9..1e639efa 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -8202,7 +8202,7 @@ const idID: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Perangkat, persetujuan, dan percakapan dengan Agent dari ANet Inbox di komputer ini.",
++    "Komputer ini di ANet: layanan lokal, perangkat yang dipasangkan, persetujuan, dan percakapan agen.",
+   "anetLink.connection.checking": "Menghubungkan ke ANet Inbox",
+   "anetLink.connection.connected": "Terhubung ke ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 06660179..f49b0b87 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -7815,7 +7815,7 @@ const jaJP: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "このコンピューターの ANet Inbox にあるデバイス、承認待ちのリクエスト、エージェントとの会話です。",
++    "ANet 上のこのコンピューター：ローカルサービス、ペアリング済みのデバイス、承認、エージェントとの会話。",
+   "anetLink.connection.checking": "ANet Inbox に接続しています",
+   "anetLink.connection.connected": "ANet Inbox に接続済み",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index efaefb60..b751db4a 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -7620,7 +7620,7 @@ const koKR: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "이 컴퓨터의 ANet Inbox에 있는 기기, 승인 대기 요청, 에이전트와의 대화입니다.",
++    "ANet에서의 이 컴퓨터: 로컬 서비스, 페어링된 기기, 승인 및 에이전트 대화.",
+   "anetLink.connection.checking": "ANet Inbox에 연결하는 중",
+   "anetLink.connection.connected": "ANet Inbox에 연결됨",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index b1d390fd..9caff270 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -8267,7 +8267,7 @@ const ptBR: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Dispositivos, aprovações e conversas com agentes do ANet Inbox neste computador.",
++    "Este computador na ANet: serviços locais, dispositivos pareados, aprovações e conversas com agentes.",
+   "anetLink.connection.checking": "Conectando ao ANet Inbox",
+   "anetLink.connection.connected": "Conectado ao ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 6a6f7063..5831c133 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -7776,7 +7776,7 @@ const ruRU: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Устройства, запросы на подтверждение и беседы с агентами из ANet Inbox на этом компьютере.",
++    "Этот компьютер в ANet: локальные сервисы, сопряжённые устройства, одобрения и диалоги с агентами.",
+   "anetLink.connection.checking": "Подключение к ANet Inbox",
+   "anetLink.connection.connected": "Подключено к ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 498f8ce6..59ebbb9e 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -8209,7 +8209,7 @@ const trTR: Record<string, string> = {
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+   "anetLink.description":
+-    "Bu bilgisayardaki ANet Inbox'tan cihazlar, onaylar ve ajanlarla konuşmalar.",
++    "ANet'te bu bilgisayar: yerel hizmetler, eşlenmiş cihazlar, onaylar ve ajan konuşmaları.",
+   "anetLink.connection.checking": "ANet Inbox'a bağlanılıyor",
+   "anetLink.connection.connected": "ANet Inbox'a bağlı",
+   "anetLink.connection.inbox": "Inbox",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 1237219b..e4102aa7 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -7778,7 +7778,7 @@ const zhCN: Record<string, string> = {
+   // ANet 页（specs/anet-inbox-link.md）
+   "anetLink.nav": "ANet",
+   "anetLink.title": "ANet",
+-  "anetLink.description": "本机 ANet Inbox 中的设备、待审批请求与 Agent 会话。",
++  "anetLink.description": "这台电脑在 ANet 上的本机服务、已配对设备、待审批请求与 Agent 会话。",
+   "anetLink.connection.checking": "正在连接 ANet Inbox",
+   "anetLink.connection.connected": "已连接 ANet Inbox",
+   "anetLink.connection.inbox": "Inbox",

@@ -60,7 +60,6 @@ import { browserCommandResultSchema } from "./browser-use/result.js";
 import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { modelSelectionSchema } from "./model-selection.js";
 import { localeSchema, replyLanguageSchema } from "./validationAppSettings.js";
-import { PROCESS_RESOURCE_CLI_LANES } from "./processResourceTelemetry.js";
 import {
   providerProvisioningErrorCodeSchema,
   providerProvisioningLaneStatusSchema,
@@ -70,7 +69,6 @@ import { anetOneProviderSchema } from "./providers.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import type { WebRemoteControlAppPayload } from "./web-remote-control.js";
-import { webRemoteControlMobileLogAppPayloadSchemas } from "#src/web-remote-relay/index.js";
 import { PROTOCOL_V4_LIMITS } from "./anet-one-protocol-v4/core.js";
 import { sourceServerArtifactPolicySchema } from "./source-server/release.js";
 import { sessionWorkflowActivitySchema } from "./anet-one-protocol-v4/sessions-index-workflow-activity.js";
@@ -97,15 +95,9 @@ import {
   legacyANetOneProviderSchema,
 } from "./anet-one-agent-policy.js";
 import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
-import {
-  anetOneMcpResourceSamplesSchema,
-  anetOneProcessResourceSampleSchema,
-  anetOneToolExecResourceSchema,
-} from "./anet-one-protocol/index.js";
 import { anetOneTaskModeSchema } from "./anet-one-task-mode-schema.js";
 
 export {
-  appSettingsOccupationEnum,
   appSettingsPatchSchema,
   appSettingsSchema,
   localeSchema,
@@ -220,32 +212,6 @@ export const webRemoteControlMobileTaskViewSchema = z
     taskId: nonEmptyStringSchema,
   })
   .strict();
-
-export const webRemoteControlMobileDeviceInfoSchema = z.object({
-  platform: nonEmptyStringSchema,
-  version: nonEmptyStringSchema,
-  name: nonEmptyStringSchema,
-  userAgent: z.string().optional(),
-  language: z.string().optional(),
-  languages: z.array(z.string()).optional(),
-  browserPlatform: z.string().optional(),
-  viewport: z
-    .object({
-      width: z.number().finite(),
-      height: z.number().finite(),
-      devicePixelRatio: z.number().finite(),
-    })
-    .optional(),
-  screen: z
-    .object({
-      width: z.number().finite(),
-      height: z.number().finite(),
-    })
-    .optional(),
-  timezone: z.string().optional(),
-  online: z.boolean().optional(),
-  updatedAt: z.number().finite(),
-});
 
 export const webRemoteControlWindowBootstrapResultSchema = z.object({
   windowControlSessionId: nonEmptyStringSchema,
@@ -474,7 +440,6 @@ const webRemoteControlAppPayloadSchemas = [
   z.object({
     anet_one_type: z.literal("mobile-view-state-update"),
     viewState: webRemoteControlMobileViewStateSchema,
-    deviceInfo: webRemoteControlMobileDeviceInfoSchema.optional(),
   }),
   z
     .object({
@@ -540,34 +505,7 @@ const webRemoteControlAppPayloadSchemas = [
     reason: webRemoteControlFailureReasonSchema,
     error: z.string(),
   }),
-  z.object({
-    anet_one_type: z.literal("mobile-diagnostic"),
-    event: z.enum([
-      "state-transition",
-      "socket-close",
-      "socket-error",
-      "recover-start",
-      "recover-scheduled",
-      "pair-status",
-      "failure",
-    ]),
-    timestamp: z.number().int().nonnegative(),
-    state: z.string().optional(),
-    previousState: z.string().optional(),
-    pairStatus: z.enum(["waiting", "matched"]).optional(),
-    closeCode: z.number().int().optional(),
-    closeReason: z.string().optional(),
-    wasClean: z.boolean().optional(),
-    wasPaired: z.boolean().optional(),
-    failureReason: webRemoteControlFailureReasonSchema.optional(),
-    failureMessage: z.string().optional(),
-    visibilityState: z.string().optional(),
-    online: z.boolean().optional(),
-    hiddenDurationMs: z.number().int().nonnegative().optional(),
-  }),
   ...webRemoteControlActionPayloadSchemas,
-  // 手机日志通道（推送 + 拉取），线格式见 docs/web-remote-control/mobile-log-channel.md。
-  ...webRemoteControlMobileLogAppPayloadSchemas,
 ] as const;
 
 // Bugfix: app payload 里多个消息共享 anet_one_type（例如 platform-response），
@@ -693,15 +631,12 @@ export const hostInitLocalMessageSchema = z.object({
   databaseStartupId: z.string().min(1).max(128).optional(),
   hostId: nonEmptyStringSchema.optional(),
   deliveryKind: taskRealtimeHostDeliveryKindSchema.optional(),
-  deviceMid: z.string().optional(),
   workspacePath: nonEmptyStringSchema.optional(),
   workspaceIdentity: nonEmptyStringSchema.optional(),
   // 启动只预热 active workspace（desktop STARTUP_AGENT_WARMUP_LIMIT = 1），协议层同步收紧上限。
   agentWarmupTargets: z.array(hostAgentWarmupTargetSchema).max(1).optional(),
   agentSpawnFallbackCwd: nonEmptyStringSchema.optional(),
   remoteAssets: remoteAssetDirsSchema.optional(),
-  /** spawn 时刻 Main 的实时界面语言；后续变化由 application-locale-changed 推送。 */
-  locale: localeSchema.optional(),
   /** spawn 时刻 Main 持有的 Agent 回复语言（null 为未设置）；后续变化由 reply-language-changed 推送。 */
   replyLanguage: replyLanguageSchema.nullable().optional(),
   anetOneBuiltinProviderConfigFilePath: nonEmptyStringSchema,
@@ -1064,13 +999,6 @@ export const hostCuaPipFocusChangedMessageSchema = z
   })
   .strict();
 
-export const hostApplicationLocaleChangedMessageSchema = z
-  .object({
-    type: z.literal("application-locale-changed"),
-    locale: localeSchema,
-  })
-  .strict();
-
 export const hostReplyLanguageChangedMessageSchema = z
   .object({
     type: z.literal("reply-language-changed"),
@@ -1202,7 +1130,6 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostUpdateDataBaseDirMessageSchema,
   hostPluginSandboxRegisterResultMessageSchema,
   hostCuaPipFocusChangedMessageSchema,
-  hostApplicationLocaleChangedMessageSchema,
   hostReplyLanguageChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
   hostProviderProvisioningLaneResultMessageSchema,
@@ -1307,11 +1234,7 @@ export const hostAgentProcessSpawnedResponseSchema = z.object({
   // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
   provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
-  command: z.string(),
-  args: z.array(z.string()),
   startedAt: z.number().int().nonnegative(),
-  runtimeGeneration: z.number().int().positive().optional(),
-  runtimeInstanceId: nonEmptyStringSchema.optional(),
 });
 export type HostAgentProcessSpawnedResponse = z.infer<typeof hostAgentProcessSpawnedResponseSchema>;
 
@@ -1323,106 +1246,9 @@ export const hostAgentProcessExitedResponseSchema = z.object({
   // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
   provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
-  exitCode: z.number().int().nullable(),
-  signal: z.string().nullable(),
-  endedAt: z.number().int().nonnegative(),
-  terminationKind: z.enum(["expected", "unexpected", "watchdog_recycle"]),
-  terminationReason: z.string().optional(),
-  /** rolling-upgrade 兼容：旧 Host 缺字段时 desktop 映射 crash_phase=unknown。 */
-  runtimeReady: z.boolean().optional(),
-  runtimeGeneration: z.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema.optional(),
-  uptimeMs: z.number().int().nonnegative(),
-  stderrLineCount: z.number().int().nonnegative(),
-  stderrTail: z.array(z.string().max(1_100)).max(20).optional(),
 });
 
 export type HostAgentProcessExitedResponse = z.infer<typeof hostAgentProcessExitedResponseSchema>;
-
-/**
- * services 打标后的 CLI 资源样本。
- *
- * `lane` 不是 CLI 协议字段：CLI 进程不知道自己被哪个进程管理器拉起，由 services 层在解析
- * 协议样本时按所属进程管理器补上。样本自身仍按 CLI 协议 schema 严格校验，因此 CLI 自报 lane
- * 会被协议层直接拒绝。`lane` 可选是为了兼容版本落后、还没打标的远端 server。
- */
-export const processResourceCliLaneSchema = z.enum(PROCESS_RESOURCE_CLI_LANES);
-export const agentLaneResourceSampleSchema = anetOneProcessResourceSampleSchema
-  .extend({ lane: processResourceCliLaneSchema.optional() })
-  .strict();
-export type AgentLaneResourceSample = z.infer<typeof agentLaneResourceSampleSchema>;
-
-/** Host 仅传运行环境的 SHA-256 哈希，避免原始主机、用户或 URL 进入消息与日志。 */
-const resourceTelemetryEnvironmentKeySchema = z.string().regex(/^[a-f0-9]{64}$/);
-
-export const hostAgentResourceSampleResponseSchema = z
-  .object({
-    type: z.literal("agent-resource-sample"),
-    runtimeSurface: z.enum(["local", "remote"]),
-    environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
-    sample: agentLaneResourceSampleSchema,
-  })
-  .strict();
-export type HostAgentResourceSampleResponse = z.infer<typeof hostAgentResourceSampleResponseSchema>;
-
-/**
- * Node 进程（host / scheduler）每 60 秒自采的瞬时事实
- *
- * 只带这三项：CPU 与 RSS 由 main 的 `getAppMetrics()` 负责，heap 只有进程自己读得到。
- */
-export const nodeSelfResourceSampleSchema = z
-  .object({
-    /**
-     * 整机归一化 CPU 百分比，100 表示所有逻辑核占满。
-     * 上限刻意放宽（与 CLI 的 `anetOneProcessResourceSampleSchema` 同口径）：读数异常时宁可让
-     * 样本带着离谱数值上去、由平台侧数值异常规则暴露，也不在客户端静默丢样本。
-     */
-    cpuPercent: z.number().finite().nonnegative().max(100_000),
-    rssKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  })
-  .strict();
-export type NodeSelfResourceSample = z.infer<typeof nodeSelfResourceSampleSchema>;
-
-/**
- * 主窗口 renderer 每 60 秒经 preload 桥送 main 的 heap 读数
- *
- * 只带 heap：renderer 的 CPU 与 RSS 由 main 的 `getAppMetrics()` 负责，
- * renderer 自己也读不到。`strict` 保证 UI 侧不会顺手夹带路径、session 等隐私字段。
- */
-export const rendererHeapSampleSchema = z
-  .object({
-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  })
-  .strict();
-export type RendererHeapSample = z.infer<typeof rendererHeapSampleSchema>;
-
-export const hostResourceSampleResponseSchema = z
-  .object({
-    type: z.literal("host-resource-sample"),
-    sample: nodeSelfResourceSampleSchema,
-  })
-  .strict();
-export type HostResourceSampleResponse = z.infer<typeof hostResourceSampleResponseSchema>;
-
-export const hostMcpResourceSamplesResponseSchema = z
-  .object({
-    type: z.literal("mcp-resource-samples"),
-    runtimeSurface: z.enum(["local", "remote"]),
-    environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
-    samples: anetOneMcpResourceSamplesSchema,
-  })
-  .strict();
-export type HostMcpResourceSamplesResponse = z.infer<typeof hostMcpResourceSamplesResponseSchema>;
-
-export const hostToolExecResourceResponseSchema = z
-  .object({
-    type: z.literal("tool-exec-resource"),
-    runtimeSurface: z.enum(["local", "remote"]),
-    sample: anetOneToolExecResourceSchema,
-  })
-  .strict();
-export type HostToolExecResourceResponse = z.infer<typeof hostToolExecResourceResponseSchema>;
 
 export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
   type: z.literal("agent-running-task-count-changed"),
@@ -1705,10 +1531,6 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostLogResponseSchema,
   hostAgentProcessSpawnedResponseSchema,
   hostAgentProcessExitedResponseSchema,
-  hostAgentResourceSampleResponseSchema,
-  hostResourceSampleResponseSchema,
-  hostMcpResourceSamplesResponseSchema,
-  hostToolExecResourceResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
   hostQuitBlockersChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,

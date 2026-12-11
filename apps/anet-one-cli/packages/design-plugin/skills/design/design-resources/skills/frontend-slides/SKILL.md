@@ -144,7 +144,7 @@ Generate the full presentation using content from Phase 1 and style from Phase 2
 **Key requirements:**
 - Single self-contained HTML file, all CSS/JS inline
 - Include the FULL contents of viewport-base.css in the `<style>` block
-- Use fonts from Fontshare or Google Fonts — never system fonts
+- Embed distinctive fonts in the file as `data:` `@font-face` (license permitting) or name a deliberate system stack — never link a font host
 - Add detailed comments explaining each section
 - Every section needs a clear `/* === SECTION NAME === */` comment block
 
@@ -168,7 +168,7 @@ When converting PowerPoint files:
 3. **Summarize** — Tell the user:
    - File location, style name, slide count
    - Navigation: Arrow keys, Space, scroll/swipe, click nav dots
-   - How to customize: `:root` CSS variables for colors, font link for typography, `.reveal` class for animations
+   - How to customize: `:root` CSS variables for colors, the font stack for typography, `.reveal` class for animations
 
 ---
 

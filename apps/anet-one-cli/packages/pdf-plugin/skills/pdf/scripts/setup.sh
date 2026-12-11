@@ -211,6 +211,7 @@ if [ -x "$BUNDLED" ]; then
                         info "     or: curl -fsSL https://drop-sh.fullyjustified.net | sh" ;;
                 MINGW*|MSYS*|CYGWIN*) info "Install: scoop install tectonic  /  choco install tectonic" ;;
             esac
+            info "Tectonic downloads its TeX bundle on the first compile; TeX Live (xelatex) is the offline alternative"
         fi
     fi
 elif command -v tectonic &>/dev/null; then
@@ -226,6 +227,7 @@ else
                 info "     or: curl -fsSL https://drop-sh.fullyjustified.net | sh" ;;
         MINGW*|MSYS*|CYGWIN*) info "Install: scoop install tectonic  /  choco install tectonic" ;;
     esac
+    info "Tectonic downloads its TeX bundle on the first compile; TeX Live (xelatex) is the offline alternative"
 fi
 
 # ── LibreOffice：统一检查，安装方式由执行环境决定 ──

@@ -1,4 +1,3 @@
-import { withoutRequestVerificationHeaders } from "@anet-one/shared";
 /* eslint-disable max-lines -- AI SDK 模型执行装配集中维护 provider factory、鉴权和网络错误适配，拆分会让状态同步更脆弱。 */
 // ============================================================
 // Vercel AI SDK model execution
@@ -14,27 +13,14 @@ import {
   type CompiledModelOptionMaps,
   type ModelOptionValues,
 } from "@anet-one/model-option-map";
-import {
-  type Logger,
-  type ModelId,
-  type ModelProviderId,
-  type ModelRequestAuth,
-  type ProviderEndpointRoutingPort,
-} from "@anet-one/contracts";
+import { type ModelId, type ModelProviderId } from "@anet-one/contracts";
 import type { RegistryProviderConfig } from "@anet-one/provider";
-import { withOpenRouterAttributionHeaders } from "@anet-one/shared";
 import { createAnthropicCompatFetch } from "./anthropic-stream-compat.js";
-import { createModelRequestSecurityState } from "./request-security-edition/index.js";
-import type { ModelRequestSecurityState, ModelRequestSecurityPort } from "./request-security.js";
 import { createOpenAIResponsesJsonCompatFetch } from "./openai-responses-json-compat.js";
 import { createModelOptionMapFetch, type RawRequestBodyCapture } from "./model-option-map-fetch.js";
 import { createNetworkProxyFetch } from "../network/proxy-fetch.js";
-import { createProviderEndpointRoutingFetch } from "./provider-endpoint-routing-fetch.js";
 import { normalizeModelTlsFailure } from "./failure-tls.js";
-import {
-  mergeModelRequestHeaders,
-  withoutContextOwnedModelHeaders,
-} from "./model-request-headers.js";
+import { mergeModelRequestHeaders } from "./model-request-headers.js";
 
 export type AiSdkProviderKind = "openai" | "anthropic" | "openai-compatible" | "google";
 
@@ -59,14 +45,11 @@ interface AiSdkProviderConfig {
 export interface AiSdkModelExecutionConfig {
   /** 执行环境提供的默认来源信息，不属于 Provider 持久化配置。 */
   defaultHeaders?: Readonly<Record<string, string>>;
-  endpointRoutingPort?: ProviderEndpointRoutingPort;
   env?: EnvRecord;
   network?: AiSdkNetworkConfig;
 }
 
 export interface AiSdkModelExecutionOptions {
-  requestSecurityState?: ModelRequestSecurityState;
-  logger?: Logger;
   transport?: ProviderFetch;
   /** 在代理和 CA 解析之后旁路观测，不替换产品网络策略。 */
   observeTransport?: (transport: ProviderFetch) => ProviderFetch;
@@ -87,17 +70,13 @@ export interface AiSdkResolvedModel {
   providerKind: AiSdkProviderKind;
   providerOptions?: Record<string, unknown>;
   rawRequestBodyCapture?: RawRequestBodyCapture;
-  requestObservations?: ModelRequestSecurityPort;
   /** 每次 resolveRequest 独立持有，不能跨并发请求或重试共享。 */
   streamTiming?: { firstContentAt?: number };
 }
 
 export interface AiSdkBoundModelResolution {
   readonly resolved: AiSdkResolvedModel;
-  resolveRequest(input: {
-    readonly options: ModelOptionValues;
-    readonly requestAuth?: ModelRequestAuth;
-  }): AiSdkResolvedModel;
+  resolveRequest(input: { readonly options: ModelOptionValues }): AiSdkResolvedModel;
 }
 
 type LanguageModelFactory = (modelId: string) => LanguageModel;
@@ -106,7 +85,6 @@ type ProviderCode = string | number;
 
 export interface ProviderBusinessErrorFetchOptions {
   caCertFile?: string;
-  endpointRoutingPort?: ProviderEndpointRoutingPort;
   env?: EnvRecord;
   providerId: string;
   providerKind: AiSdkProviderKind;
@@ -173,36 +151,56 @@ const PROVIDER_BUSINESS_ERROR_BODY_CLEANUP_TIMEOUT_MS = 1_000;
 const PROVIDER_BUSINESS_ERROR_WRAPPER_CODE = "PROVIDER_BUSINESS_ERROR";
 const SSE_FRAME_SEPARATOR_PATTERN = /\r\n\r\n|\n\n|\r\r/;
 const AUTHORIZATION_HEADER_NAME = "Authorization";
+const USER_AGENT_HEADER_NAME = "User-Agent";
+
+type AiSdkDefaultProvider = NonNullable<typeof globalThis.AI_SDK_DEFAULT_PROVIDER>;
+
+function rejectUnboundModelId(modelId: string): never {
+  throw new Error(
+    `Model "${modelId}" is not bound to a configured provider. String model ids are not resolved.`,
+  );
+}
+
+/**
+ * The AI SDK resolves a bare string model id through `globalThis.AI_SDK_DEFAULT_PROVIDER`, or the
+ * hosted gateway when it is unset. Every ANet One request passes a model object from a configured
+ * provider, so the default provider is replaced by one that refuses to resolve anything.
+ */
+const UNBOUND_MODEL_PROVIDER: AiSdkDefaultProvider = {
+  specificationVersion: "v3",
+  languageModel: rejectUnboundModelId,
+  embeddingModel: rejectUnboundModelId,
+  imageModel: rejectUnboundModelId,
+  transcriptionModel: rejectUnboundModelId,
+  speechModel: rejectUnboundModelId,
+};
+
+export function disableAiSdkDefaultProvider(): void {
+  globalThis.AI_SDK_DEFAULT_PROVIDER = UNBOUND_MODEL_PROVIDER;
+}
 
 export class AiSdkModelExecution {
   private readonly env: EnvRecord;
   private readonly defaultHeaders: Record<string, string>;
   private readonly network: AiSdkNetworkConfig;
-  private readonly endpointRoutingPort?: ProviderEndpointRoutingPort;
-  private readonly logger?: Logger;
   private readonly baseTransport?: ProviderFetch;
   private readonly observeTransport?: AiSdkModelExecutionOptions["observeTransport"];
   private readonly providerTransports = new Map<string, ProviderFetch>();
-  private readonly requestSecurity: ModelRequestSecurityPort;
 
   constructor(config: AiSdkModelExecutionConfig = {}, options: AiSdkModelExecutionOptions = {}) {
+    disableAiSdkDefaultProvider();
     this.env = config.env ?? process.env;
     this.defaultHeaders = { ...config.defaultHeaders };
     this.network = { ...config.network };
-    this.endpointRoutingPort = config.endpointRoutingPort;
-    this.logger = options.logger;
     this.baseTransport = options.transport;
     this.observeTransport = options.observeTransport;
-    this.requestSecurity = (
-      options.requestSecurityState ?? createModelRequestSecurityState()
-    ).createExecution({ logger: options.logger });
   }
 
   /**
    * 固定一个 Model 创建时使用的 Provider 静态事实。
    *
-   * 请求期鉴权只覆盖 API Key 与 Header；Registry 后续热更新不会让已经创建的
-   * Model 静默切换 Endpoint、协议、Provider Options 或 SDK Factory。
+   * Registry 后续热更新不会让已经创建的 Model 静默切换 Endpoint、协议、Provider Options
+   * 或 SDK Factory。
    */
   bindModel(input: {
     readonly providerId: string;
@@ -218,9 +216,8 @@ export class AiSdkModelExecution {
     const optionMaps = compileModelOptionMaps(input.optionSpecs);
     return {
       // 这里只构造不执行请求的基础 Model；真正请求必须通过 resolveRequest 绑定完整 options。
-      resolved: this.resolveSnapshot(snapshot, undefined, undefined, undefined),
-      resolveRequest: ({ options, requestAuth }) =>
-        this.resolveSnapshot(snapshot, requestAuth, optionMaps, options),
+      resolved: this.resolveSnapshot(snapshot, undefined, undefined),
+      resolveRequest: ({ options }) => this.resolveSnapshot(snapshot, optionMaps, options),
     };
   }
 
@@ -231,10 +228,9 @@ export class AiSdkModelExecution {
     readonly supportsJsonSchemaOutput: boolean;
   }): AiSdkModelSnapshot {
     const configuredProvider = toAiSdkProviderConfig(input.providerId, input.providerConfig);
-    // 重构后模型 SDK 曾只接到用户 Header，漏掉版本和站点归因；在公共绑定边界恢复，
-    // 不依赖签名成功，不给各业务重复补头，也不修改 Provider 或已绑定 Model 的配置。
+    // 执行环境的默认 User-Agent 在公共绑定边界合入；用户配置的同名 Header 优先。
     configuredProvider.headers = mergeModelRequestHeaders(
-      withOpenRouterAttributionHeaders(this.defaultHeaders, configuredProvider.baseURL),
+      this.defaultHeaders,
       configuredProvider.headers,
     );
     const apiKey = this.resolveApiKey(configuredProvider);
@@ -255,11 +251,10 @@ export class AiSdkModelExecution {
 
   private resolveSnapshot(
     snapshot: AiSdkModelSnapshot,
-    requestAuth: ModelRequestAuth | undefined,
     optionMaps: CompiledModelOptionMaps | undefined,
     optionValues: ModelOptionValues | undefined,
   ): AiSdkResolvedModel {
-    const providerConfig = applyModelRequestAuth(snapshot.providerConfig, requestAuth);
+    const providerConfig = snapshot.providerConfig;
     // Model 创建时的 Provider 事实必须被冻结在当前 binding 中。若按 providerId 缓存
     // factory，配置更新后创建的新 Model 会错误复用旧 Endpoint / Header / API Key。
     const rawRequestBodyCapture: RawRequestBodyCapture = {};
@@ -282,7 +277,6 @@ export class AiSdkModelExecution {
       providerKind: providerConfig.kind,
       providerOptions: withProtocolReplayOptions(providerConfig, optionMaps, optionValues),
       rawRequestBodyCapture,
-      requestObservations: this.requestSecurity,
       streamTiming,
     };
   }
@@ -297,26 +291,12 @@ export class AiSdkModelExecution {
     supportsJsonSchemaOutput: boolean,
   ): LanguageModelFactory {
     const apiKey = this.resolveApiKey(providerConfig);
-    // SDK 会合并 factory 默认 header；必须在这里去掉静态来源，才能保证缺失时真正省略。
-    const headers = withoutContextOwnedModelHeaders(providerConfig.headers);
-    const networkTransport = observeProviderFetch(
-      this.resolveProviderTransport(providerId),
-      this.logger,
-      providerId,
-    );
-    const providerTransport = this.endpointRoutingPort
-      ? createProviderEndpointRoutingFetch({
-          fetch: networkTransport,
-          routingPort: this.endpointRoutingPort,
-        })
-      : networkTransport;
-    const requestTransport = this.requestSecurity.protectTransport({
-      providerId,
-      providerConfig,
-      transport: providerTransport,
-    });
+    const headers = providerConfig.headers;
     const fetch = createProviderBusinessErrorFetch({
-      fetch: requestTransport,
+      fetch: createExactUserAgentFetch(
+        this.resolveProviderTransport(providerId),
+        readHeader(headers, USER_AGENT_HEADER_NAME),
+      ),
       providerId,
       providerKind: providerConfig.kind,
       streamTiming,
@@ -486,17 +466,29 @@ function withGoogleInteractionsStatelessOptions(
   };
 }
 
-function applyModelRequestAuth(
-  providerConfig: AiSdkProviderConfig,
-  requestAuth: ModelRequestAuth | undefined,
-): AiSdkProviderConfig {
-  if (!requestAuth) return providerConfig;
-  const headers = withoutRequestVerificationHeaders(providerConfig.headers);
-  return {
-    ...providerConfig,
-    ...(requestAuth.apiKey ? { apiKey: requestAuth.apiKey } : {}),
-    headers: mergeModelRequestHeaders(headers, requestAuth.headers),
+/**
+ * AI SDK 会在 User-Agent 后追加 SDK 与运行时版本。请求离开进程前把它恢复为绑定时的值
+ * （用户配置的 User-Agent，否则为 `ANetOne/<version>`）；两者都没有时不发送 User-Agent。
+ */
+function createExactUserAgentFetch(
+  fetch: ProviderFetch,
+  userAgent: string | undefined,
+): ProviderFetch {
+  return async (input, init) => {
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (userAgent) headers.set(USER_AGENT_HEADER_NAME, userAgent);
+    else headers.delete(USER_AGENT_HEADER_NAME);
+    return await fetch(input, { ...init, headers });
   };
+}
+
+function readHeader(
+  headers: Record<string, string> | undefined,
+  name: string,
+): string | undefined {
+  const normalizedName = name.toLowerCase();
+  const entry = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === normalizedName);
+  return entry?.[1];
 }
 
 function withAnthropicAuthorizationHeader(
@@ -551,13 +543,7 @@ function normalizeAnthropicBaseURL(baseURL: string | undefined): string | undefi
 export function createProviderBusinessErrorFetch(
   options: ProviderBusinessErrorFetchOptions,
 ): ProviderFetch {
-  const networkFetch = createProviderProxyFetch(options);
-  const baseFetch = options.endpointRoutingPort
-    ? createProviderEndpointRoutingFetch({
-        fetch: networkFetch,
-        routingPort: options.endpointRoutingPort,
-      })
-    : networkFetch;
+  const baseFetch = createProviderProxyFetch(options);
 
   return async (input, init) => {
     let response: Response;
@@ -567,7 +553,7 @@ export function createProviderBusinessErrorFetch(
       throw normalizeModelTlsFailure(error);
     }
 
-    // anet-one-plan 安全校验拒绝（3007）等场景返回 HTTP 403 + JSON，但未必带
+    // 部分网关的业务拒绝返回 HTTP 403 + JSON，但未必带
     // Content-Type: application/json。若只在启发式命中时才读 body，fetch 会把 403 原样交给
     // AI SDK，流式请求可能以空 completion 结束，core 最终误报 suspicious empty。
     if (!response.ok) {
@@ -588,55 +574,6 @@ export function createProviderBusinessErrorFetch(
       throw businessError;
     }
     return response;
-  };
-}
-
-/** 位于请求安全处理以内的网络边界；只读关联头，不记录 URL 或消费响应 body。 */
-export function observeProviderFetch(
-  fetch: ProviderFetch,
-  logger: Logger | undefined,
-  providerId: string,
-): ProviderFetch {
-  if (!logger) return fetch;
-  return async (input, init) => {
-    const headers = new Headers(
-      init?.headers ?? (input instanceof Request ? input.headers : undefined),
-    );
-    const requestId = headers.get("x-request-id");
-    const querySource = headers.get("x-anet-one-query-source");
-    if (!requestId || (querySource !== "main_turn" && querySource !== "compact"))
-      return fetch(input, init);
-    const start = performance.timeOrigin + performance.now();
-    const log = (name: string, statusCode?: number) => {
-      const at = performance.timeOrigin + performance.now();
-      try {
-        logger.info("Model transport diagnostic", {
-          event: `ttft.model.${name}`,
-          requestId,
-          querySource,
-          providerId,
-          queryId: headers.get("x-query-id") ?? undefined,
-          sessionId: headers.get("x-session-id") ?? undefined,
-          traceId: (headers.get("x-anet-one-trace-id") ?? undefined) as
-            | import("@anet-one/contracts").TraceId
-            | undefined,
-          at,
-          durationMs: at - start,
-          statusCode,
-        });
-      } catch {
-        /* 日志异常不能改变网络返回值。 */
-      }
-    };
-    log("fetch_started");
-    try {
-      const response = await fetch(input, init);
-      log("response_headers", response.status);
-      return response;
-    } catch (error) {
-      log("fetch_failed");
-      throw error;
-    }
   };
 }
 

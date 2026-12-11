@@ -33,7 +33,6 @@ export * from "./coalesce.js";
 export * from "./profiles.js";
 export * from "./apply.js";
 export * from "./transport.js";
-export * from "./input-prediction/contract.js";
 export * from "./session-data/index.js";
 export * from "./wire.js";
 export * from "./wire-codec.js";
@@ -50,7 +49,7 @@ export * from "./shared-context-import.js";
 export * from "./input-intent.js";
 export * from "./submission.js";
 export * from "./fork.js";
-export * from "./telemetry.js";
+export * from "./session-activity.js";
 export * from "./context-composition/contract.js";
 export * from "./controller.js";
 export * from "./workspace-hook-review.js";
@@ -64,5 +63,4 @@ export {
 export { bashOutputDisplaySchema } from "../bash-output-display.js";
 export { modelSelectionSchema, type ModelSelection } from "../model-selection.js";
 
-export * from "../local-ttft/contract.js";
 export * from "./pluginInstall.js";

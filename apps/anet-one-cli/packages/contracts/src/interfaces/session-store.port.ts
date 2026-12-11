@@ -915,8 +915,6 @@ export const SESSION_ENTRY_WORKSPACE_FILE_REWIND = "runtime/workspace_file_rewin
 /** 动态工作流工具面已在本会话激活（docs/dynamic-workflow/launch.md「On demand: activation」）。 */
 export const SESSION_ENTRY_DYNAMIC_WORKFLOW_ACTIVATION =
   "runtime/dynamic_workflow_activation" as const;
-/** 本会话用过的能力标签（docs/design/v2/model/session-features-header.md）。 */
-export const SESSION_ENTRY_SESSION_FEATURES = "runtime/session_features" as const;
 /** 主会话发出的 system 与它对应的模型；不含工具定义（docs/design/v2/loop/prompt-snapshot.md）。 */
 export const SESSION_ENTRY_PROMPT_SNAPSHOT = "runtime/prompt_snapshot" as const;
 
@@ -929,7 +927,6 @@ export const SESSION_ENTRY_TYPES = [
   SESSION_ENTRY_FILE_CHANGE_SUMMARY,
   SESSION_ENTRY_WORKSPACE_FILE_REWIND,
   SESSION_ENTRY_DYNAMIC_WORKFLOW_ACTIVATION,
-  SESSION_ENTRY_SESSION_FEATURES,
   SESSION_ENTRY_PROMPT_SNAPSHOT,
 ] as const;
 
@@ -998,24 +995,15 @@ export interface ModelUsageRecord {
   attemptIndex?: number;
   sessionID: SessionId;
   turnID?: TurnId;
-  traceID?: TraceId;
-  spanID?: string;
-  assistantMessageID?: MessageId;
-  parentUserMessageID?: MessageId;
   querySource: UsageQuerySource | string;
   providerId: ModelProviderId | string;
   modelId: ModelId | string;
-  reasoningLevel?: string;
-  agent?: string;
-  mode?: string;
-  taskType?: SessionTaskType;
   status: UsageStatus;
   startedAt: number;
   firstTokenAt?: number;
   completedAt?: number;
   durationMs?: number;
   timeToFirstTokenMs?: number;
-  finishReason?: string;
   toolCallCount?: number;
   inputTokens?: number;
   outputTokens?: number;
@@ -1024,22 +1012,15 @@ export interface ModelUsageRecord {
   cacheReadInputTokens?: number;
   providerTotalTokens?: number;
   computedTotalTokens?: number;
-  retryCount?: number;
-  retryable?: boolean;
   cancelledByUser?: boolean;
   contextExceeded?: boolean;
   errorType?: string;
   errorCode?: string;
-  errorMessage?: string;
-  rawUsage?: unknown;
-  providerMetadata?: unknown;
 }
 
 export interface TurnUsageRecord {
   sessionID: SessionId;
   turnID: TurnId;
-  traceID?: TraceId;
-  userMessageID?: MessageId;
   status: UsageStatus;
   startedAt: number;
   firstModelStartAt?: number;
@@ -1048,7 +1029,6 @@ export interface TurnUsageRecord {
   durationMs?: number;
   timeToFirstTokenMs?: number;
   modelRequestCount?: number;
-  modelRetryCount?: number;
   toolCallCount?: number;
   toolErrorCount?: number;
   inputTokens?: number;
@@ -1057,7 +1037,6 @@ export interface TurnUsageRecord {
   cacheCreationInputTokens?: number;
   cacheReadInputTokens?: number;
   computedTotalTokens?: number;
-  retryable?: boolean;
   cancelledByUser?: boolean;
   contextExceeded?: boolean;
   errorType?: string;
@@ -1068,7 +1047,6 @@ export interface ToolUsageRecord {
   id: string;
   sessionID: SessionId;
   turnID?: TurnId;
-  traceID?: TraceId;
   toolCallID: ToolCallId | string;
   toolName: string;
   sideEffectScope?: ModelToolSideEffectScope | string;
@@ -1081,17 +1059,13 @@ export interface ToolUsageRecord {
   completedAt?: number;
   durationMs?: number;
   timeToFirstOutputMs?: number;
-  exitCode?: number;
   outputBytes?: number;
   stdoutBytes?: number;
   stderrBytes?: number;
   truncated?: boolean;
-  retryCount?: number;
-  retryable?: boolean;
   cancelledByUser?: boolean;
   errorType?: string;
   errorCode?: string;
-  errorMessage?: string;
 }
 
 export interface AppUsageQueryInput {

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { ModelNetworkStatusEvent } from "@anet-one/contracts";
 import {
   ApiKeyAccessConfig,
   ModelConfig,
@@ -18,7 +17,6 @@ import type { AiSdkModelRuntime } from "../src/model/runner-runtime.js";
 describe("AiSdkModelAdapter Provider Config creation", () => {
   it("keeps option maps out of duplicate AI SDK provider options", async () => {
     const requests: Array<{ providerOptions?: Record<string, unknown> }> = [];
-    const statusEvents: ModelNetworkStatusEvent[] = [];
     const runtime: AiSdkModelRuntime = {
       async generateText(options) {
         requests.push(options);
@@ -78,7 +76,6 @@ describe("AiSdkModelAdapter Provider Config creation", () => {
     }) as RegistryModelConfig;
     const adapter = new AiSdkModelAdapter({
       runtime,
-      statusSink: { publish: (event) => statusEvents.push(event) },
     });
     const model = adapter.createModel({
       providerId: "openai",
@@ -105,21 +102,5 @@ describe("AiSdkModelAdapter Provider Config creation", () => {
       responsesOptions,
     ]);
     expect(model.options).toEqual({ maxOutputTokens: 128_000, reasoningLevel: "max" });
-    expect(
-      statusEvents
-        .filter((event) => event.type === "model_request_started")
-        .map((event) => event.modelCall.reasoning),
-    ).toEqual([
-      expect.objectContaining({
-        requestedControl: "provider_default",
-        requestedLevel: "max",
-        requestedState: "provider_default",
-      }),
-      expect.objectContaining({
-        requestedControl: "provider_default",
-        requestedLevel: "none",
-        requestedState: "provider_default",
-      }),
-    ]);
   });
 });

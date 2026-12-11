@@ -6,12 +6,7 @@ import {
   TID_TASK_SETTINGS_BUTTON,
   testId,
 } from "@anet-one/shared/test-ids";
-import {
-  clearAppData,
-  clickTestIdByDom,
-  getE2EAppDataPaths,
-  seedSettings,
-} from "#e2e/helpers/desktop-app";
+import { clearAppData, clickTestIdByDom, getE2EAppDataPaths } from "#e2e/helpers/desktop-app";
 import { restartIntoWorkspace } from "#e2e/helpers/model-provider-restart";
 import { prepareV4ConversationE2E } from "#e2e/helpers/v4-conversation";
 
@@ -69,11 +64,7 @@ describe("Builtin 下载失败时的供应商设置刷新", () => {
     const port = address.port;
     try {
       await prepareV4ConversationE2E({ skipProvider: true });
-      await restartIntoWorkspace({
-        afterElectronProcessExit: async () => {
-          await seedSettings({ anetOneEndpointOrigin: `http://127.0.0.1:${port}` });
-        },
-      });
+      await restartIntoWorkspace();
       await browser.waitUntil(() => controlRequests > 0, {
         timeout: 30_000,
         timeoutMsg: "正式下载器没有请求隔离控制面",

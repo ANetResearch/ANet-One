@@ -8,7 +8,6 @@ export * from "./interfaces/execution.port.js";
 export * from "./interfaces/browser-control.port.js";
 export * from "./interfaces/file-system.port.js";
 export * from "./interfaces/context-source.port.js";
-export * from "./interfaces/provider-endpoint-routing.port.js";
 export * from "./interfaces/http-client.port.js";
 export * from "./interfaces/image-processor.port.js";
 export * from "./interfaces/pdf-document.port.js";
@@ -52,9 +51,6 @@ export * from "./model/index.js";
 export * from "./model/image-media.js";
 export * from "./model/media-policy.js";
 export * from "./model/unparsed-tool-input.js";
-
-// Telemetry
-export * from "./telemetry/index.js";
 
 // Errors
 export * from "./errors/index.js";
@@ -103,8 +99,5 @@ export {
   MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE_ERROR_CODE,
   VIDEO_INPUT_MAX_BYTES,
 } from "@anet-one/shared";
-
-export * from "./tracing/local-turn-preparation.js";
-export type { LocalTtftDetail } from "@anet-one/shared";
 
 export * from "./interfaces/permission-full-access.js";

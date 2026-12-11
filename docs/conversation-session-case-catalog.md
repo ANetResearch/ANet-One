@@ -179,10 +179,6 @@ CLI 定向回归与桌面/手机 E2E 候选的运行证据见 coverage matrix；
 | MFL01 | 工作区有 150 行文本文件；助手正文含 `:42`、`#L80`、`:100:5`、无行号、`:9999` 五个指向该文件的链接                                                                    | 点击 `:42`；把预览滚到文件末尾，折叠再展开侧边面板；再点 `:42`；之后依次点击 `#L80`、`:100:5`、无行号、`:42`、`:9999` | messageFileLinkLineFocus | 有效行号：目标行在预览滚动容器可视区中部，且只有该行带选中高亮；折叠再展开侧边面板（CodeViewer 重新挂载）后不被拉回第 42 行，高亮保留；再点同一个 `:42` 重新定位；预览已打开时点同文件另一行号，复用同一 tab 并跳到新行；无行号与超出行数：scrollTop 为 0，无高亮，无错误                                                                                                                                                         | accepted |
 | MFL02 | 工作区有 150 行文本文件；助手正文含 `:30-35`、`#L30-L35`、`#L30-35`、`#L60-L140`、`:140-999`、`:30,40`、`:30-35,40-42`、`:35-30`、`:9999-10000` 九个指向该文件的链接 | 依次点击 `:30-35`、`#L60-L140`、`#L30-L35`、`:140-999`、`#L30-35`、`:30,40`、`:30-35,40-42`、`:35-30`、`:9999-10000` | messageFileLinkLineFocus | 三种区间写法都高亮第 30～35 行且整段居中；`#L60-L140` 超过可视区时第 60 行置顶；`:140-999` 截到末行，高亮 140～150 且整段可见；多段所有段高亮、段间不高亮、首段起始到末段结束整体居中；`:35-30` 只高亮第 35 行；所有段的代码底色、行号底色和行号文字色一致；`:9999-10000` scrollTop 为 0、无高亮、无错误；全程只有 1 个预览 tab | accepted |
 
-## 移动端事件推送（MP）
-
-MP01–MP14 的前置、动作、断言与证据见[移动端事件推送规格](web-remote-control/mobile-event-push.md#62-验收用例)。产品语义 accepted。HTTP 资格不建立 WS，远控开关独立；未配置设备接口时向全部设备发送。覆盖通知资格、控制权限隔离、五类实时事件、断网不补发、跨账号/工作区/Pod 和签名发送；不改变桌面本地通知与任务执行状态机。
-
 ## 项目与任务草稿生命周期（2026-10-16）
 
 2026-11-10：PD13–PD16 已人工复核并转正，正式独立与默认 SSH 回放均通过；证据及平台边界见[本轮清单](testing/e2e-business-scenarios.md#2026-11-10-人工复核与转正回放)。
@@ -1881,8 +1877,6 @@ BDO07 按用户补充要求验证同一前台 Bash 的三段实时输出：每�
 
 2026-09-09 BG14 展示修正：收起仅保留命令摘要和状态，展开显示最近 100 行，不显示行数/字节数；释放 barrier 后产生超过 30,000 bytes 的输出，终态清除预览，展开后显示部分输出提示和完整文件路径，验证完整文件尾部保留。TUI 不在本轮范围内。
 
-BG13/BG18 的既有 background child tool 流程同时验证最终埋点：内部 Bash step 保持零 token，child 完成后只有一个 `Agent` step 汇总两个真实模型请求的 usage，仍归属原 launch message；独立 wake 的 main step/completion 使用新的 UUID v7，不复用 launch ID 或持久化 `msg_*`。不改变原用例操作、provider fixture 和 UI 断言。
-
 Background runtime task 是 agent runtime 内部的异步系统事件，不是用户 queue，也不是普通可见 user message。当前已确认的主路径只覆盖桌面端 `desktop-continuous`、本地 workspace、显式 background Agent/Bash、already-background task stop control、以及 active goal 的 verifier defer/wake。foreground-to-background controls、单一 output-file 收敛、Workflow 完整 output artifact 和手机 replayable 恢复不在本组内做产品承诺。
 
 | ID   | 前置状态                                                                                                                                                                                                                                                                                                                                                                              | 用户/系统事件                                                                                                                                                                                                | 规则命中                                                                   | 期望结果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Review   |
@@ -1932,7 +1926,7 @@ Background runtime task 是 agent runtime 内部的异步系统事件，不是�
 | BG43 | 本地桌面 `desktop-continuous`，queue `autoDrain=true` 且队首为普通 text；独立 model-only notification 正占用 Core foreground execution，但 Bootstrap session record 没有 `activeAbortController`                                                                                                                                                                                      | notification in-flight 期间，任一 ready/state-mutation 边界触发 queue auto-drain 重评                                                                                                                        | backgroundNotificationAutoDrainNonPreemptive                               | auto-drain 是“空闲后自动消费”而不是用户显式抢占：必须使用 Core foreground authority 判 busy；notification 活跃时不得调用 `sendQueuedNow`、不得 stop 当前 foreground、不得 reserve/promote/remove 队首。notification 与 runtime command drain 真正 idle 后再按 FIFO 消费一次                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | accepted |
 | BG44 | 本地桌面 `desktop-continuous`，notification A 正占用 Core foreground；text queue item 已被用户 `sendQueuedNow` reserve；notification B 已进入同 session runtime command queue，等待 A 结束                                                                                                                                                                                            | `sendQueuedNow` stop A，并在“观测 idle”之后、promoted prompt 取得 Core foreground authority 之前，runtime command drain 尝试启动 B                                                                           | queuePromotionForegroundLease + runtimeCommandOrdering                     | `reserve -> stop -> promoted prompt admission` 必须形成同一调度所有权边界；A 释放后 promoted prompt 先取得 foreground authority，B 仍留在 runtime command queue，不能插入空窗导致 prompt 被拒、排到 B 后或等待 5s 超时。promoted prompt 提交 `TurnStarted` 后，B 才按既有 runtime command FIFO 在后续合法边界执行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | accepted |
 
-| BG45 | 本地桌面 `desktop-continuous`，同一 main turn 同时启动一个 foreground Agent 和一个 background Agent；background child 先完成并进入 notification 队列，foreground child 被文件 barrier 保持运行 | background child provider response 完成后释放 foreground child，main active-loop 在同一 continuation request 消费 foreground tool result 与 background notification | backgroundAgentCompositionMixedTelemetry | `message_completion.agent_composition` 必须为 `main_plus_fg_bg`；provider-visible latest user message 同时包含 foreground tool result 与 background `<task-notification>`；只产生一条 main completion，不产生 background child 独立 completion；既有 foreground/background case 行为不变 | accepted |
+| BG45 | 本地桌面 `desktop-continuous`，同一 main turn 同时启动一个 foreground Agent 和一个 background Agent；background child 先完成并进入 notification 队列，foreground child 被文件 barrier 保持运行 | background child provider response 完成后释放 foreground child，main active-loop 在同一 continuation request 消费 foreground tool result 与 background notification | backgroundAgentCompositionMixed | provider-visible latest user message 同时包含 foreground tool result 与 background `<task-notification>`；main 在同一 continuation request 消费两份结果并收口回到 idle；既有 foreground/background case 行为不变 | accepted |
 | BG48 | 本地桌面 `desktop-continuous`，background Agent 首轮结束时它自己的 background Bash 仍在运行，子代理已 parked，parent 已消费中间通知并回到 idle | 用户在统一 background control UI 点击这个 parked Agent 的 Stop | backgroundTaskUserStop + subagentParksOnOwnBackgroundWork | parked 的 Agent 行显示「等待后台任务」且 Stop 可用；Stop 后 parent 收到 `<status>killed</status>`、summary 为 `… was stopped by user` 的通知；child 自己的 background Bash 进程退出（POSIX 按 PID 核对）；child 不因这个 Bash 再开始新的一轮；Agent 行消失，main 回 idle | accepted |
 
 BG25/BG36 来源提示补充（2026-09-12）：新轮 task notification 在 MCS/非 MCS 下均保持 user，每条通知是一个文本块，各自带完整前缀并包一对 `<system-reminder>`，除最后一块外末尾一个 `\n`，整批仍是一条 user 消息；peer 新轮继续使用裸 user。批处理轮数与隐藏合成 user 气泡的合同不变。
@@ -2578,7 +2572,6 @@ ready/error/reopen、本地路径优先、分片 fallback、seek 与编辑态原
 | V03 | 桌面本地工作区，用户在已有会话内调用 CronCreate，工具生成的 cron 无法由 UI 调度控件可靠回显                                                  | 工具创建 automation，整轮完成后在回复末尾渲染成功卡片；用户点击跳转，在详情中删除“自定义”调度并用 UI 重新设置 | conversationCronCreateCardNavigatesToAutomation   | 发给 provider 的 CronCreate 工具 contract 要求 `prompt` 直接描述最终工作，并禁止再次创建、配置 automation 或调用 CronCreate；CronCreate 使用当前 session 的 model/mode/thought 并绑定 targetTaskId。工具行仍按普通工具调用展示，成功卡片等待本轮结束后跟随最终 assistant 回复展示任务标题；点击后携带 `automationId` 直接打开同一任务详情。原会话 cron 以无图标、无下次运行时间的“自定义”只读行回显；删除后进入标准 UI 添加调度流程，重新选择并保存的新 cron / scheduleRule 替换旧会话调度                                                                           | accepted |
 | V04 | 桌面本地工作区，automation 派发创建或恢复带 `automationId` 的执行 task；目标 session 可为 idle 或 active/routing busy                        | 执行会话内模型尝试调用 CronCreate/CronUpdate/CronDelete 管理 automation                                       | automationRunBlocksMutationTools                  | 新建/冷恢复执行 task 通过 `toolDenylist: ["CronCreate", "CronUpdate", "CronDelete"]` 隐藏写工具；active 绑定会话与 busy deferred queue 必须在 queue item、replay/reorder 和 drain 全程保留相同 `toolDisallowlist`，最终 provider tools 只保留 CronList 与只作用于本轮 automation 的 CronPauseSelf；即使可见性过滤被绕过，三个 mutation handler 也按本轮 automation 事实拒绝且不调用 `AutomationPort`；普通会话内管理 automation 不受影响，UI 立即执行仍可派发                                                                                                        | accepted |
 | V05 | 桌面本地工作区，普通会话可通过 CronList 找到当前 workspace 的既有 automation；任务可能已绑定历史 session 并已有运行记录                      | 用户要求修改标题、cron、prompt、recurring 或 maxRuns，模型调用 CronUpdate                                     | conversationCronUpdatePreservesAutomationIdentity | CronUpdate 只接受 `id` 与至少一个定义字段，按 patch 语义更新当前 workspace 的同一条记录；`maxRuns: null` 可清除上限，省略字段保持不变。成功后 automationId、targetTaskId、workspace、模型配置、runCount 与运行历史不变，不调用 automation/delete 或 automation/create；本轮完成后展示更新后标题/调度的同款任务卡片并按原 automationId 进入详情，最终答复只做简短确认且不生成 `text` fenced code block；失败或运行中不展示卡片；空 patch、跨 workspace / 不存在 ID 明确失败。automation 执行轮隐藏 CronCreate/CronUpdate/CronDelete，只保留 CronList 与 CronPauseSelf | accepted |
-| V06 | 桌面本地工作区，UI 手动创建且未绑定已有会话的 automation；该任务尚无历史执行 session                                                         | 用户点击立即运行，当前 host 新建执行会话并完成回复                                                            | newAutomationManualRunReportsSessionTelemetry     | 新建会话的建会话 trace 不得替代执行 `runId`；首条 prompt 的 `traceId=inputId=sourceCommandId=message_id=runId`，`turn.started` 建立 `scheduled_task + manual + automation_id` seed；同一 `talk_id + message_id` 至少上报一条 `agent_step` 和恰好一条 `message_completion`，且不伪造 `send_btn`                                                                                                                                                                                                                                                                       | accepted |
 | V07 | 桌面本地工作区，UI 手动创建带有效日程且 `runCount=0` 的 automation                                                                           | 用户点击立即运行并等待执行会话完成，随后返回定时任务列表查看原 Card                                           | manualRunUpdatesCardWithoutConsumingSchedule      | manual run 首次派发成功后原 Card 展示“已运行 1 次”且不展示 maxRuns 分母；任务仍保持 active，并继续展示原计划的“下次运行”，不得因为累计展示次数增长而推进或耗尽定时调度生命周期。真实时钟 scheduler tick 不在本 Electron case 中等待，有限次数耗尽边界由 services 调度状态机集成测试覆盖                                                                                                                                                                                                                                                                              | accepted |
 | V08 | 桌面本地工作区，UI 手动创建带有效日程的 automation，prompt 已写明停止条件；用户点击立即运行，当前 host 新建执行会话并注入本轮 `automationId` | 执行会话内模型判定停止条件满足，调用无参数的 `CronPauseSelf {}`                                               | automationRunPausesSelf                           | 发给 provider 的工具列表包含 CronList 与 CronPauseSelf，不包含 CronCreate/CronUpdate/CronDelete；`CronPauseSelf` 目标只来自 Host 准入注入的本轮 `automationId`，不接受模型输入；成功后 `tasks-index.sqlite` 中该任务 `enabled=0`、`lifecycle_status='paused'`，runCount 与 nextRunAt 保留，scheduler 回写不得把 paused 覆盖回 active；工具行按普通工具调用展示，不生成卡片；返回定时任务列表后原 Card 显示“已暂停”且不显示“下次运行”；普通用户轮不暴露 `CronPauseSelf`，缺少本轮 `automationId` 时 handler 拒绝且不调用 `AutomationPort`                             | accepted |
 
@@ -2588,9 +2581,6 @@ ready/error/reopen、本地路径优先、分片 fallback、seek 与编辑态原
 deferred queue 继续由 focused adapter/core case 代表；Electron 只取新建执行会话的 Run now 路径。
 其它功能按本轮用户范围明确 ignored。目标模型 metadata preview 失败属于可注入的 UI
 异步故障，保留 focused component/integration test，不扩成高成本 Electron E2E。
-V06 只取“新建、未绑定会话、manual Run now”这一条曾失败的身份链路；历史任务/绑定会话路径已经能产生
-session 埋点，不与 schedule tick、provider、模型、执行结果、远端和手机恢复做排列组合，卡片展示也不在
-该 telemetry case 中重复验证。
 
 ## W. Markdown 表格布局
 
@@ -4098,7 +4088,7 @@ Todo139 补充 accepted 用例：SHARE30 在 Root／Recent／公共默认三种�
 | SHARE04 | 手机 web-remote-replayable attachment                       | 调用发布 RPC                                          | service 层拒绝，不产生 preparation                                                                                                                   | accepted |
 | SHARE05 | 正式 attachment 与 fileChanges 同路径                       | 发布                                                  | 正式事实优先，仅上传一次                                                                                                                             | accepted |
 | SHARE06 | 文件越界、变化、空 chunk 或哈希不符                         | 发布                                                  | prepare 前 fail closed                                                                                                                               | accepted |
-| SHARE07 | confirm 返回 3215                                           | 轮询                                                  | 同 preparation/DTO 串行重试，最多 2 分钟                                                                                                             | accepted |
+| SHARE07 | confirm 返回本端不认识的业务码（如旧服务端的 3216）         | 发布                                                  | 只发一次 confirm，不轮询；显示通用失败，可直接重试                                                                                                   | accepted |
 | SHARE08 | public_importable 分享                                      | deep link 导入                                        | 当前本地 workspace 创建新 task/session，安装全部产物并写 pending shared_context                                                                      | accepted |
 | SHARE09 | public_readonly 分享                                        | deep link 导入                                        | 403/import_not_allowed，不创建目录                                                                                                                   | accepted |
 | SHARE10 | 导入下载/rename/SQLite 任一步失败                           | import                                                | 只清理本次 marker/staging/importRoot，不删除用户 workspace                                                                                           | accepted |
@@ -4507,26 +4497,6 @@ RPN-16 回归（2026-09-16）：`remoteWorkspacePreparation.test.ts` 覆盖真�
 
 范围与 MODE-01～07 用例见 [模式验证矩阵](testing/general-coding-mode-verification.md)。新增桌面用例位于 `packages/desktop/test/e2e/ui-shell/navigation/general-coding-mode.test.ts`，覆盖设置偏好、入口隐藏和已有面板保留；已人工验收并转为 ui-shell 正式用例，尚未加入 Docker preset。对话展示由组件单测补充，验证状态以该矩阵为准。
 
-## TTFT01 — 本地发送阶段遥测
-
-依据 [Ticket 01](issues/ttft-stage-telemetry/01-local-send-stage-observability.md) 已确认的验收场景：真实 Composer 正文、思考、工具先到，空 start、晚到正文、输出早于 ACK、受控阶段延迟；最终 OTLP Trace/Metric 为断言出口。状态 accepted，自动化候选 `conversation-session/manual-review/pending/conversation-session-ttft-stages.test.ts`；平台 ARMS 验收独立待验证。
-
-## TTFT02 — 复杂发送遥测
-
-依据 Ticket 02 的已确认验收：排队及转正保留原输入；确认等待沿首次点击；引导隔离；retry attempt 同发送；失败/取消无成功耗时；准备子阶段；后台返回。全部以最终 OTLP 为出口，桌面本地 continuous，pending E2E 不自动晋升。远程/手机不采本地 TTFT，保留现有业务语义。
-
-队列场景按本次 queued 输入的成功根记录验证关联、阶段和后台分类；HOLD 输入只构造忙态，
-不要求其遥测结果也为成功。取消场景必须产生本次新的 `cancelled` 记录，成功根集合与取消前相同，
-不依赖前一个场景产生固定数量的记录。慢启动期间已接纳输入被误恢复并排除 TTFT 的问题仍保留，
-本次 case 修正不改变产品恢复或采样规则。
-
-## TTFT03 — 生产本地发送诊断
-
-accepted：不启用云端 TTFT，真实 Enter 提交仍在 App/CLI 本地文件生成关联阶段日志、
-首正文接收、Store 应用、DOM 提交与绘制估计；准备和模型等待可区分，正文不进入日志。
-既有 TTFT01/02 云端口径保持不变。候选为
-`conversation-session/telemetry/manual-review/pending/conversation-session-ttft-local-logs.test.ts`。
-
 ## MFH：Composer Host 文件搜索（2026-09-16）
 
 | ID          | Setup / Action                                                         | Assertions                                                                                   | Status   |
@@ -4698,7 +4668,7 @@ PA158-07/08/11 的失败路径：项目归属查询失败仍发送两种模式�
 
 分享失败回归 SHARE33（accepted，manual-review/pending）：405 接口异常、响应体读取超时和运行中内容问题分别显示正确原因；错误详情可见 HTTP、双方请求 ID、operationId；重试保留轮次。覆盖 390/1200 宽度、深浅主题、中英文。浏览器组件集成路径为 `packages/ui/test/browser/manual-review/pending/share-failure.test.mjs`；真实 Desktop/SSH 发布链路仍由现有 SHARE18 pending E2E 验证，不将组件测试计为正式 Desktop 通过。
 
-2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：3216 内容审核拒绝、3217 审核服务不可用、
+2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：服务端返回本端不认识的业务码（如 3216）、
 通用服务异常、3205 校验位置及 3212 准备过期均展示明确原因和下一步；Popover 显示 code、请求 ID、
 规则与字段位置。沿用 390/1200 宽度 × 深浅主题 × 中英文组件集成，导入不可恢复错误不提供原样重试，
 网页 429/5xx 不误报内容问题。组件证据不等同于 Desktop/手机 shared-host 整链路验证。
@@ -5459,10 +5429,10 @@ lane 最近结果的记录与按 sourceServerId 查询、无 lane 返回「无 l
 
 | ID          | 场景与断言                                                                                                                                                                                                                                                                                           | 自动化                                                                                                 |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| DSYNC-16-01 | 设置侧栏没有 Onboarding（引导）入口 → 数据同步页标题右侧只有低强调「迁移数据」，短说明后的信息按钮可打开同步规则 → 点「迁移数据」直接进入迁移向导「会话」步骤（无欢迎页，左下角为「取消」）→「取消」关闭弹窗并停留在数据同步页 →「常规」页「打开引导」仍打开职业引导                                 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
+| DSYNC-16-01 | 设置侧栏没有 Onboarding（引导）入口 → 数据同步页标题右侧只有低强调「迁移数据」，短说明后的信息按钮可打开同步规则 → 点「迁移数据」直接进入迁移向导「会话」步骤（无欢迎页，左下角为「取消」）→「取消」关闭弹窗并停留在数据同步页 →「常规」页「打开引导」仍打开首次引导                                 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
 | DSYNC-16-02 | 本机 `~/.claude/skills` 有一个技能 → 打开设置后关闭全部 workspace tab（没有打开的项目，设置页单独显示）→ 数据同步页「迁移数据」打开向导 → 技能步骤全选、导入到全局 → 开始迁移 → 完成页「设置导入」已导入 1、失败 0，没有「需要导入到项目」提示；技能写入本机 `~/.anet-one/skills`；全程没有重新打开项目 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
 
-首次启动自动检测到可迁移内容时直接进入「会话」步骤、没有 workspace 时进入「会话」步骤、其他步骤「上一步」不变由 `packages/ui/test/onboardingDialogEntry.test.ts` 覆盖；「迁移数据」按钮与操作行由 `packages/ui/test/dataSyncSection.test.ts` 覆盖；侧栏入口删除与「打开引导」仍打开职业引导由 `packages/ui/test/settingsPageIntegratedTerminalShell.test.ts` 覆盖。
+首次启动自动检测到可迁移内容时直接进入「会话」步骤、没有 workspace 时进入「会话」步骤、其他步骤「上一步」不变由 `packages/ui/test/onboardingDialogEntry.test.ts` 覆盖；「迁移数据」按钮与操作行由 `packages/ui/test/dataSyncSection.test.ts` 覆盖；侧栏入口删除与「打开引导」仍打开首次引导由 `packages/ui/test/settingsPageIntegratedTerminalShell.test.ts` 覆盖。
 
 历史记录：验证（2026-10-17）：macOS（Apple Silicon）本机桌面 E2E（`pnpm test:e2e:serial`，provider 回放 `common.json`）DSYNC-16-01 通过。保持 pending；未覆盖 Windows/Linux 桌面整机。
 
@@ -6242,12 +6212,6 @@ AAP01 扩展已有 `task-list-archive-confirmation.test.ts`；AAP02 扩展已有
 `conversation-session-auto-archived-task-closes-side-pane-tabs.test.ts`；AAP04 的手机配对归档扩展
 `conversation-session-archive-management.test.ts`。其余边界使用真实 SQLite 运行验收；手机与
 独立 Source 传输覆盖须单独记录，不能以数据库隔离代替。
-
-### Message TTFT attribution（2026-11-10）
-
-TDP-CORE：新会话首条/direct、tool/thought/text 首响、工具多请求首响 input=96；
-v4-sendnow：同会话首条/direct 与后续/queued，晋升不改归属，中断且无输出时
-两个首响 Token 为空。运行证据见[覆盖矩阵](testing/conversation-session-e2e-coverage-matrix.md#message-ttft-attribution2026-11-10)。
 
 ## 2026-11-11 待审用例验收范围调整
 

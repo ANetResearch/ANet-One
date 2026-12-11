@@ -1,4 +1,3 @@
-import { recordArmsCustomEventForE2E } from "@anet-one/ui";
 import {
   buildLocalMediaPreviewUrl,
   resolveLocaleFromLanguageTag,
@@ -24,7 +23,8 @@ export function createDesktopPlatform(options: {
             window.anetone.sendAppControlNavigation({ type: "register", generation }),
           unregister: (generation) =>
             window.anetone.sendAppControlNavigation({ type: "unregister", generation }),
-          reply: (message) => window.anetone.sendAppControlNavigation({ type: "result", ...message }),
+          reply: (message) =>
+            window.anetone.sendAppControlNavigation({ type: "result", ...message }),
         },
         handler,
         crypto.randomUUID(),
@@ -80,7 +80,6 @@ export function createDesktopPlatform(options: {
     saveMcpToUserDirectory: (payload) => window.anetone.saveMcpToUserDirectory(payload),
     migrateLegacyCommonMcp: (payload) => window.anetone.migrateLegacyCommonMcp(payload),
     openExternal: (url) => window.anetone.openExternal(url),
-    getFeedbackFormUrl: () => window.anetone.getFeedbackFormUrl(),
     openInFileManager: (path) => window.anetone.openInFileManager(path),
     openExternalFile: (path) => window.anetone.openExternalFile(path),
     openCuaPermissionOnboarding: window.anetone.openCuaPermissionOnboarding
@@ -101,25 +100,6 @@ export function createDesktopPlatform(options: {
     onPaymentCallback: (callback) => window.anetone.onPaymentCallback(callback),
     onShareImport: (callback) => window.anetone.onShareImport?.(callback) ?? (() => {}),
     notifyRendererReady: () => window.anetone.notifyRendererReady(),
-    // 埋点只在本机终止，不出网；E2E 构建仍把自定义事件记入 renderer 内存供用例观察。
-    reportTelemetryEvent: () => Promise.resolve(),
-    reportArmsCustomEvent: (payload) => {
-      recordArmsCustomEventForE2E(payload);
-      return Promise.resolve();
-    },
-    getRendererActionTraceConfig: window.anetone.getRendererActionTraceConfig
-      ? () => window.anetone.getRendererActionTraceConfig!()
-      : undefined,
-    onRendererActionTraceConfigChanged: window.anetone.onRendererActionTraceConfigChanged
-      ? (callback) => window.anetone.onRendererActionTraceConfigChanged!(callback)
-      : undefined,
-    reportLocalTtftBatch: (batch) => window.anetone.reportLocalTtftBatch(batch),
-    reportRendererActionTraceBatch: window.anetone.reportRendererActionTraceBatch
-      ? (batch) => window.anetone.reportRendererActionTraceBatch!(batch)
-      : undefined,
-    reportRendererHeapSample: window.anetone.reportRendererHeapSample
-      ? (sample) => window.anetone.reportRendererHeapSample!(sample)
-      : undefined,
     showTaskNotification: (payload) => window.anetone.showTaskNotification(payload),
     // 扩展的系统通知（§18.1 H8）：只有桌面实现；Web 与手机远控没有这两个方法，Renderer 按 unsupported 处理。
     showExtensionNotification: (payload) => window.anetone.showExtensionNotification(payload),
@@ -171,7 +151,8 @@ export function createDesktopPlatform(options: {
       return window.anetone.onOpenWorkspace?.(handler) ?? (() => {});
     },
     onOpenWorkspacePath: (handler) => window.anetone.onOpenWorkspacePath?.(handler) ?? (() => {}),
-    onOpenAttachmentPaths: (handler) => window.anetone.onOpenAttachmentPaths?.(handler) ?? (() => {}),
+    onOpenAttachmentPaths: (handler) =>
+      window.anetone.onOpenAttachmentPaths?.(handler) ?? (() => {}),
     onWindowFullscreenChanged: (handler) => window.anetone.onWindowFullscreenChanged(handler),
     getDesktopWindowChromeState: window.anetone.getDesktopWindowChromeState
       ? () => window.anetone.getDesktopWindowChromeState!()
@@ -179,7 +160,8 @@ export function createDesktopPlatform(options: {
     onDesktopWindowChromeStateChanged: window.anetone.onDesktopWindowChromeStateChanged
       ? (handler) => window.anetone.onDesktopWindowChromeStateChanged!(handler)
       : undefined,
-    getWindowControlsOverlayMetrics: () => window.anetone.getWindowControlsOverlayMetrics?.() ?? null,
+    getWindowControlsOverlayMetrics: () =>
+      window.anetone.getWindowControlsOverlayMetrics?.() ?? null,
     onWindowControlsOverlayChanged: (handler) =>
       window.anetone.onWindowControlsOverlayChanged?.(handler) ?? (() => {}),
     getDesktopZoomLevel: () =>
@@ -188,11 +170,10 @@ export function createDesktopPlatform(options: {
       window.anetone.onDesktopZoomLevelChanged?.(handler) ?? (() => {}),
     onTaskNotificationClick: (handler) => window.anetone.onTaskNotificationClick(handler),
     exportLogs: () => window.anetone.exportLogs(),
-    captureWindowScreenshot: () =>
-      window.anetone.captureWindowScreenshot?.() ?? Promise.resolve(null),
     onUpdateReady: (callback) => window.anetone.onUpdateReady(callback),
     onUpdateCheckResult: (callback) => window.anetone.onUpdateCheckResult(callback),
-    onUpdateStateChanged: (callback) => window.anetone.onUpdateStateChanged?.(callback) ?? (() => {}),
+    onUpdateStateChanged: (callback) =>
+      window.anetone.onUpdateStateChanged?.(callback) ?? (() => {}),
     getUpdateState: () =>
       window.anetone.getUpdateState?.() ?? Promise.resolve({ kind: "idle", enabled: true }),
     downloadUpdate: () => window.anetone.downloadUpdate?.() ?? Promise.resolve(),
@@ -220,7 +201,8 @@ export function createDesktopPlatform(options: {
     onPostUpdateReleaseNotes: (callback) => window.anetone.onPostUpdateReleaseNotes(callback),
     acknowledgePostUpdateReleaseNotes: (version) =>
       window.anetone.acknowledgePostUpdateReleaseNotes(version),
-    skipUpdateVersion: (version) => window.anetone.skipUpdateVersion?.(version) ?? Promise.resolve(),
+    skipUpdateVersion: (version) =>
+      window.anetone.skipUpdateVersion?.(version) ?? Promise.resolve(),
     quitAndInstallUpdate: () => window.anetone.quitAndInstallUpdate(),
     getInstalledEditors: (filePath) => window.anetone.getInstalledEditors(filePath),
     getFileApplications: (target) => window.anetone.getFileApplications(target),
@@ -239,7 +221,5 @@ export function createDesktopPlatform(options: {
     getSystemLanguageTag: () =>
       window.anetone.getSystemLanguageTag?.() ?? Promise.resolve(navigator.language || null),
     setTitleBarTheme: (theme) => window.anetone.setTitleBarTheme(theme),
-    getDeviceId: () =>
-      (window as Window & { __ANET_ONE_DEVICE_ID__?: string }).__ANET_ONE_DEVICE_ID__ ?? "",
   };
 }

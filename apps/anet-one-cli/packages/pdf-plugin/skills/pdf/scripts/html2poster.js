@@ -177,9 +177,16 @@ async function main() {
     // Use a wide viewport so content doesn't wrap unexpectedly
     const widthPx = parseInt(width, 10) || 720;
     const page = await browser.newPage({ viewport: { width: widthPx, height: 1200 } });
+    // Rendering never fetches from the network: only file:, data:, blob: and about: resources load.
+    const blocked = new Set();
+    await page.route((u) => !/^(file|data|blob|about):$/.test(u.protocol), (route) => {
+      blocked.add(new URL(route.request().url()).host);
+      return route.abort('blockedbyclient');
+    });
 
     await page.goto('file://' + absIn, { waitUntil: 'networkidle' });
     console.log(`\n   ✓ HTML loaded`);
+    if (blocked.size) console.log(`   ⚠ Network resources not loaded (offline rendering): ${[...blocked].join(', ')}`);
 
     // ── Step 1: Force overflow:hidden on page containers ──
     // Decorative elements with negative offsets or width>100% inflate scrollWidth,

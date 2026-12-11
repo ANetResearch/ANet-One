@@ -1,7 +1,4 @@
 import type { DraftPluginUiOpenRequest } from "@/plugin-ui/contract.js";
-import { withPluginTelemetry } from "@anet-one/services";
-import { usePlatform } from "@/hooks/usePlatform.js";
-import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 /* eslint-disable max-lines -- 插件商店容器统一编排列表/详情、市场源对话框、卸载确认、试用跳转与技能刷新收尾，集中维护保证交互一致。 */
 import { PluginAddMenu } from "@/conversation-workspace-target/PluginAddMenu.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -89,7 +86,6 @@ export function PluginStorePage({
   onOpenDraftUi,
   onBack,
 }: PluginStorePageProps) {
-  const platform = usePlatform();
   const { intl, locale } = useANetOneIntl();
   const { order: storeOrder, refresh: refreshStoreOrder } = usePluginStoreOrder();
   const { pluginManagementService, skillsService } = useServices();
@@ -137,18 +133,6 @@ export function PluginStorePage({
   const togglingPluginId = usePluginManagementStore((state) => state.togglingPluginId);
 
   const [view, setView] = useState<PluginStoreView>("store");
-  const operationService = useMemo(() => {
-    const telemetry = {
-      entry: embedded
-        ? ("side_pane_market" as const)
-        : view === "detail"
-          ? ("store_detail" as const)
-          : ("store_list" as const),
-      client_kind: isWebRemoteControl ? ("mobile" as const) : ("desktop" as const),
-    };
-    return withPluginTelemetry(pluginManagementService, telemetry);
-  }, [pluginManagementService, embedded, isWebRemoteControl, view]);
-
   const [detailPluginId, setDetailPluginId] = useState<string | null>(null);
   const [segment, setSegment] = useState<PluginStoreSegment>("public");
   const [query, setQuery] = useState("");
@@ -188,20 +172,16 @@ export function PluginStorePage({
   // 否则新上架插件要等用户手动点刷新才可见；以 10 分钟窗口节流，并在发起时占位防抖（失败/在飞不重复），
   // 判据见 officialMarketplaceAutoRefresh。状态放模块级而非组件 ref，因为每次进入都是重新挂载。
   useEffect(() => {
-    const official = marketplaces.find((item) => item.id === ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID);
+    const official = marketplaces.find(
+      (item) => item.id === ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+    );
     if (
       official &&
       claimMarketplaceAutoRefresh(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID, official.lastUpdated)
     ) {
-      void updateMarketplace(
-        ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-        withPluginTelemetry(pluginManagementService, {
-          trigger: "automatic",
-          client_kind: isWebRemoteControl ? "mobile" : "desktop",
-        }),
-      );
+      void updateMarketplace(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID, pluginManagementService);
     }
-  }, [marketplaces, isWebRemoteControl, pluginManagementService, updateMarketplace]);
+  }, [marketplaces, pluginManagementService, updateMarketplace]);
 
   const { region: loginRegion } = usePluginLoginRegion();
   // 商店浏览（分段、Featured、分类、UI 专区、搜索、详情定位）只看当前登录区域可见的条目；
@@ -228,39 +208,6 @@ export function PluginStorePage({
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const detailItem = detailPluginId ? (itemById.get(detailPluginId) ?? null) : null;
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || view === "manage" || typeof IntersectionObserver === "undefined") return;
-    let visible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      const next = Boolean(entry?.isIntersecting);
-      if (next && !visible) {
-        void reportAppTelemetryEvent(
-          platform,
-          {
-            elementName: "plugin_discovery",
-            eventRegion: "app",
-            eventType: "view",
-            eventExtraDetail: {
-              schema_version: "1",
-              action: view === "detail" ? "detail_view" : "store_view",
-              entry: embedded
-                ? "side_pane_market"
-                : view === "detail"
-                  ? "store_detail"
-                  : "store_list",
-              client_kind: isWebRemoteControl ? "mobile" : "desktop",
-              ...(view === "detail" && detailPluginId ? { plugin_id: detailPluginId } : {}),
-            },
-          },
-          "plugin-discovery",
-        );
-      }
-      visible = next;
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [platform, view, detailPluginId, embedded, isWebRemoteControl]);
   // 插件自身 warning 诊断（如声明的技能路径扫描为空）：详情高级区展示，避免静默失败。
   const detailPluginInfo = detailItem?.info;
   const detailPluginWarnings = detailPluginInfo
@@ -369,7 +316,7 @@ export function PluginStorePage({
 
   const uninstall = usePluginUninstall({
     store: usePluginManagementStore,
-    pluginService: operationService,
+    pluginService: pluginManagementService,
     installedPlugins,
     plugins,
     activeOperations,
@@ -383,18 +330,18 @@ export function PluginStorePage({
       // 示例提示词对未安装条目也走这里：不兼容的版本不能装（§4.3），按钮之外的入口同样挡住。
       if (isStoreItemInstallBlocked(item)) return;
       const succeeded = item.restorable
-        ? await restoreBuiltin(item.id, operationService)
-        : await installPlugin(item.name, item.marketplace, operationService, "user");
+        ? await restoreBuiltin(item.id, pluginManagementService)
+        : await installPlugin(item.name, item.marketplace, pluginManagementService, "user");
       // 失败或目标已切换时没有可交付的新能力，不能失效草稿运行时。
       if (!succeeded) return;
       await refreshAfterPluginChange();
     },
-    [installPlugin, operationService, refreshAfterPluginChange, restoreBuiltin],
+    [installPlugin, pluginManagementService, refreshAfterPluginChange, restoreBuiltin],
   );
 
   const handleUpdatePlugin = useCallback(
     async (pluginId: string) => {
-      await updatePlugin(pluginId, operationService);
+      await updatePlugin(pluginId, pluginManagementService);
       if (usePluginManagementStore.getState().error) {
         return;
       }
@@ -402,11 +349,11 @@ export function PluginStorePage({
       // 已预热的草稿 session 继续携带旧版本甚至空能力，导致“升级成功”后新会话仍不可用。
       await refreshAfterPluginChange();
     },
-    [operationService, refreshAfterPluginChange, updatePlugin],
+    [pluginManagementService, refreshAfterPluginChange, updatePlugin],
   );
 
   const handleCheckForUpdates = useCallback(async () => {
-    const succeeded = await updateMarketplace(null, operationService);
+    const succeeded = await updateMarketplace(null, pluginManagementService);
     if (!succeeded) {
       const message = usePluginManagementStore.getState().error;
       if (message) {
@@ -427,11 +374,11 @@ export function PluginStorePage({
       return;
     }
     toast(intl.formatMessage({ id: "settings.plugins.checkForUpdates.none" }));
-  }, [intl, operationService, updateMarketplace]);
+  }, [intl, pluginManagementService, updateMarketplace]);
 
   const handleAddMarketplace = useCallback(
     async (source: string) => {
-      const succeeded = await addMarketplace(source, operationService);
+      const succeeded = await addMarketplace(source, pluginManagementService);
       // 添加市场源的错误要和提交入口同层展示；否则全局错误条会被 Dialog 遮罩压到下面。
       setAddMarketplaceError(
         succeeded ? null : (usePluginManagementStore.getState().error ?? null),
@@ -440,7 +387,7 @@ export function PluginStorePage({
       if (succeeded) setSegment("personal");
       return succeeded;
     },
-    [addMarketplace, operationService],
+    [addMarketplace, pluginManagementService],
   );
 
   const handleUsePrompt = useCallback(
@@ -475,11 +422,11 @@ export function PluginStorePage({
                 item.id,
                 item.info?.enabled
                   ? undefined
-                  : () => setEnabled(item.id, true, operationService, "user"),
+                  : () => setEnabled(item.id, true, pluginManagementService, "user"),
               )
           : undefined,
       onSetEnabled: (pluginId, enabled) => {
-        void setEnabled(pluginId, enabled, operationService, "user");
+        void setEnabled(pluginId, enabled, pluginManagementService, "user");
       },
       onInstall: (item) => void handleInstall(item),
       onUninstall: uninstall.requestUninstall,
@@ -494,7 +441,7 @@ export function PluginStorePage({
       activeOperations,
       uninstall.requestUninstall,
       pluginUi,
-      operationService,
+      pluginManagementService,
       setEnabled,
       togglingPluginId,
       embedded,
@@ -692,7 +639,7 @@ export function PluginStorePage({
               detailItem.id,
               detailItem.name,
               detailItem.marketplace,
-              operationService,
+              pluginManagementService,
               true,
             )
           }
@@ -765,24 +712,6 @@ export function PluginStorePage({
           }
           query={query}
           onQueryChange={setQuery}
-          onSearchSubmit={() => {
-            if (!query.trim()) return;
-            void reportAppTelemetryEvent(
-              platform,
-              {
-                elementName: "plugin_discovery",
-                eventRegion: "app",
-                eventType: "view",
-                eventExtraDetail: {
-                  schema_version: "1",
-                  action: "search",
-                  entry: embedded ? "side_pane_market" : "store_list",
-                  client_kind: isWebRemoteControl ? "mobile" : "desktop",
-                },
-              },
-              "plugin-discovery",
-            );
-          }}
           segment={segment}
           onSegmentChange={setSegment}
         />
@@ -830,8 +759,12 @@ export function PluginStorePage({
         open={sourcesOpen}
         onOpenChange={setSourcesOpen}
         marketplaces={marketplaces}
-        onUpdateMarketplace={(marketplace) => void updateMarketplace(marketplace, operationService)}
-        onRemoveMarketplace={(marketplace) => void removeMarketplace(marketplace, operationService)}
+        onUpdateMarketplace={(marketplace) =>
+          void updateMarketplace(marketplace, pluginManagementService)
+        }
+        onRemoveMarketplace={(marketplace) =>
+          void removeMarketplace(marketplace, pluginManagementService)
+        }
         activeOperations={activeOperations}
       />
       <AddMarketplaceSourceDialog

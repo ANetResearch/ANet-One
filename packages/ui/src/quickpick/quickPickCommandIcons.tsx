@@ -1,6 +1,5 @@
 import {
   BookOpenIcon,
-  ClipboardListIcon,
   FileDiffIcon,
   FolderOpenIcon,
   GlobeIcon,
@@ -24,7 +23,6 @@ export const QUICK_PICK_ICON_BY_KIND = {
   browser: GlobeIcon,
   diff: FileDiffIcon,
   feedback: MessageSquareIcon,
-  feedbackForm: ClipboardListIcon,
   folder: FolderOpenIcon,
   message: MessageCirclePlus,
   mcp: ServerIcon,

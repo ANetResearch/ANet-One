@@ -27,14 +27,13 @@ export async function checkSessionReady(
       issuedAt: Date.now(),
     });
     assert.equal(ack.status, "accepted");
-    const terminal = await env.agent.notifications.wait(
+    await env.agent.notifications.wait(
       (e) =>
-        e.method === "v4/telemetry/event" &&
-        e.params.kind === "turn.terminal" &&
+        e.method === "v4/session/activity" &&
+        e.params.kind === "turn.ended" &&
         e.params.sessionId === scope.sessionId,
       turnOffset,
     );
-    assert.equal(terminal.params.status, "success");
     await env.agent.call("session/lifecycle/stop", { sessionId: scope.sessionId });
     assert.equal(
       (await env.agent.call("session/lifecycle/getState", { sessionId: scope.sessionId })).state,

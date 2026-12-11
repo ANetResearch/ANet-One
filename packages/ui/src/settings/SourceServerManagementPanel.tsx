@@ -1431,7 +1431,6 @@ export function SourceServerManagementPanel({
                               ["version", server.lastSeenVersion],
                               ["hostname", server.hostname],
                               ["osUser", server.osUser],
-                              ["deviceId", server.sourceServerId],
                             ].map(([key, value]) => (
                               <p key={key} className="break-all whitespace-normal">
                                 <span>

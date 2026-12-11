@@ -21,27 +21,28 @@ interface BrowserRecentVisitsState {
 
 const MAX_RECENT_VISITS = 20;
 const MAX_RECENT_VISIT_SCOPES = 50;
-const MAX_PERSISTED_FAVICON_URL_LENGTH = 2 * 1024;
+export const MAX_CACHED_FAVICON_DATA_URL_LENGTH = 8 * 1024;
 const STORAGE_KEY_PREFIX = "anet-one-browser-recent-visits:";
 
-function normalizePersistedVisit(record: BrowserVisitRecord): BrowserVisitRecord {
-  const faviconUrl = record.faviconUrl;
-  const safeFaviconUrl =
-    faviconUrl && faviconUrl.length <= MAX_PERSISTED_FAVICON_URL_LENGTH && isHttpUrl(faviconUrl)
-      ? faviconUrl
-      : null;
-  // 大图只进异步缓存，历史元数据的 localStorage 不承载截图。
-  const { previewDataUrl: _preview, ...metadata } = record;
-  return { ...metadata, faviconUrl: safeFaviconUrl };
+/**
+ * 最近访问只保存访问时缓存下来的图标 data URL；新标签页渲染它们时不再向网站发请求。
+ * 早先版本保存的 http(s) 图标地址读入时丢弃，显示默认图标。
+ */
+export function isCachedFaviconDataUrl(value: string | null | undefined): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= MAX_CACHED_FAVICON_DATA_URL_LENGTH &&
+    /^data:image\/[a-z0-9.+-]+[;,]/iu.test(value)
+  );
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const protocol = new URL(value).protocol;
-    return protocol === "http:" || protocol === "https:";
-  } catch {
-    return false;
-  }
+function normalizePersistedVisit(record: BrowserVisitRecord): BrowserVisitRecord {
+  // 大图只进异步缓存，历史元数据的 localStorage 不承载截图。
+  const { previewDataUrl: _preview, ...metadata } = record;
+  return {
+    ...metadata,
+    faviconUrl: isCachedFaviconDataUrl(record.faviconUrl) ? record.faviconUrl : null,
+  };
 }
 
 function isBrowserVisitRecord(value: unknown): value is BrowserVisitRecord {
@@ -306,7 +307,9 @@ export function recordBrowserVisit(scopeKey: string | null, visit: BrowserVisitR
       {
         ...visit,
         title: visit.title || existing?.title || "",
-        faviconUrl: visit.faviconUrl ?? existing?.faviconUrl ?? null,
+        faviconUrl: isCachedFaviconDataUrl(visit.faviconUrl)
+          ? visit.faviconUrl
+          : (existing?.faviconUrl ?? null),
         previewDataUrl:
           existing?.lastVisitedAt === visit.lastVisitedAt ? existing.previewDataUrl : undefined,
       },
@@ -329,8 +332,9 @@ export function updateBrowserVisitMetadata(
   // 旧 tab 的标题和图标事件不能改写同 URL 的较新访问。
   if (!current || !existing || existing.lastVisitedAt !== lastVisitedAt) return;
   const title = metadata.title || existing.title;
-  const faviconUrl = metadata.faviconUrl ?? existing.faviconUrl;
-  // 内存展示保留页面原值；持久化归一化只在 updateScopes 写盘前比较，避免 data/file 图标更新被跳过。
+  const faviconUrl = isCachedFaviconDataUrl(metadata.faviconUrl)
+    ? metadata.faviconUrl
+    : existing.faviconUrl;
   if (title === existing.title && faviconUrl === existing.faviconUrl) return;
   updateScopes((state) => ({
     ...state,

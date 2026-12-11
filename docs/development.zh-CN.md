@@ -127,6 +127,10 @@ node apps/anet-one-cli/packages/cli/dist/anet-one.cjs --help
 
 第三方声明生成、发行校验流程及声明在发行物中的位置见 [third-party/README.md](../third-party/README.md)。
 
+构建工具不上报使用数据，也不检查自身新版本。Turborepo 通过 `apps/anet-one-cli/scripts/turbo.mjs` 启动，该脚本设置 `TURBO_TELEMETRY_DISABLED=1` 与 `DO_NOT_TRACK=1`；Desktop Agent 构建与 E2E 容器镜像设置同样的变量。仓库 `.npmrc` 为 pnpm 设置 `update-notifier=false`，Desktop 打包以 `NO_UPDATE_NOTIFIER=1` 运行 electron-builder。
+
+独立 Server 安装包从 `https://nodejs.org/dist`（或 `ANET_ONE_NODE_DIST_MIRROR` 指定的镜像）下载 Node 运行时，使用前按同一发布目录的 `SHASUMS256.txt` 校验归档。
+
 ### 桌面版
 
 ```bash

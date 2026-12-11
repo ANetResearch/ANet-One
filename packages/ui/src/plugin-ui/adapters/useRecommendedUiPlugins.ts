@@ -1,4 +1,3 @@
-import { withPluginTelemetry } from "@anet-one/services";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "@/hooks/useServices.js";
 import { useScopedPluginManagementStore } from "@/store/pluginManagementStore.js";
@@ -91,15 +90,11 @@ export function useRecommendedUiPlugins(target: {
     setFailure(undefined);
     try {
       const management = store.getState();
-      const operationService = withPluginTelemetry(service, {
-        entry: "recommended_ui",
-        client_kind: "desktop",
-      });
       const succeeded = !item.installed
         ? item.restorable
-          ? await management.restoreBuiltin(item.id, operationService)
-          : await management.installPlugin(item.name, item.marketplace, operationService, "user")
-        : await management.setEnabled(item.id, true, operationService, "workspace");
+          ? await management.restoreBuiltin(item.id, service)
+          : await management.installPlugin(item.name, item.marketplace, service, "user")
+        : await management.setEnabled(item.id, true, service, "workspace");
       if (!succeeded) {
         const message = store.getState().error;
         if (message && isCurrent()) setFailure({ context, message });

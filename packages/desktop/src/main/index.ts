@@ -8,18 +8,14 @@ import {
   BROWSER_LOCAL_PREVIEW_PRIVILEGES,
   installBrowserLocalPreview,
 } from "@desktop/main/browser-local-preview/index.js";
-import { installRequestSecurityDiagnostics } from "./request-security-edition/index.js";
-import { createLocalTtftExporter } from "./localTtftExporter.js";
 /* eslint-disable max-lines */
 import "./desktopEarlyDataBaseDirBootstrap.js";
 import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
-import { powerMonitor, powerSaveBlocker } from "electron";
-import { crashCapturePaths } from "./appCrashCaptureBootstrap.js";
+import { powerSaveBlocker } from "electron";
 import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
 } from "./databaseStartupRelay.js";
-import { ensureDesktopDeviceMidSync } from "./desktopDeviceMid.js";
 import {
   createDesktopContextPromptRollout,
   createElectronDesktopContextPromptConfigFetcher,
@@ -54,7 +50,6 @@ import {
   nativeImage,
   protocol,
   session,
-  shell,
   webContents,
 } from "electron";
 import { randomUUID } from "node:crypto";
@@ -67,9 +62,7 @@ import {
   createSettingService,
   buildRuntimeProcessEnvPatch,
   captureLoginShellEnvSnapshot,
-  getAppConfigDir,
   getConversationWorkspaceDir,
-  getExportLogDir,
   getANetOneDataRootDir,
   normalizeRuntimeProcessEnv,
   setDataBaseDir,
@@ -95,7 +88,6 @@ import {
   resolveRuntimeANetOneProductServices,
   resolveWebRemoteControlEndpoints,
   DEFAULT_LOCALE,
-  toZhOrEnLocale,
   ANET_ONE_VERSION,
   resolveConfigServiceUrl,
   type UpdateStatePayload,
@@ -103,8 +95,7 @@ import {
   InternalChannels,
   ANET_ONE_AGENT_PROVIDER,
 } from "@anet-one/shared";
-import { logger, webRemoteControlRelayLogger, flushLocalTtftLogs } from "./logger.js";
-import { markMainLaunchAppReady } from "./desktopLaunchMarks.js";
+import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 import {
   acknowledgePostUpdateReleaseNotes,
@@ -120,10 +111,6 @@ import {
 } from "./autoUpdater.js";
 import { BroadcastHub } from "./broadcastHub.js";
 import { TaskRealtimeBus } from "./taskRealtimeBus.js";
-import { createRendererActionTraceBroker } from "./rendererActionTraceBroker.js";
-import { createRendererActionTraceExporter } from "./rendererActionTraceExporter.js";
-import { registerRendererActionTraceIpc } from "./rendererActionTraceIpc.js";
-import { createRendererActionTraceRollout } from "./rendererActionTraceRollout.js";
 import {
   resolveAppShutdownPolicy,
   selectAppShutdownPolicy,
@@ -141,11 +128,8 @@ import {
 import { createWebRemoteControlManager } from "./webRemoteControlManager.js";
 import { readBootstrapApplicationLocale } from "./desktopApplicationLocaleBootstrap.js";
 import {
-  createMobileLogSink,
   createWebRemoteControlDeviceStorage,
-  pullAndExportMobileLogs,
   runWebRemoteControlActionInRenderer,
-  type MobileLogSink,
 } from "#src/main/web-remote-relay/index.js";
 import { createWebRemoteControlFeatureGate } from "./webRemoteControlFeatureGate.js";
 import { reconnectWebRemoteControlWorkspaceInRenderer } from "./webRemoteControlRendererReconnect.js";
@@ -250,13 +234,8 @@ import {
   saveCliMcpToUserDirectory,
 } from "./mcpUserDirectory/index.js";
 import { registerRemoteIpcHandlers } from "./desktopMainIpcRemote.js";
-import { registerCrashEventMonitor } from "./desktopCrashCapture.js";
-import {
-  configureDesktopResourceTelemetry,
-  registerDesktopResourceTelemetry,
-  stopDesktopResourceTelemetry,
-} from "./desktopResourceTelemetry.js";
-import { registerRendererHeapSampleIpc } from "./processResourceRendererHeapSource.js";
+import { registerProcessGoneLog } from "./desktopProcessGoneLog.js";
+import { cleanupRetiredLocalData } from "./retiredLocalDataCleanup.js";
 import { applyDesktopChromiumNetworkPolicies } from "./desktopNetworkPolicy.js";
 import { applyEmbeddedBrowserPermissionPolicy } from "./embeddedBrowserPermissionPolicy.js";
 import { createEmbeddedBrowserSitePermissionStore } from "./embeddedBrowserSitePermissionStore.js";
@@ -264,7 +243,6 @@ import {
   createEmbeddedBrowserPermissionUiBridge,
   setActiveEmbeddedBrowserPermissionUiBridge,
 } from "./embeddedBrowserPermissionUiBridge.js";
-import { mapANetOneEnvToArmsRumEnv } from "@anet-one/shared";
 import type { BrowserCommand } from "@anet-one/shared";
 import {
   findWindowsProcessesReferencingResourceMarkers,
@@ -274,7 +252,6 @@ import {
   snapshotWindowsPackagedResources,
   WINDOWS_UPDATE_LOCK_RELEASE_GRACE_MS,
 } from "./windowsInstallResourceLocks.js";
-import { mainMemoryDiagnosticsRegistry } from "./mainMemoryDiagnostics.js";
 import {
   PLUGIN_SANDBOX_PRIVILEGED_SCHEME,
   getPluginSandboxHost,
@@ -363,23 +340,16 @@ const linuxDesktopIntegrationIconPath =
       ? join(process.resourcesPath, "icon_512x512.png")
       : join(import.meta.dirname, "../../build/icons/512x512.png")
     : iconPath;
-// 冷启动竞态修复：初值取 setting.json 里持久化的界面语言（同步读取），而不是 DEFAULT_LOCALE。
-// 以前要等 whenReady 异步读完设置才赋值，这之前发出的请求（远控 notification/status、遥测等）
-// 都带 X-Client-Language=zh-CN。首次启动没有设置文件时，在 app ready 后按系统语言确定。
+// 冷启动竞态修复：初值取 setting.json 里持久化的界面语言（同步读取），而不是 DEFAULT_LOCALE，
+// 菜单与窗口在异步读完设置之前就以用户语言呈现。首次启动没有设置文件时，在 app ready 后按系统语言确定。
 const bootstrapApplicationLocale = readBootstrapApplicationLocale();
 let currentApplicationLocale: Locale = bootstrapApplicationLocale ?? DEFAULT_LOCALE;
-// 界面语言是否已确定（持久化设置 / 系统语言 / renderer 推送三者之一）。未确定前，
-// 可选带语言头的请求一律不带 X-Client-Language，不能拿 DEFAULT_LOCALE 冒充用户语言。
-let applicationLocaleResolved = bootstrapApplicationLocale !== undefined;
 /**
  * Agent 回复语言的实时值（docs/i18n/agent-reply-language.md）。每个窗口有自己的 Local Host，
  * 所以由 Main 持有、写盘后推送给所有 Host；Host 只认 InitLocal 初值与 reply-language-changed。
  * 启动时在 spawn 任何 Host 之前从 setting.json 读初值。
  */
 let currentReplyLanguage: string | null = null;
-function resolveKnownApplicationLocale(): Locale | undefined {
-  return applicationLocaleResolved ? currentApplicationLocale : undefined;
-}
 let closeToTrayOnWindows = true;
 // CR-01：托盘实例创建结果（模块级，关窗分支读取）。DBus 能力探测通过不等于 Electron
 // Tray 创建成功；隐藏窗口前必须确认最终用户入口真实存在，否则隐藏即失联。
@@ -678,17 +648,6 @@ const WINDOWS_AGENT_FORCE_KILL_TIMEOUT_MS = 2_000;
 
 const broadcastHub = new BroadcastHub();
 const taskRealtimeBus = new TaskRealtimeBus({ logger });
-// 内存诊断计数器：desktopResourceTelemetry 每 60s collect
-// 一次写主日志。will-download 监听数用于观察关窗后 defaultSession 是否残留监听。
-mainMemoryDiagnosticsRegistry.register("taskBus", () => taskRealtimeBus.collectMemoryDiagnostics());
-mainMemoryDiagnosticsRegistry.register("broadcast", () => broadcastHub.collectMemoryDiagnostics());
-mainMemoryDiagnosticsRegistry.register("guest", () =>
-  browserGuestManager.collectMemoryDiagnostics(),
-);
-mainMemoryDiagnosticsRegistry.register("app", () => ({
-  windows: BrowserWindow.getAllWindows().filter((win) => !win.isDestroyed()).length,
-  willDownloadListeners: session.defaultSession.listenerCount("will-download"),
-}));
 const hostProcessLocalEnv = loadHostProcessEnvFromLocalFiles();
 // 在线服务地址（产品配置）：进程环境变量 > 构建期写入值 > 空。Host 进程继承同一份环境
 // （本地 .env 叠加进程环境），因此 Main 与 Host 对功能是否开启的判断一致。
@@ -1013,8 +972,7 @@ app.on("browser-window-created", (_event, win) => {
 const remoteSessionManager = createRemoteWorkspaceSessionManager({
   logger,
   windowHostProcessMap,
-  resolveRemoteAssetDirs: () =>
-    resolveRemoteAssetDirs({}, hostProcessLocalEnv),
+  resolveRemoteAssetDirs: () => resolveRemoteAssetDirs({}, hostProcessLocalEnv),
   resolveWslTarget: resolveCanonicalWslTarget,
   webRemoteControlManagerRef,
 });
@@ -1024,40 +982,17 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
   attachRemoteWorkspaceSessionHost: remoteSessionManager.attachRemoteWorkspaceSessionHost,
   logger,
 });
-const deviceMid = ensureDesktopDeviceMidSync();
-// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数一致，
-// 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
+// /api/v1/client/configs fetcher 供桌面上下文提示灰度使用。
 // 配置服务地址（ANET_ONE_CONFIG_SERVICE_URL）与 Host 读同一组环境；为空时 fetcher 为 null，灰度用默认值。
 const configServiceUrl = resolveConfigServiceUrl({ ...hostProcessLocalEnv, ...process.env });
 const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
   appVersion: ANET_ONE_VERSION || app.getVersion(),
   configServiceUrl,
-  getClientLanguage: () => currentApplicationLocale,
 });
 desktopContextPromptRollout = createDesktopContextPromptRollout({
   fetchConfig: electronClientConfigsFetcher,
   logger,
 });
-const rendererActionTraceRollout = createRendererActionTraceRollout({
-  fetchConfig: electronClientConfigsFetcher,
-  logger,
-});
-const localTtftExporter = createLocalTtftExporter({
-  env: { ...hostProcessLocalEnv, ...process.env },
-  version: ANET_ONE_VERSION || app.getVersion(),
-  logger,
-});
-ipcMain.on(PlatformChannels.ReportLocalTtftBatch, (_event, batch: unknown) =>
-  localTtftExporter.enqueue(batch),
-);
-const rendererActionTraceBroker = createRendererActionTraceBroker({
-  exporter: createRendererActionTraceExporter({
-    ...hostProcessLocalEnv,
-    ...process.env,
-  }),
-  logger,
-});
-let disposeRendererActionTraceIpc: (() => void) | undefined;
 const webRemoteControlAppVersion = ANET_ONE_VERSION || app.getVersion();
 
 function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
@@ -1082,25 +1017,10 @@ let startupOpenWorkspaceRequest: ExplicitStartupWorkspaceRequest | null =
       ? { path: startupDeepLinkWorkspacePath, source: "deep-link" }
       : null;
 
-// 手机实时日志落盘目录：放在 logs/ 下，「导出日志」打包时自动带上。
-function getMobileRealtimeLogDir(): string {
-  return join(getAppConfigDir(), "logs", "mobile");
-}
-let mobileLogSink: MobileLogSink | undefined;
-// 首次收到 mobile-log 时再创建：数据目录在启动后才最终确定，不能在模块加载时固化路径。
-function getMobileLogSink(): MobileLogSink {
-  mobileLogSink ??= createMobileLogSink({ rootDir: getMobileRealtimeLogDir(), logger });
-  return mobileLogSink;
-}
-
 const webRemoteControlManager = createWebRemoteControlManager({
-  mobileLogSink: { append: (target, events) => getMobileLogSink().append(target, events) },
   // 产品配置的中继与手机网页地址；未配置时功能门关闭，这两个值不会被使用。
   relayWsUrl: webRemoteControlEndpoints?.relayWsUrl ?? "",
   mobileRemoteControlUrl: webRemoteControlEndpoints?.remoteWebUrl ?? "",
-  // 远控通知轮询在模块加载时就启动，界面语言确定前不带语言头（不拿默认中文冒充）。
-  getClientLanguage: resolveKnownApplicationLocale,
-  deviceMid,
   deviceName: hostname(),
   appVersion: webRemoteControlAppVersion,
   // 中继凭据端口：不读取厂商 JWT 与用户 id。自托管中继的配对方案不在本分发范围内，
@@ -1131,7 +1051,6 @@ const webRemoteControlManager = createWebRemoteControlManager({
   },
   featureGate: createWebRemoteControlFeatureGate(webRemoteControlEnabled),
   logger,
-  relayMessageLogger: webRemoteControlRelayLogger,
   platformHandlers: {
     isDockerAvailable: () => isDockerDaemonAvailable(),
     listWSLDistros: () => listAvailableWSLDistros(),
@@ -1179,27 +1098,6 @@ const webRemoteControlManager = createWebRemoteControlManager({
     webRemoteControlSharedHostAttachments.disposeRemoteSession(remoteSessionId),
 });
 webRemoteControlManagerRef.current = webRemoteControlManager;
-webRemoteControlManager.startNotifications();
-broadcastHub.onMobilePushRun = (run) => webRemoteControlManager.observeNotificationRun(run);
-// owner 必须在事件到达时同步确认；开关与 locale 由 MobilePushConnection 在确认后再异步读取。
-broadcastHub.onMobilePushEvent = (event) =>
-  webRemoteControlManager.sendNotification(event, () =>
-    mainSettingService.get().then(
-      (settings) => ({
-        enabled: settings.mobilePushEnabled !== false,
-        // 手机推送契约只有中英两套文案，非中文界面语言推英文。
-        locale: toZhOrEnLocale(settings.locale),
-      }),
-      () => {
-        logger.warn("[mobile-push] notification settings unavailable");
-        throw new Error("settings_unavailable");
-      },
-    ),
-  );
-app
-  .whenReady()
-  .then(() => powerMonitor.on("resume", () => void webRemoteControlManager.refreshNotifications()));
-app.on("will-quit", () => webRemoteControlManager.disposeNotifications());
 registerChromeExtensionIpcHandlers({ bridge: chromeExtensionBrowserBridge, logger });
 // E2E 运行不监听扩展端口：开发者本机 Chrome 若装了扩展，会连进测试实例并改变 browser discovery 结果。
 if (!process.env.ANET_ONE_E2E_RUN_ID?.trim()) {
@@ -1393,11 +1291,6 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
   markForceQuit(reason);
   windowsCuaOperationIndicator.dispose();
   browserScreenshotSurfaceCoordinator.dispose();
-  // Bug 根因：资源样本改为 5 分钟窗口后，退出仍直接 stop 会清空未满窗口的数据。
-  // 退出时只排空已存在的角色 / Agent 内存窗口，不启动新采样、目录扫描或外部探针。
-  stopDesktopResourceTelemetry({ flushPendingWindows: true });
-  disposeRendererActionTraceIpc?.();
-  disposeRendererActionTraceIpc = undefined;
 
   const preinstalledToolsToDispose = preinstalledToolsProcess;
   preinstalledToolsProcess = undefined;
@@ -1417,11 +1310,6 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
     preinstalledToolsToDispose?.dispose(),
     // 退出屏障结束后再启动窗口尺寸写入，可能在 app.exit 前留下 setting.json.lock。
     // 尺寸已在 resize 防抖或最大化状态变化时保存，退出屏障不再创建新的尺寸写入。
-    localTtftExporter.shutdown(),
-    flushLocalTtftLogs(),
-    rendererActionTraceBroker.shutdown().catch((error) => {
-      logger.warn(`[app-quit] renderer action trace shutdown failed (${reason}):`, error);
-    }),
     // 旧流程先等待 Cron 的 1.5s deadline，再启动 Host timer，导致声明的
     // 4.5s/9s 退出总预算被串行放大。两类 owner 无关闭依赖，统一并行进入同一屏障。
     (async () => {
@@ -1866,23 +1754,6 @@ async function executeDesktopCommandForApp(
     },
     credentialsDir: getCredentialsDir(),
     currentApplicationLocale,
-    pullMobileLogs: (windowId) =>
-      pullAndExportMobileLogs(windowId, {
-        findTarget: (id) => webRemoteControlManager.findMobileLogPullTarget(id),
-        pull: (id, query, onShard) => webRemoteControlManager.pullMobileLogs(id, query, onShard),
-        exportDir: getExportLogDir(),
-        realtimeLogDir: getMobileRealtimeLogDir(),
-        locale: currentApplicationLocale,
-        showMessage: async (options) => {
-          const parent = senderWindow && !senderWindow.isDestroyed() ? senderWindow : undefined;
-          const result = parent
-            ? await dialog.showMessageBox(parent, options)
-            : await dialog.showMessageBox(options);
-          return result.response;
-        },
-        showItemInFolder: (path) => shell.showItemInFolder(path),
-        logger,
-      }),
   });
 }
 
@@ -1921,20 +1792,18 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
 }
 
 function rebuildMenu() {
-  void mainSettingService.get().then(
-    (settings) => {
-      rebuildApplicationMenu({
-        currentApplicationLocale,
-        executeDesktopCommand: executeDesktopCommandForApp,
-        currentZoomLevel: resolveFocusedDesktopZoomLevel(),
-        // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
-        shortcutBindings: settings.shortcutBindings,
-        // 快捷键录制态：摘掉可配置 accelerator，防止录制 menu 通道命令时按键直接触发原命令
-        // （macOS 系统菜单先于 renderer 吃掉按键，renderer 侧 preventDefault 拦不住）。
-        disableShortcutAccelerators: shortcutRecordingActive,
-      });
-    },
-  );
+  void mainSettingService.get().then((settings) => {
+    rebuildApplicationMenu({
+      currentApplicationLocale,
+      executeDesktopCommand: executeDesktopCommandForApp,
+      currentZoomLevel: resolveFocusedDesktopZoomLevel(),
+      // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
+      shortcutBindings: settings.shortcutBindings,
+      // 快捷键录制态：摘掉可配置 accelerator，防止录制 menu 通道命令时按键直接触发原命令
+      // （macOS 系统菜单先于 renderer 吃掉按键，renderer 侧 preventDefault 拦不住）。
+      disableShortcutAccelerators: shortcutRecordingActive,
+    });
+  });
   updateWindowsDesktopTrayMenu();
 }
 
@@ -2079,7 +1948,6 @@ function openUpdateStatusWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
-      additionalArguments: [`--device-id=${deviceMid}`],
     },
   });
   // 更新窗口要保留系统窗口控件，但不能允许缩放或全屏。
@@ -2281,7 +2149,6 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有
     // 已恢复 workspace 建立后台索引。始终注入 canonical fallback，才能覆盖非 active 历史目录已删除的情况。
     agentSpawnFallbackCwd: getConversationWorkspaceDir(),
-    deviceMid,
     remoteAssets: resolveRemoteAssetDirs({}, hostProcessLocalEnv),
     runtimeProcessEnvPatchPromise: runtimeProcessEnvPreparation.patchPromise,
     runtimeProcessEnvFallbackPatch: runtimeProcessEnvPreparation.fallbackPatch,
@@ -2425,8 +2292,6 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
 });
 
 app.whenReady().then(async () => {
-  markMainLaunchAppReady();
-  installRequestSecurityDiagnostics(session.defaultSession.webRequest, logger);
   installLocalMediaPreviewProtocol(session.defaultSession.protocol, {
     isPathAuthorized: localMediaPreviewPathRegistry.isAuthorized,
   });
@@ -2466,7 +2331,6 @@ app.whenReady().then(async () => {
     if (bootstrapSettings.locale) {
       loadedBootstrapLocale = true;
       currentApplicationLocale = bootstrapSettings.locale;
-      applicationLocaleResolved = true;
     }
     currentReplyLanguage = bootstrapSettings.replyLanguage ?? null;
     // Linux 默认值归位迁移（spec：docs/desktop/linux-close-to-tray.md）：shared 迁移无平台
@@ -2512,7 +2376,6 @@ app.whenReady().then(async () => {
   if (!loadedBootstrapLocale) {
     currentApplicationLocale = resolveSystemApplicationLocale();
   }
-  applicationLocaleResolved = true;
 
   // 清单只属于预装进程；异步读取不能成为 Host 或聊天的启动屏障。
   const preinstalledToolsConfiguration = loadPreinstalledToolsCatalog(logger).then((tools) => ({
@@ -2552,14 +2415,14 @@ app.whenReady().then(async () => {
     // 打包态必须与 NSIS 快捷方式使用同一 AUMID，否则 Shell 把它们当成不同应用。
     // 使用构建期产品身份，不依赖用户机器环境；开发态继续保持独立身份。
     app.setAppUserModelId(
-      resolveWindowsAppUserModelIdForFlavor(ANET_ONE_PRODUCT_FLAVOR, { isPackaged: app.isPackaged }),
+      resolveWindowsAppUserModelIdForFlavor(ANET_ONE_PRODUCT_FLAVOR, {
+        isPackaged: app.isPackaged,
+      }),
     );
   }
 
   applyAppIcon(iconPath);
   // Electron 的 net.request 只能在 app ready 后使用；灰度请求仍是旁路预热，不阻塞首个 Host。
-  // 预热曾在读取持久化语言之前启动，X-Client-Language 会带默认语言并进入 1 小时缓存；
-  // 必须在 currentApplicationLocale 确定之后再启动。
   void desktopContextPromptRollout?.refresh();
   installFinderOpenFolderWorkflow({
     platform: process.platform,
@@ -2734,11 +2597,6 @@ app.whenReady().then(async () => {
     applyReplyLanguage,
     applyApplicationLocale: async (locale) => {
       currentApplicationLocale = locale;
-      applicationLocaleResolved = true;
-      // Host 的 ANet One endpoint 请求以此为实时语言；setting.json 写入可能滞后或失败，不能作为来源。
-      for (const child of windowHostProcessMap.values()) {
-        child.postMessage({ type: HostMessageTypes.ApplicationLocaleChanged, locale });
-      }
       windowsCuaOperationIndicator.refreshContent();
       rebuildMenu();
       for (const win of getApplicationWindowsExcludingCuaIndicator()) {
@@ -2816,14 +2674,6 @@ app.whenReady().then(async () => {
       };
     },
     setShortcutRecordingActive,
-    deviceMid,
-  });
-
-  disposeRendererActionTraceIpc = registerRendererActionTraceIpc({
-    rollout: rendererActionTraceRollout,
-    broker: rendererActionTraceBroker,
-    env: process.env,
-    logger,
   });
 
   registerRemoteIpcHandlers({
@@ -2864,16 +2714,16 @@ app.whenReady().then(async () => {
     listSSHConfigAliases,
   });
 
-  configureDesktopResourceTelemetry({
-    deviceMid,
-    platform: process.platform,
-    appVersion: ANET_ONE_VERSION,
-    armsEnv: mapANetOneEnvToArmsRumEnv(desktopRuntimeEnv),
+  registerProcessGoneLog(logger);
+  void cleanupRetiredLocalData({
+    paths: {
+      dataRootDirs: [join(homedir(), ".anet-one"), getANetOneDataRootDir()],
+      userDataDir: app.getPath("userData"),
+    },
+    logger,
+  }).catch((error: unknown) => {
+    logger.warn("[retired-data-cleanup] failed", error);
   });
-  registerCrashEventMonitor(logger, crashCapturePaths);
-  registerDesktopResourceTelemetry(logger);
-  // 主窗口 renderer 的 60 秒 heap 样本入口；随 App 生命周期常驻，只注册一次。
-  registerRendererHeapSampleIpc();
 
   // 本地未打包 dev 构建（app.isPackaged === false）必须跳过远端强制升级 gate。
   // 原因：force-update gate 只看 ANET_ONE_ENV === "production"，但 dev 构建（如 dev:desktop:cua

@@ -128,7 +128,7 @@ export class InMemorySessionEventStore implements SessionEventStorePort {
     this.sessions.delete(sessionId);
   }
 
-  /** 供内存诊断日志读取驻留规模；只数长度，不拷贝。 */
+  /** 驻留规模统计；只数长度，不拷贝。 */
   getStats(): SessionEventStoreStats {
     let events = 0;
     let evictedEvents = 0;

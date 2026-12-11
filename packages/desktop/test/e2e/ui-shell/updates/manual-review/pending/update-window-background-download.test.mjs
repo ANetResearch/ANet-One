@@ -368,7 +368,7 @@ async function runUpdateFixture(windowsVerification = false) {
       "const logger={info:console.log,warn:console.warn,error:console.error};",
       "let listenerCount=0;function onAutoUpdaterStateChanged(fn){listenerCount++;const dispose=subscribeState(fn);return()=>{listenerCount--;dispose()}}",
       "let updateStatusWindow=null;const forceQuitRef={current:false};const explicitQuitRef={current:false};",
-      'const windowsCuaOperationIndicator={ownsWindow:()=>false};const iconPath=undefined;const deviceMid="update-fixture";',
+      "const windowsCuaOperationIndicator={ownsWindow:()=>false};const iconPath=undefined;",
       'const preloadPath=PRELOAD_PATH;let currentApplicationLocale="zh-CN";let theme="anet-light";let offeredVersion="99.0.1";',
       "const localMediaPreviewPathRegistry={clear(){}};let hasPreparedAppQuit=false;let preparationCalls=0;",
       "function shouldConfirmAppQuit(){return false}function confirmAppQuit(){return true}",

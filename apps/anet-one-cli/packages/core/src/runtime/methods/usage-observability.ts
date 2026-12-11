@@ -33,7 +33,6 @@ interface RecordModelUsageInput {
   events: readonly SessionEvent[];
   model: Model;
   networkEventStartIndex: number;
-  parentUserMessageId?: MessageId;
   querySource: ModelUsageQuerySource;
   result?: RuntimeModelTextResult;
   startedAt: number;
@@ -50,7 +49,6 @@ interface RecordTurnUsageInput {
   status: "completed" | "error" | "cancelled";
   traceContext: TraceContext;
   turnId: TurnId;
-  userMessageId?: MessageId;
 }
 
 export async function recordModelUsageFact(
@@ -62,7 +60,6 @@ export async function recordModelUsageFact(
 
   const completedAt = Date.now();
   const networkEvents = modelNetworkEvents(input.events.slice(input.networkEventStartIndex));
-  const retryCount = networkEvents.filter((event) => event.type === "model_retry_scheduled").length;
   const failedNetworkEvent = networkEvents.findLast(
     (event) => event.type === "model_request_failed",
   );
@@ -83,24 +80,15 @@ export async function recordModelUsageFact(
       attemptIndex: input.attemptIndex,
       sessionID: runtime.sessionId,
       turnID: input.traceContext.turnId,
-      traceID: input.traceContext.traceId,
-      spanID: input.traceContext.spanId,
-      assistantMessageID: input.assistantMessageId,
-      parentUserMessageID: input.parentUserMessageId,
       querySource: input.querySource,
       providerId: input.model.providerId,
       modelId: input.model.modelId,
-      reasoningLevel: input.model.options.reasoningLevel,
-      agent: runtime.config.agentName ?? "anet-one-agent",
-      mode: runtime.config.mode ?? "build",
-      taskType: runtime.config.taskType ?? "interactive",
       status: input.status,
       startedAt: input.startedAt,
       firstTokenAt,
       completedAt,
       durationMs,
       timeToFirstTokenMs: firstTokenAt === undefined ? undefined : firstTokenAt - input.startedAt,
-      finishReason: input.result?.finishReason,
       toolCallCount: input.toolCallCount ?? 0,
       inputTokens: usage?.inputTokens,
       outputTokens: usage?.outputTokens,
@@ -108,15 +96,10 @@ export async function recordModelUsageFact(
       cacheCreationInputTokens: usage?.cacheWriteTokens,
       cacheReadInputTokens: usage?.cacheReadTokens,
       providerTotalTokens: usage?.totalTokens,
-      retryCount,
-      retryable: errorInfo.retryable ?? retryCount > 0,
       cancelledByUser: input.status === "cancelled",
       contextExceeded,
       errorType: errorInfo.type,
       errorCode: errorInfo.code,
-      errorMessage: errorInfo.message,
-      rawUsage: usage,
-      providerMetadata: input.result?.providerMetadata,
     });
   } catch (error) {
     runtime.logger?.warn("Usage model fact write failed", {
@@ -162,8 +145,6 @@ export async function recordTurnUsageFact(
     await usageStore.upsertTurnUsage({
       sessionID: runtime.sessionId,
       turnID: input.turnId,
-      traceID: input.traceContext.traceId,
-      userMessageID: input.userMessageId,
       status: input.status,
       startedAt: input.startedAt,
       firstModelStartAt,
@@ -172,9 +153,6 @@ export async function recordTurnUsageFact(
       durationMs: input.completedAt - input.startedAt,
       timeToFirstTokenMs: firstTokenAt === undefined ? undefined : firstTokenAt - input.startedAt,
       modelRequestCount: modelRequests.length,
-      modelRetryCount: modelNetworkEvents(input.events).filter(
-        (event) => event.type === "model_retry_scheduled",
-      ).length,
       toolCallCount: toolScheduledIds.size,
       toolErrorCount: toolErrorIds.size,
       inputTokens: usage?.inputTokens,
@@ -183,7 +161,6 @@ export async function recordTurnUsageFact(
       cacheCreationInputTokens: usage?.cacheWriteTokens,
       cacheReadInputTokens: usage?.cacheReadTokens,
       computedTotalTokens: usage?.totalTokens,
-      retryable: errorInfo.retryable,
       cancelledByUser: input.status === "cancelled",
       contextExceeded,
       errorType: errorInfo.type,
@@ -219,7 +196,6 @@ export async function recordToolUsageFromEvent(
     id: toolUsageId(runtime.sessionId, toolCallId),
     sessionID: runtime.sessionId,
     turnID: event.turnId ?? traceContext.turnId,
-    traceID: event.traceId ?? traceContext.traceId,
     toolCallID: toolCallId as ToolCallId,
     toolName,
     sideEffectScope: metadata?.sideEffectScope,
@@ -291,18 +267,11 @@ export async function recordToolUsageFromEvent(
     }
     if (event.type === SessionEventType.ToolCallResult) {
       const result = payload.result as Record<string, unknown> | undefined;
-      const performance = result?.perf as Record<string, unknown> | undefined;
-      const detail = performance?.detail as Record<string, unknown> | undefined;
-      const command =
-        detail?.kind === "command"
-          ? (detail.command as Record<string, unknown> | undefined)
-          : undefined;
       await usageStore.upsertToolUsage({
         ...base,
         status: "completed",
         completedAt: event.timestamp.getTime(),
         durationMs: numberValue(payload.duration),
-        exitCode: numberValue(command?.exitCode),
         outputBytes: numberValue(result?.returnedBytes ?? result?.originalBytes),
         truncated: result?.truncated === true,
       });
@@ -318,7 +287,6 @@ export async function recordToolUsageFromEvent(
         cancelledByUser: errorType.includes("cancel"),
         errorType,
         errorCode: stringValue(error?.code),
-        errorMessage: stringValue(error?.message),
       });
     }
   } catch (error) {
@@ -362,8 +330,6 @@ function modelNetworkEvents(events: readonly SessionEvent[]) {
       ): payload is {
         type: string;
         reason?: string;
-        retryable?: boolean;
-        message?: string;
         usage?: ModelUsage;
       } => Boolean(payload && typeof payload === "object" && "type" in payload),
     );
@@ -389,29 +355,16 @@ function firstModelTokenAt(
 
 function errorInfoFor(
   error: unknown,
-  failedNetworkEvent: { reason?: string; retryable?: boolean; message?: string } | undefined,
-): { code?: string; message?: string; retryable?: boolean; type?: string } {
+  failedNetworkEvent: { reason?: string } | undefined,
+): { code?: string; type?: string } {
   if (isCoreError(error)) {
-    return {
-      code: error.code,
-      message: error.message,
-      retryable: error.retryable,
-      type: error.type,
-    };
+    return { code: error.code, type: error.type };
   }
   if (error instanceof Error) {
-    return {
-      message: error.message,
-      retryable: failedNetworkEvent?.retryable,
-      type: failedNetworkEvent?.reason ?? error.name,
-    };
+    return { type: failedNetworkEvent?.reason ?? error.name };
   }
   if (failedNetworkEvent) {
-    return {
-      message: failedNetworkEvent.message,
-      retryable: failedNetworkEvent.retryable,
-      type: failedNetworkEvent.reason,
-    };
+    return { type: failedNetworkEvent.reason };
   }
   return {};
 }

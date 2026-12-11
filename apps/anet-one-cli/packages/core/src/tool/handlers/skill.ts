@@ -125,13 +125,6 @@ export const skillHandler: ToolHandler = async (input, context) => {
     return unknownSkillFailure(skill, skillPort, context);
   }
 
-  context.recordSkillTelemetryMetadata?.({
-    name: loaded.metadata.name,
-    ...(loaded.metadata.qualifiedName ? { qualifiedName: loaded.metadata.qualifiedName } : {}),
-    ...(loaded.metadata.pluginId ? { pluginId: loaded.metadata.pluginId } : {}),
-    source: loaded.metadata.source,
-  });
-
   // 判据是请求里的名字，与字节上限、技能门认的是同一个；探针缺席时不加提示。
   const deferredNotice =
     skill === DYNAMIC_WORKFLOW_SKILL_NAME

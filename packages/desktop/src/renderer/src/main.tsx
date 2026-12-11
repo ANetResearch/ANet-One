@@ -1,6 +1,5 @@
 /* eslint-disable max-lines -- Desktop renderer bridge 聚合平台、远端 attachment 与启动编排契约。 */
 import { DatabaseStartupAdmission } from "./databaseStartupAdmission.js";
-import { initializeDesktopLocalTtft } from "./local-ttft/contract.js";
 import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
 import {
@@ -15,8 +14,6 @@ import {
   unregisterRemoteWorkspaceSession,
   createRemoteWorkspaceDisconnectedError,
   playTaskNotificationSound,
-  setStreamClientId,
-  setReactErrorArmsReporter,
 } from "@anet-one/ui";
 import "@anet-one/ui/styles.css";
 import { connectViaMessagePort, createMessagePortServiceConnection } from "@anet-one/client";
@@ -25,9 +22,6 @@ import {
   DesktopCommandIds,
   databaseStartupStateSchema,
   type DatabaseStartupControl,
-  parseLaunchMarks,
-  LAUNCH_MARKS_QUERY_KEY,
-  type LaunchMarks,
   DEFAULT_LOCALE,
   isLocale,
   migrateLegacyThemeId,
@@ -36,7 +30,6 @@ import type { Locale } from "@anet-one/shared";
 import type { IServiceAccessor } from "@anet-one/services";
 import { createDesktopPlatform } from "./desktopPlatform.js";
 import { startPerformanceTimelineCleanup } from "./performanceTimelineCleanup.js";
-import { initializeDesktopUserActionTrace } from "./userActionTraceBootstrap.js";
 import { buildRemoteWorkspaceSessionServicesForRegistration } from "./remoteWorkspaceSessionServices.js";
 import { handleSourceSettingsServicePortMessage } from "./sourceSettingsServicePortBridge.js";
 import {
@@ -52,19 +45,8 @@ type DesktopRendererImportMetaEnv = {
 
 startPerformanceTimelineCleanup();
 
-// T4:renderer bundle 开始执行。同时从 loadURL query 解析 main 注入的 T0-T3。
+// 启动状态超时兜底以 renderer bundle 开始执行的时刻为起点。
 const rendererStartedAt = Date.now();
-const launchMarks: LaunchMarks | null = parseLaunchMarks(
-  new URLSearchParams(window.location.search).get(LAUNCH_MARKS_QUERY_KEY),
-);
-(
-  window as Window & {
-    __ANET_ONE_RENDERER_START__?: number;
-    __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null;
-  }
-).__ANET_ONE_RENDERER_START__ = rendererStartedAt;
-(window as Window & { __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null }).__ANET_ONE_LAUNCH_MARKS__ =
-  launchMarks;
 registerE2EStoreBridgesIfEnabled();
 
 function registerE2EStoreBridgesIfEnabled() {
@@ -158,11 +140,6 @@ const desktopPlatform = createDesktopPlatform({
 });
 const restartAfterCrash = () =>
   desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
-initializeDesktopLocalTtft(desktopPlatform);
-initializeDesktopUserActionTrace({
-  platform: desktopPlatform,
-  isLocalDevelopmentRuntime,
-});
 
 /**
  * 等待 preload 通过 window.postMessage 转发 MessagePort。
@@ -286,9 +263,6 @@ function flushPendingRemoteWorkspaceServicePorts(): void {
 
 function StartupReadyNotifier() {
   useEffect(() => {
-    // T5:React 首次 commit。供启动分阶段耗时计算 react_commit 段。
-    (window as Window & { __ANET_ONE_REACT_COMMIT_AT__?: number }).__ANET_ONE_REACT_COMMIT_AT__ =
-      Date.now();
     // HTML 启动壳的弹出动画结束时，React 首屏可能还没 commit，直接移除壳会露出空白。
     // 这里在 React commit 后通知 index.html，再由启动壳统一判断动画和 React ready 两个条件后退场。
     window.dispatchEvent(new Event("anet-one-react-startup-ready"));
@@ -367,14 +341,6 @@ function initializeBusinessRoot(port: MessagePort): void {
   registerBaseWorkspaceServices(services);
   flushPendingRemoteWorkspaceServicePorts();
   const settingService = supportsSettings ? services.settingService : undefined;
-
-  // 初始化稳定的设备 ID，确保所有 hook 在首次渲染前就使用正确的值
-  setStreamClientId(desktopPlatform.getDeviceId());
-
-  // React 错误边界捕获的异常不会冒泡到 window.onerror，RUM Browser SDK 默认收不到。
-  // 必须在 createRoot 之前注入 reporter：根级 AppErrorBoundary 的职责正是兜住 Root 自身
-  // 渲染崩溃，若依赖 Root 的 effect 注入，则 Root 首帧就崩时上报会丢失。
-  setReactErrorArmsReporter(desktopPlatform);
 
   appRoot?.render(
     <AppErrorBoundary

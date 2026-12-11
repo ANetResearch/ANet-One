@@ -108,13 +108,9 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
     expect(turn!.modelRetryBudget).toBe("unbounded");
   });
 
-  it.each([
-    ["interactive", "main"],
-    ["subagent_child", "subagent"],
-    ["selection_side_chat", "side_chat"],
-  ] as const)(
-    "%s 工具请求继承宿主类型，保持默认重试预算且无准入端口",
-    async (taskType, expectedSessionType) => {
+  it.each(["interactive", "subagent_child", "selection_side_chat"] as const)(
+    "%s 工具请求保持默认重试预算且无准入端口",
+    async (taskType) => {
       const requests: SeenRequest[] = [];
       const runtime = createTestAgentRuntime(
         createSessionId("runtime-admission-websearch-absent"),
@@ -132,7 +128,6 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
       expect(tool).toBeDefined();
       expect(tool!.modelRequestAdmission).toBeUndefined();
       expect(tool!.modelRetryBudget).toBe("default");
-      expect(tool!.modelRequestSessionType).toBe(expectedSessionType);
     },
   );
 
@@ -187,7 +182,7 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
         modelFactory: createTestModelFactory({
           async generateText(_request, observation) {
             const context = observation.invocationContext;
-            seen.push([context?.modelRequestAdmission, context?.modelRequestSessionType]);
+            seen.push(context?.modelRequestAdmission);
             return {
               finishReason: "stop",
               providerMetadata: undefined,
@@ -216,11 +211,7 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
     // 父句柄单独用时仍是父自己的层。
     await parentModel.generateText(request);
 
-    expect(seen).toEqual([
-      [childAdmission, "subagent"],
-      [childAdmission, "subagent"],
-      [parentAdmission, "main"],
-    ]);
+    expect(seen).toEqual([childAdmission, childAdmission, parentAdmission]);
   });
 
   // 修复原因（MR !3127 评审 CR-01）：包装层的 streamText 若是 async generator，要到第一次
@@ -239,11 +230,7 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
         modelFactory: createTestModelFactory({
           async *streamText(_request, observation) {
             const context = observation.invocationContext;
-            seen.push([
-              context?.modelRequestAdmission,
-              context?.modelRequestSessionType,
-              context?.modelRetryBudget,
-            ]);
+            seen.push([context?.modelRequestAdmission, context?.modelRetryBudget]);
             yield { type: "start" };
           },
         } as never),
@@ -275,6 +262,6 @@ describe("runtime model factory binds admission and retry budget (v3 决策 42)"
       // 消费到底
     }
 
-    expect(seen).toEqual([[childAdmission, "other", "unbounded"]]);
+    expect(seen).toEqual([[childAdmission, "unbounded"]]);
   });
 });

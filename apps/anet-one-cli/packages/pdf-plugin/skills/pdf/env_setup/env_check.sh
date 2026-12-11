@@ -66,7 +66,7 @@ else
     $QUIET || echo "optional MISSING: tectonic (LaTeX/Academic; install on demand)"
 fi
 
-# ── ON-DEMAND but NOT substitutable: Office→PDF (LibreOffice/soffice) ──
+# ── ON-DEMAND, installed after the user agrees: Office→PDF (LibreOffice/soffice) ──
 required_on_demand "${PDF_SKILL_DIR}/../../scripts/anet_one_libreoffice.py"
 
 $QUIET || echo "PDF_SKILL_DIR=$PDF_SKILL_DIR"

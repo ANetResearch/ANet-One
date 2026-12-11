@@ -15,8 +15,7 @@ import { readPhaseHoles } from "./workflow-runs-holes.js";
  * journal 里；`currentPhase` 不受上限约束——「控制流在哪」是事实，进不了表也要说。
  */
 /**
- * `run-launched` 的归约：锚点（inputId）
- * 是事件归属的事，状态不装它；这里只搬运脚本声明的阶段表 `phaseNames`，按声明序、裁到与 `phases`
+ * `run-launched` 的归约：只搬运脚本声明的阶段表 `phaseNames`，按声明序、裁到与 `phases`
  * 同一对界。缺席或空表 → 原样返回（只抬水位），键不建：UI 据缺席画一个隐含站点。
  * 同一世只记一次，所以 resume 的 `run-started` 不清它、重放逐条无变化。
  *

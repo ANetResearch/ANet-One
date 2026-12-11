@@ -46,7 +46,7 @@ if command -v fc-list &>/dev/null; then
     fc-list :lang=zh 2>/dev/null | grep -qi "noto\|simhei\|wenquanyi" || { $QUIET || echo "MISSING: CJK fonts"; FAIL=1; }
 fi
 
-# ── ON-DEMAND but NOT substitutable: .doc→.docx / DOCX→PDF / visual check (LibreOffice/soffice) ──
+# ── ON-DEMAND, installed after the user agrees: .doc→.docx / DOCX→PDF / visual check (LibreOffice/soffice) ──
 required_on_demand "${DOCX_SKILL_DIR}/../../scripts/anet_one_libreoffice.py"
 
 $QUIET || echo "DOCX_SKILL_DIR=$DOCX_SKILL_DIR"

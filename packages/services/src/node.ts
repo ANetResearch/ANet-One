@@ -85,8 +85,6 @@ import {
   buildLocalMediaPreviewUrl,
   type DynamicWorkflowMode,
   type ProviderProvisioningSourceTrigger,
-  toBearerAuthorization,
-  ANET_ONE_CLIENT_LANGUAGE_ENV,
 } from "@anet-one/shared";
 
 export {
@@ -154,8 +152,6 @@ export {
   getCredentialsFilePath,
   getExportLogStageDir,
   getExportLogDir,
-  getFeedbackRootDir,
-  getFeedbackLogArchiveDir,
   getGitCheckpointIndexRootDir,
   copyDataDirectory,
   validateDataBaseDirTarget,
@@ -214,8 +210,6 @@ export { createBotsService } from "./bots/botsService.js";
 export { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 export { createOAuthService } from "./oauth/oauthService.js";
 export { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
-export { ensureTelemetryDeviceMid } from "./telemetry/telemetryDeviceMid.js";
-export type { EnsureTelemetryDeviceMidOptions } from "./telemetry/telemetryDeviceMid.js";
 export { importLegacyPersonalProviderConfig } from "./model-provider/legacyPersonalProviderConfigImporter.js";
 export {
   createProviderConfigRuntime,
@@ -325,7 +319,6 @@ export { createHooksService } from "./hooks/hooksService.js";
 export { createMemoryService } from "./memory/memoryService.js";
 export { createOutputStyleService } from "./output-style/outputStyleService.js";
 export { createSettingsSyncService } from "./settings-sync/settingsSyncService.js";
-export { createFeedbackDiagnosticArchive } from "./feedback/feedbackLogArchive.js";
 export { createLocalPromptAttachmentTransferService } from "./prompt-attachment-transfer/promptAttachmentTransferService.js";
 export {
   createLocalConversationShareArtifactSource,
@@ -450,7 +443,6 @@ import {
 } from "./anet-one-agent/anetOneAgentService.js";
 import type { PluginUserOptionsReader } from "./anet-one-agent/pluginHostQueriesClient.js";
 import type { ANetOneAgentCommandResolver } from "./anet-one-agent/anetOneAgentProcessManager.js";
-import { buildAgentTelemetrySpawnEnv } from "./anet-one-agent/agentTelemetryEnv.js";
 import { resolveANetOneAgentPresentationSurface } from "./anet-one-agent/anetOneAgentPresentationSurface.js";
 import { createANetOneTaskServiceAdapter } from "./anet-one-agent/anetOneTaskServiceAdapter.js";
 import { createANetOneSessionService } from "./anet-one-session/anetOneSessionService.js";
@@ -469,7 +461,6 @@ import type { SessionMessageSendRequested } from "#src/session/sessionMailbox.js
 import { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 import { createOAuthService } from "./oauth/oauthService.js";
 import {
-  isKnownOAuthProviderId,
   LINKED_ACCOUNT_CREDENTIAL_KEY,
   OAuthCredentialRepo,
 } from "./oauth/repo/oauthCredentialRepo.js";
@@ -532,10 +523,7 @@ import type {
   RuntimeTaskReporter,
 } from "#src/process/runtimeProcessLifecycle.js";
 import { initializeRuntimeProcessEnv } from "./runtime-tools/runtimeCommandEnv.js";
-import {
-  buildAgentEndpointOriginEnv,
-  buildAgentRuntimeEnv,
-} from "./runtime-tools/agentProxyEnv.js";
+import { buildAgentRuntimeEnv } from "./runtime-tools/agentProxyEnv.js";
 import { ensureAppCaCert } from "./runtime-tools/appCaCert.js";
 import {
   buildHelperOpenArgs,
@@ -543,7 +531,6 @@ import {
   isCuaLocalDevelopmentRuntime,
 } from "@anet-one/anet-one-cua/broker/server";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
-import { ensureTelemetryDeviceMid } from "#src/telemetry/telemetryDeviceMid.js";
 import {
   BROKER_SOCKET_ENV,
   BROKER_UNAVAILABLE_ENV,
@@ -586,9 +573,7 @@ import { resolveBrokerSocketPath } from "@anet-one/anet-one-cua/broker/socketPat
 import {
   DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY,
   formatLogPrefix,
-  isCredentialDecryptError,
   type ServiceAuthorityMode,
-  resolveRuntimeANetOneEndpointOrigin,
   type BrowserBackendDescriptor,
   type BrowserClientMode,
   type BrowserCommand,
@@ -598,11 +583,11 @@ import {
   ANET_ONE_CUA_PLUGIN_AUTHORITY_ENV_KEY,
   type ANetOneAutomation,
   type ANetOneAutomationRun,
-  getCapturedANetOneAgentTelemetryEnv,
   ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
   ANET_ONE_VERSION,
   resolveConversationShareEndpoints,
   resolveRuntimeANetOneProductServices,
+  resolveWebRemoteControlEndpoints,
 } from "@anet-one/shared";
 
 // 这些 conversation-share 实现依赖 Node 文件系统；仅通过 @anet-one/services/node 暴露，
@@ -1158,8 +1143,6 @@ export function createLocalServices(options: {
   >["setWorkspaceProjection"];
   /** 注入后由 ServiceCollection 接管释放，并供 Host 其它 app-managed 下载复用。 */
   hostApiNetworkTransport?: HostApiNetworkTransport;
-  /** Desktop Host 注入 Main 推送的实时界面语言，供 ANet One endpoint 的 X-Client-Language；远端 server 不注入。 */
-  resolveClientLanguage?: () => string | undefined;
   /** Desktop Host 注入 Main 推送的 Agent 回复语言（null 为未设置）；远端与 Web 不注入，CLI 读到 null。 */
   resolveReplyLanguage?: () => string | null;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
@@ -1171,9 +1154,6 @@ export function createLocalServices(options: {
   forwardDynamicWorkflowUserMode?: (mode: DynamicWorkflowMode | undefined) => void;
   /** Desktop Host 请求 Main 登记已校验的插件 UI HTML，换取沙箱句柄。 */
   registerPluginSandbox?: (input: PluginSandboxRegisterInput) => Promise<PluginSandboxHandle>;
-  reportPluginTelemetryEvent?: (
-    event: import("@anet-one/shared").RendererTelemetryEventPayload,
-  ) => void | Promise<void>;
   /**
    * 插件管理变更成功返回（Window Host 侧信号），桌面 Host 用它重推扩展进程的插件清单，
    * 配置与重置还通知该插件的扩展设置订阅者（docs/plugins/extension-host.md §16.7）。
@@ -1236,10 +1216,8 @@ export function createLocalServices(options: {
     "connectHost" | "updateHost" | "readConnectionStates"
   >;
   cuaProductMcpServerResolver?: CuaProductMcpServerResolver;
-  agentTelemetry?: {
-    getDeviceMid?: () => string | undefined;
-    runtimeSurface?: "desktop_local_host" | "remote_workspace_host";
-  };
+  /** Where this host runs the agent; drives the agent's presentation surface. */
+  agentRuntimeSurface?: "desktop_local_host" | "remote_workspace_host";
   /** 窄 App 导航端口，由实际窗口/手机导航 owner 注入；缺席返回 unavailable。 */
   appControlNavigation?: AppControlNavigationPort;
   /**
@@ -1307,9 +1285,6 @@ export function createLocalServices(options: {
   const settingService = createObservableSettingService(
     options?.settingService ?? localSettings!.service,
   );
-  // 设置项 anetOneEndpointOrigin 已无写入入口（端点切换菜单随厂商账号服务一起移除），不再读取。
-  const resolveCurrentANetOneEndpointOrigin = async () =>
-    resolveRuntimeANetOneEndpointOrigin(process.env);
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const credentialCipherProvider =
@@ -1345,19 +1320,14 @@ export function createLocalServices(options: {
       };
     });
   // 不提供厂商账号登录：API 客户端不再观察 401 以退出登录或刷新账号关联。
-  const apiClient = createNodeApiClient({
-    fetchImpl: hostApiNetworkTransport.fetch,
-    resolveANetOneEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
-    resolveClientLanguage: options?.resolveClientLanguage,
-  });
+  const apiClient = createNodeApiClient({ fetchImpl: hostApiNetworkTransport.fetch });
   const systemService = createSystemService();
   // onboarding 资格与任务列表共用同一份全局 tasks-index；repo 懒加载数据库，提前构造不会
   // 增加启动 I/O，后续 session syncer 也继续复用这一实例。
   const taskIndexRepo = new TaskIndexRepo(undefined, options?.projectStorageHostId);
-  // onboarding 完成记录：userId 由登录态补全（apikey/未登录为 null），见 docs/onboarding-record-spec.md。
+  // 首次引导结论：只记录本机是否已结束引导，不含身份或作答内容。
   const onboardingEvidenceLogger = createServiceLogger("onboardingRecordService");
   const onboardingRecordService = createOnboardingRecordService({
-    loadUserId: async () => (await oauthCredentialRepo.loadActiveUserProfile())?.id ?? null,
     // 老用户使用证据不能只查 tasks-index：索引是 session 同步器的衍生投影，同步器在
     // agent/provider 就绪后才回填，而判定在登录完成、主界面挂载时执行，早于回填——
     // 2026-10 线上误弹：索引重建后登录瞬间判定看到空索引，老用户被当成新用户弹出引导
@@ -1489,7 +1459,6 @@ export function createLocalServices(options: {
   });
   invalidatePluginUiAccounts = () => pluginUiAccounts.invalidate();
   const pluginUiBridgeService = createPluginUiBridgeService({
-    reportTelemetryEvent: options?.reportPluginTelemetryEvent,
     openInstance: (params) => pluginUiAccounts.open(params),
     closeInstance: (params) => pluginUiAccounts.close(params),
     validateInstance: (params) => anetOneAgentService.validateMcpUiInstance(params),
@@ -2100,7 +2069,6 @@ export function createLocalServices(options: {
         }
       : {}),
     credentialCipherProvider,
-    reportPluginTelemetryEvent: options?.reportPluginTelemetryEvent,
     runSessionOperation: (target, operation) =>
       worktreeRemovalGate.runSessionOperation(
         target.sessionId,
@@ -2151,7 +2119,7 @@ export function createLocalServices(options: {
     forwardDynamicWorkflowUserMode: options?.forwardDynamicWorkflowUserMode,
     commandResolver: options?.anetOneAgentCommandResolver,
     presentationSurface: resolveANetOneAgentPresentationSurface({
-      runtimeSurface: options?.agentTelemetry?.runtimeSurface,
+      runtimeSurface: options?.agentRuntimeSurface,
       serviceAuthorityMode: options?.serviceAuthorityMode,
       desktopContextPromptEnabled,
     }),
@@ -2259,16 +2227,6 @@ export function createLocalServices(options: {
           }
         }
       }
-      const telemetryEnv = getCapturedANetOneAgentTelemetryEnv();
-      const telemetryConfigured = Boolean(
-        telemetryEnv.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT || telemetryEnv.OTEL_EXPORTER_OTLP_ENDPOINT,
-      );
-      const telemetryProfile = telemetryConfigured
-        ? await oauthCredentialRepo.loadActiveUserProfile().catch(() => null)
-        : null;
-      const telemetryDeviceMid = telemetryConfigured
-        ? options?.agentTelemetry?.getDeviceMid?.()?.trim()
-        : undefined;
       // Host 是旧配置迁移的唯一写入者。Agent spawn 前等待初始化完成，避免 Worker
       // 先拿到尚不存在的 provider_config.json 并发布短暂空 Registry。
       await providerConfigRuntime.start();
@@ -2283,22 +2241,9 @@ export function createLocalServices(options: {
           noProxy: agentNetwork.noProxy,
           caCertPath: settings.httpProxyCaCertPath,
         }),
-        // 把 host 解析出的权威 origin（含 settings 覆盖）下发给 agent，否则 agent 侧只按
-        // env 推导，test env + 自定义端点时两侧信任判定的输入分叉、官方 MCP 整体 fail closed。
-        ...buildAgentEndpointOriginEnv(await resolveCurrentANetOneEndpointOrigin()),
-        // Agent 模型请求的 X-Client-Language 默认取 Agent 进程 Intl（Dock 启动无 LANG 时回退 en-US），
-        // 跟界面语言无关；这里把 Host 的实时界面语言按 spawn 时下发，切换语言后下一次启动 Agent 生效。
-        // 远端 Host 不注入 resolveClientLanguage，保持远端 Intl 行为。
-        ...buildAgentClientLanguageEnv(options?.resolveClientLanguage?.()),
         // broker 凭据（socket/token）注入 agent spawn env，让内置 anet-one-cua plugin 的
         // computer-use MCP server 经 __anet-one-plugin-host 恢复 token 后连上 broker。
         ...cuaProductHelperEnv,
-        ...buildAgentTelemetrySpawnEnv({
-          deviceMid: telemetryDeviceMid,
-          runtimeSurface: options?.agentTelemetry?.runtimeSurface ?? "remote_workspace_host",
-          telemetryEnv,
-          userId: telemetryProfile?.id,
-        }),
         ...createNodeProviderRuntimePathEnv({
           // Built-in Active 路径按当前 Endpoint 隔离，不能通过同步的固定路径
           // getter 读取；Agent spawn 必须等待本轮 Endpoint Source 完成解析和物化。
@@ -2552,7 +2497,7 @@ export function createLocalServices(options: {
           return {
             askUserQuestionAutoResolutionEnabled:
               settings.askUserQuestionAutoResolutionEnabled !== false,
-            modelIoFullRetentionEnabled: settings.modelIoFullRetentionEnabled === true,
+            modelIoRecordingEnabled: settings.modelIoRecordingEnabled === true,
             pluginAutoRecommendationEnabled: settings.pluginAutoRecommendationEnabled === true,
           };
         },
@@ -2571,9 +2516,10 @@ export function createLocalServices(options: {
   // 分享服务地址来自产品配置（ANET_ONE_SHARE_SERVICE_ORIGIN / ANET_ONE_SHARE_WEB_URL），缺省为空。
   // 未配置时注册不支持的实现：入口隐藏、导入报告不可用，不发出任何请求。
   // 已配置时请求不携带任何凭据；分享服务的鉴权方案不在本分发范围内，由服务端自行决定是否放行。
-  const conversationShareEndpoints = resolveConversationShareEndpoints(
-    resolveRuntimeANetOneProductServices(process.env),
-  );
+  const productServices = resolveRuntimeANetOneProductServices(process.env);
+  const conversationShareEndpoints = resolveConversationShareEndpoints(productServices);
+  // Bot 入口在远程控制面板里，中继与手机网页地址未配置时不显示；此时已存的 Bot 也不在启动时轮询渠道。
+  const botChannelsAvailable = resolveWebRemoteControlEndpoints(productServices) !== null;
   const conversationShareService: IConversationShareServiceType = isDesktopAttachedRemote
     ? createUnsupportedConversationShareService({
         message: "Conversation publishing is not available for remote workspaces",
@@ -2650,7 +2596,7 @@ export function createLocalServices(options: {
           : undefined,
         // 远端与本地 Bot 都读取所属 Environment 的 Model Selection View。
         // 远端启动期不再轮询旧 Preset，避免重新制造一套模型候选事实。
-        runStartupBackgroundTasks: !isDesktopAttachedRemote,
+        runStartupBackgroundTasks: !isDesktopAttachedRemote && botChannelsAvailable,
       }),
     )
     .register(IFileWatcherService, createFileWatcherService())
@@ -2680,7 +2626,6 @@ export function createLocalServices(options: {
       IPluginManagementService,
       createPluginManagementService({
         anetOneAgentService,
-        reportTelemetryEvent: options?.reportPluginTelemetryEvent,
         onMutationSucceeded: options?.onPluginManagementMutated,
       }),
     )
@@ -2793,77 +2738,6 @@ export function createLocalServices(options: {
   // 见 sharedSqliteRepos 声明处注释：登记全部 tasks-index sqlite 句柄，dispose 链统一关闭
   sharedSqliteRepos.set(services, [taskIndexRepo]);
   return services;
-}
-
-export function createTelemetryUserIdLoader(
-  credentialService: Pick<ICredentialService, "load">,
-): () => Promise<string> {
-  const log = createServiceLogger("telemetry-user-id");
-  return async () => {
-    try {
-      const activeProvider = (await credentialService.load("oauth:active_provider"))?.trim() ?? "";
-      if (!activeProvider) {
-        return "";
-      }
-
-      const rawUserInfo = await credentialService.load(`oauth:${activeProvider}:user_info`);
-      return readTelemetryOAuthUserId(rawUserInfo);
-    } catch (error) {
-      if (!isCredentialDecryptError(error)) {
-        throw error;
-      }
-
-      // Bugfix: telemetry 只是只读 userId 上报入口，不能抢在 host OAuthService 前
-      // 对损坏凭据做半套清理；否则会漏掉派生模型 provider key 的 logout 收口。
-      log.warn(undefined, "skip telemetry user id: OAuth credential decrypt failed", error);
-      return "";
-    }
-  };
-}
-
-/** 仅给同一事件账号返回当前 ANet One JWT；不缓存、不修改登录凭据。 */
-export function createTelemetryAuthorizationLoader(
-  credentialService: Pick<ICredentialService, "load">,
-): (userId: string) => Promise<string | null> {
-  return async (userId) => {
-    if (!userId) return null;
-    try {
-      const provider = (await credentialService.load("oauth:active_provider"))?.trim();
-      // 早期版本的各登录渠道都持有 ANet One 主 JWT；不能用旧的渠道白名单阻断远控和上报。
-      if (!provider || !isKnownOAuthProviderId(provider)) return null;
-      const readUserId = async () =>
-        readTelemetryOAuthUserId(await credentialService.load(`oauth:${provider}:user_info`));
-      if ((await readUserId()) !== userId) return null;
-      const jwt = await credentialService.load("anetonejwttoken");
-      // 退出/切账号可能发生在异步读取期间；禁止将旧身份的 token 附到其他账号事件上。
-      if (
-        (await credentialService.load("oauth:active_provider"))?.trim() !== provider ||
-        (await readUserId()) !== userId
-      )
-        return null;
-      return toBearerAuthorization(jwt);
-    } catch {
-      return null;
-    }
-  };
-}
-
-function readTelemetryOAuthUserId(rawUserInfo: string | null): string {
-  if (!rawUserInfo) {
-    return "";
-  }
-
-  try {
-    const parsed = JSON.parse(rawUserInfo) as {
-      id?: unknown;
-      user_id?: unknown;
-    };
-    const id = typeof parsed.id === "string" ? parsed.id : "";
-    const userId = typeof parsed.user_id === "string" ? parsed.user_id : "";
-    return id.trim() || userId.trim();
-  } catch {
-    return "";
-  }
 }
 
 export function disposeServiceResources(services: ServiceCollection): void {
@@ -3004,17 +2878,6 @@ export async function createServerHostServices(options: {
     buildServerRemoteWorkspaceIdentity({ serverId: options.sourceServerId, workspacePath: "/" }),
   );
   if (!projectStorageHostId) throw new Error("Invalid Source Server storage identity");
-  // Bug 原因：billing/balance 把 X-Device-Mid 当必填，而独立 Server 主机没有 Desktop main 写设备身份，
-  // buildANetOneSourceHeaders() 又只读不生成。原修复只放在旧 stdio entry，SSH/WSL/Docker 的 Core 与
-  // Lite HTTP 入口共用本装配却没有确保，首次权益查询返回 400，相关模型被判为不可用。
-  // 收口到本装配，所有独立 Server 入口在创建 services 前得到本机自己的 deviceMid；失败只告警、不阻断启动、不伪造 ID。
-  await ensureTelemetryDeviceMid().catch((error: unknown) => {
-    createServiceLogger("server-host").warn(
-      undefined,
-      "deviceMid 初始化失败，ANet One endpoint 请求将不带 X-Device-Mid:",
-      error instanceof Error ? error.message : String(error),
-    );
-  });
   await migrateApplicationStorage(await createSettingService().get(), projectStorageHostId);
   const workspaceAliasRepo = new SourceServerWorkspaceAliasRepo();
   const workspaceIdentityMapper = new SourceServerWorkspaceIdentityMapper();
@@ -3049,9 +2912,3 @@ export async function createServerHostServices(options: {
 
 export { scopeConversationShareServiceForAttachment } from "./conversation-share/conversationShareConnectionScope.js";
 export { localRuntimeNetworkCapture } from "./anet-one-agent/localRuntimeNetworkCapture.js";
-
-/** 只下发可打印 ASCII 的界面语言；缺失时不写该键，Agent 回落自身 Intl。 */
-function buildAgentClientLanguageEnv(locale: string | undefined): Record<string, string> {
-  const value = locale?.trim();
-  return value && /^[\x20-\x7e]+$/.test(value) ? { [ANET_ONE_CLIENT_LANGUAGE_ENV]: value } : {};
-}

@@ -15,6 +15,7 @@ import { BrowserSiteSettingsEntry } from "@/browser-use/BrowserSiteSettingsEntry
 import { BrowserToolbar } from "@/EmbeddedBrowserPaneParts.js";
 import { useBrowserPageExport } from "@/browser-use/useBrowserPageExport.js";
 import {
+  cacheBrowserFavicon,
   captureBrowserVisitPreview,
   captureBrowserElementScreenshot,
 } from "@/browser-use/browserElementScreenshot.js";
@@ -1354,20 +1355,25 @@ export function UnifiedBrowserView({
       }
       if (node) {
         const listener = (event: ElectronWebviewFaviconEvent) => {
-          onPageMetadataChangeRef.current?.({
-            faviconUrl: event.favicons[0] ?? null,
-          });
-          updateBrowserVisitMetadata(
-            recentVisitsScopeKey,
-            activeCommittedUrlRef.current,
-            committedVisitRef.current?.webview === node
-              ? committedVisitRef.current.lastVisitedAt
-              : NaN,
-            {
-              title: "",
-              faviconUrl: event.favicons[0] ?? null,
-            },
-          );
+          const faviconUrl = event.favicons[0] ?? null;
+          onPageMetadataChangeRef.current?.({ faviconUrl });
+          const visit = committedVisitRef.current;
+          if (!faviconUrl || visit?.webview !== node) return;
+          const pageUrl = activeCommittedUrlRef.current;
+          // 最近访问只记录访问时缓存的图标；访问版本不符的迟到结果由 updateBrowserVisitMetadata 丢弃。
+          void cacheBrowserFavicon(node, faviconUrl)
+            .then((cached) => {
+              if (!cached) return;
+              updateBrowserVisitMetadata(recentVisitsScopeKey, pageUrl, visit.lastVisitedAt, {
+                title: "",
+                faviconUrl: cached,
+              });
+            })
+            .catch((error: unknown) =>
+              logger.debug("[browser-use] 最近访问图标缓存失败", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
+            );
         };
 
         // favicon 是可能只触发一次的 guest 事件；等 useEffect 才接线时，

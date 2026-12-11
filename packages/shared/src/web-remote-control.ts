@@ -1,6 +1,6 @@
 import { z } from "zod";
 /* eslint-disable max-lines -- Web 远程控制共享 App payload 与 workspace bridge 契约。 */
-import type { WebRemoteControlRelayV2PairStatus } from "#src/web-remote-relay/index.js";
+
 import type {
   DockerContainerInfo,
   SSHConfigAliasOption,
@@ -19,7 +19,6 @@ import type {
 import type { ANetOneProvider } from "./anet-one-task-types-core.js";
 import type { SessionWorkflowActivity } from "./anet-one-protocol-v4/sessions-index-workflow-activity.js";
 import type { WebRemoteControlRpcTransportPayload } from "./web-remote-control-rpc-transport.js";
-import type { WebRemoteControlMobileLogAppPayload } from "#src/web-remote-relay/index.js";
 import type { WorkspacePurpose } from "./workspacePurpose.js";
 import type { WebRemoteControlActionPayload } from "#src/web-remote-relay/index.js";
 
@@ -82,35 +81,6 @@ export function createWebRemoteControlConnectionRecoveryTimeoutFailure(
     reason: "connection-recovery-timeout",
     message,
   };
-}
-
-export interface WebRemoteControlRelayDeviceMeta {
-  platform: string;
-  version: string;
-  name: string;
-}
-
-export interface WebRemoteControlMobileViewportInfo {
-  width: number;
-  height: number;
-  devicePixelRatio: number;
-}
-
-export interface WebRemoteControlMobileScreenInfo {
-  width: number;
-  height: number;
-}
-
-export interface WebRemoteControlMobileDeviceInfo extends WebRemoteControlRelayDeviceMeta {
-  userAgent?: string;
-  language?: string;
-  languages?: string[];
-  browserPlatform?: string;
-  viewport?: WebRemoteControlMobileViewportInfo;
-  screen?: WebRemoteControlMobileScreenInfo;
-  timezone?: string;
-  online?: boolean;
-  updatedAt: number;
 }
 
 export interface WebRemoteControlV2QrParams {
@@ -274,7 +244,6 @@ export interface WebRemoteControlStatus {
   mobileViewState?: WebRemoteControlMobileViewState;
   /** Main 校验后的瞬时可见任务；remoteSessionId 仅由所属 bridge 注入，不接受 Web 自报。 */
   mobileTaskView?: (WebRemoteControlMobileTaskView & { remoteSessionId?: string }) | null;
-  mobileDeviceInfo?: WebRemoteControlMobileDeviceInfo;
   qrUrl?: string;
   connectUrl?: string;
   workspacePath?: string;
@@ -493,7 +462,6 @@ export type WebRemoteControlWorkspaceReconnectResponsePayload =
 export interface WebRemoteControlMobileViewStatePayload {
   anet_one_type: "mobile-view-state-update";
   viewState: WebRemoteControlMobileViewState;
-  deviceInfo?: WebRemoteControlMobileDeviceInfo;
 }
 
 export interface WebRemoteControlMobileTaskView {
@@ -578,33 +546,6 @@ export interface WebRemoteControlAppErrorPayload {
   error: string;
 }
 
-export type WebRemoteControlMobileDiagnosticEvent =
-  | "state-transition"
-  | "socket-close"
-  | "socket-error"
-  | "recover-start"
-  | "recover-scheduled"
-  | "pair-status"
-  | "failure";
-
-export interface WebRemoteControlMobileDiagnosticPayload {
-  anet_one_type: "mobile-diagnostic";
-  event: WebRemoteControlMobileDiagnosticEvent;
-  timestamp: number;
-  state?: string;
-  previousState?: string;
-  pairStatus?: WebRemoteControlRelayV2PairStatus;
-  closeCode?: number;
-  closeReason?: string;
-  wasClean?: boolean;
-  wasPaired?: boolean;
-  failureReason?: WebRemoteControlFailureReason;
-  failureMessage?: string;
-  visibilityState?: string;
-  online?: boolean;
-  hiddenDurationMs?: number;
-}
-
 export type WebRemoteControlAppPayload =
   | WebRemoteControlBootstrapRequestPayload
   | WebRemoteControlBootstrapResponsePayload
@@ -624,9 +565,7 @@ export type WebRemoteControlAppPayload =
   | WebRemoteControlRpcTransportPayload
   | WebRemoteControlBridgeDegradedPayload
   | WebRemoteControlAppErrorPayload
-  | WebRemoteControlMobileDiagnosticPayload
-  | WebRemoteControlActionPayload
-  | WebRemoteControlMobileLogAppPayload;
+  | WebRemoteControlActionPayload;
 
 export interface WebRemoteControlWorkspaceTarget {
   workspacePath: string;
@@ -922,7 +861,6 @@ export interface WebRemoteControlMobileViewStateUpdate {
   type: "mobile-view-state-update";
   windowControlSessionId: string;
   viewState: WebRemoteControlMobileViewState;
-  deviceInfo?: WebRemoteControlMobileDeviceInfo;
 }
 
 export type WebRemoteControlWindowControlRequest =

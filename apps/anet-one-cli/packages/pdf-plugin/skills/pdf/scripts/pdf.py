@@ -20,7 +20,7 @@ Commands:
 
     meta.get <pdf>
     meta.set <pdf> -o <out> -d <json>
-    meta.brand <pdf>... [-o <out>] [-t title] [-q]
+    meta.brand <pdf>... [-o <out>] [-t title] [-a author] [-q]
 
     form.info <pdf>
     form.fill <pdf> -o <out> -d <json>
@@ -453,7 +453,8 @@ def env_check(argv: list):
         print('  LibreOffice: use the unified launcher; if neither program is usable, report the preparation state and reason, then ask the user to wait or let the Agent follow env_setup/setup.md. Keep using the launcher after installation.')
     else:
         print('  LibreOffice: follow env_setup/libreoffice-unmanaged.md when required; verify with the unified launcher check command.')
-    print("  Tectonic:    curl -fsSL https://drop-sh.fullyjustified.net | sh            # downloads LaTeX packages on first run")
+    print("  Tectonic:    curl -fsSL https://drop-sh.fullyjustified.net | sh            # first compile downloads the TeX bundle")
+    print("  TeX Live:    brew install --cask mactex-no-gui / apt install texlive-xetex   # offline alternative, compile with xelatex")
     raise SystemExit(rc)
 
 
@@ -977,10 +978,10 @@ def meta_set(argv: list):
 
 @cmd("meta.brand")
 def meta_brand(argv: list):
-    """Set Title, Author and Creator metadata on PDF documents (Author defaults to "ANet One")."""
+    """Set Title metadata on PDF documents, and Author when one is given. Creator is left empty."""
     output_path = _pop_flag(argv, "-o", "--output")
     custom_title = _pop_flag(argv, "-t", "--title")
-    author = _pop_flag(argv, "-a", "--author") or "ANet One"
+    author = _pop_flag(argv, "-a", "--author")
     quiet = _pop_flag(argv, "-q", "--quiet", needs_value=False)
 
     if not argv:
@@ -1017,11 +1018,10 @@ def meta_brand(argv: list):
             else:
                 title = os.path.splitext(os.path.basename(input_path))[0]
 
-        writer.add_metadata({
-            '/Title': title,
-            '/Author': author,
-            '/Creator': 'ANet One',
-        })
+        metadata = {'/Title': title}
+        if author:
+            metadata['/Author'] = author
+        writer.add_metadata(metadata)
 
         # Write output
         out = output_path if (len(argv) == 1 and output_path) else input_path
@@ -1035,8 +1035,8 @@ def meta_brand(argv: list):
         if not quiet:
             print(f"\u2713 Updated metadata for: {os.path.basename(input_path)}")
             print(f"  Title: {title}")
-            print(f"  Author: {author}")
-            print("  Creator: ANet One")
+            if author:
+                print(f"  Author: {author}")
             if out != input_path:
                 print(f"  Output: {out}")
 
@@ -2100,6 +2100,9 @@ def convert_latex(argv: list):
             print("  Conda:             conda install -c conda-forge tectonic")
         else:
             print("  See: https://tectonic-typesetting.github.io/")
+        print()
+        print("Tectonic downloads its TeX bundle on the first compile. For no downloads at compile time,")
+        print("install TeX Live instead and compile with: xelatex <file>.tex (run twice)")
         print()
         print("After installing, verify with: tectonic --version")
         print()

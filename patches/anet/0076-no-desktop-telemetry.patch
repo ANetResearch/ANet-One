@@ -1,0 +1,2970 @@
+Subject: Desktop telemetry exporters and resource pipelines removed
+
+Behaviour changes:
+- the desktop main process no longer exports OTLP traces or
+  metrics. The local time-to-first-token exporter (with its span builder
+  and dedupe), the renderer action trace exporter and the broker that
+  turned action batches into spans are deleted, together with the
+  ReportLocalTtftBatch listener and the batch listener of the action trace
+  IPC. The six @opentelemetry/* dependencies of @anet-one/desktop and their
+  electron-builder and bundle.mjs packaging entries are removed;
+  @opentelemetry/api stays in the lockfile through ai@6. The development
+  OTLP receiver script, its e2e fixture and the two OTLP-based TTFT e2e
+  cases (TTFT01, TTFT02) are removed; TTFT03 (local logs) is unchanged.
+- the unused module-details-from-path dependency and its packaging
+  entries are removed.
+- the shared resource-sample schemas (process/resourceSample,
+  process/mcpResourceSamples, process/toolExecResource), the
+  processResourceTelemetry module, the Node self sampler, the Host
+  response types and the services fan-out (emitters, lane tagging,
+  onDynamicProcessResourceSample, onDynamicToolExecResource,
+  onDynamicMcpResourceSamples) are removed.
+- the main-process resource pipeline (desktopResourceTelemetry, 15
+  processResource* modules, resourceMetricsStats) is deleted, with the
+  telemetry-only role pid snapshot and scheduler process registry in
+  resourceManagerWindow. Resource Manager on-demand snapshots, host agent
+  pid registration and the main-window registry used by preinstalled tools
+  are unchanged.
+- Host self, service, agent, MCP and tool-execution resource
+  telemetry and the environment key hashing are deleted.
+  AgentProcessSpawned and AgentProcessExited are kept.
+- the scheduler's 60-second self sample and the
+  scheduler-resource-sample message are removed.
+- renderer heap samples and the ReportRendererHeapSample channel
+  are removed from the UI, preload, platform contract and client globals.
+- the RPC network telemetry middleware is deleted; the Host serves
+  RPC through LoggingChannelServer directly. The task adapter no longer
+  derives model network observations from session events.
+- /api/server-info of packages/server and the server CLI no longer
+  advertises processResourceTelemetry or remoteConversationTelemetry; the
+  shared schemas drop both flags.
+- the periodic memory log lines are removed: the renderer memory
+  diagnostics logger and logMemoryDiagnostics, the Host [memory] line, the
+  main-process memory line and its registry, the services registry and
+  every provider (terminal, file watcher, task adapter, agent service,
+  bots), and collectMemoryDiagnostics on TaskRealtimeBus, BroadcastHub,
+  BrowserGuestManager and the UI stores. The agent's "Process memory
+  sample" line was already removed with the command-line telemetry.
+
+Stored data and protocol compatibility:
+- Server info from an earlier server that still carries the two
+  capability flags parses; the flags are dropped (the client schema is
+  not strict). The server output schema rejects them.
+- Notifications process/resourceSample, process/mcpResourceSamples and
+  process/toolExecResource from earlier agents fall through the services
+  notification handler and are ignored.
+- An earlier desktop that subscribes to the removed dynamic events on a
+  newer server receives the RPC EventError frame; the server does not
+  fail. Earlier desktops only subscribe when the server advertises
+  processResourceTelemetry, which newer servers no longer do.
+- No persisted data changes.
+
+Documentation: services.rst states that the desktop has no OpenTelemetry
+exporter and collects no resource samples, heap samples, RPC timings or
+memory log lines, and that a remote server advertises no telemetry
+capability. The case catalog, coverage matrix and e2e scenario table drop
+TTFT01, TTFT02 and the Windows agent metric probe case.
+architecture-policy.yaml drops host-service-telemetry-existing-file; the
+feature graph drops seeds and invariants for the deleted files.
+
+Testing:
+- New engineering test packages/shared/test/retiredTelemetryCapabilities.test.ts
+  (earlier server info parses without the flags; the output schema
+  rejects them; no resource sample notifications or Host messages).
+- e2eProcessCleanup.test.ts no longer expects the resource telemetry stop
+  in prepareAppQuit.
+- pnpm typecheck; desktop e2e typecheck; architecture:check (new: 0);
+  CLI build and CLI package typechecks; anet-checks (86/4); engineering
+  suite (only the 3 known base failures); oxfmt shows no issue on changed
+  lines (remaining reports pre-exist at HEAD); oxlint shows no new
+  warning; pnpm install --frozen-lockfile with the edited lockfile (only
+  the OpenTelemetry entries removed).
+
+Files: 55 modified, 1 added; 46 removed files are listed in remove.txt
+---
+diff --git a/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml b/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
+index 8006a26c..7a24e492 100644
+--- a/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
++++ b/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
+@@ -747,9 +747,6 @@ nodes:
+       - "docs/monitoring/performance-telemetry-catalog.md"
+       - "docs/monitoring/business-monitoring.md"
+       - "docs/monitoring/event-report-delivery-reliability.md"
+-      - "docs/monitoring/anet-one-cli-resource-telemetry.md"
+-      - "docs/monitoring/process-resource-telemetry.md"
+-      - "docs/monitoring/process-resource-telemetry-fixes.md"
+       - "docs/monitoring/remote-usage-telemetry-v1.md"
+       - "docs/trace/model-attempt-error-diagnostics.md"
+     codeSeeds:
+@@ -757,13 +754,6 @@ nodes:
+         file: "apps/anet-one-cli/packages/adapters/src/model/runner-retry.ts"
+       - symbol: "createANetOneAgentService"
+         file: "packages/services/src/anet-one-agent/anetOneAgentService.ts"
+-      - symbol: "ingestCliResourceSample"
+-        file: "packages/desktop/src/main/processResourceCliSource.ts"
+-      - symbol: "registerHostServiceResourceTelemetry"
+-        file: "packages/desktop/src/host/hostServiceResourceTelemetry.ts"
+-    invariants:
+-      - "Resource telemetry stays outside desktop continuous and mobile replayable task delivery."
+-      - "Only a Server advertising processResourceTelemetry receives resource subscriptions; old Server connections remain usable."
+ 
+   - id: "capability.renderer-user-action-trace"
+     kind: "capability"
+@@ -779,8 +769,6 @@ nodes:
+         file: "packages/ui/src/lib/userActionTraceCatalog.ts"
+       - symbol: "RendererUserActionTelemetry"
+         file: "packages/ui/src/lib/userActionTelemetry.ts"
+-      - symbol: "createRendererActionTraceBroker"
+-        file: "packages/desktop/src/main/rendererActionTraceBroker.ts"
+     invariants:
+       - "Only Electron Desktop Renderer creates ui_action spans; Web/mobile remain no-op."
+       - "Host, CLI, RPC and ANet One Protocol receive no trace changes."
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 641b57ca..7272b369 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -2468,10 +2468,6 @@ exceptions:
+       - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
+       - packages/shared/src/conversation-telemetry/messageTelemetry.ts
+     reason: Preserve the two original file-length annotations while relocating the existing implementation.
+-  - id: host-service-telemetry-existing-file
+-    rule: unmanaged-new-file
+-    paths: [packages/desktop/src/host/hostServiceResourceTelemetry.ts]
+-    reason: Existing main-branch registration point gains a Host-only event and capability gate; adopting the whole Host runtime is outside this telemetry change.
+   - id: browser-device-presets-export-unmanaged-new-files
+     rule: unmanaged-new-file
+     paths:
+diff --git a/docs/conversation-session-case-catalog.md b/docs/conversation-session-case-catalog.md
+index ede3a5b1..a075dd41 100644
+--- a/docs/conversation-session-case-catalog.md
++++ b/docs/conversation-session-case-catalog.md
+@@ -4507,24 +4507,10 @@ RPN-16 回归（2026-09-16）：`remoteWorkspacePreparation.test.ts` 覆盖真
+ 
+ 范围与 MODE-01～07 用例见 [模式验证矩阵](testing/general-coding-mode-verification.md)。新增桌面用例位于 `packages/desktop/test/e2e/ui-shell/navigation/general-coding-mode.test.ts`，覆盖设置偏好、入口隐藏和已有面板保留；已人工验收并转为 ui-shell 正式用例，尚未加入 Docker preset。对话展示由组件单测补充，验证状态以该矩阵为准。
+ 
+-## TTFT01 — 本地发送阶段遥测
+-
+-依据 [Ticket 01](issues/ttft-stage-telemetry/01-local-send-stage-observability.md) 已确认的验收场景：真实 Composer 正文、思考、工具先到，空 start、晚到正文、输出早于 ACK、受控阶段延迟；最终 OTLP Trace/Metric 为断言出口。状态 accepted，自动化候选 `conversation-session/manual-review/pending/conversation-session-ttft-stages.test.ts`；平台 ARMS 验收独立待验证。
+-
+-## TTFT02 — 复杂发送遥测
+-
+-依据 Ticket 02 的已确认验收：排队及转正保留原输入；确认等待沿首次点击；引导隔离；retry attempt 同发送；失败/取消无成功耗时；准备子阶段；后台返回。全部以最终 OTLP 为出口，桌面本地 continuous，pending E2E 不自动晋升。远程/手机不采本地 TTFT，保留现有业务语义。
+-
+-队列场景按本次 queued 输入的成功根记录验证关联、阶段和后台分类；HOLD 输入只构造忙态，
+-不要求其遥测结果也为成功。取消场景必须产生本次新的 `cancelled` 记录，成功根集合与取消前相同，
+-不依赖前一个场景产生固定数量的记录。慢启动期间已接纳输入被误恢复并排除 TTFT 的问题仍保留，
+-本次 case 修正不改变产品恢复或采样规则。
+-
+ ## TTFT03 — 生产本地发送诊断
+ 
+ accepted：不启用云端 TTFT，真实 Enter 提交仍在 App/CLI 本地文件生成关联阶段日志、
+-首正文接收、Store 应用、DOM 提交与绘制估计；准备和模型等待可区分，正文不进入日志。
+-既有 TTFT01/02 云端口径保持不变。候选为
++首正文接收、Store 应用、DOM 提交与绘制估计；准备和模型等待可区分，正文不进入日志。候选为
+ `conversation-session/telemetry/manual-review/pending/conversation-session-ttft-local-logs.test.ts`。
+ 
+ ## MFH：Composer Host 文件搜索（2026-09-16）
+diff --git a/docs/testing/conversation-session-e2e-coverage-matrix.md b/docs/testing/conversation-session-e2e-coverage-matrix.md
+index f9499aef..bc193f67 100644
+--- a/docs/testing/conversation-session-e2e-coverage-matrix.md
++++ b/docs/testing/conversation-session-e2e-coverage-matrix.md
+@@ -4814,22 +4814,6 @@ SILENTDB-01～08 场景已按用户确认语义接纳，定义见 `docs/working-
+ 
+ 范围与 MODE-01～07 用例见 [模式验证矩阵](general-coding-mode-verification.md)。新增桌面用例位于 `packages/desktop/test/e2e/ui-shell/navigation/general-coding-mode.test.ts`，覆盖设置偏好、入口隐藏和已有面板保留；已人工验收并转为 ui-shell 正式用例，尚未加入 Docker preset。对话展示由组件单测补充，验证状态以该矩阵为准。
+ 
+-## TTFT01 — 本地发送阶段遥测
+-
+-依据 [Ticket 01](../issues/ttft-stage-telemetry/01-local-send-stage-observability.md) 已确认的验收场景：真实 Composer 正文、思考、工具先到，空 start、晚到正文、输出早于 ACK、受控阶段延迟；最终 OTLP Trace/Metric 为断言出口。状态 accepted，自动化候选 `conversation-session/manual-review/pending/conversation-session-ttft-stages.test.ts`；平台 ARMS 验收独立待验证。
+-
+-## TTFT02 — 复杂发送归因
+-
+-Ticket 02 已确认排队/转正、二次确认、立即引导隔离、重试后输出、失败取消、准备延迟和后台返回；复用 TTFT01 receiver 和 case-local replay。状态 accepted / pending，候选 `conversation-session/manual-review/pending/conversation-session-ttft-diagnostics.test.ts`。时钟/乱序/进程中断与资源上限由受控接口测试补齐；真实平台和跨平台证据独立记录。
+-
+-TTFT02（2026-09-14）：pending候选已在macOS真实Electron通过6/6，最终OTLP验证6根/6总样本/36主阶段；TTFT01回归3/3。准备延迟、队列、确认、guide、retry、failure/cancel和后台恢复均有断言；跨平台/ARMS未验收，未promotion。受控SIGSTOP/SIGCONT/SIGKILL与时钟/并集/去重/截断见issue证据，不能算其他OS实机覆盖。
+-
+-2026-11-17：现有正式入口 `conversation-session/telemetry/conversation-session-ttft-diagnostics.test.ts`
+-在 macOS Electron 回放 6/6 通过，证据 `packages/desktop/.e2e-artifacts/ttft-case-fix-focus-20261117`。
+-队列按本次 queued 输入验证成功根、阶段和后台分类；取消按本次新增取消记录与成功根集合差分验证。
+-窗口恢复等待原生事件后再请求焦点。产品恢复与 TTFT 排除规则未改，慢启动误恢复问题仍保留；
+-此记录不表示 Windows 验收通过。
+-
+ ## TTFT03 — 生产本地日志
+ 
+ 候选 `conversation-session/telemetry/manual-review/pending/conversation-session-ttft-local-logs.test.ts`，
+@@ -5947,8 +5931,6 @@ WRL01（`pending-promotion-contract-release-state-1-1-20261016-02001f1247`）1/1
+ | conversation-session | `test/e2e/conversation-session/tools/conversation-session-tool-groups-history-restore.test.ts`                                                | PROMOTED                | `pending-resume-52cd-g-26-isolated-20261019` / `pending-resume-52cd-g-26-default-20261019`                                                                                                                                                                                                         |
+ | conversation-session | `test/e2e/conversation-session/tools/conversation-session-tool-history-order.test.ts`                                                         | PROMOTED                | `pending-resume-52cd-g-25-isolated-20261019` / `pending-resume-52cd-g-25-default-20261019`                                                                                                                                                                                                         |
+ | conversation-session | `test/e2e/conversation-session/tools/conversation-session-toolsearch-local-feedback.test.ts`                                                  | PASSED                  | `pending-promotion-formal-isolated-23-20261019` / `pending-promotion-formal-default-23-20261019`                                                                                                                                                                                                   |
+-| conversation-session | `test/e2e/conversation-session/telemetry/conversation-session-ttft-diagnostics.test.ts`                                                       | PROMOTED                | `pending-resume-52cd-g-22-isolated-20261019` / `pending-resume-52cd-g-22-default-20261019`                                                                                                                                                                                                         |
+-| conversation-session | `test/e2e/conversation-session/telemetry/conversation-session-ttft-stages.test.ts`                                                            | PROMOTED                | `pending-resume-52cd-g-21-isolated-20261019` / `pending-resume-52cd-g-21-default-20261019`                                                                                                                                                                                                         |
+ | conversation-session | `test/e2e/conversation-session/execution/conversation-session-turn-error-history-activity.test.ts`                                            | PASSED                  | `pending-promotion-formal-isolated-20-20261019` / `pending-promotion-formal-default-20-20261019`                                                                                                                                                                                                   |
+ | conversation-session | `test/e2e/conversation-session/queue/conversation-session-turn-error-queue-preserved.test.ts`                                                 | PROMOTED                | `pending-resume-52cd-k-19-isolated-20261019` / `pending-resume-52cd-k-19-default-20261019`                                                                                                                                                                                                         |
+ | conversation-session | `test/e2e/conversation-session/execution/conversation-session-turn-steer-probe.test.ts`                                                       | PASSED                  | `pending-promotion-formal-isolated-18-20261019` / `pending-promotion-formal-default-18-20261019`                                                                                                                                                                                                   |
+diff --git a/docs/testing/e2e-business-scenarios.md b/docs/testing/e2e-business-scenarios.md
+index 31c7dab0..f447f2c0 100644
+--- a/docs/testing/e2e-business-scenarios.md
++++ b/docs/testing/e2e-business-scenarios.md
+@@ -182,7 +182,7 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式
+ | [conversation-session/smoke](../../packages/desktop/test/e2e/conversation-session/smoke/)                               |         2 |         0 |          0 |
+ | [conversation-session/subagents](../../packages/desktop/test/e2e/conversation-session/subagents/)                       |        19 |         2 |          0 |
+ | [conversation-session/task-management](../../packages/desktop/test/e2e/conversation-session/task-management/)           |        20 |         4 |          0 |
+-| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         4 |         2 |          0 |
++| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         1 |         0 |          0 |
+ | [conversation-session/tools](../../packages/desktop/test/e2e/conversation-session/tools/)                               |        29 |         1 |          0 |
+ | [conversation-session/workflows](../../packages/desktop/test/e2e/conversation-session/workflows/)                       |        25 |         0 |          9 |
+ | [feedback/help](../../packages/desktop/test/e2e/feedback/help/)                                                         |         3 |         0 |          0 |
+@@ -202,7 +202,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式
+ | [resource-manager/network](../../packages/desktop/test/e2e/resource-manager/network/)                                   |         1 |         0 |          0 |
+ | [resource-manager/processes](../../packages/desktop/test/e2e/resource-manager/processes/)                               |         1 |         0 |          0 |
+ | [resource-manager/storage](../../packages/desktop/test/e2e/resource-manager/storage/)                                   |         1 |         0 |          0 |
+-| [resource-manager/telemetry](../../packages/desktop/test/e2e/resource-manager/telemetry/)                               |         2 |         0 |          0 |
+ | [settings/agent](../../packages/desktop/test/e2e/settings/agent/)                                                       |         2 |         1 |          1 |
+ | [settings/general](../../packages/desktop/test/e2e/settings/general/)                                                   |         4 |         1 |          0 |
+ | [settings/mcp](../../packages/desktop/test/e2e/settings/mcp/)                                                           |         1 |         3 |          0 |
+diff --git a/packages/anet-one-server-cli/src/server-core/http.ts b/packages/anet-one-server-cli/src/server-core/http.ts
+index 5cf0f05e..963d549e 100644
+--- a/packages/anet-one-server-cli/src/server-core/http.ts
++++ b/packages/anet-one-server-cli/src/server-core/http.ts
+@@ -253,8 +253,6 @@ export async function createCoreHttpServer(
+       desktopContinuous: true,
+       websocketRpc: true,
+       virtualProjects: true,
+-      processResourceTelemetry: true,
+-      remoteConversationTelemetry: true,
+       managedWorktrees: true,
+     },
+   });
+diff --git a/packages/client/src/globals.d.ts b/packages/client/src/globals.d.ts
+index 7cb53b20..c31e3181 100644
+--- a/packages/client/src/globals.d.ts
++++ b/packages/client/src/globals.d.ts
+@@ -52,7 +52,6 @@ import type {
+   SSHConfigAliasOption,
+   RendererActionTraceBatchV1,
+   RendererActionTraceConfigV1,
+-  RendererHeapSample,
+   TaskNotificationPayload,
+   WindowScreenshotResult,
+   EmbeddedBrowserDataClearResult,
+@@ -299,8 +298,6 @@ declare global {
+       ): () => void;
+       /** 发送已结束的 ui_action batch；Main 不返回业务结果。 */
+       reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
+-      /** 主窗口 renderer 的 60 秒 heap 读数；单向 send，Main 不回执。 */
+-      reportRendererHeapSample?(sample: RendererHeapSample): void;
+       /** 触发任务状态对应的系统通知 */
+       showTaskNotification(payload: TaskNotificationPayload): void;
+       /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 6dd72425..530a751f 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -117,18 +117,6 @@ const asarCliPath = resolve(
+   "asar.js",
+ );
+ const REQUIRED_ASAR_RUNTIME_MODULES = [
+-  "module-details-from-path",
+-  "@opentelemetry/api-logs",
+-  // Bugfix: telemetry 的 OTLP exporter 会在启动阶段加载 sdk-metrics。pnpm 开发态可从
+-  // workspace 根目录解析，但 electron-builder 不会稳定复制这条 hoisted 依赖，导致安装包启动即崩溃。
+-  // 将 sdk-metrics 作为闭包根注入，同时递归带齐它的 OpenTelemetry 运行时依赖。
+-  "@opentelemetry/sdk-metrics",
+-  // Bugfix：主进程的本地 TTFT / renderer 动作追踪导出器使用 OTLP proto 导出链。pnpm hoisted 布局下
+-  // electron-builder 会把 otlp-transformer 打进 app.asar，却漏拷其传递依赖 protobufjs，已安装应用启动即报
+-  // Cannot find module protobufjs/minimal（开源侧 3.14.0 arm64 DMG 实测复现）。以两个 proto exporter
+-  // 作为闭包根注入，递归带齐 otlp-transformer、protobufjs 与 @protobufjs/* 全链。
+-  "@opentelemetry/exporter-trace-otlp-proto",
+-  "@opentelemetry/exporter-metrics-otlp-proto",
+   "pngjs",
+   // Bugfix: @anet-one/services 的代理连通性探测会动态 require("undici") 取 ProxyAgent。
+   // tsup 虽然把 services 代码并进了主/host 产物，但不会把这个运行时 require 的包内联进去，
+@@ -477,7 +465,7 @@ async function injectHoistedRuntimeModulesIntoAsar(context) {
+ 
+         // pnpm hoisted 布局下，electron-builder 可能把主包打进 app.asar，
+         // 却漏掉它解析时还要去根 node_modules 找的运行时依赖。
+-        // 之前 require-in-the-middle 漏过 module-details-from-path，这次 @fiahfy/icns 又漏了 pngjs，
++        // 之前 @fiahfy/icns 漏过 pngjs，
+         // 最终都会在已安装应用里触发 Cannot find module 并让主进程启动直接崩溃。
+         // 这里按 package.json 递归补齐依赖闭包，避免每次只补一个缺失包、上线后再暴露下一个子依赖。
+         // 只靠 package.json 显式依赖、本包 node_modules 镜像、files include 都没让它稳定进 asar，
+diff --git a/packages/desktop/package.json b/packages/desktop/package.json
+index 9b7cebed..7b67a043 100644
+--- a/packages/desktop/package.json
++++ b/packages/desktop/package.json
+@@ -76,12 +76,6 @@
+     "@modelcontextprotocol/ext-apps": "2.0.0",
+     "@modelcontextprotocol/server": "2.0.0",
+     "@napi-rs/keyring": "2.1.2",
+-    "@opentelemetry/api": "1.9.1",
+-    "@opentelemetry/exporter-metrics-otlp-proto": "0.214.0",
+-    "@opentelemetry/exporter-trace-otlp-proto": "0.214.0",
+-    "@opentelemetry/resources": "2.6.1",
+-    "@opentelemetry/sdk-metrics": "2.6.1",
+-    "@opentelemetry/sdk-trace-base": "2.6.1",
+     "@anet-one/client": "workspace:*",
+     "@anet-one/e2e-report": "workspace:*",
+     "@anet-one/provider": "workspace:*",
+@@ -93,7 +87,6 @@
+     "@anet-one/ui": "workspace:*",
+     "@anet-one/anet-one-cua": "workspace:*",
+     "electron-updater": "6.8.10",
+-    "module-details-from-path": "^1.0.4",
+     "node-forge": "^1.4.0",
+     "node-pty": "^1.0.0",
+     "pkijs": "3.4.3",
+diff --git a/packages/desktop/scripts/bundle.mjs b/packages/desktop/scripts/bundle.mjs
+index df4bfbc7..7ee22837 100644
+--- a/packages/desktop/scripts/bundle.mjs
++++ b/packages/desktop/scripts/bundle.mjs
+@@ -87,15 +87,7 @@ const artifactArchHintsByArch = {
+ };
+ const commandStdoutMaxBuffer = 64 * 1024 * 1024;
+ const requiredRuntimeModules = [
+-  "module-details-from-path",
+   "pngjs",
+-  // Bugfix: telemetry 的 OTLP exporter 在启动阶段依赖 sdk-metrics；开发态 hoist 会掩盖
+-  // electron-builder 漏包。最终产物必须机械校验该闭包，禁止可生成但无法启动的安装包流出。
+-  "@opentelemetry/sdk-metrics",
+-  // 与 afterPack 注入名单同口径：校验 OTLP proto 导出链（exporter → otlp-transformer → protobufjs）完整进包，
+-  // 缺包产物在打包阶段直接失败，而不是等安装后启动崩溃。
+-  "@opentelemetry/exporter-trace-otlp-proto",
+-  "@opentelemetry/exporter-metrics-otlp-proto",
+   // services 里的代理探测会在运行时 require("undici")。
+   // 如果这里只校验 pngjs/ssh2 依赖，打包链路就会放过“产物能生成但主进程启动即缺 undici”的坏包。
+   // 这里把 undici 纳入机械校验，让 bundle 阶段就能把问题拦下来。
+@@ -681,7 +673,7 @@ function verifyPackagedRuntimeDependencies(os, arch) {
+ 
+   // pnpm hoisted 依赖布局下，electron-builder 可能把运行时代码本体装进 app.asar，
+   // 却漏掉它真正解析时仍要去根 node_modules 找的子依赖。
+-  // 之前这里漏过 module-details-from-path，这次又出现了 @fiahfy/icns 缺 pngjs，
++  // 之前这里出现过 @fiahfy/icns 缺 pngjs，
+   // 结果都是安装包能生成，但用户启动后主进程才因为 Cannot find module 崩溃。
+   // 这里在 bundle 后做一次机械校验，避免坏包继续流出去。
+   const asarEntriesWithPackState = parseAsarListWithPackState(
+diff --git a/packages/desktop/src/host/index.ts b/packages/desktop/src/host/index.ts
+index c377700f..26e70cda 100644
+--- a/packages/desktop/src/host/index.ts
++++ b/packages/desktop/src/host/index.ts
+@@ -30,10 +30,7 @@ import {
+   type IDisposable,
+   type IChannelServer,
+   LoggingChannelServer,
+-  NetworkTelemetryChannelServer,
+ } from "@anet-one/rpc";
+-import { registerHostServiceResourceTelemetry } from "./hostServiceResourceTelemetry.js";
+-import { resolveResourceTelemetryEnvironmentKey } from "./hostResourceTelemetryEnvironment.js";
+ import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
+ import {
+   createAppControlNavigationBridge,
+@@ -75,7 +72,6 @@ import {
+   createANetOneAgentConnectionScope,
+   type IServiceAccessor,
+   type ANetOneAgentV4ClientMode,
+-  collectServiceMemoryDiagnostics,
+   createWebRemoteProjectTreeActivityBridge,
+ } from "@anet-one/services";
+ import {
+@@ -224,7 +220,6 @@ import {
+   createRemotePromptAttachmentTransferService,
+   type RemotePromptAttachmentTransferService,
+ } from "./promptAttachmentTransferService.js";
+-import { startHostSelfResourceTelemetry } from "./hostSelfResourceTelemetry.js";
+ type HostRemoteConnection = ServerRemoteConnection;
+ interface HostRemoteConnectionCapabilities {
+   promptAttachmentTransferFactory?: (
+@@ -829,15 +824,6 @@ async function dispatchManualAutomationRun(params: {
+ // Node warning 不是远端连接失败，改成结构化 warn，避免默认 stderr 被误染成 error。
+ process.on("warning", (warning) => logger.warn(`${warning.name}: ${warning.message}`));
+ 
+-// Host 进程自身的 60 秒采样：一次读数两个出口——门控后写本地
+-// `[memory]` 行，同一次读数换算成 HostResourceSample 经 parentPort 送 main 作 heap 来源。
+-// services 计数器由各 service 工厂自注册。
+-const hostSelfResourceTelemetry = startHostSelfResourceTelemetry({
+-  logger,
+-  collectCounters: collectServiceMemoryDiagnostics,
+-  postMessage: parentPort ? (message) => parentPort.postMessage(message) : undefined,
+-});
+-
+ const runtimeProcessLifecycleReporter = {
+   onSpawn(event) {
+     if (!parentPort) {
+@@ -1526,8 +1512,6 @@ async function ensureSourceServerConnectionManager(): Promise<SourceServerConnec
+   });
+   return await sourceServerRuntimeInitializeFlight;
+ }
+-/** 本地 host services 的资源遥测订阅；远端连接的订阅由各自的 connection handle 持有。 */
+-let activeLocalResourceTelemetry: IDisposable | null = null;
+ // 资源管理器采样只在 main 请求时执行一次，Host 不维护任何周期定时器。
+ const hostResourceUsageResponder = createHostResourceUsageResponder({
+   getAgentService: () => activeServices?.getOptional(IANetOneAgentService),
+@@ -1570,23 +1554,6 @@ async function createWindowRemoteConnectionHandle(params: {
+   let managerConnectionInvalidatedSubscription: { dispose(): void } | undefined;
+   let managerReconnectSubscription: { dispose(): void } | undefined;
+   let services: ServiceCollection;
+-  let resourceTelemetry: IDisposable | undefined;
+-  const refreshResourceTelemetry = () => {
+-    resourceTelemetry?.dispose();
+-    // Source 重连会替换 services；遥测也必须释放旧订阅并挂到新一代代理，避免重连后静默丢样本。
+-    resourceTelemetry = registerHostServiceResourceTelemetry({
+-      services,
+-      postMessage: (message) => parentPort?.postMessage(message),
+-      runtimeSurface: "remote",
+-      // SSH/WSL/Docker 也会复用兼容的旧 Source；所有 Server 都须声明能力才订阅新增事件。
+-      telemetrySupported: connection.serverInfo.capabilities.processResourceTelemetry === true,
+-      environmentKey: resolveResourceTelemetryEnvironmentKey(
+-        params.target,
+-        connection.serverInfo.serverId,
+-      ),
+-      onError: (error) => logger.warn("remote resource telemetry subscription failed", error),
+-    });
+-  };
+   let lastNotifiedRecoveryAttempt = 0;
+   let disposed = false;
+   let sourceClosed = false;
+@@ -1737,7 +1704,6 @@ async function createWindowRemoteConnectionHandle(params: {
+         sourceServices: activeServices ?? undefined,
+         targetKind: params.target.kind,
+       });
+-      refreshResourceTelemetry();
+       lastNotifiedRecoveryAttempt = 0;
+       for (const listener of reconnectListeners) listener();
+     });
+@@ -1762,7 +1728,6 @@ async function createWindowRemoteConnectionHandle(params: {
+       if (!disposed && !sourceClosed && event.channel === "state:projects") notifyProjectChange();
+     });
+   }
+-  refreshResourceTelemetry();
+   // 桌面 attachment 对远端媒体走 Host loopback Range 数据面；services 会随 Source 重连换代，
+   // 工厂在调用时再取当前 file service。server 直连保持 renderer inline 读取。
+   const remoteMediaPreviewFactory =
+@@ -1871,7 +1836,6 @@ async function createWindowRemoteConnectionHandle(params: {
+       managerConnectionInvalidatedSubscription?.dispose();
+       managerReconnectSubscription?.dispose();
+       projectSubscription?.dispose();
+-      resourceTelemetry?.dispose();
+       await disposeHostRemoteConnection(connection);
+     },
+   };
+@@ -2176,26 +2140,6 @@ const webRemoteProjectTreeActivity = createWebRemoteProjectTreeActivityBridge({
+   notifyProjectChange,
+ });
+ 
+-function wireLocalResourceTelemetry(services: ServiceCollection): void {
+-  activeLocalResourceTelemetry?.dispose();
+-  activeLocalResourceTelemetry = registerHostServiceResourceTelemetry({
+-    services,
+-    postMessage: (message) => parentPort?.postMessage(message),
+-    runtimeSurface: "local",
+-    onError: (error) => logger.warn("local resource telemetry subscription failed", error),
+-  });
+-}
+-
+-function disposeLocalResourceTelemetry(): void {
+-  try {
+-    activeLocalResourceTelemetry?.dispose();
+-  } catch {
+-    // 资源遥测释放失败不能阻塞 Host 的既有 shutdown barrier。
+-  } finally {
+-    activeLocalResourceTelemetry = null;
+-  }
+-}
+-
+ type ExposedServicePortHandle = {
+   server: IChannelServer & { ready(): void };
+   dispose(): void;
+@@ -2360,8 +2304,7 @@ function exposeServicesOnMessagePort(
+   // attach 模式复用已就绪服务，必须立即初始化新的 RPC MessagePort。
+   logger.info(`creating ChannelServer (deferInit=${deferInit})`);
+   const rawServer = new ChannelServer(protocol, "host", 1000, deferInit);
+-  const loggedServer = new LoggingChannelServer(rawServer, logRpc);
+-  const server = new NetworkTelemetryChannelServer(loggedServer);
++  const server = new LoggingChannelServer(rawServer, logRpc);
+   const agentService = services.getOptional(IANetOneAgentService);
+   const connectionContext = { connectionId: `host-rpc-${randomUUID()}`, clientMode };
+   const connectionScope = agentService
+@@ -2599,8 +2542,6 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
+     windowHostExtensions?.dispose();
+     windowHostExtensions = null;
+     hostNetworkCapture.setCaptureId(null);
+-    hostSelfResourceTelemetry.stop();
+-    disposeLocalResourceTelemetry();
+     disposeAttachedServicePorts();
+     windowHostControllerRuntime.dispose();
+     for (const key of Array.from(cronRunSubscriptions.keys())) {
+@@ -2693,7 +2634,6 @@ function disposeHostResourcesBestEffort(reason: string): void {
+   windowHostExtensions?.dispose();
+   windowHostExtensions = null;
+   hostNetworkCapture.setCaptureId(null);
+-  disposeLocalResourceTelemetry();
+   disposeAttachedServicePorts();
+   windowHostControllerRuntime.dispose();
+   for (const key of Array.from(cronRunSubscriptions.keys())) {
+@@ -4091,7 +4031,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
+         services.register(IExtensionsService, windowHostExtensions.service);
+         services.register(IExtensionViewsService, windowHostExtensions.viewsService);
+         services.register(IExtensionGrantsService, windowHostExtensions.grantsService);
+-        wireLocalResourceTelemetry(services);
+         hasDisposedHostResources = false;
+         disposeHostResourcesInFlight = null;
+         const agentWarmupTargets =
+diff --git a/packages/desktop/src/main/broadcastHub.ts b/packages/desktop/src/main/broadcastHub.ts
+index e3e536f9..0b94d401 100644
+--- a/packages/desktop/src/main/broadcastHub.ts
++++ b/packages/desktop/src/main/broadcastHub.ts
+@@ -44,11 +44,6 @@ export class BroadcastHub {
+   /** 通用 opaque reservation/claim；不保存 Coding Plan 等业务状态。 */
+   private readonly claims = new Map<string, BroadcastClaimRecord>();
+ 
+-  /** 内存诊断计数器；只读 size。 */
+-  collectMemoryDiagnostics(): Record<string, number> {
+-    return { claims: this.claims.size, processes: this.processes.size };
+-  }
+-
+   /** 注册 host process 并监听其广播消息 */
+   register(windowId: number, child: ElectronUtilityProcess): void {
+     this.processes.set(windowId, child);
+diff --git a/packages/desktop/src/main/browserView/browserGuestManager.ts b/packages/desktop/src/main/browserView/browserGuestManager.ts
+index c5d32372..7b25541e 100644
+--- a/packages/desktop/src/main/browserView/browserGuestManager.ts
++++ b/packages/desktop/src/main/browserView/browserGuestManager.ts
+@@ -4484,11 +4484,6 @@ export class BrowserGuestManager {
+     return tab.pendingCdpCommands === 0;
+   }
+ 
+-  /** 内存诊断计数器；只读 size。 */
+-  collectMemoryDiagnostics(): Record<string, number> {
+-    return { tabs: this.tabs.size, closedTabIds: this.closedTabIds.size };
+-  }
+-
+   private detachGuest(tab: ManagedTab): void {
+     const guest = tab.guest;
+     const guestDestroyed = guest ? safeBool(() => guest.isDestroyed(), true) : true;
+diff --git a/packages/desktop/src/main/desktopCronScheduler.ts b/packages/desktop/src/main/desktopCronScheduler.ts
+index 86efec2e..397257f1 100644
+--- a/packages/desktop/src/main/desktopCronScheduler.ts
++++ b/packages/desktop/src/main/desktopCronScheduler.ts
+@@ -5,8 +5,6 @@ import { utilityProcess as electronUtilityProcess } from "electron";
+ import type { UtilityProcess as ElectronUtilityProcess } from "electron";
+ import { HostMessageTypes } from "@anet-one/shared";
+ import { buildHostProcessEnv, schedulerModulePath } from "./desktopRuntimeEnv.js";
+-import { ingestSchedulerSelfResourceSample } from "./processResourceSelfHeapSource.js";
+-import { registerSchedulerProcess, unregisterSchedulerProcess } from "./resourceManagerWindow.js";
+ import type {
+   MainToSchedulerMessage,
+   SchedulerToMainMessage,
+@@ -54,8 +52,6 @@ export function spawnCronScheduler(deps: CronSchedulerDeps): CronSchedulerHandle
+   });
+ 
+   deps.logger.info(`[cron-scheduler] forked scheduler process pid=${child.pid}`);
+-  // 资源遥测的 scheduler 角色 pid 只有 spawn 点知道，这里登记到进程角色注册表。
+-  registerSchedulerProcess(child);
+   let isDisposing = false;
+   let disposePromise: Promise<void> | null = null;
+ 
+@@ -77,13 +73,6 @@ export function spawnCronScheduler(deps: CronSchedulerDeps): CronSchedulerHandle
+       return;
+     }
+ 
+-    // scheduler 自采的 60 秒样本：main 只取 heap 作 scheduler 角色事件的 heap 维度，
+-    // 非法样本在入口按 schema 丢弃。
+-    if (msg.type === "scheduler-resource-sample") {
+-      ingestSchedulerSelfResourceSample(msg.sample);
+-      return;
+-    }
+-
+     if (msg.type === "cron-dispatch-request") {
+       if (isDisposing) {
+         // App 退出时 Cron 与 Host 并行收口；进入 disposing 后继续派发会把新任务
+@@ -138,7 +127,6 @@ export function spawnCronScheduler(deps: CronSchedulerDeps): CronSchedulerHandle
+   });
+ 
+   child.on("exit", (code) => {
+-    unregisterSchedulerProcess(child);
+     deps.logger.info(`[cron-scheduler] scheduler process exited code=${code}`);
+   });
+ 
+diff --git a/packages/desktop/src/main/desktopHostProcess.ts b/packages/desktop/src/main/desktopHostProcess.ts
+index eb41bb25..8b00b763 100644
+--- a/packages/desktop/src/main/desktopHostProcess.ts
++++ b/packages/desktop/src/main/desktopHostProcess.ts
+@@ -4,9 +4,7 @@ import {
+   executeCredentialCipherRequest,
+ } from "@anet-one/shared/credential-security";
+ import { getCredentialsFilePath } from "@anet-one/services/node";
+-import { ingestToolExecResource } from "./desktopResourceTelemetry.js";
+ import { bindAppControlNavigationHost } from "#src/app-control-navigation/main.js";
+-import { ingestMcpResourceSamples } from "./processResourceMcpTelemetrySource.js";
+ /* eslint-disable max-lines -- host process 统一处理 main↔host 生命周期、日志、ANet One Agent，拆分前先保持跨进程消息收口。 */
+ import {
+   type HostCuaOperationStateResponse,
+@@ -51,8 +49,6 @@ import {
+ import { ingestHostNetworkCapture } from "./resourceManagerNetwork.js";
+ import { buildHostE2ECoverageEnv } from "./e2eCoverage.js";
+ import { createHostLogRelay } from "./hostLogRelay.js";
+-import { ingestCliResourceSample } from "./processResourceCliSource.js";
+-import { ingestHostSelfResourceSample } from "./processResourceSelfHeapSource.js";
+ import { resolveHostResourceUsageResult } from "./resourceManagerHostSampling.js";
+ import {
+   registerHostAgentProcess,
+@@ -383,42 +379,12 @@ export function spawnHostProcess(
+       ingestHostNetworkCapture(result.data.batch, child.pid ?? 0);
+       return;
+     }
+-    // CLI 自采的 60 秒样本：按 services 打的 lane 归入 cli_chat / cli_aux 角色。
+-    if (result.data.type === HostResponseTypes.AgentResourceSample) {
+-      ingestCliResourceSample(
+-        result.data.sample,
+-        result.data.runtimeSurface,
+-        result.data.environmentKey,
+-      );
+-      return;
+-    }
+-
+-    // Host 自采的 60 秒样本：main 只取 heap 作 host 角色事件的 heap 维度。
+-    if (result.data.type === HostResponseTypes.HostResourceSample) {
+-      ingestHostSelfResourceSample(result.data.sample);
+-      return;
+-    }
+ 
+     if (result.data.type === HostResponseTypes.ResourceUsageSnapshotResult) {
+       resolveHostResourceUsageResult(label, result.data);
+       return;
+     }
+ 
+-    if (result.data.type === HostResponseTypes.ToolExecResource) {
+-      ingestToolExecResource(result.data.sample, result.data.runtimeSurface);
+-      return;
+-    }
+-
+-    if (result.data.type === HostResponseTypes.McpResourceSamples) {
+-      ingestMcpResourceSamples(
+-        result.data.samples,
+-        result.data.runtimeSurface,
+-        result.data.environmentKey,
+-      );
+-      return;
+-    }
+-
+-
+     if (result.data.type === HostResponseTypes.LocalMediaPreviewPathAuthorizeRequest) {
+       const request = result.data;
+       const authorize = dependencies.authorizeLocalMediaPreviewPath;
+diff --git a/packages/desktop/src/main/desktopWindowLifecycle.ts b/packages/desktop/src/main/desktopWindowLifecycle.ts
+index 7128f39f..dbf25100 100644
+--- a/packages/desktop/src/main/desktopWindowLifecycle.ts
++++ b/packages/desktop/src/main/desktopWindowLifecycle.ts
+@@ -129,7 +129,7 @@ export function createWindow(options: {
+ 
+   const wcId = win.webContents.id;
+   const browserWindowId = win.id;
+-  // 资源遥测据此把主窗口 renderer 归 renderer_main；辅助窗口与 DevTools 归 chromium_other。
++  // 主应用窗口登记后，预装工具等 IPC 才接受该窗口作为发送方。
+   registerMainApplicationWindow(wcId);
+   let domReadyGeneration = 0;
+   let cancelRuntimeProcessEnvWait: (() => void) | null = null;
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index 3191fbc3..3915f029 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -9,7 +9,6 @@ import {
+   installBrowserLocalPreview,
+ } from "@desktop/main/browser-local-preview/index.js";
+ import { installRequestSecurityDiagnostics } from "./request-security-edition/index.js";
+-import { createLocalTtftExporter } from "./localTtftExporter.js";
+ /* eslint-disable max-lines */
+ import "./desktopEarlyDataBaseDirBootstrap.js";
+ import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
+@@ -120,8 +119,6 @@ import {
+ } from "./autoUpdater.js";
+ import { BroadcastHub } from "./broadcastHub.js";
+ import { TaskRealtimeBus } from "./taskRealtimeBus.js";
+-import { createRendererActionTraceBroker } from "./rendererActionTraceBroker.js";
+-import { createRendererActionTraceExporter } from "./rendererActionTraceExporter.js";
+ import { registerRendererActionTraceIpc } from "./rendererActionTraceIpc.js";
+ import { createRendererActionTraceRollout } from "./rendererActionTraceRollout.js";
+ import {
+@@ -251,12 +248,6 @@ import {
+ } from "./mcpUserDirectory/index.js";
+ import { registerRemoteIpcHandlers } from "./desktopMainIpcRemote.js";
+ import { registerCrashEventMonitor } from "./desktopCrashCapture.js";
+-import {
+-  configureDesktopResourceTelemetry,
+-  registerDesktopResourceTelemetry,
+-  stopDesktopResourceTelemetry,
+-} from "./desktopResourceTelemetry.js";
+-import { registerRendererHeapSampleIpc } from "./processResourceRendererHeapSource.js";
+ import { applyDesktopChromiumNetworkPolicies } from "./desktopNetworkPolicy.js";
+ import { applyEmbeddedBrowserPermissionPolicy } from "./embeddedBrowserPermissionPolicy.js";
+ import { createEmbeddedBrowserSitePermissionStore } from "./embeddedBrowserSitePermissionStore.js";
+@@ -264,7 +255,6 @@ import {
+   createEmbeddedBrowserPermissionUiBridge,
+   setActiveEmbeddedBrowserPermissionUiBridge,
+ } from "./embeddedBrowserPermissionUiBridge.js";
+-import { mapANetOneEnvToArmsRumEnv } from "@anet-one/shared";
+ import type { BrowserCommand } from "@anet-one/shared";
+ import {
+   findWindowsProcessesReferencingResourceMarkers,
+@@ -274,7 +264,6 @@ import {
+   snapshotWindowsPackagedResources,
+   WINDOWS_UPDATE_LOCK_RELEASE_GRACE_MS,
+ } from "./windowsInstallResourceLocks.js";
+-import { mainMemoryDiagnosticsRegistry } from "./mainMemoryDiagnostics.js";
+ import {
+   PLUGIN_SANDBOX_PRIVILEGED_SCHEME,
+   getPluginSandboxHost,
+@@ -678,17 +667,6 @@ const WINDOWS_AGENT_FORCE_KILL_TIMEOUT_MS = 2_000;
+ 
+ const broadcastHub = new BroadcastHub();
+ const taskRealtimeBus = new TaskRealtimeBus({ logger });
+-// 内存诊断计数器：desktopResourceTelemetry 每 60s collect
+-// 一次写主日志。will-download 监听数用于观察关窗后 defaultSession 是否残留监听。
+-mainMemoryDiagnosticsRegistry.register("taskBus", () => taskRealtimeBus.collectMemoryDiagnostics());
+-mainMemoryDiagnosticsRegistry.register("broadcast", () => broadcastHub.collectMemoryDiagnostics());
+-mainMemoryDiagnosticsRegistry.register("guest", () =>
+-  browserGuestManager.collectMemoryDiagnostics(),
+-);
+-mainMemoryDiagnosticsRegistry.register("app", () => ({
+-  windows: BrowserWindow.getAllWindows().filter((win) => !win.isDestroyed()).length,
+-  willDownloadListeners: session.defaultSession.listenerCount("will-download"),
+-}));
+ const hostProcessLocalEnv = loadHostProcessEnvFromLocalFiles();
+ // 在线服务地址（产品配置）：进程环境变量 > 构建期写入值 > 空。Host 进程继承同一份环境
+ // （本地 .env 叠加进程环境），因此 Main 与 Host 对功能是否开启的判断一致。
+@@ -1042,21 +1020,6 @@ const rendererActionTraceRollout = createRendererActionTraceRollout({
+   fetchConfig: electronClientConfigsFetcher,
+   logger,
+ });
+-const localTtftExporter = createLocalTtftExporter({
+-  env: { ...hostProcessLocalEnv, ...process.env },
+-  version: ANET_ONE_VERSION || app.getVersion(),
+-  logger,
+-});
+-ipcMain.on(PlatformChannels.ReportLocalTtftBatch, (_event, batch: unknown) =>
+-  localTtftExporter.enqueue(batch),
+-);
+-const rendererActionTraceBroker = createRendererActionTraceBroker({
+-  exporter: createRendererActionTraceExporter({
+-    ...hostProcessLocalEnv,
+-    ...process.env,
+-  }),
+-  logger,
+-});
+ let disposeRendererActionTraceIpc: (() => void) | undefined;
+ const webRemoteControlAppVersion = ANET_ONE_VERSION || app.getVersion();
+ 
+@@ -1393,9 +1356,6 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
+   markForceQuit(reason);
+   windowsCuaOperationIndicator.dispose();
+   browserScreenshotSurfaceCoordinator.dispose();
+-  // Bug 根因：资源样本改为 5 分钟窗口后，退出仍直接 stop 会清空未满窗口的数据。
+-  // 退出时只排空已存在的角色 / Agent 内存窗口，不启动新采样、目录扫描或外部探针。
+-  stopDesktopResourceTelemetry({ flushPendingWindows: true });
+   disposeRendererActionTraceIpc?.();
+   disposeRendererActionTraceIpc = undefined;
+ 
+@@ -1417,11 +1377,7 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
+     preinstalledToolsToDispose?.dispose(),
+     // 退出屏障结束后再启动窗口尺寸写入，可能在 app.exit 前留下 setting.json.lock。
+     // 尺寸已在 resize 防抖或最大化状态变化时保存，退出屏障不再创建新的尺寸写入。
+-    localTtftExporter.shutdown(),
+     flushLocalTtftLogs(),
+-    rendererActionTraceBroker.shutdown().catch((error) => {
+-      logger.warn(`[app-quit] renderer action trace shutdown failed (${reason}):`, error);
+-    }),
+     // 旧流程先等待 Cron 的 1.5s deadline，再启动 Host timer，导致声明的
+     // 4.5s/9s 退出总预算被串行放大。两类 owner 无关闭依赖，统一并行进入同一屏障。
+     (async () => {
+@@ -2821,7 +2777,6 @@ app.whenReady().then(async () => {
+ 
+   disposeRendererActionTraceIpc = registerRendererActionTraceIpc({
+     rollout: rendererActionTraceRollout,
+-    broker: rendererActionTraceBroker,
+     env: process.env,
+     logger,
+   });
+@@ -2864,16 +2819,7 @@ app.whenReady().then(async () => {
+     listSSHConfigAliases,
+   });
+ 
+-  configureDesktopResourceTelemetry({
+-    deviceMid,
+-    platform: process.platform,
+-    appVersion: ANET_ONE_VERSION,
+-    armsEnv: mapANetOneEnvToArmsRumEnv(desktopRuntimeEnv),
+-  });
+   registerCrashEventMonitor(logger, crashCapturePaths);
+-  registerDesktopResourceTelemetry(logger);
+-  // 主窗口 renderer 的 60 秒 heap 样本入口；随 App 生命周期常驻，只注册一次。
+-  registerRendererHeapSampleIpc();
+ 
+   // 本地未打包 dev 构建（app.isPackaged === false）必须跳过远端强制升级 gate。
+   // 原因：force-update gate 只看 ANET_ONE_ENV === "production"，但 dev 构建（如 dev:desktop:cua
+diff --git a/packages/desktop/src/main/rendererActionTraceIpc.ts b/packages/desktop/src/main/rendererActionTraceIpc.ts
+index 225ac3be..c6198c23 100644
+--- a/packages/desktop/src/main/rendererActionTraceIpc.ts
++++ b/packages/desktop/src/main/rendererActionTraceIpc.ts
+@@ -4,63 +4,18 @@ import {
+   PlatformChannels,
+   type RendererActionTraceConfigV1,
+ } from "@anet-one/shared";
+-import type { RendererActionTraceBroker } from "./rendererActionTraceBroker.js";
+ import type { RendererActionTraceRollout } from "./rendererActionTraceRollout.js";
+ 
+ const RENDERER_ACTION_TRACE_REFRESH_INTERVAL_MS = 60_000;
+ 
+ export function registerRendererActionTraceIpc(options: {
+   rollout: RendererActionTraceRollout;
+-  broker: RendererActionTraceBroker;
+   env?: Record<string, string | undefined>;
+   logger: {
+     debug(...args: unknown[]): void;
+     warn(...args: unknown[]): void;
+   };
+ }): () => void {
+-  type RendererInstanceBinding = {
+-    current?: string;
+-    stale: Set<string>;
+-    dispose: () => void;
+-  };
+-  const rendererInstances = new Map<number, RendererInstanceBinding>();
+-  const bindRendererLifecycle = (sender: Electron.WebContents, senderId: number) => {
+-    let awaitingNewInstance = false;
+-    const binding: RendererInstanceBinding = {
+-      stale: new Set(),
+-      dispose: () => {
+-        sender.removeListener("did-start-loading", reset);
+-        sender.removeListener("did-navigate", completeNavigation);
+-        sender.removeListener("render-process-gone", reset);
+-        sender.removeListener("destroyed", destroy);
+-      },
+-    };
+-    const reset = () => {
+-      if (binding.current) {
+-        binding.stale.add(binding.current);
+-        binding.current = undefined;
+-      }
+-      awaitingNewInstance = true;
+-    };
+-    const completeNavigation = () => {
+-      // did-start-loading 与 did-navigate 可能属于同一次加载，避免二次退休新实例。
+-      if (awaitingNewInstance) {
+-        awaitingNewInstance = false;
+-        return;
+-      }
+-      reset();
+-    };
+-    const destroy = () => {
+-      binding.dispose();
+-      rendererInstances.delete(senderId);
+-    };
+-    sender.on("did-start-loading", reset);
+-    sender.on("did-navigate", completeNavigation);
+-    sender.on("render-process-gone", reset);
+-    sender.once("destroyed", destroy);
+-    rendererInstances.set(senderId, binding);
+-    return binding;
+-  };
+   let lastConfig = resolveRuntimeConfig(options.rollout.getSnapshot(), options.env ?? process.env);
+ 
+   const refresh = async (): Promise<RendererActionTraceConfigV1> => {
+@@ -77,28 +32,6 @@ export function registerRendererActionTraceIpc(options: {
+   };
+ 
+   ipcMain.handle(PlatformChannels.GetRendererActionTraceConfig, refresh);
+-  ipcMain.on(PlatformChannels.ReportRendererActionTraceBatch, (event, batch: unknown) => {
+-    if (typeof batch !== "object" || batch === null) return;
+-    const rendererInstanceId = (batch as { rendererInstanceId?: unknown }).rendererInstanceId;
+-    if (typeof rendererInstanceId !== "string" || rendererInstanceId.length === 0) return;
+-    const senderId = event.sender.id;
+-    const binding =
+-      rendererInstances.get(senderId) ?? bindRendererLifecycle(event.sender, senderId);
+-    if (binding.stale.has(rendererInstanceId)) {
+-      options.logger.warn("[renderer-action-trace] stale renderer instance for sender", {
+-        senderId,
+-      });
+-      return;
+-    }
+-    if (binding.current && binding.current !== rendererInstanceId) {
+-      options.logger.warn("[renderer-action-trace] renderer instance changed for sender", {
+-        senderId,
+-      });
+-      return;
+-    }
+-    binding.current ??= rendererInstanceId;
+-    options.broker.enqueue(batch);
+-  });
+ 
+   const refreshTimer = setInterval(() => {
+     void refresh().catch((error) => {
+@@ -110,9 +43,6 @@ export function registerRendererActionTraceIpc(options: {
+   return () => {
+     clearInterval(refreshTimer);
+     ipcMain.removeHandler(PlatformChannels.GetRendererActionTraceConfig);
+-    ipcMain.removeAllListeners(PlatformChannels.ReportRendererActionTraceBatch);
+-    for (const binding of rendererInstances.values()) binding.dispose();
+-    rendererInstances.clear();
+   };
+ }
+ 
+diff --git a/packages/desktop/src/main/resourceManagerWindow.ts b/packages/desktop/src/main/resourceManagerWindow.ts
+index 5373f0ea..bb884912 100644
+--- a/packages/desktop/src/main/resourceManagerWindow.ts
++++ b/packages/desktop/src/main/resourceManagerWindow.ts
+@@ -17,7 +17,6 @@ import {
+ import { logger } from "./logger.js";
+ import { configureNetworkCaptureHost, observeNetworkWindow } from "./resourceManagerNetwork.js";
+ import { normalizeElectronCpuToMachinePercent } from "./electronCpuNormalization.js";
+-import type { ChromiumProcessRolePids } from "./processResourceRoleClassifier.js";
+ import { buildAuxiliaryRendererName } from "./resourceManagerProcessNames.js";
+ import {
+   forgetHostResourceUsage,
+@@ -128,8 +127,7 @@ export function listRegisteredHostAgentProcessIds(): number[] {
+ 
+ /**
+  * 主应用窗口（createWindow 创建的承载 workspace 的窗口）的 webContents id。
+- * 唯一数据源：资源遥测据此把主窗口 renderer 归 `renderer_main`，
+- * 资源管理器 / about / update-status 等辅助窗口归 `chromium_other`。
++ * 资源管理器、关于与更新状态等辅助窗口不登记。
+  */
+ const mainApplicationWindowWebContentsIds = new Set<number>();
+ 
+@@ -143,69 +141,11 @@ export function unregisterMainApplicationWindow(webContentsId: number): void {
+   mainApplicationWindowWebContentsIds.delete(webContentsId);
+ }
+ 
+-/** renderer heap 样本按发送方 webContents 判断是否属于 `renderer_main`。 */
++/** 判断 IPC 发送方是否为主应用窗口。 */
+ export function isMainApplicationWindowWebContents(webContentsId: number): boolean {
+   return mainApplicationWindowWebContentsIds.has(webContentsId);
+ }
+ 
+-/** cron scheduler 的 utilityProcess，由 spawn 点登记。 */
+-const schedulerProcesses = new Set<ElectronUtilityProcess>();
+-
+-export function registerSchedulerProcess(child: ElectronUtilityProcess): void {
+-  schedulerProcesses.add(child);
+-}
+-
+-export function unregisterSchedulerProcess(child: ElectronUtilityProcess): void {
+-  schedulerProcesses.delete(child);
+-}
+-
+-function collectUtilityProcessPids(children: Iterable<ElectronUtilityProcess>): Set<number> {
+-  const pids = new Set<number>();
+-  for (const child of children) {
+-    if (child.pid != null && child.pid > 0) {
+-      pids.add(child.pid);
+-    }
+-  }
+-  return pids;
+-}
+-
+-/**
+- * 当前各进程角色的 pid 快照，供资源遥测按 process_role 拆分使用
+- *
+- * getAppMetrics 不直接给 renderer / host / scheduler 的角色，需结合
+- * BrowserWindow / webContents / utilityProcess 注册表才能可靠归类。
+- */
+-export function collectChromiumProcessRolePids(): ChromiumProcessRolePids {
+-  const mainWindowRendererPids = new Set<number>();
+-  const guestRendererPids = new Set<number>();
+-
+-  for (const contents of electronWebContents.getAllWebContents()) {
+-    if (contents.isDestroyed()) {
+-      continue;
+-    }
+-    const rendererPid = contents.getOSProcessId();
+-    if (rendererPid <= 0) {
+-      continue;
+-    }
+-    if (mainApplicationWindowWebContentsIds.has(contents.id)) {
+-      mainWindowRendererPids.add(rendererPid);
+-      continue;
+-    }
+-    // 内置浏览器 tab 是真实 `<webview>` guest；辅助窗口与 DevTools 落到 chromium_other。
+-    if (contents.getType() === "webview") {
+-      guestRendererPids.add(rendererPid);
+-    }
+-  }
+-
+-  return {
+-    mainPid: process.pid,
+-    mainWindowRendererPids,
+-    guestRendererPids,
+-    hostPids: collectUtilityProcessPids(hostProcesses.values()),
+-    schedulerPids: collectUtilityProcessPids(schedulerProcesses),
+-  };
+-}
+-
+ export function registerHostProcess(label: string, child: ElectronUtilityProcess): void {
+   hostProcesses.set(label, child);
+   configureNetworkCaptureHost(child);
+diff --git a/packages/desktop/src/main/taskRealtimeBus.ts b/packages/desktop/src/main/taskRealtimeBus.ts
+index 184b2449..5d24a149 100644
+--- a/packages/desktop/src/main/taskRealtimeBus.ts
++++ b/packages/desktop/src/main/taskRealtimeBus.ts
+@@ -354,15 +354,6 @@ export class TaskRealtimeBus {
+     return { leaseRequestId: request.leaseRequestId, acquired: true, ownerHostId: hostId };
+   }
+ 
+-  /** 内存诊断计数器；只读 size。 */
+-  collectMemoryDiagnostics(): Record<string, number> {
+-    return {
+-      streamBatches: this.streamBatches.size,
+-      leases: this.leases.size,
+-      sessionRoutes: this.sessionRoutes.size,
+-    };
+-  }
+-
+   private releaseLease(hostId: string, target: TaskRunLeaseTarget): void {
+     const key = this.getLeaseKey(target.workspaceKey, target.taskId);
+     const existing = this.leases.get(key);
+diff --git a/packages/desktop/src/preload/index.ts b/packages/desktop/src/preload/index.ts
+index 1f324100..697b2243 100644
+--- a/packages/desktop/src/preload/index.ts
++++ b/packages/desktop/src/preload/index.ts
+@@ -73,7 +73,6 @@ import type {
+   TaskNotificationPayload,
+   RendererActionTraceBatchV1,
+   RendererActionTraceConfigV1,
+-  RendererHeapSample,
+   PostUpdateReleaseNotesPayload,
+   RemoteSessionClosedEvent,
+   RemoteSessionReconnectedEvent,
+@@ -815,12 +814,6 @@ contextBridge.exposeInMainWorld("anetone", {
+     ipcRenderer.send(PlatformChannels.ReportLocalTtftBatch, batch),
+   reportRendererActionTraceBatch: (batch: RendererActionTraceBatchV1): void =>
+     ipcRenderer.send(PlatformChannels.ReportRendererActionTraceBatch, batch),
+-  /**
+-   * 主窗口 renderer 的 60 秒 heap 读数。
+-   * 只提供单向 send：main 不回执，renderer 也不能靠它反查 main 的进程事实。
+-   */
+-  reportRendererHeapSample: (sample: RendererHeapSample): void =>
+-    ipcRenderer.send(PlatformChannels.ReportRendererHeapSample, sample),
+   /** 通过 main process 触发原生任务通知 */
+   showTaskNotification: (payload: TaskNotificationPayload) =>
+     ipcRenderer.send(PlatformChannels.ShowTaskNotification, payload),
+diff --git a/packages/desktop/src/renderer/src/desktopPlatform.ts b/packages/desktop/src/renderer/src/desktopPlatform.ts
+index c9331c96..14171ee3 100644
+--- a/packages/desktop/src/renderer/src/desktopPlatform.ts
++++ b/packages/desktop/src/renderer/src/desktopPlatform.ts
+@@ -117,9 +117,6 @@ export function createDesktopPlatform(options: {
+     reportRendererActionTraceBatch: window.anetone.reportRendererActionTraceBatch
+       ? (batch) => window.anetone.reportRendererActionTraceBatch!(batch)
+       : undefined,
+-    reportRendererHeapSample: window.anetone.reportRendererHeapSample
+-      ? (sample) => window.anetone.reportRendererHeapSample!(sample)
+-      : undefined,
+     showTaskNotification: (payload) => window.anetone.showTaskNotification(payload),
+     // 扩展的系统通知（§18.1 H8）：只有桌面实现；Web 与手机远控没有这两个方法，Renderer 按 unsupported 处理。
+     showExtensionNotification: (payload) => window.anetone.showExtensionNotification(payload),
+diff --git a/packages/desktop/src/scheduler/index.ts b/packages/desktop/src/scheduler/index.ts
+index d2abc058..e8b0e454 100644
+--- a/packages/desktop/src/scheduler/index.ts
++++ b/packages/desktop/src/scheduler/index.ts
+@@ -19,10 +19,6 @@ import {
+ } from "@anet-one/shared";
+ import type { MainToSchedulerMessage, SchedulerToMainMessage } from "./schedulerProtocol.js";
+ import { settleManualClaimForDispatchResult } from "./manualClaimRelease.js";
+-import {
+-  startSchedulerResourceTelemetry,
+-  type SchedulerResourceTelemetry,
+-} from "./schedulerResourceTelemetry.js";
+ 
+ /** 轮询间隔：cron 最小粒度是分钟，20s 轮询足以按时命中且开销低。 */
+ const POLL_INTERVAL_MS = 20_000;
+@@ -49,8 +45,6 @@ let tickRequested = false;
+ let schedulerReady = false;
+ let disposed = false;
+ let pollTimer: ReturnType<typeof setInterval> | null = null;
+-/** 资源遥测：本进程唯一的自采定时器。 */
+-let resourceTelemetry: SchedulerResourceTelemetry | null = null;
+ 
+ function log(level: "info" | "warn" | "error", message: string): void {
+   const msg: SchedulerToMainMessage = { type: "scheduler-log", level, message };
+@@ -267,8 +261,6 @@ async function dispose(): Promise<void> {
+   disposed = true;
+   if (pollTimer) clearInterval(pollTimer);
+   pollTimer = null;
+-  resourceTelemetry?.stop();
+-  resourceTelemetry = null;
+   // 释放本进程仍在途的认领，避免下次启动等到 CLAIM_STALE 才回收。
+   for (const [, context] of inFlight) {
+     try {
+@@ -324,10 +316,6 @@ async function main(): Promise<void> {
+   log("info", "cron scheduler started");
+   requestTick();
+   pollTimer = setInterval(requestTick, POLL_INTERVAL_MS);
+-  // 资源遥测：60 秒自采一次 CPU / 内存发给 main（heap 只有本进程读得到）。
+-  resourceTelemetry = startSchedulerResourceTelemetry({
+-    postMessage: (message) => parentPort?.postMessage(message),
+-  });
+ }
+ 
+ void main().catch((error) => {
+diff --git a/packages/desktop/src/scheduler/schedulerProtocol.ts b/packages/desktop/src/scheduler/schedulerProtocol.ts
+index f6612b4c..d12e3d0e 100644
+--- a/packages/desktop/src/scheduler/schedulerProtocol.ts
++++ b/packages/desktop/src/scheduler/schedulerProtocol.ts
+@@ -1,7 +1,7 @@
+ // scheduler(utilityProcess) ↔ main 的控制消息协议。两端都在 Electron 侧，走 parentPort.postMessage。
+ // 与 host↔main 的 CronRun/CronRunResult(见 @anet-one/shared channels + validation)不同：
+ // 这层是 main 与「常驻 cron scheduler 进程」之间的私有通道；main 收到派发请求后再翻译成 CronRun 转发给 host。
+-import type { ModelSelection, NodeSelfResourceSample } from "@anet-one/shared";
++import type { ModelSelection } from "@anet-one/shared";
+ 
+ /** scheduler → main */
+ export type SchedulerToMainMessage =
+@@ -23,12 +23,6 @@ export type SchedulerToMainMessage =
+       type: "scheduler-log";
+       level: "info" | "warn" | "error";
+       message: string;
+-    }
+-  | {
+-      // scheduler 进程每 60 秒的自采样本。
+-      // main 只取其中的 heap 作 scheduler 角色事件的 heap 维度，CPU 与 RSS 仍以 getAppMetrics 为准。
+-      type: "scheduler-resource-sample";
+-      sample: NodeSelfResourceSample;
+     };
+ 
+ /** main → scheduler */
+diff --git a/packages/desktop/test/e2eProcessCleanup.test.ts b/packages/desktop/test/e2eProcessCleanup.test.ts
+index 8b541401..df61056c 100644
+--- a/packages/desktop/test/e2eProcessCleanup.test.ts
++++ b/packages/desktop/test/e2eProcessCleanup.test.ts
+@@ -86,9 +86,6 @@ describe("desktop e2e process cleanup", () => {
+     expect(mainSource).toMatch(
+       /async function prepareAppQuit[\s\S]*?remoteSessionManager\.disposeAllAndWaitForAppShutdown\(reason\)/u,
+     );
+-    expect(mainSource).toMatch(
+-      /async function prepareAppQuit[\s\S]*?stopDesktopResourceTelemetry\(\{ flushPendingWindows: true \}\)/u,
+-    );
+     // 修复原因：更新安装现在复用唯一的 prepareAppQuit 屏障并显式选择严格预算；旧断言要求
+     // Windows 专项资源扫描再次等待 Remote Host，已经与“只执行一次 Host 屏障”的事实冲突。
+     expect(mainSource).toMatch(
+diff --git a/packages/desktop/wdio.conf.ts b/packages/desktop/wdio.conf.ts
+index 1f45d19e..0ef7f2e1 100644
+--- a/packages/desktop/wdio.conf.ts
++++ b/packages/desktop/wdio.conf.ts
+@@ -11,7 +11,6 @@ import {
+ } from "#e2e/helpers/preinstalled-tools-fixture";
+ import { seedSidebarRichContentFixture } from "./test/e2e/helpers/sidebar-rich-content-fixture.js";
+ import { createConversationShareMockRoute } from "./test/e2e/helpers/conversation-share-mock-route.js";
+-import { prepareTtftOtlpFixture } from "./test/e2e/helpers/ttft-otlp-fixture.js";
+ import { resolveWindowsE2EMobileBrowserExecutable } from "./test/e2e/helpers/e2e-mobile-browser-executable.js";
+ import {
+   loadToolSearchResponses,
+@@ -351,7 +350,6 @@ const SMALL_AGENT_WARMUP_SPECS = [
+ const TASK_INDEX_ROW_AUTHORITY_SPEC = "conversation-session-task-index-row-authority.test.ts";
+ const TASK_TITLE_MARQUEE_SPEC = "conversation-session-task-title-marquee.test.ts";
+ const GIT_REVIEW_ENTRY_SPEC = "conversation-session-git-review-entry.test.ts";
+-const WINDOWS_AGENT_METRIC_PROBE_ABSENCE_SPEC = "windows-agent-metric-probe-absence.test.ts";
+ const HOOKS_LIFECYCLE_SPEC = "conversation-session-hooks-lifecycle.test.ts";
+ const HOOK_TRUST_SPEC = "conversation-session-hook-trust.test.ts";
+ const HOOK_TRUST_WORKTREE_SPEC = "conversation-session-hook-trust-worktree.test.ts";
+@@ -629,7 +627,6 @@ let codingPlanTeamMockBaseUrl = "";
+ let codingPlanDataPlaneProxy: E2ENetworkCaptureProxy | null = null;
+ let modelContextBudgetConfigMockServer: ModelContextBudgetConfigMockServer | null = null;
+ let dynamicWorkflowConfigMockServer: DynamicWorkflowConfigMockServer | null = null;
+-let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
+ let stopWebRemoteControlAuthGateFixture: (() => Promise<void>) | null = null;
+ let stopMcpFailureGuidanceFixture: (() => Promise<void>) | null = null;
+ let pluginCdnZipFixtureServer: PluginCdnZipFixtureServer | null = null;
+@@ -2542,10 +2539,7 @@ function seedE2EStartupState(specs: string[] = []) {
+ }
+ 
+ function usesProviderReadinessColdStartFixture(specs: string[] = []) {
+-  return (
+-    workerSpecsContain(specs, PROVIDER_READINESS_AGENT_STARTUP_SPEC) ||
+-    workerSpecsContain(specs, WINDOWS_AGENT_METRIC_PROBE_ABSENCE_SPEC)
+-  );
++  return workerSpecsContain(specs, PROVIDER_READINESS_AGENT_STARTUP_SPEC);
+ }
+ 
+ function usesContextWindowColdResumeFixture(specs: string[] = []) {
+@@ -4167,8 +4161,6 @@ export const config: WebdriverIO.Config = {
+             "dir",
+           );
+         }
+-        await stopTtftOtlpFixture?.();
+-        stopTtftOtlpFixture = await prepareTtftOtlpFixture(specs);
+         await startRequestSecurityFixture(specs, E2E_HOME_DIR);
+         stopWebRemoteControlAuthGateFixture = await prepareWebRemoteControlAuthGateFixture({
+           specs,
+@@ -4325,8 +4317,6 @@ export const config: WebdriverIO.Config = {
+           await stopModelContextBudgetConfigE2EMock();
+           await stopDynamicWorkflowConfigE2EMock();
+           currentE2EElectronAppPid = null;
+-          await stopTtftOtlpFixture?.();
+-          stopTtftOtlpFixture = null;
+           await stopWebRemoteControlAuthGateFixture?.();
+           stopWebRemoteControlAuthGateFixture = null;
+           await stopMcpFailureGuidanceFixture?.();
+diff --git a/packages/rpc/src/index.ts b/packages/rpc/src/index.ts
+index 438429b0..4d1dc253 100644
+--- a/packages/rpc/src/index.ts
++++ b/packages/rpc/src/index.ts
+@@ -107,16 +107,6 @@ export {
+   LoggingChannelClient,
+ } from "./logging-middleware.js";
+ 
+-export {
+-  type NetworkTransportKind,
+-  type NetworkObservation,
+-  type NetworkTelemetrySink,
+-  setNetworkTelemetrySink,
+-  emitNetworkTelemetryObservation,
+-  NetworkTelemetryChannelServer,
+-  NetworkTelemetryChannelClient,
+-} from "./network-telemetry-middleware.js";
+-
+ // Layer 6: Remote
+ export {
+   RemoteConnectionType,
+diff --git a/packages/server/src/http.ts b/packages/server/src/http.ts
+index bcb3a303..b93a56d2 100644
+--- a/packages/server/src/http.ts
++++ b/packages/server/src/http.ts
+@@ -196,8 +196,6 @@ function createServerInfo(options: HttpServerOptions): ServerRemoteInfo {
+       desktopContinuous: true,
+       websocketRpc: true,
+       ...(options.virtualProjects ? { virtualProjects: true } : {}),
+-      processResourceTelemetry: true,
+-      remoteConversationTelemetry: true,
+     },
+   });
+ }
+diff --git a/packages/services/src/anet-one-agent/anetOneAgent.ts b/packages/services/src/anet-one-agent/anetOneAgent.ts
+index 8b38b930..6057e7e0 100644
+--- a/packages/services/src/anet-one-agent/anetOneAgent.ts
++++ b/packages/services/src/anet-one-agent/anetOneAgent.ts
+@@ -42,9 +42,6 @@ import type {
+   ModelSelection,
+   ANetOneSessionImportHistory,
+   ANetOnePermissionRequestParams,
+-  AgentLaneResourceSample,
+-  ANetOneMcpResourceSample,
+-  ANetOneToolExecResource,
+   ANetOneProcessChildProcess,
+   ANetOneMcpListResult,
+   WorkspaceMcpTrustDecision,
+@@ -986,20 +983,10 @@ export interface IANetOneAgentService {
+     params: ANetOneAgentWorkspaceTarget,
+   ): Event<ANetOneProviderRuntimeHeadersCancelled>;
+   onDynamicSessionRuntimePreferencesRequest(): Event<ANetOneAgentSessionRuntimePreferencesRequest>;
+-  /**
+-   * CLI 进程级资源样本，带 services 打的 lane 标签（CLI 自己不知道 lane）。
+-   * 使用 dynamic event 避免 RPC 服务在无人订阅时缓冲周期事件；
+-   * 该事件不属于 session/conversation continuous 或 replayable 状态。
+-   */
+-  onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
+   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
+   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;
+   /** 仅 trusted Host relay 订阅；手机统计不依赖 renderer 生命周期。 */
+   onDynamicRemoteConversationTelemetry(): Event<RemoteConversationTelemetryEvent>;
+-  /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
+-  onDynamicMcpResourceSamples(): Event<ANetOneMcpResourceSample[]>;
+-  /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */
+-  onDynamicToolExecResource(): Event<ANetOneToolExecResource>;
+   /**
+    * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
+    * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；
+diff --git a/packages/services/src/anet-one-agent/anetOneAgentConnectionScope.ts b/packages/services/src/anet-one-agent/anetOneAgentConnectionScope.ts
+index 257ac92d..3a690c28 100644
+--- a/packages/services/src/anet-one-agent/anetOneAgentConnectionScope.ts
++++ b/packages/services/src/anet-one-agent/anetOneAgentConnectionScope.ts
+@@ -968,25 +968,6 @@ export function createANetOneAgentConnectionScope(
+       }
+       return base.onDynamicCuaPermissionObservation();
+     },
+-    onDynamicProcessResourceSample() {
+-      assertOpen();
+-      // CLI 资源样本只供远端 Desktop Host relay 回传 main；renderer/mobile attachment
+-      // 不消费该事件，也不能把它引入 continuous/replayable 消息面。
+-      if (role !== "trusted-host-relay") {
+-        return RpcEvent.None;
+-      }
+-      return base.onDynamicProcessResourceSample();
+-    },
+-    onDynamicToolExecResource() {
+-      // 完成事实与会话交付无关，禁止进入 continuous/replayable attachment。
+-      if (disposed || role !== "trusted-host-relay") return RpcEvent.None;
+-      return base.onDynamicToolExecResource();
+-    },
+-    onDynamicMcpResourceSamples() {
+-      // 资源事实不属于会话流，桌面 continuous 与手机 replayable attachment 均不能订阅。
+-      if (disposed || role !== "trusted-host-relay") return RpcEvent.None;
+-      return base.onDynamicMcpResourceSamples();
+-    },
+     onDynamicRemoteConversationTelemetry() {
+       if (disposed || role !== "trusted-host-relay") return RpcEvent.None;
+       return base.onDynamicRemoteConversationTelemetry();
+diff --git a/packages/services/src/anet-one-agent/anetOneAgentService.ts b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+index 43985220..866a079b 100644
+--- a/packages/services/src/anet-one-agent/anetOneAgentService.ts
++++ b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+@@ -151,9 +151,6 @@ import {
+   anetOneProtocolEmptyResultSchema,
+   anetOneProtocolMethods,
+   anetOneProtocolNotifications,
+-  anetOneMcpResourceSamplesSchema,
+-  anetOneToolExecResourceSchema,
+-  anetOneProcessResourceSampleSchema,
+   anetOneSessionCloseResultSchema,
+   anetOneSessionReleaseUnderDirectoryResultSchema,
+   anetOneSessionCompactResultSchema,
+@@ -189,10 +186,6 @@ import {
+   DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE,
+   isDynamicWorkflowModeEnabled,
+   normalizeDynamicWorkflowMode,
+-  type AgentLaneResourceSample,
+-  type ProcessResourceCliLane,
+-  type ANetOneMcpResourceSample,
+-  type ANetOneToolExecResource,
+   type ANetOnePluginOperationProgressNotification,
+   type ANetOneTaskMode,
+ } from "@anet-one/shared";
+@@ -430,7 +423,6 @@ import {
+   type CuaOperationStateReporter,
+ } from "./cuaOperationTurnTracker.js";
+ import type { PipSessionEvent } from "@anet-one/anet-one-cua/pip-session";
+-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
+ 
+ import {
+   anetOneMcpUiResourceSubscriptionResultSchema as mcpUiEmptyResultSchema,
+@@ -1302,13 +1294,10 @@ export function createANetOneAgentService(
+   }
+   const sessionRuntimePreferencesRequestEmitter =
+     new Emitter<ANetOneAgentSessionRuntimePreferencesRequest>();
+-  const processResourceSampleEmitter = new Emitter<AgentLaneResourceSample>();
+   const pluginStartupDegradedEmitter = new Emitter<{
+     workspaceKey: string;
+     client: ANetOneProtocolClient;
+   }>();
+-  const toolExecResourceEmitter = new Emitter<ANetOneToolExecResource>();
+-  const mcpResourceSamplesEmitter = new Emitter<ANetOneMcpResourceSample[]>();
+   const pluginOperationProgressEmitters = new Map<
+     string,
+     Emitter<ANetOnePluginOperationProgressNotification>
+@@ -1493,13 +1482,6 @@ export function createANetOneAgentService(
+   const clientDisposables = new WeakMap<ANetOneProtocolClient, IDisposable[]>();
+   const pendingPermissions = new Map<string, PendingToolPermissionRequest>();
+   const pendingUserInputs = new Map<string, PendingPermissionRequest>();
+-  // 内存诊断计数器：只读各 per-session 镜像表的 size。
+-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("agent", () => ({
+-    sessionEmitters: sessionEmitters.size,
+-    seqStates: sessionEventSequenceStates.size,
+-    pendingPermissions: pendingPermissions.size,
+-    pendingUserInputs: pendingUserInputs.size,
+-  }));
+   const pendingProviderRuntimeHeaders = new Map<string, PendingProviderRuntimeHeadersRequest>();
+   const pendingSessionRuntimePreferences = new Map<
+     string,
+@@ -2173,11 +2155,6 @@ export function createANetOneAgentService(
+   function wireClient(
+     client: ANetOneProtocolClient,
+     initialWorkspace: ANetOneAgentWorkspaceTarget,
+-    /**
+-     * 该 client 所属的进程泳道。CLI 进程不知道自己被哪个进程管理器拉起，
+-     * 因此资源样本的 lane 只能在这里按调用方补齐。
+-     */
+-    lane: ProcessResourceCliLane,
+   ): void {
+     rememberClientTarget(client, initialWorkspace);
+     if (wiredClients.has(client)) {
+@@ -2337,33 +2314,6 @@ export function createANetOneAgentService(
+           if (pending?.client === client) cancelProviderRuntimeHeaders(key, pending);
+           return;
+         }
+-        if (message.method === anetOneProtocolNotifications.processResourceSample) {
+-          const parsed = anetOneProcessResourceSampleSchema.safeParse(message.params);
+-          if (parsed.success) {
+-            processResourceSampleEmitter.fire({ ...parsed.data, lane });
+-          } else {
+-            logger.debug(undefined, "丢弃无效 ANet One CLI 资源样本", {
+-              issues: parsed.error.issues.map((issue) => ({
+-                code: issue.code,
+-                path: issue.path.join("."),
+-              })),
+-            });
+-          }
+-          return;
+-        }
+-
+-        if (message.method === anetOneProtocolNotifications.toolExecResource) {
+-          const parsed = anetOneToolExecResourceSchema.safeParse(message.params);
+-          if (parsed.success) toolExecResourceEmitter.fire(parsed.data);
+-          return;
+-        }
+-        if (message.method === anetOneProtocolNotifications.mcpResourceSamples) {
+-          const parsed = anetOneMcpResourceSamplesSchema.safeParse(message.params);
+-          if (parsed.success) mcpResourceSamplesEmitter.fire(parsed.data);
+-          else logger.debug(undefined, "丢弃无效 MCP 资源样本");
+-          return;
+-        }
+-
+         if (message.method === anetOneProtocolNotifications.pluginOperationProgress) {
+           const parsed = anetOnePluginOperationProgressNotificationSchema.safeParse(message.params);
+           if (parsed.success) {
+@@ -3396,7 +3346,7 @@ export function createANetOneAgentService(
+     }
+ 
+     const client = existingClient ?? (await processManager.getClient(params));
+-    wireClient(client, params, "chat");
++    wireClient(client, params);
+ 
+     // processManager 会按 workspaceKey 对并发启动 single-flight。await 期间若另一条
+     // read/write 路径已登记同一 client，必须复用现有 entry，不能把已提升的写能力降回 false。
+@@ -3628,7 +3578,7 @@ export function createANetOneAgentService(
+   async function getPluginManagementClient(): Promise<ANetOneProtocolClient> {
+     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
+     const client = await pluginProcessManager.getClient(workspace);
+-    wireClient(client, workspace, "plugin");
++    wireClient(client, workspace);
+     return client;
+   }
+ 
+@@ -3693,14 +3643,13 @@ export function createANetOneAgentService(
+   async function getMcpStatusClient(): Promise<ANetOneProtocolClient> {
+     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
+     const client = await mcpStatusProcessManager.getClient(workspace);
+-    wireClient(client, workspace, "mcp-status");
++    wireClient(client, workspace);
+     return client;
+   }
+ 
+   function disposeLocalState(): void {
+     modelSelectionSubscription?.dispose();
+     modelSelectionSubscription = undefined;
+-    memoryDiagnostics.dispose();
+     for (const emitter of sessionEmitters.values()) {
+       emitter.dispose();
+     }
+@@ -3712,9 +3661,6 @@ export function createANetOneAgentService(
+     for (const emitter of providerRuntimeHeadersCancelledEmitters.values()) emitter.dispose();
+     providerRuntimeHeadersCancelledEmitters.clear();
+     sessionRuntimePreferencesRequestEmitter.dispose();
+-    processResourceSampleEmitter.dispose();
+-    toolExecResourceEmitter.dispose();
+-    mcpResourceSamplesEmitter.dispose();
+     pluginStartupDegradedEmitter.dispose();
+     for (const emitter of pluginOperationProgressEmitters.values()) {
+       emitter.dispose();
+@@ -3946,7 +3892,7 @@ export function createANetOneAgentService(
+   const service: IANetOneAgentService & { disposeAllAndWait(): Promise<void> } = {
+     async prepareStorage(params) {
+       const client = await processManager.getClient(params);
+-      wireClient(client, params, "chat");
++      wireClient(client, params);
+       await client.storageStartup.wait();
+     },
+     async getStorageStartupState(params) {
+@@ -7117,16 +7063,6 @@ export function createANetOneAgentService(
+       return getWorkspaceConfigFrameEmitter(params).event;
+     },
+ 
+-    onDynamicProcessResourceSample() {
+-      return processResourceSampleEmitter.event;
+-    },
+-
+-    onDynamicToolExecResource() {
+-      return toolExecResourceEmitter.event;
+-    },
+-    onDynamicMcpResourceSamples() {
+-      return mcpResourceSamplesEmitter.event;
+-    },
+     onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget) {
+       return (listener) => {
+         const key = resolveWorkspaceKey(params);
+diff --git a/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts b/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
+index 5d019ef6..5718a49e 100644
+--- a/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
++++ b/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
+@@ -11,12 +11,7 @@ import { createANetOneAgentConnectionScope } from "#src/anet-one-agent/anetOneAg
+ import { existsSync, readFileSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+-import {
+-  Emitter,
+-  Event,
+-  emitNetworkTelemetryObservation,
+-  type NetworkObservation,
+-} from "@anet-one/rpc";
++import { Emitter, Event } from "@anet-one/rpc";
+ import {
+   coalesceConsecutiveANetOneAssistants,
+   createSessionTraceId,
+@@ -179,7 +174,6 @@ import {
+   settingsToConfigOptions,
+ } from "./anetOneConfigOptions.js";
+ import type { CuaProductMcpServerResolver } from "#src/cua-permission-broker/index.js";
+-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
+ 
+ interface CreateANetOneTaskServiceAdapterOptions {
+   anetOneAgentService: IANetOneAgentService;
+@@ -279,13 +273,6 @@ export function createANetOneTaskServiceAdapter(
+   const liveToolProjectionsByTaskKey = new Map<string, Map<string, LiveToolProjection>>();
+   let liveToolProjectionOrder = 0;
+   const legacySnapshotTaskKeys = new Set<string>();
+-  // 内存诊断计数器（docs/monitoring/memory-diagnostics-log.md）：对应审计里 deleteTask
+-  // 不清理的 per-task 表，只读 size。
+-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("task", () => ({
+-    runtimeCommands: runtimeCommands.size,
+-    toolMemoryTasks: toolProjectionMemoryByTaskKey.size,
+-    taskEmitters: taskEmitters.size,
+-  }));
+   const taskIndexRepo = options.taskIndexRepo ?? new TaskIndexRepo();
+   const taskIndexSyncer = options.taskIndexSyncer;
+ 
+@@ -1596,7 +1583,6 @@ export function createANetOneTaskServiceAdapter(
+     }
+ 
+     if (event.type === "session.event") {
+-      recordAgentModelNetworkTelemetry(event.event);
+       if (event.event.type === "turn.started") {
+         const payload = asRecord(event.event.payload);
+         const inputId = stringValue(payload.inputId);
+@@ -3214,7 +3200,6 @@ export function createANetOneTaskServiceAdapter(
+         return;
+       }
+       disposed = true;
+-      memoryDiagnostics.dispose();
+       // syncer 持有 agentService 的 v4 帧订阅（sessions-index/workspace-config），
+       // 必须在 agentService.disposeAll 前释放，否则 emitter dispose 时仍会回调到已失效的 syncer。
+       // workspaceEmitters 已下沉到 syncer，由 syncer.disposeAll 统一回收。
+@@ -5531,104 +5516,6 @@ function apiRetryFromSessionInfoPayload(
+   );
+ }
+ 
+-function recordAgentModelNetworkTelemetry(event: ANetOneSessionEvent): void {
+-  const observation = agentModelNetworkObservationFromEvent(event);
+-  if (!observation) {
+-    return;
+-  }
+-  try {
+-    emitNetworkTelemetryObservation(observation);
+-  } catch (error) {
+-    // 修复原因：agent 模型网络遥测属于旁路指标，sink 异常不能影响主会话消息流。
+-    logger.warn(undefined, "上报 agent 模型网络遥测失败", error);
+-  }
+-}
+-
+-function agentModelNetworkObservationFromEvent(
+-  event: ANetOneSessionEvent,
+-): NetworkObservation | null {
+-  const payload = asRecord(event.payload);
+-  const type = stringValue(payload.type);
+-  if (type !== "model_request_completed" && type !== "model_request_failed") {
+-    return null;
+-  }
+-  // 修复原因：retryable failed 只是同一次逻辑请求的中间 attempt，最终 completed/failed 会带总 attempt。
+-  // 如果这里也计数，会把成功率、失败率和重试率同时放大。
+-  if (type === "model_request_failed" && booleanValue(payload.retryable) === true) {
+-    return null;
+-  }
+-
+-  const durationMs = Math.max(0, Math.round(numberValue(payload.durationMs) ?? 0));
+-  const statusCode = nonNegativeIntegerValue(payload.statusCode);
+-  const ok = type === "model_request_completed";
+-  return {
+-    transport: "http",
+-    interface: buildAgentModelNetworkInterface(payload),
+-    durationMs,
+-    ok,
+-    ...(statusCode !== undefined ? { statusCode } : {}),
+-    ...(ok ? {} : { errorKind: classifyAgentModelNetworkError(payload, statusCode) }),
+-    attempt: positiveIntegerValue(payload.attempt) ?? 1,
+-  };
+-}
+-
+-function buildAgentModelNetworkInterface(payload: Record<string, unknown>): string {
+-  const providerKind = safeNetworkDimension(stringValue(payload.providerKind)) ?? "unknown";
+-  const transport = safeNetworkDimension(stringValue(payload.transport)) ?? "unknown";
+-  const base = normalizeAgentModelBaseUrl(stringValue(payload.baseURL));
+-  return `anet_one_agent.model.${providerKind}.${transport}.${base}`;
+-}
+-
+-function normalizeAgentModelBaseUrl(value: string | undefined): string {
+-  if (!value) {
+-    return "unknown";
+-  }
+-  try {
+-    const parsed = new URL(value);
+-    const pathname = parsed.pathname.replace(/\/+$/u, "") || "/";
+-    const safePath = pathname.length > 80 ? `${pathname.slice(0, 80)}...` : pathname;
+-    return `${parsed.host}${safePath}`;
+-  } catch {
+-    return safeNetworkDimension(value, 120) ?? "unknown";
+-  }
+-}
+-
+-function safeNetworkDimension(value: string | undefined, maxLength = 48): string | undefined {
+-  const trimmed = value?.trim();
+-  if (!trimmed) {
+-    return undefined;
+-  }
+-  const safe = trimmed.replace(/[?#[\]{}|\\^`"'<>\s]+/gu, "_");
+-  return safe.length > maxLength ? `${safe.slice(0, maxLength)}...` : safe;
+-}
+-
+-function classifyAgentModelNetworkError(
+-  payload: Record<string, unknown>,
+-  statusCode: number | undefined,
+-): string {
+-  const reason = stringValue(payload.reason);
+-  switch (reason) {
+-    case "timeout":
+-    case "stream_idle_timeout":
+-      return "timeout";
+-    case "network_error":
+-    case "stale_connection":
+-      return "connection_reset";
+-    case "proxy_error":
+-      return "proxy_error";
+-    case "tls_error":
+-      return "tls_error";
+-    default:
+-      if (statusCode !== undefined && statusCode >= 500) {
+-        return "server_error";
+-      }
+-      if (statusCode !== undefined && statusCode >= 400) {
+-        return "client_error";
+-      }
+-      return "other";
+-  }
+-}
+-
+ type ContextUsageUpdate = Pick<
+   Extract<ANetOneStreamEvent, { type: "usage_update" }>,
+   "used" | "size" | "cost" | "cache" | "breakdown"
+diff --git a/packages/services/src/bots/botsService.ts b/packages/services/src/bots/botsService.ts
+index 8264c637..01f28027 100644
+--- a/packages/services/src/bots/botsService.ts
++++ b/packages/services/src/bots/botsService.ts
+@@ -199,7 +199,6 @@ import { createTelegramChannelRuntime } from "./telegramChannelRuntime.js";
+ import { createBotTaskStreamHub } from "#src/bots/taskStreamHub.js";
+ import { createWeixinChannelRuntime } from "./weixinChannelRuntime.js";
+ import { createFeishuChannelRuntime } from "./feishuChannelRuntime.js";
+-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
+ 
+ const botsLogger = createServiceLogger("bots");
+ 
+@@ -810,13 +809,6 @@ export function createBotsService(
+   >();
+   const runtimeByBotId = new Map<string, BotRuntimeInfo>();
+   const pendingSelectionsByContext = new Map<string, SelectionPrompt>();
+-  // 只读取任务订阅和运行状态的数量，不暴露消息内容。
+-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("bots", () => ({
+-    streamSubs: streamSubscriptions.size,
+-    runningTasks: runningTasks.size,
+-    typingIntervals: typingIntervals.size,
+-    liveStatusProgress: liveStatusProgressByTaskId.size,
+-  }));
+   const pendingTaskSelectionsByContext = new Map<string, Map<string, BotTaskSelectionEntry>>();
+   const pendingWorkspaceSelectionsByContext = new Map<
+     string,
+@@ -9944,7 +9936,6 @@ export function createBotsService(
+       if (shutdownPromise) {
+         return shutdownPromise;
+       }
+-      memoryDiagnostics.dispose();
+       // 材料下载可能晚于 Host 关闭返回；先同步失效，再回收上传侧的取消代次。
+       const pendingTopicKeys = invalidateBotActivity();
+       const cancelUploads = (async () => {
+diff --git a/packages/services/src/fileWatcher/fileWatcherService.ts b/packages/services/src/fileWatcher/fileWatcherService.ts
+index 1cd0693d..c39ebac3 100644
+--- a/packages/services/src/fileWatcher/fileWatcherService.ts
++++ b/packages/services/src/fileWatcher/fileWatcherService.ts
+@@ -5,7 +5,6 @@ import { Emitter, Event, type Event as RpcEvent } from "@anet-one/rpc";
+ import type { FileWatchEvent } from "@anet-one/shared";
+ import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
+ import type { IFileWatcherService } from "./fileWatcher.js";
+-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
+ 
+ /** 防抖时间（ms）——批量文件变更（如 git checkout）时避免频繁刷新 */
+ const DEBOUNCE_MS = 150;
+@@ -61,11 +60,6 @@ export function createFileWatcherService(options?: {
+   const maxWaitMs = options?.maxWaitMs ?? MAX_WAIT_MS;
+   const watchers = new Map<string, WatcherInstance>();
+   let nextId = 0;
+-  // 内存诊断计数器：客户端断连不回收 watcher 时
+-  // 这里会只增不减。
+-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("fileWatcher", () => ({
+-    open: watchers.size,
+-  }));
+ 
+   function cleanup(id: string): void {
+     const w = watchers.get(id);
+@@ -245,7 +239,6 @@ export function createFileWatcherService(options?: {
+     },
+ 
+     disposeAll(): void {
+-      memoryDiagnostics.dispose();
+       const ids = Array.from(watchers.keys());
+       for (const id of ids) {
+         cleanup(id);
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index e74f8750..3411b177 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -10,11 +10,6 @@ export {
+   type ProviderSettingsView,
+ } from "./model-provider/providerFacadeServices.js";
+ export { IProviderProvisioningTargetService } from "./model-provider/providerProvisioning.js";
+-export {
+-  collectServiceMemoryDiagnostics,
+-  memoryDiagnosticsRegistry,
+-  registerMemoryDiagnosticsProvider,
+-} from "./memoryDiagnostics.js";
+ 
+ // Accessor
+ export type { IServiceAccessor } from "./accessor.js";
+diff --git a/packages/services/src/terminal/terminalService.ts b/packages/services/src/terminal/terminalService.ts
+index 98a07b73..9c5c46f2 100644
+--- a/packages/services/src/terminal/terminalService.ts
++++ b/packages/services/src/terminal/terminalService.ts
+@@ -11,7 +11,6 @@ import {
+   type TerminalFontFamilySource,
+   type TerminalThemeProfile,
+ } from "./terminalProfile.js";
+-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
+ 
+ const require = createRequire(import.meta.url);
+ type NodePtyModule = typeof import("node-pty");
+@@ -379,11 +378,6 @@ export function createTerminalService(dependencies: {
+ }): ITerminalService {
+   const terminals = new Map<string, TerminalInstance>();
+   let nextId = 0;
+-  // 内存诊断计数器：客户端断连不回收 pty 时
+-  // 这里会只增不减。
+-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("terminal", () => ({
+-    open: terminals.size,
+-  }));
+ 
+   function getTerminal(id: string): TerminalInstance {
+     const t = terminals.get(id);
+@@ -500,7 +494,6 @@ export function createTerminalService(dependencies: {
+     },
+ 
+     disposeAll(): void {
+-      memoryDiagnostics.dispose();
+       // app 关闭时 host process 以前只会结束自身，terminal 里的子 shell 没有逐个显式 kill。
+       // 这里补一个本地清理入口，让 host 在退出链路里能同步回收所有仍存活的终端进程。
+       for (const id of Array.from(terminals.keys())) {
+diff --git a/packages/shared/src/anet-one-protocol/index.ts b/packages/shared/src/anet-one-protocol/index.ts
+index d8d194ab..ee6e94e0 100644
+--- a/packages/shared/src/anet-one-protocol/index.ts
++++ b/packages/shared/src/anet-one-protocol/index.ts
+@@ -502,10 +502,7 @@ export const anetOneProtocolNotifications = {
+   pluginStartupDegraded: "startup/pluginsDegraded",
+   storageStartup: "startup/storageState",
+   providerRuntimeHeadersCancelled: "interaction/providerRuntimeHeadersCancelled",
+-  mcpResourceSamples: "process/mcpResourceSamples",
+-  toolExecResource: "process/toolExecResource",
+   pluginOperationProgress: "plugins/operationProgress",
+-  processResourceSample: "process/resourceSample",
+   processNetworkRequests: "process/networkRequests",
+ } as const;
+ 
+@@ -535,149 +532,6 @@ export const anetOneStorageStartupStateSchema = z
+   });
+ export type ANetOneStorageStartupState = z.infer<typeof anetOneStorageStartupStateSchema>;
+ 
+-const anetOneMcpTelemetryPlatformSchema = z.enum([
+-  "aix",
+-  "android",
+-  "darwin",
+-  "freebsd",
+-  "haiku",
+-  "linux",
+-  "netbsd",
+-  "openbsd",
+-  "sunos",
+-  "win32",
+-  "cygwin",
+-]);
+-const anetOneMcpTelemetryArchSchema = z.enum([
+-  "arm",
+-  "arm64",
+-  "ia32",
+-  "loong64",
+-  "mips",
+-  "mipsel",
+-  "ppc",
+-  "ppc64",
+-  "riscv64",
+-  "s390",
+-  "s390x",
+-  "x64",
+-]);
+-const anetOneMcpProcessTelemetryBaseShape = {
+-  mcpId: z
+-    .string()
+-    .regex(
+-      /^(?:builtin:(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?::(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*|(?:plugin|custom):[a-f0-9]{12})$/,
+-    ),
+-} as const;
+-
+-/** MCP 每五分钟只探测一次，周期由生产者与设备总量过期判据共用。 */
+-export const ANET_ONE_MCP_RESOURCE_SAMPLE_INTERVAL_MS = 5 * 60_000;
+-
+-export const anetOneMcpResourceSampleSchema = z
+-  .object({
+-    mcpId: anetOneMcpProcessTelemetryBaseShape.mcpId,
+-    instanceToken: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+-    sampledAt: z.number().int().nonnegative(),
+-    intervalMs: z.number().finite().positive(),
+-    processCount: z.number().int().positive().max(100_000),
+-    rssKbTotal: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-    rssKbMaxProcess: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-    cpuTimeMsDelta: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-    uptimeMinutes: z.number().int().nonnegative(),
+-    platform: anetOneMcpTelemetryPlatformSchema,
+-    arch: anetOneMcpTelemetryArchSchema,
+-    logicalCpuCount: z.number().int().positive().max(4_096),
+-    totalMemoryGb: z.number().int().nonnegative().max(1_048_576),
+-  })
+-  .strict();
+-export type ANetOneMcpResourceSample = z.infer<typeof anetOneMcpResourceSampleSchema>;
+-// 通知输入有界；main 另按每个上报窗口的 32 个 MCP 分组执行事件额度。
+-export const anetOneMcpResourceSamplesSchema = z.array(anetOneMcpResourceSampleSchema).max(1_024);
+-
+-export const BASH_RESOURCE_SAMPLE_INTERVAL_MS = 15_000;
+-export const BASH_RESOURCE_MAX_SAMPLES = 20;
+-
+-/** Bash 子进程的有界完成事实；禁止命令、路径与会话标识进入遥测旁路。 */
+-export const anetOneToolExecResourceSchema = z
+-  .object({
+-    // 同一完成事实可能经多个 Host 转发；随机标识仅供 main 去重，旧 CLI 缺字段仍兼容。
+-    completionToken: z.string().uuid().optional(),
+-    platform: anetOneMcpTelemetryPlatformSchema,
+-    toolName: z.literal("bash"),
+-    durationMs: z.number().finite().min(BASH_RESOURCE_SAMPLE_INTERVAL_MS),
+-    exitKind: z.enum(["completed", "timeout", "killed", "error"]),
+-    treeRssKbPeak: z.number().finite().nonnegative().optional(),
+-    treeCpuTimeMs: z.number().finite().nonnegative().optional(),
+-    sampleCount: z.number().int().nonnegative().max(BASH_RESOURCE_MAX_SAMPLES),
+-    cliRssKb: z.number().finite().nonnegative(),
+-    systemFreeMemoryKb: z.number().finite().nonnegative(),
+-  })
+-  .strict();
+-export type ANetOneToolExecResource = z.infer<typeof anetOneToolExecResourceSchema>;
+-
+-export const anetOneProcessResourceSampleSchema = z
+-  .object({
+-    platform: z.enum([
+-      "aix",
+-      "android",
+-      "darwin",
+-      "freebsd",
+-      "haiku",
+-      "linux",
+-      "netbsd",
+-      "openbsd",
+-      "sunos",
+-      "win32",
+-      "cygwin",
+-    ]),
+-    arch: z.enum([
+-      "arm",
+-      "arm64",
+-      "ia32",
+-      "loong64",
+-      "mips",
+-      "mipsel",
+-      "ppc",
+-      "ppc64",
+-      "riscv64",
+-      "s390",
+-      "s390x",
+-      "x64",
+-    ]),
+-    logicalCpuCount: z.number().int().positive().max(4_096),
+-    intervalMs: z
+-      .number()
+-      .int()
+-      .positive()
+-      .max(7 * 24 * 60 * 60 * 1_000),
+-    cpuCores: z.number().finite().nonnegative().max(4_096),
+-    cpuPercent: z.number().finite().nonnegative().max(100_000),
+-    rssKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-    /**
+-     * 以下四项为遥测新增字段，全部可选：旧 CLI 发来的样本仍能通过校验，因此
+-     * **不递增协议握手版本号**（握手版本是兼容性开关，不是字段版本）。
+-     */
+-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+-    uptimeMinutes: z
+-      .number()
+-      .int()
+-      .nonnegative()
+-      .max(10 * 365 * 24 * 60)
+-      .optional(),
+-    totalMemoryGb: z.number().int().nonnegative().max(1_048_576).optional(),
+-    /**
+-     * CLI 进程启动时随机生成的实例标识，仅供 app 侧 main 统计「同时存活几个 CLI 进程」
+-     * 与「最大单进程 RSS」。不进 ARMS 属性、不含 pid。收紧字符集是隐私红线的机械保障：
+-     * 路径、workspace 标识这类内容不可能通过校验。
+-     */
+-    instanceToken: z
+-      .string()
+-      .regex(/^[A-Za-z0-9_-]{8,64}$/)
+-      .optional(),
+-  })
+-  .strict();
+-export type ANetOneProcessResourceSample = z.infer<typeof anetOneProcessResourceSampleSchema>;
+-
+ export const anetOneProcessChildProcessesParamsSchema = z.object({}).strict();
+ export const anetOneProcessChildProcessSchema = z
+   .object({
+diff --git a/packages/shared/src/channels.ts b/packages/shared/src/channels.ts
+index 4501b929..70f52806 100644
+--- a/packages/shared/src/channels.ts
++++ b/packages/shared/src/channels.ts
+@@ -26,7 +26,6 @@ import type {
+   RendererActionTraceBatchV1,
+   RendererActionTraceConfigV1,
+ } from "./rendererActionTrace.js";
+-import type { RendererHeapSample } from "./validation.js";
+ import type {
+   ExtensionNotificationClick,
+   ExtensionNotificationPayload,
+@@ -412,8 +411,6 @@ export const PlatformChannels = {
+   RendererActionTraceConfigChanged: "anet-one:renderer-action-trace-config-changed",
+   /** Renderer → Main：发送已结束的 ui_action batch。 */
+   ReportRendererActionTraceBatch: "anet-one:report-renderer-action-trace-batch",
+-  /** Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，单向 send，不需要回执。 */
+-  ReportRendererHeapSample: "anet-one:report-renderer-heap-sample",
+   ReportLocalTtftBatch: "anet-one:report-local-ttft-batch",
+   /** Renderer → Main：触发任务完成/失败的系统通知 */
+   ShowTaskNotification: "anet-one:show-task-notification",
+@@ -721,12 +718,6 @@ export const HostResponseTypes = {
+   AgentProcessSpawned: "agent-process-spawned",
+   /** host 内的 agent 子进程退出 */
+   AgentProcessExited: "agent-process-exited",
+-  /** host → main：CLI 进程内自采样的 CPU / RSS */
+-  AgentResourceSample: "agent-resource-sample",
+-  /** host → main：Host 进程自身每 60 秒自采的 CPU / RSS / heap（资源遥测 host 角色的 heap 来源） */
+-  HostResourceSample: "host-resource-sample",
+-  McpResourceSamples: "mcp-resource-samples",
+-  ToolExecResource: "tool-exec-resource",
+   /** host → main：资源管理器采样结果（按 requestId 关联） */
+   ResourceUsageSnapshotResult: "resource-usage-snapshot-result",
+   NetworkCaptureBatch: "network-capture-batch",
+@@ -1132,11 +1123,6 @@ export interface PlatformChannelMap {
+     request: RendererActionTraceBatchV1;
+     response: void;
+   };
+-  // 单向 send（不是 invoke）：60 秒一条的旁路遥测样本，renderer 不等 main 回执。
+-  [PlatformChannels.ReportRendererHeapSample]: {
+-    request: RendererHeapSample;
+-    response: void;
+-  };
+   [PlatformChannels.ShowTaskNotification]: {
+     request: TaskNotificationPayload;
+     response: void;
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 3383e393..fe7e4783 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -356,7 +356,6 @@ export {
+ } from "./subagent-markdown-selection.js";
+ export * from "./memoryDiagnostics.js";
+ export * from "./database-startup.js";
+-export * from "./processResourceTelemetry.js";
+ export * from "./execution-state.js";
+ 
+ export { bashOutputDisplaySchema } from "./bash-output-display.js";
+diff --git a/packages/shared/src/memoryDiagnostics.ts b/packages/shared/src/memoryDiagnostics.ts
+index add08eda..a50b333d 100644
+--- a/packages/shared/src/memoryDiagnostics.ts
++++ b/packages/shared/src/memoryDiagnostics.ts
+@@ -1,12 +1,7 @@
+ /**
+- * 进程内存本地诊断日志的共用纯逻辑。
+- *
+- * main / renderer / host / agent CLI 四类进程各自采样，但写盘门控、行格式和计数器注册表
+- * 只有这一份实现，避免四处各写一套阈值。本文件不依赖 Node / DOM API。
++ * Agent CLI 内存诊断记录的共用格式与清洗逻辑。本文件不依赖 Node / DOM API。
+  */
+ 
+-export type MemorySampleRole = "main" | "renderer" | "utility_host" | "agent_node";
+-
+ export const CLI_MEMORY_DIAGNOSTIC_DIRECTORY = "memory-diagnostics";
+ export const CLI_MEMORY_MAX_FILES = 16;
+ export const CLI_MEMORY_MAX_FILE_BYTES = 64 * 1024;
+@@ -182,195 +177,3 @@ export function sanitizeCliMemoryDiagnostic(value: unknown): CliMemoryDiagnostic
+     allocations,
+   };
+ }
+-
+-export type MemorySampleWriteReason = "first" | "changed" | "heartbeat";
+-
+-export interface MemorySampleFields {
+-  rssKb?: number;
+-  heapUsedKb?: number;
+-  heapTotalKb?: number;
+-  externalKb?: number;
+-  arrayBuffersKb?: number;
+-}
+-
+-export interface MemorySample extends MemorySampleFields {
+-  role: MemorySampleRole;
+-  /** `<provider>.<key>` → 数值；只允许纯读取得到的计数。 */
+-  counters: Record<string, number>;
+-}
+-
+-export interface MemorySampleWriteGateOptions {
+-  /** heapUsedKb 相对上一次写盘值的变化比例阈值，默认 5%。 */
+-  heapDeltaRatio?: number;
+-  /**
+-   * rssKb / externalKb 相对上一次写盘值的变化比例阈值，默认 10%。
+-   * 真机上 host 进程 RSS 从 240MB 冲到 1.5GB、externalKb 冲到 1.3GB，而 heapUsed 几乎不动，
+-   * 只看 heap 的门控把这一分钟判成 heartbeat 静默丢掉；native / external 内存必须单独参与判定。
+-   */
+-  nativeDeltaRatio?: number;
+-  /** 无变化时的心跳间隔，默认 5 分钟。 */
+-  heartbeatMs?: number;
+-}
+-
+-export interface MemorySampleWriteGate {
+-  /**
+-   * 判定本次样本是否写盘。返回非 null 时表示应写盘，并把该样本记为“上一次写盘值”。
+-   */
+-  evaluate(sample: MemorySample, nowMs: number): MemorySampleWriteReason | null;
+-}
+-
+-export const MEMORY_SAMPLE_INTERVAL_MS = 60_000;
+-export const MEMORY_SAMPLE_HEAP_DELTA_RATIO = 0.05;
+-export const MEMORY_SAMPLE_NATIVE_DELTA_RATIO = 0.1;
+-export const MEMORY_SAMPLE_HEARTBEAT_MS = 300_000;
+-
+-const MEMORY_FIELD_ORDER: readonly (keyof MemorySampleFields)[] = [
+-  "rssKb",
+-  "heapUsedKb",
+-  "heapTotalKb",
+-  "externalKb",
+-  "arrayBuffersKb",
+-];
+-
+-function countersDiffer(a: Record<string, number>, b: Record<string, number>): boolean {
+-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+-  for (const key of keys) {
+-    if (a[key] !== b[key]) {
+-      return true;
+-    }
+-  }
+-  return false;
+-}
+-
+-function exceedsRatio(
+-  current: number | undefined,
+-  previous: number | undefined,
+-  ratio: number,
+-): boolean {
+-  return (
+-    current !== undefined &&
+-    previous !== undefined &&
+-    Math.abs(current - previous) > Math.max(previous, 1) * ratio
+-  );
+-}
+-
+-export function createMemorySampleWriteGate(
+-  options: MemorySampleWriteGateOptions = {},
+-): MemorySampleWriteGate {
+-  const heapDeltaRatio = options.heapDeltaRatio ?? MEMORY_SAMPLE_HEAP_DELTA_RATIO;
+-  const nativeDeltaRatio = options.nativeDeltaRatio ?? MEMORY_SAMPLE_NATIVE_DELTA_RATIO;
+-  const heartbeatMs = options.heartbeatMs ?? MEMORY_SAMPLE_HEARTBEAT_MS;
+-  let lastWritten: MemorySample | undefined;
+-  let lastWrittenAt = 0;
+-
+-  return {
+-    evaluate(sample, nowMs) {
+-      let reason: MemorySampleWriteReason | null = null;
+-      if (!lastWritten) {
+-        reason = "first";
+-      } else if (
+-        exceedsRatio(sample.heapUsedKb, lastWritten.heapUsedKb, heapDeltaRatio) ||
+-        exceedsRatio(sample.rssKb, lastWritten.rssKb, nativeDeltaRatio) ||
+-        exceedsRatio(sample.externalKb, lastWritten.externalKb, nativeDeltaRatio)
+-      ) {
+-        reason = "changed";
+-      } else if (countersDiffer(sample.counters, lastWritten.counters)) {
+-        reason = "changed";
+-      } else if (nowMs - lastWrittenAt >= heartbeatMs) {
+-        reason = "heartbeat";
+-      }
+-      if (reason) {
+-        lastWritten = { ...sample, counters: { ...sample.counters } };
+-        lastWrittenAt = nowMs;
+-      }
+-      return reason;
+-    },
+-  };
+-}
+-
+-export function bytesToKb(bytes: number): number {
+-  return Math.round(bytes / 1024);
+-}
+-
+-/** 把 Node `process.memoryUsage()` 的结果换算成 KB 字段；字段缺失时省略。 */
+-export function memoryUsageToSampleFields(usage: {
+-  rss?: number;
+-  heapUsed?: number;
+-  heapTotal?: number;
+-  external?: number;
+-  arrayBuffers?: number;
+-}): MemorySampleFields {
+-  const fields: MemorySampleFields = {};
+-  if (typeof usage.rss === "number") fields.rssKb = bytesToKb(usage.rss);
+-  if (typeof usage.heapUsed === "number") fields.heapUsedKb = bytesToKb(usage.heapUsed);
+-  if (typeof usage.heapTotal === "number") fields.heapTotalKb = bytesToKb(usage.heapTotal);
+-  if (typeof usage.external === "number") fields.externalKb = bytesToKb(usage.external);
+-  if (typeof usage.arrayBuffers === "number") {
+-    fields.arrayBuffersKb = bytesToKb(usage.arrayBuffers);
+-  }
+-  return fields;
+-}
+-
+-/**
+- * 单行 `key=value` 格式：固定内存字段在前，计数器按字典序在后，全部取整。
+- * 例：`[memory] role=main reason=first rssKb=1 heapUsedKb=2 app.windows=1`
+- */
+-export function formatMemorySampleLine(
+-  sample: MemorySample,
+-  reason: MemorySampleWriteReason,
+-): string {
+-  const parts = [`[memory]`, `role=${sample.role}`, `reason=${reason}`];
+-  for (const field of MEMORY_FIELD_ORDER) {
+-    const value = sample[field];
+-    if (typeof value === "number" && Number.isFinite(value)) {
+-      parts.push(`${field}=${Math.round(value)}`);
+-    }
+-  }
+-  for (const key of Object.keys(sample.counters).sort()) {
+-    const value = sample.counters[key];
+-    if (typeof value === "number" && Number.isFinite(value)) {
+-      parts.push(`${key}=${Math.round(value)}`);
+-    }
+-  }
+-  return parts.join(" ");
+-}
+-
+-export type MemoryDiagnosticsProvider = () => Record<string, number>;
+-
+-export interface MemoryDiagnosticsRegistry {
+-  /** 同名重复注册时后者覆盖前者；返回的 dispose 只在仍是自己时才移除。 */
+-  register(name: string, provider: MemoryDiagnosticsProvider): { dispose(): void };
+-  /** 逐个调用 provider，键以 `<name>.` 为前缀；单个 provider 抛错只跳过它自己。 */
+-  collect(): Record<string, number>;
+-}
+-
+-export function createMemoryDiagnosticsRegistry(): MemoryDiagnosticsRegistry {
+-  const providers = new Map<string, MemoryDiagnosticsProvider>();
+-  return {
+-    register(name, provider) {
+-      providers.set(name, provider);
+-      return {
+-        dispose() {
+-          if (providers.get(name) === provider) {
+-            providers.delete(name);
+-          }
+-        },
+-      };
+-    },
+-    collect() {
+-      const result: Record<string, number> = {};
+-      for (const [name, provider] of providers) {
+-        try {
+-          for (const [key, value] of Object.entries(provider())) {
+-            if (typeof value === "number" && Number.isFinite(value)) {
+-              result[`${name}.${key}`] = value;
+-            }
+-          }
+-        } catch {
+-          // 诊断 provider 只做纯读取；任一 provider 异常不能影响其他计数器或业务。
+-        }
+-      }
+-      return result;
+-    },
+-  };
+-}
+diff --git a/packages/shared/src/node.ts b/packages/shared/src/node.ts
+index c90753ab..18d43dc5 100644
+--- a/packages/shared/src/node.ts
++++ b/packages/shared/src/node.ts
+@@ -58,9 +58,3 @@ export {
+   type CredentialFileGuard,
+   type SharedFileLockOptions,
+ } from "./node/privateFilePersistence.js";
+-export {
+-  createNodeSelfResourceSampler,
+-  NODE_SELF_RESOURCE_SAMPLE_INTERVAL_MS,
+-  type NodeSelfResourceSampler,
+-  type NodeSelfResourceSamplerOptions,
+-} from "./node/nodeSelfResourceTelemetry.js";
+diff --git a/packages/shared/src/platform.ts b/packages/shared/src/platform.ts
+index 26244722..831e5285 100644
+--- a/packages/shared/src/platform.ts
++++ b/packages/shared/src/platform.ts
+@@ -41,7 +41,6 @@ import type {
+   RendererActionTraceBatchV1,
+   RendererActionTraceConfigV1,
+ } from "./rendererActionTrace.js";
+-import type { RendererHeapSample } from "./validation.js";
+ import type {
+   CuaAccessibilitySettingsResult,
+   OpenCuaPermissionOnboardingOptions,
+@@ -1053,12 +1052,6 @@ export interface IPlatformService {
+   reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
+   reportLocalTtftBatch?(batch: import("./local-ttft/contract.js").LocalTtftBatch): void;
+ 
+-  /**
+-   * Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，进 `renderer_main` 角色事件。单向 send、fire-and-forget；
+-   * Web 端与手机远控没有桥，不实现即 no-op。
+-   */
+-  reportRendererHeapSample?(sample: RendererHeapSample): void;
+-
+   /** 同步当前窗口所有 tab 的 workspace 路径到 main 进程（用于跨窗口去重） */
+   syncWindowTabs(paths: string[]): void;
+ 
+diff --git a/packages/shared/src/server-remote.ts b/packages/shared/src/server-remote.ts
+index 6e4bc5a6..a6548bda 100644
+--- a/packages/shared/src/server-remote.ts
++++ b/packages/shared/src/server-remote.ts
+@@ -40,9 +40,6 @@ export const serverRemoteInfoSchema = z.object({
+     desktopContinuous: z.literal(true),
+     websocketRpc: z.literal(true),
+     virtualProjects: z.literal(true).optional(),
+-    // 旧 Server 缺少新增 dynamic event，必须先声明能力再订阅，避免异常打进对端读循环。
+-    processResourceTelemetry: z.boolean().optional(),
+-    remoteConversationTelemetry: z.boolean().optional(),
+     // 受管 worktree 服务（docs/git/worktree.md §3.13、§9.2）：声明后本机才为该设备创建 worktree 代理。
+     managedWorktrees: z.literal(true).optional(),
+   }),
+@@ -66,9 +63,6 @@ export const serverRemoteInfoOutputSchema = z
+         desktopContinuous: z.literal(true),
+         websocketRpc: z.literal(true),
+         virtualProjects: z.literal(true).optional(),
+-        // 输入和严格输出保持同一能力合同，否则新 Server 会在监听前被自身 schema 拒绝。
+-        processResourceTelemetry: z.boolean().optional(),
+-        remoteConversationTelemetry: z.boolean().optional(),
+         managedWorktrees: z.literal(true).optional(),
+       })
+       .strict(),
+diff --git a/packages/shared/src/validation.ts b/packages/shared/src/validation.ts
+index bc069816..b7c1e5c5 100644
+--- a/packages/shared/src/validation.ts
++++ b/packages/shared/src/validation.ts
+@@ -60,7 +60,6 @@ import { browserCommandResultSchema } from "./browser-use/result.js";
+ import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
+ import { modelSelectionSchema } from "./model-selection.js";
+ import { localeSchema, replyLanguageSchema } from "./validationAppSettings.js";
+-import { PROCESS_RESOURCE_CLI_LANES } from "./processResourceTelemetry.js";
+ import {
+   providerProvisioningErrorCodeSchema,
+   providerProvisioningLaneStatusSchema,
+@@ -97,11 +96,6 @@ import {
+   legacyANetOneProviderSchema,
+ } from "./anet-one-agent-policy.js";
+ import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
+-import {
+-  anetOneMcpResourceSamplesSchema,
+-  anetOneProcessResourceSampleSchema,
+-  anetOneToolExecResourceSchema,
+-} from "./anet-one-protocol/index.js";
+ import { anetOneTaskModeSchema } from "./anet-one-task-mode-schema.js";
+ 
+ export {
+@@ -1339,91 +1333,6 @@ export const hostAgentProcessExitedResponseSchema = z.object({
+ 
+ export type HostAgentProcessExitedResponse = z.infer<typeof hostAgentProcessExitedResponseSchema>;
+ 
+-/**
+- * services 打标后的 CLI 资源样本。
+- *
+- * `lane` 不是 CLI 协议字段：CLI 进程不知道自己被哪个进程管理器拉起，由 services 层在解析
+- * 协议样本时按所属进程管理器补上。样本自身仍按 CLI 协议 schema 严格校验，因此 CLI 自报 lane
+- * 会被协议层直接拒绝。`lane` 可选是为了兼容版本落后、还没打标的远端 server。
+- */
+-export const processResourceCliLaneSchema = z.enum(PROCESS_RESOURCE_CLI_LANES);
+-export const agentLaneResourceSampleSchema = anetOneProcessResourceSampleSchema
+-  .extend({ lane: processResourceCliLaneSchema.optional() })
+-  .strict();
+-export type AgentLaneResourceSample = z.infer<typeof agentLaneResourceSampleSchema>;
+-
+-/** Host 仅传运行环境的 SHA-256 哈希，避免原始主机、用户或 URL 进入消息与日志。 */
+-const resourceTelemetryEnvironmentKeySchema = z.string().regex(/^[a-f0-9]{64}$/);
+-
+-export const hostAgentResourceSampleResponseSchema = z
+-  .object({
+-    type: z.literal("agent-resource-sample"),
+-    runtimeSurface: z.enum(["local", "remote"]),
+-    environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
+-    sample: agentLaneResourceSampleSchema,
+-  })
+-  .strict();
+-export type HostAgentResourceSampleResponse = z.infer<typeof hostAgentResourceSampleResponseSchema>;
+-
+-/**
+- * Node 进程（host / scheduler）每 60 秒自采的瞬时事实
+- *
+- * 只带这三项：CPU 与 RSS 由 main 的 `getAppMetrics()` 负责，heap 只有进程自己读得到。
+- */
+-export const nodeSelfResourceSampleSchema = z
+-  .object({
+-    /**
+-     * 整机归一化 CPU 百分比，100 表示所有逻辑核占满。
+-     * 上限刻意放宽（与 CLI 的 `anetOneProcessResourceSampleSchema` 同口径）：读数异常时宁可让
+-     * 样本带着离谱数值上去、由平台侧数值异常规则暴露，也不在客户端静默丢样本。
+-     */
+-    cpuPercent: z.number().finite().nonnegative().max(100_000),
+-    rssKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-  })
+-  .strict();
+-export type NodeSelfResourceSample = z.infer<typeof nodeSelfResourceSampleSchema>;
+-
+-/**
+- * 主窗口 renderer 每 60 秒经 preload 桥送 main 的 heap 读数
+- *
+- * 只带 heap：renderer 的 CPU 与 RSS 由 main 的 `getAppMetrics()` 负责，
+- * renderer 自己也读不到。`strict` 保证 UI 侧不会顺手夹带路径、session 等隐私字段。
+- */
+-export const rendererHeapSampleSchema = z
+-  .object({
+-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
+-  })
+-  .strict();
+-export type RendererHeapSample = z.infer<typeof rendererHeapSampleSchema>;
+-
+-export const hostResourceSampleResponseSchema = z
+-  .object({
+-    type: z.literal("host-resource-sample"),
+-    sample: nodeSelfResourceSampleSchema,
+-  })
+-  .strict();
+-export type HostResourceSampleResponse = z.infer<typeof hostResourceSampleResponseSchema>;
+-
+-export const hostMcpResourceSamplesResponseSchema = z
+-  .object({
+-    type: z.literal("mcp-resource-samples"),
+-    runtimeSurface: z.enum(["local", "remote"]),
+-    environmentKey: resourceTelemetryEnvironmentKeySchema.optional(),
+-    samples: anetOneMcpResourceSamplesSchema,
+-  })
+-  .strict();
+-export type HostMcpResourceSamplesResponse = z.infer<typeof hostMcpResourceSamplesResponseSchema>;
+-
+-export const hostToolExecResourceResponseSchema = z
+-  .object({
+-    type: z.literal("tool-exec-resource"),
+-    runtimeSurface: z.enum(["local", "remote"]),
+-    sample: anetOneToolExecResourceSchema,
+-  })
+-  .strict();
+-export type HostToolExecResourceResponse = z.infer<typeof hostToolExecResourceResponseSchema>;
+-
+ export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
+   type: z.literal("agent-running-task-count-changed"),
+   runningTaskCount: z.number().int().nonnegative(),
+@@ -1705,10 +1614,6 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
+   hostLogResponseSchema,
+   hostAgentProcessSpawnedResponseSchema,
+   hostAgentProcessExitedResponseSchema,
+-  hostAgentResourceSampleResponseSchema,
+-  hostResourceSampleResponseSchema,
+-  hostMcpResourceSamplesResponseSchema,
+-  hostToolExecResourceResponseSchema,
+   hostAgentRunningTaskCountChangedResponseSchema,
+   hostQuitBlockersChangedResponseSchema,
+   hostWorkspaceRunningTaskCountChangedResponseSchema,
+diff --git a/packages/shared/test/retiredTelemetryCapabilities.test.ts b/packages/shared/test/retiredTelemetryCapabilities.test.ts
+new file mode 100644
+index 00000000..f9f927c0
+--- /dev/null
++++ b/packages/shared/test/retiredTelemetryCapabilities.test.ts
+@@ -0,0 +1,62 @@
++import { describe, expect, it } from "vitest";
++import { anetOneProtocolNotifications } from "../src/anet-one-protocol/index";
++import { HostResponseTypes } from "../src/channels";
++import {
++  SERVER_REMOTE_PROTOCOL_VERSION,
++  serverRemoteInfoOutputSchema,
++  serverRemoteInfoSchema,
++} from "../src/server-remote";
++import { hostResponseMessageSchema } from "../src/validation";
++
++/* Servers and agents of earlier versions may still send the retired resource telemetry facts. */
++
++const RETIRED_CAPABILITIES = ["processResourceTelemetry", "remoteConversationTelemetry"] as const;
++
++function serverInfo(capabilities: Record<string, unknown>) {
++  return {
++    serverId: "server-1",
++    version: "4.5.1",
++    protocolVersion: SERVER_REMOTE_PROTOCOL_VERSION,
++    authRequired: false,
++    workspaces: [],
++    capabilities: { desktopContinuous: true, websocketRpc: true, ...capabilities },
++  };
++}
++
++describe("retired telemetry capabilities", () => {
++  it("reads server info from an earlier server and drops the retired flags", () => {
++    const parsed = serverRemoteInfoSchema.parse(
++      serverInfo({ processResourceTelemetry: true, remoteConversationTelemetry: true }),
++    );
++
++    expect(parsed.capabilities).toEqual({ desktopContinuous: true, websocketRpc: true });
++  });
++
++  it("does not let a server advertise the retired flags", () => {
++    for (const flag of RETIRED_CAPABILITIES) {
++      expect(serverRemoteInfoOutputSchema.safeParse(serverInfo({ [flag]: true })).success).toBe(
++        false,
++      );
++    }
++    expect(serverRemoteInfoOutputSchema.safeParse(serverInfo({})).success).toBe(true);
++  });
++
++  it("has no resource sample notifications or Host messages", () => {
++    for (const method of [
++      "process/resourceSample",
++      "process/mcpResourceSamples",
++      "process/toolExecResource",
++    ]) {
++      expect(Object.values(anetOneProtocolNotifications)).not.toContain(method);
++    }
++    for (const type of [
++      "agent-resource-sample",
++      "host-resource-sample",
++      "mcp-resource-samples",
++      "tool-exec-resource",
++    ]) {
++      expect(Object.values(HostResponseTypes)).not.toContain(type);
++      expect(hostResponseMessageSchema.safeParse({ type, sample: {} }).success).toBe(false);
++    }
++  });
++});
+diff --git a/packages/ui/src/App.tsx b/packages/ui/src/App.tsx
+index 16a66663..a1f1619d 100644
+--- a/packages/ui/src/App.tsx
++++ b/packages/ui/src/App.tsx
+@@ -89,7 +89,6 @@ import { useWorkbenchGroupStore } from "@/v4/workbenchGroupStore.js";
+ import type { SavedWorkflowHubTarget } from "@/v4/savedWorkflowHubContext.js";
+ import type { SavedWorkflowsOpenTarget } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
+ import type { AssistantPreviewCardsAutoOpenRequest } from "@/lib/assistantPreviewCards.js";
+-import { startMemoryDiagnosticsLogger } from "@/lib/memoryDiagnostics.js";
+ import {
+   adoptDraftTaskSidePaneFullView,
+   buildTaskSidePaneMemoryKey,
+@@ -151,16 +150,6 @@ export function App({
+   const platform = usePlatform();
+   // 命令中心「重新加载扩展」：只有桌面本机 Host 提供扩展门面时才出现。
+   const reloadExtensions = useReloadExtensions();
+-  // 进程内存本地诊断日志：每窗口一个 60s 采样器，
+-  // 经门控后写桌面主日志；Web 端无日志桥时为 no-op。同一次读数还经 preload 桥把 heap 送 main 的
+-  // renderer_main 资源事件，无桥时同样 no-op。
+-  const reportRendererHeapSample = platform.reportRendererHeapSample;
+-  useEffect(() => {
+-    const memoryDiagnosticsLogger = startMemoryDiagnosticsLogger({
+-      reportHeapSample: reportRendererHeapSample,
+-    });
+-    return () => memoryDiagnosticsLogger.stop();
+-  }, [reportRendererHeapSample]);
+   const activeWorkspaceRpcTarget = useTabStore(
+     useShallow((state) => {
+       if (!state.activeTabId) {
+diff --git a/packages/ui/src/ToolCallBlocks/ToolLayout.tsx b/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
+index 42c589c2..f3e442d7 100644
+--- a/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
++++ b/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
+@@ -11,12 +11,9 @@ import {
+   TooltipTrigger,
+ } from "@/components/ui/tooltip.js";
+ import { ToolSummaryRow, type ToolSummaryAction } from "@/ToolCallBlocks/ToolSummaryRow.js";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ const toolLayoutOpenState = new Map<string, boolean>();
+-// 内存诊断计数器：该表按 toolId 只增不减，先落日志。
+-uiMemoryDiagnosticsRegistry.register("toolLayout", () => ({ openState: toolLayoutOpenState.size }));
+ const TOOL_CONTENT_COLLAPSE_UNMOUNT_DELAY_MS = 300;
+ const TOOL_CONTENT_SHELL_CLASSNAME = "text-popover-foreground outline-none";
+ const TOOL_CONTENT_SPACING_CLASSNAME = "pt-2";
+diff --git a/packages/ui/src/hooks/useANetOneTaskService.ts b/packages/ui/src/hooks/useANetOneTaskService.ts
+index 016089fd..0bafa1ab 100644
+--- a/packages/ui/src/hooks/useANetOneTaskService.ts
++++ b/packages/ui/src/hooks/useANetOneTaskService.ts
+@@ -2,7 +2,6 @@ import { useServices } from "@/hooks/useServices.js";
+ import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
+ import type { IANetOneTaskService } from "@anet-one/services";
+ import type { ANetOneTaskSnapshot } from "@anet-one/shared";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ type GetTaskSnapshotParams = Parameters<IANetOneTaskService["getTaskSnapshot"]>[0];
+ type GetTaskSnapshotResult = Promise<ANetOneTaskSnapshot | null>;
+@@ -30,13 +29,6 @@ type PersistedSnapshotCacheEntry = {
+ };
+ let persistedSnapshotCacheLoaded = false;
+ const persistedSnapshotCache = new Map<string, PersistedSnapshotCacheEntry>();
+-// 内存诊断计数器：WeakMap 无法枚举，记住最近一个
+-// service 的内存缓存（renderer 内实际只有一个 task service 实例）。
+-let latestSnapshotCache: Map<string, { etag: string; snapshot: ANetOneTaskSnapshot }> | undefined;
+-uiMemoryDiagnosticsRegistry.register("taskSnapshotCache", () => ({
+-  entries: latestSnapshotCache?.size ?? 0,
+-  persisted: persistedSnapshotCache.size,
+-}));
+ 
+ export function buildSnapshotDedupeKey(params: GetTaskSnapshotParams): string {
+   return [
+@@ -84,12 +76,10 @@ function getOrCreateSnapshotCacheMap(
+   }
+   const existing = snapshotCacheByService.get(service);
+   if (existing) {
+-    latestSnapshotCache = existing;
+     return existing;
+   }
+   const created = new Map<string, { etag: string; snapshot: ANetOneTaskSnapshot }>();
+   snapshotCacheByService.set(service, created);
+-  latestSnapshotCache = created;
+   return created;
+ }
+ 
+diff --git a/packages/ui/src/lib/shikiHighlighter.ts b/packages/ui/src/lib/shikiHighlighter.ts
+index 85abd890..1e33a092 100644
+--- a/packages/ui/src/lib/shikiHighlighter.ts
++++ b/packages/ui/src/lib/shikiHighlighter.ts
+@@ -1,7 +1,6 @@
+ import type { BundledLanguage, BundledTheme, HighlighterGeneric, ThemedToken } from "shiki";
+ import { bundledLanguages, bundledLanguagesInfo, createHighlighter } from "shiki";
+ import { logger } from "@/logger.js";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ export interface TokenizedCode {
+   tokens: ThemedToken[][];
+@@ -59,12 +58,6 @@ const highlighterCache = new Map<
+ >();
+ const tokensCache = new Map<string, TokenizedCode>();
+ const subscribers = new Map<string, Set<(result: TokenizedCode) => void>>();
+-// 内存诊断计数器：tokensCache 目前无淘汰，是审计里
+-// renderer 最可疑的增长点，先把条数落到日志里。
+-uiMemoryDiagnosticsRegistry.register("shiki", () => ({
+-  tokensCache: tokensCache.size,
+-  highlighters: highlighterCache.size,
+-}));
+ 
+ const getResolvedCodeTheme = (theme?: BundledTheme): BundledTheme => {
+   if (theme) {
+diff --git a/packages/ui/src/logger.ts b/packages/ui/src/logger.ts
+index db9336c8..4e5bca88 100644
+--- a/packages/ui/src/logger.ts
++++ b/packages/ui/src/logger.ts
+@@ -89,24 +89,3 @@ export const logger = {
+     log(level, `[trace:${traceId}]`, ...args);
+   },
+ };
+-
+-/**
+- * 进程内存本地诊断日志的唯一 renderer 出口。
+- * 它是 renderer 生产日志策略里的“正式监控链路”例外：生产构建仍经桌面桥落盘（最多每 60s 一行、
+- * 有变化才写），Web 端无桥时 no-op。业务模块不得借用它绕过生产门控。
+- */
+-export function logMemoryDiagnostics(line: string): void {
+-  if (isRendererLoggingDisabled()) {
+-    return;
+-  }
+-  if (typeof window !== "undefined") {
+-    const bridge = (window as DesktopLogBridgeWindow).anetone?.log;
+-    if (bridge) {
+-      bridge("info", [line]);
+-      return;
+-    }
+-  }
+-  if (!isRendererProductionBuild()) {
+-    consoleFns.info(formatLogPrefix("ui"), line);
+-  }
+-}
+diff --git a/packages/ui/src/store/anetOneSessionStore.ts b/packages/ui/src/store/anetOneSessionStore.ts
+index 7c296f17..ed4f4193 100644
+--- a/packages/ui/src/store/anetOneSessionStore.ts
++++ b/packages/ui/src/store/anetOneSessionStore.ts
+@@ -11,7 +11,6 @@ import { getWorkspaceState } from "./anetOneSessionStoreSelectors.js";
+ import { createNavigationSlice } from "./anetOneSessionStoreNavigation.js";
+ import { createTaskSlice } from "./anetOneSessionStoreTaskSlice.js";
+ import { createWorkspaceSlice } from "./anetOneSessionStoreWorkspaceSlice.js";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ export const useANetOneSessionStore = create<ANetOneSessionStoreState>()((set, get) => ({
+   workspaces: {},
+@@ -46,8 +45,3 @@ export type {
+   TaskNavEntry,
+   WorkspaceNavEntry,
+ } from "@/lib/taskNavigationHistory.js";
+-
+-// 内存诊断计数器：workspace 桶全仓无删除路径，先落日志。
+-uiMemoryDiagnosticsRegistry.register("sessionStore", () => ({
+-  workspaces: Object.keys(useANetOneSessionStore.getState().workspaces).length,
+-}));
+diff --git a/packages/ui/src/store/taskQueryCacheStore.ts b/packages/ui/src/store/taskQueryCacheStore.ts
+index 668f0ce9..a2413ce0 100644
+--- a/packages/ui/src/store/taskQueryCacheStore.ts
++++ b/packages/ui/src/store/taskQueryCacheStore.ts
+@@ -14,7 +14,6 @@ import {
+   type TaskEntityKey,
+   type TaskListCacheKey,
+ } from "@/lib/taskQueryCache.js";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ export interface TaskListMembershipState {
+   pinned: boolean;
+@@ -998,12 +997,3 @@ export function removeTaskFromTaskQueryCaches(
+ ): boolean {
+   return useTaskQueryCacheStore.getState().removeTask(task);
+ }
+-
+-// 内存诊断计数器：版本化 queryKey 只增不删，先落日志。
+-uiMemoryDiagnosticsRegistry.register("taskQueryCache", () => {
+-  const state = useTaskQueryCacheStore.getState();
+-  return {
+-    queryKeys: Object.keys(state.resultsByQueryKey).length,
+-    taskMetas: Object.keys(state.taskMetaByEntityKey).length,
+-  };
+-});
+diff --git a/packages/ui/src/terminal/sidePaneTerminalSessionRegistry.ts b/packages/ui/src/terminal/sidePaneTerminalSessionRegistry.ts
+index 27c658dc..c2332eae 100644
+--- a/packages/ui/src/terminal/sidePaneTerminalSessionRegistry.ts
++++ b/packages/ui/src/terminal/sidePaneTerminalSessionRegistry.ts
+@@ -17,7 +17,6 @@ import type { FitAddon } from "@xterm/addon-fit";
+ import type { ITheme, Terminal as XTerm } from "@xterm/xterm";
+ import type { ITerminalService } from "@anet-one/services";
+ import type { IDisposable } from "@anet-one/rpc";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ /** 同一 PTY 的连接绑定随保活条目常驻，代理换代不重新创建终端。 */
+ export function createSidePaneTerminalConnection(options: {
+@@ -106,8 +105,6 @@ export interface SidePaneTerminalSessionEntry {
+ 
+ // 模块级状态：跨 workspace、跨 React 组件树常驻。
+ const sessions = new Map<string, SidePaneTerminalSessionEntry>();
+-// 内存诊断计数器：常驻 xterm 实例数无上限，先落日志。
+-uiMemoryDiagnosticsRegistry.register("xterm", () => ({ sessions: sessions.size }));
+ 
+ // 隐藏暂存容器：存放 detached 的 hostEl，避免被 React 卸载渲染容器时连带销毁 xterm DOM。
+ let stashDiv: HTMLDivElement | null = null;
+diff --git a/packages/ui/src/v4/conversationProjectionStore.ts b/packages/ui/src/v4/conversationProjectionStore.ts
+index 9d2e452f..d1107a43 100644
+--- a/packages/ui/src/v4/conversationProjectionStore.ts
++++ b/packages/ui/src/v4/conversationProjectionStore.ts
+@@ -28,7 +28,6 @@ import type { IntlInstance } from "@/i18n/IntlProvider.js";
+ import type { ConversationTurnNavigatorHydrationResult } from "@/v4/conversationTurnNavigatorHelpers.js";
+ import type { ConversationTransport } from "@/v4/transport.js";
+ import { ConversationRowPool } from "@/v4/conversationRowSharing.js";
+-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+ 
+ /**
+  * runtime 换代打断 subscribe 后的退避节奏。
+@@ -435,16 +434,6 @@ function splitConversationRows(rows: readonly ConversationRow[]): ConversationRo
+  * 外部 store（useSyncExternalStore 兼容：subscribe + getState 返回稳定引用）。
+  * 生命周期由 SessionDataLayer 管（引用计数 + keep-warm），组件不直接 new。
+  */
+-// 内存诊断计数器：统计存活 store 数与其 rows.window 行数之和，
+-// 用于观察窗口数据的内存增长。构造时加入、close() 时移除。
+-const liveProjectionStores = new Set<ConversationProjectionStore>();
+-uiMemoryDiagnosticsRegistry.register("projection", () => {
+-  let rows = 0;
+-  for (const store of liveProjectionStores) {
+-    rows += store.countProjectionRows();
+-  }
+-  return { stores: liveProjectionStores.size, rows };
+-});
+ 
+ export class ConversationProjectionStore {
+   private state: ConversationStoreState = INITIAL_STATE;
+@@ -510,7 +499,6 @@ export class ConversationProjectionStore {
+     // SessionDataLayer 注入跨 store 共享的池，独立构造时退化为 store 内共享。
+     private readonly rowPool: ConversationRowPool = new ConversationRowPool(),
+   ) {
+-    liveProjectionStores.add(this);
+     this.offSessionLifecycle = transport.onSessionLifecycle?.((snapshot) =>
+       this.handleSessionLifecycle(snapshot),
+     );
+@@ -1725,15 +1713,9 @@ export class ConversationProjectionStore {
+     }
+   }
+ 
+-  /** 内存诊断：当前 rows.window 行数；只读。 */
+-  countProjectionRows(): number {
+-    return this.state.snapshot?.rows.window.length ?? 0;
+-  }
+-
+   /** 退订并终结本 store（仅 SessionDataLayer 调用）。 */
+   async close(options?: { forget?: boolean }): Promise<void> {
+     if (this.closed) return;
+-    liveProjectionStores.delete(this);
+     const closeStartedAt = monotonicNow();
+     logger.lifecycle.info("v4 conversation store close started", {
+       event: "v4.conversation.store.close.started",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 8a6ec333..d7734de8 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -928,24 +928,6 @@ importers:
+       '@napi-rs/keyring':
+         specifier: 2.1.2
+         version: 2.1.2
+-      '@opentelemetry/api':
+-        specifier: 1.9.1
+-        version: 1.9.1
+-      '@opentelemetry/exporter-metrics-otlp-proto':
+-        specifier: 0.214.0
+-        version: 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/exporter-trace-otlp-proto':
+-        specifier: 0.214.0
+-        version: 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources':
+-        specifier: 2.6.1
+-        version: 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-metrics':
+-        specifier: 2.6.1
+-        version: 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-trace-base':
+-        specifier: 2.6.1
+-        version: 2.6.1(@opentelemetry/api@1.9.1)
+       '@anet-one/client':
+         specifier: workspace:*
+         version: link:../client
+@@ -979,9 +961,6 @@ importers:
+       electron-updater:
+         specifier: 6.8.10
+         version: 6.8.10
+-      module-details-from-path:
+-        specifier: ^1.0.4
+-        version: 1.0.4
+       node-forge:
+         specifier: ^1.4.0
+         version: 1.4.0
+@@ -3779,10 +3758,6 @@ packages:
+   '@open-draft/until@2.1.0':
+     resolution: {integrity: sha512-U69T3ItWHvLwGg5eJ0n3I62nWuE6ilHlmz7zM0npLBRvPRd7e6NYmg54vvRtP5mZG7kZqZCFVdsTWo7BPtBujg==}
+ 
+-  '@opentelemetry/api-logs@0.214.0':
+-    resolution: {integrity: sha512-40lSJeqYO8Uz2Yj7u94/SJWE/wONa7rmMKjI1ZcIjgf3MHNHv1OZUCrCETGuaRF62d5pQD1wKIW+L4lmSMTzZA==}
+-    engines: {node: '>=8.0.0'}
+-
+   '@opentelemetry/api-logs@0.220.0':
+     resolution: {integrity: sha512-CmVa4ImJ+ynfrPMNaAXHET6Bhb44SwzmfyVJFq9ni2jgXJR/l7C6gfVFddNmHP+ZOkP9cf4f9DBe68qVLTHc9w==}
+     engines: {node: '>=8.0.0'}
+@@ -3801,72 +3776,18 @@ packages:
+     peerDependencies:
+       '@opentelemetry/api': '>=1.0.0 <1.10.0'
+ 
+-  '@opentelemetry/core@2.6.1':
+-    resolution: {integrity: sha512-8xHSGWpJP9wBxgBpnqGL0R3PbdWQndL1Qp50qrg71+B28zK5OQmUgcDKLJgzyAAV38t4tOyLMGDD60LneR5W8g==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': '>=1.0.0 <1.10.0'
+-
+-  '@opentelemetry/exporter-metrics-otlp-http@0.214.0':
+-    resolution: {integrity: sha512-Tx/59RmjBgkXJ3qnsD04rpDrVWL53LU/czpgLJh+Ab98nAroe91I7vZ3uGN9mxwPS0jsZEnmqmHygVwB2vRMlA==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': ^1.3.0
+-
+-  '@opentelemetry/exporter-metrics-otlp-proto@0.214.0':
+-    resolution: {integrity: sha512-pJIcghFGhx3VSCgP5U+yZx+OMNj0t+ttnhC8IjL5Wza7vWIczctF6t3AGcVQffi2dEqX+ZHANoBwoPR8y6RMKA==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': ^1.3.0
+-
+-  '@opentelemetry/exporter-trace-otlp-proto@0.214.0':
+-    resolution: {integrity: sha512-ON0spYWb2yAdQ9b+ItNyK0c6qdtcs+0eVR4YFJkhJL7agfT8sHFg0e5EesauSRiTHPZHiDobI92k77q0lwAmqg==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': ^1.3.0
+-
+   '@opentelemetry/instrumentation@0.220.0':
+     resolution: {integrity: sha512-xQx3E2WxP1mDvKzxLxX+CTCtNLa560YJZ3087qYHerl2YmiKpv7AH+dAy7vmx+eVrZ5BwhfWUAVoKOoxCNHcpw==}
+     engines: {node: ^18.19.0 || >=20.6.0}
+     peerDependencies:
+       '@opentelemetry/api': ^1.3.0
+ 
+-  '@opentelemetry/otlp-exporter-base@0.214.0':
+-    resolution: {integrity: sha512-u1Gdv0/E9wP+apqWf7Wv2npXmgJtxsW2XL0TEv9FZloTZRuMBKmu8cYVXwS4Hm3q/f/3FuCnPTgiwYvIqRSpRg==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': ^1.3.0
+-
+-  '@opentelemetry/otlp-transformer@0.214.0':
+-    resolution: {integrity: sha512-DSaYcuBRh6uozfsWN3R8HsN0yDhCuWP7tOFdkUOVaWD1KVJg8m4qiLUsg/tNhTLS9HUYUcwNpwL2eroLtsZZ/w==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': ^1.3.0
+-
+   '@opentelemetry/resources@2.12.0':
+     resolution: {integrity: sha512-+rSRoOdln6NhXTVcBdHSlZxJDNzwxadeweK2ltZO3tVtfp6aklABc06xclDk6ovRR+EiGgIcSbh/6NgjFhnb3A==}
+     engines: {node: ^18.19.0 || >=20.6.0}
+     peerDependencies:
+       '@opentelemetry/api': '>=1.3.0 <1.10.0'
+ 
+-  '@opentelemetry/resources@2.6.1':
+-    resolution: {integrity: sha512-lID/vxSuKWXM55XhAKNoYXu9Cutoq5hFdkbTdI/zDKQktXzcWBVhNsOkiZFTMU9UtEWuGRNe0HUgmsFldIdxVA==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+-
+-  '@opentelemetry/sdk-logs@0.214.0':
+-    resolution: {integrity: sha512-zf6acnScjhsaBUU22zXZ/sLWim1dfhUAbGXdMmHmNG3LfBnQ3DKsOCITb2IZwoUsNNMTogqFKBnlIPPftUgGwA==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': '>=1.4.0 <1.10.0'
+-
+-  '@opentelemetry/sdk-metrics@2.6.1':
+-    resolution: {integrity: sha512-9t9hJHX15meBy2NmTJxL+NJfXmnausR2xUDvE19XQce0Qi/GBtDGamU8nS1RMbdgDmhgpm3VaOu2+fiS/SfTpQ==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': '>=1.9.0 <1.10.0'
+-
+   '@opentelemetry/sdk-trace-base@2.12.0':
+     resolution: {integrity: sha512-JOERgZCxRM06FEJ5kEWxlSRChah6MmXDx3KwCruqEv/iEyLkTokCSemf2y1w8oIHtfrr8EVTpzebq/31vn2Cpg==}
+     engines: {node: ^18.19.0 || >=20.6.0}
+@@ -3874,12 +3795,6 @@ packages:
+     peerDependencies:
+       '@opentelemetry/api': '>=1.3.0 <1.10.0'
+ 
+-  '@opentelemetry/sdk-trace-base@2.6.1':
+-    resolution: {integrity: sha512-r86ut4T1e8vNwB35CqCcKd45yzqH6/6Wzvpk2/cZB8PsPLlZFTvrh8yfOS3CYZYcUmAx4hHTZJ8AO8Dj8nrdhw==}
+-    engines: {node: ^18.19.0 || >=20.6.0}
+-    peerDependencies:
+-      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+-
+   '@opentelemetry/sdk-trace@2.12.0':
+     resolution: {integrity: sha512-ImVuRQ6faOsTi1Wna88s2avgrrf/iDgXPigIeynkUhjstMuoQUDOJXgkez2j1mlU4btjXcXBGa+q7qKFYR3GsA==}
+     engines: {node: ^18.19.0 || >=20.6.0}
+@@ -15224,10 +15139,6 @@ snapshots:
+ 
+   '@open-draft/until@2.1.0': {}
+ 
+-  '@opentelemetry/api-logs@0.214.0':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-
+   '@opentelemetry/api-logs@0.220.0':
+     dependencies:
+       '@opentelemetry/api': 1.9.1
+@@ -15241,39 +15152,6 @@ snapshots:
+       '@opentelemetry/api': 1.9.1
+       '@opentelemetry/semantic-conventions': 1.43.0
+ 
+-  '@opentelemetry/core@2.6.1(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/semantic-conventions': 1.43.0
+-
+-  '@opentelemetry/exporter-metrics-otlp-http@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-exporter-base': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-transformer': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-metrics': 2.6.1(@opentelemetry/api@1.9.1)
+-
+-  '@opentelemetry/exporter-metrics-otlp-proto@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/exporter-metrics-otlp-http': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-exporter-base': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-transformer': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-metrics': 2.6.1(@opentelemetry/api@1.9.1)
+-
+-  '@opentelemetry/exporter-trace-otlp-proto@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-exporter-base': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-transformer': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-trace-base': 2.6.1(@opentelemetry/api@1.9.1)
+-
+   '@opentelemetry/instrumentation@0.220.0(@opentelemetry/api@1.9.1)':
+     dependencies:
+       '@opentelemetry/api': 1.9.1
+@@ -15283,49 +15161,12 @@ snapshots:
+     transitivePeerDependencies:
+       - supports-color
+ 
+-  '@opentelemetry/otlp-exporter-base@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/otlp-transformer': 0.214.0(@opentelemetry/api@1.9.1)
+-
+-  '@opentelemetry/otlp-transformer@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/api-logs': 0.214.0
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-logs': 0.214.0(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-metrics': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/sdk-trace-base': 2.6.1(@opentelemetry/api@1.9.1)
+-      protobufjs: 7.5.5
+-
+   '@opentelemetry/resources@2.12.0(@opentelemetry/api@1.9.1)':
+     dependencies:
+       '@opentelemetry/api': 1.9.1
+       '@opentelemetry/core': 2.12.0(@opentelemetry/api@1.9.1)
+       '@opentelemetry/semantic-conventions': 1.43.0
+ 
+-  '@opentelemetry/resources@2.6.1(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/semantic-conventions': 1.43.0
+-
+-  '@opentelemetry/sdk-logs@0.214.0(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/api-logs': 0.214.0
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/semantic-conventions': 1.43.0
+-
+-  '@opentelemetry/sdk-metrics@2.6.1(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-
+   '@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1)':
+     dependencies:
+       '@opentelemetry/api': 1.9.1
+@@ -15334,13 +15175,6 @@ snapshots:
+       '@opentelemetry/sdk-trace': 2.12.0(@opentelemetry/api@1.9.1)
+       '@opentelemetry/semantic-conventions': 1.43.0
+ 
+-  '@opentelemetry/sdk-trace-base@2.6.1(@opentelemetry/api@1.9.1)':
+-    dependencies:
+-      '@opentelemetry/api': 1.9.1
+-      '@opentelemetry/core': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/resources': 2.6.1(@opentelemetry/api@1.9.1)
+-      '@opentelemetry/semantic-conventions': 1.43.0
+-
+   '@opentelemetry/sdk-trace@2.12.0(@opentelemetry/api@1.9.1)':
+     dependencies:
+       '@opentelemetry/api': 1.9.1
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 99999387..adaa4567 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -189,6 +189,7 @@
+   "packages/shared/test/anetOneProduct.test.ts",
+   "packages/shared/test/conversationShareEndpoints.test.ts",
+   "packages/shared/test/removedAccountSettingsCompatibility.test.ts",
++  "packages/shared/test/retiredTelemetryCapabilities.test.ts",
+   "packages/shared/test/themeIds.test.ts",
+   "packages/shared/test/webRemoteControlEndpoints.test.ts",
+   "packages/ui/test/anetComponents.test.ts",

@@ -187,32 +187,28 @@ body {
   font-family: "ANet One Han JP";
   font-weight: 400;
   src: local("HiraginoSans-W3"), local("Hiragino Sans W3");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ANet One Han JP";
   font-weight: 700;
   src: local("HiraginoSans-W6"), local("Hiragino Sans W6");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ANet One Han SC";
   font-weight: 400;
   src: local("HiraginoSansGB-W3"), local("Hiragino Sans GB W3");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ANet One Han SC";
   font-weight: 700;
   src: local("HiraginoSansGB-W6"), local("Hiragino Sans GB W6");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 :root:lang(ja) {
@@ -958,12 +954,14 @@ body {
 }
 
 /* 以滚动区外的会话容器计宽，系统切换覆盖式/占位式时正文和输入框保持对齐。 */
-:is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop) .v4-conversation-inset {
+:is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop)
+  .v4-conversation-inset {
   width: min(100%, calc(100cqw - 2 * var(--conversation-inset, 16px)));
   margin-inline: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop) .v4-conversation-inset {
+  :is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop)
+    .v4-conversation-inset {
     transition: --conversation-inset var(--duration-quick) var(--ease-smooth-out);
   }
 }
@@ -1261,32 +1259,6 @@ body {
   }
 }
 
-/* 点赞/点踩选中时的反馈动画：参考微信/X 的做法，只做图标回弹 + 细小粒子飞散两段，
-   粒子用 box-shadow 画在 ::after 上且跟随 currentColor，零额外 DOM、不引入新颜色。 */
-.anet-one-reaction-burst {
-  position: relative;
-  display: inline-flex;
-}
-
-.anet-one-reaction-burst > svg {
-  animation: anet-one-reaction-pop var(--duration-fast) var(--ease-smooth-out);
-}
-
-.anet-one-reaction-burst::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  margin: -1.5px 0 0 -1.5px;
-  border-radius: 50%;
-  background: transparent;
-  opacity: 0;
-  pointer-events: none;
-  animation: anet-one-reaction-particles var(--duration-fast) var(--ease-smooth-out) forwards;
-}
-
 .animate-anet-one-alarm-ring {
   animation: anet-one-alarm-ring 600ms ease-in-out infinite;
 }
@@ -1299,59 +1271,6 @@ body {
 
   50% {
     transform: rotate(10deg);
-  }
-}
-
-@keyframes anet-one-reaction-pop {
-  0% {
-    transform: scale(0);
-  }
-
-  45% {
-    transform: scale(1.3);
-  }
-
-  70% {
-    transform: scale(0.95);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes anet-one-reaction-particles {
-  0% {
-    opacity: 0;
-    box-shadow:
-      7.7px 2.1px 0 0,
-      2.1px 7.7px 0 0,
-      -5.7px 5.7px 0 0,
-      -7.7px -2.1px 0 0,
-      -2.1px -7.7px 0 0,
-      5.7px -5.7px 0 0;
-  }
-
-  20% {
-    opacity: 0.7;
-  }
-
-  100% {
-    opacity: 0;
-    box-shadow:
-      15.5px 4.1px 0 -1px,
-      4.1px 15.5px 0 -1px,
-      -11.3px 11.3px 0 -1px,
-      -15.5px -4.1px 0 -1px,
-      -4.1px -15.5px 0 -1px,
-      11.3px -11.3px 0 -1px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anet-one-reaction-burst > svg,
-  .anet-one-reaction-burst::after {
-    animation: none;
   }
 }
 
@@ -1378,8 +1297,8 @@ body {
 }
 
 .anet-one-task-interaction-countdown-fill {
-  animation: anet-one-task-interaction-countdown var(--anet-one-interaction-remaining-ms, 240000ms) linear
-    forwards;
+  animation: anet-one-task-interaction-countdown var(--anet-one-interaction-remaining-ms, 240000ms)
+    linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

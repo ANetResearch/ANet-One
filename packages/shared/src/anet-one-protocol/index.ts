@@ -1,4 +1,3 @@
-import { requestVerificationReasons } from "../request-security-edition/verification-policy.js";
 import { anetOneProtocolTraceSchema } from "./trace.js";
 export * from "../app-control/contract.js";
 import { appControlProtocol, appControlCancelMethod } from "../app-control/contract.js";
@@ -48,7 +47,6 @@ import { errorAttributionSchema } from "../anet-one-protocol-v4/snapshot.js";
 import { workflowLaunchMetaSchema } from "../anet-one-protocol-v4/workflow-row-meta.js";
 // 后台详情共享精简的只读响应 schema，不携带命令或计时元数据。
 export * from "../background-bash-output.js";
-export * from "../process-diagnostic.js";
 export { attachmentSourceKindSchema, type AttachmentSourceKind } from "../attachment-source.js";
 import { PROTOCOL_V4_LIMITS } from "../anet-one-protocol-v4/core.js";
 
@@ -114,7 +112,6 @@ import {
   anetOneWorkspaceRefSchema,
 } from "../anet-one-protocol-legacy-types.js";
 
-export * from "../local-ttft/contract.js";
 export {
   hookExecutionProjectionSchema,
   hookInvocationRowSchema,
@@ -501,12 +498,7 @@ export type ANetOneProtocolMessage = z.infer<typeof anetOneProtocolMessageSchema
 export const anetOneProtocolNotifications = {
   pluginStartupDegraded: "startup/pluginsDegraded",
   storageStartup: "startup/storageState",
-  providerRuntimeHeadersCancelled: "interaction/providerRuntimeHeadersCancelled",
-  mcpTelemetry: "process/mcpTelemetry",
-  mcpResourceSamples: "process/mcpResourceSamples",
-  toolExecResource: "process/toolExecResource",
   pluginOperationProgress: "plugins/operationProgress",
-  processResourceSample: "process/resourceSample",
   processNetworkRequests: "process/networkRequests",
 } as const;
 
@@ -535,200 +527,6 @@ export const anetOneStorageStartupStateSchema = z
       context.addIssue({ code: "custom", message: "failed requires errorCode" });
   });
 export type ANetOneStorageStartupState = z.infer<typeof anetOneStorageStartupStateSchema>;
-
-const anetOneMcpTelemetryPlatformSchema = z.enum([
-  "aix",
-  "android",
-  "darwin",
-  "freebsd",
-  "haiku",
-  "linux",
-  "netbsd",
-  "openbsd",
-  "sunos",
-  "win32",
-  "cygwin",
-]);
-const anetOneMcpTelemetryArchSchema = z.enum([
-  "arm",
-  "arm64",
-  "ia32",
-  "loong64",
-  "mips",
-  "mipsel",
-  "ppc",
-  "ppc64",
-  "riscv64",
-  "s390",
-  "s390x",
-  "x64",
-]);
-const anetOneMcpTelemetryBaseSchema = z
-  .object({
-    arch: anetOneMcpTelemetryArchSchema,
-    occurredAt: z.number().int().nonnegative(),
-    platform: anetOneMcpTelemetryPlatformSchema,
-  })
-  .strict();
-const anetOneMcpProcessTelemetryBaseShape = {
-  mcpId: z
-    .string()
-    .regex(
-      /^(?:builtin:(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?::(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*|(?:plugin|custom):[a-f0-9]{12})$/,
-    ),
-  mcpInstanceId: nonEmptyString,
-  mcpIsolation: z.enum(["session", "workspace"]),
-  mcpSource: z.enum(["builtin", "plugin", "custom"]),
-} as const;
-
-export const anetOneMcpTelemetryEventSchema = z.discriminatedUnion("kind", [
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("process_start"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("process_crash"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-      affectedSessionCount: z.number().int().nonnegative().max(10_000),
-      exitCode: z.number().int().nullable(),
-      signal: nonEmptyString.nullable(),
-      uptimeMs: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("session_startup"),
-      configuredCount: z.number().int().nonnegative().max(10_000),
-      connectedCount: z.number().int().nonnegative().max(10_000),
-      failedCount: z.number().int().nonnegative().max(10_000),
-      processCount: z.number().int().nonnegative().max(10_000),
-      sessionId: nonEmptyString,
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("memory"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-      memoryKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-      memoryScope: z.enum(["process_tree", "direct_process"]),
-      orphanSuspected: z.boolean(),
-      ownerSessionCount: z.number().int().nonnegative().max(10_000),
-      unownedSeconds: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    })
-    .strict(),
-]);
-export type ANetOneMcpTelemetryEvent = z.infer<typeof anetOneMcpTelemetryEventSchema>;
-
-/** MCP 每五分钟只探测一次，周期由生产者与设备总量过期判据共用。 */
-export const ANET_ONE_MCP_RESOURCE_SAMPLE_INTERVAL_MS = 5 * 60_000;
-
-export const anetOneMcpResourceSampleSchema = z
-  .object({
-    mcpId: anetOneMcpProcessTelemetryBaseShape.mcpId,
-    instanceToken: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-    sampledAt: z.number().int().nonnegative(),
-    intervalMs: z.number().finite().positive(),
-    processCount: z.number().int().positive().max(100_000),
-    rssKbTotal: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    rssKbMaxProcess: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    cpuTimeMsDelta: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    uptimeMinutes: z.number().int().nonnegative(),
-    platform: anetOneMcpTelemetryPlatformSchema,
-    arch: anetOneMcpTelemetryArchSchema,
-    logicalCpuCount: z.number().int().positive().max(4_096),
-    totalMemoryGb: z.number().int().nonnegative().max(1_048_576),
-  })
-  .strict();
-export type ANetOneMcpResourceSample = z.infer<typeof anetOneMcpResourceSampleSchema>;
-// 通知输入有界；main 另按每个上报窗口的 32 个 MCP 分组执行事件额度。
-export const anetOneMcpResourceSamplesSchema = z.array(anetOneMcpResourceSampleSchema).max(1_024);
-
-export const BASH_RESOURCE_SAMPLE_INTERVAL_MS = 15_000;
-export const BASH_RESOURCE_MAX_SAMPLES = 20;
-
-/** Bash 子进程的有界完成事实；禁止命令、路径与会话标识进入遥测旁路。 */
-export const anetOneToolExecResourceSchema = z
-  .object({
-    // 同一完成事实可能经多个 Host 转发；随机标识仅供 main 去重，旧 CLI 缺字段仍兼容。
-    completionToken: z.string().uuid().optional(),
-    platform: anetOneMcpTelemetryPlatformSchema,
-    toolName: z.literal("bash"),
-    durationMs: z.number().finite().min(BASH_RESOURCE_SAMPLE_INTERVAL_MS),
-    exitKind: z.enum(["completed", "timeout", "killed", "error"]),
-    treeRssKbPeak: z.number().finite().nonnegative().optional(),
-    treeCpuTimeMs: z.number().finite().nonnegative().optional(),
-    sampleCount: z.number().int().nonnegative().max(BASH_RESOURCE_MAX_SAMPLES),
-    cliRssKb: z.number().finite().nonnegative(),
-    systemFreeMemoryKb: z.number().finite().nonnegative(),
-  })
-  .strict();
-export type ANetOneToolExecResource = z.infer<typeof anetOneToolExecResourceSchema>;
-
-export const anetOneProcessResourceSampleSchema = z
-  .object({
-    platform: z.enum([
-      "aix",
-      "android",
-      "darwin",
-      "freebsd",
-      "haiku",
-      "linux",
-      "netbsd",
-      "openbsd",
-      "sunos",
-      "win32",
-      "cygwin",
-    ]),
-    arch: z.enum([
-      "arm",
-      "arm64",
-      "ia32",
-      "loong64",
-      "mips",
-      "mipsel",
-      "ppc",
-      "ppc64",
-      "riscv64",
-      "s390",
-      "s390x",
-      "x64",
-    ]),
-    logicalCpuCount: z.number().int().positive().max(4_096),
-    intervalMs: z
-      .number()
-      .int()
-      .positive()
-      .max(7 * 24 * 60 * 60 * 1_000),
-    cpuCores: z.number().finite().nonnegative().max(4_096),
-    cpuPercent: z.number().finite().nonnegative().max(100_000),
-    rssKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    /**
-     * 以下四项为遥测新增字段，全部可选：旧 CLI 发来的样本仍能通过校验，因此
-     * **不递增协议握手版本号**（握手版本是兼容性开关，不是字段版本）。
-     */
-    heapUsedKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-    uptimeMinutes: z
-      .number()
-      .int()
-      .nonnegative()
-      .max(10 * 365 * 24 * 60)
-      .optional(),
-    totalMemoryGb: z.number().int().nonnegative().max(1_048_576).optional(),
-    /**
-     * CLI 进程启动时随机生成的实例标识，仅供 app 侧 main 统计「同时存活几个 CLI 进程」
-     * 与「最大单进程 RSS」。不进 ARMS 属性、不含 pid。收紧字符集是隐私红线的机械保障：
-     * 路径、workspace 标识这类内容不可能通过校验。
-     */
-    instanceToken: z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{8,64}$/)
-      .optional(),
-  })
-  .strict();
-export type ANetOneProcessResourceSample = z.infer<typeof anetOneProcessResourceSampleSchema>;
 
 export const anetOneProcessChildProcessesParamsSchema = z.object({}).strict();
 export const anetOneProcessChildProcessSchema = z
@@ -1554,7 +1352,8 @@ export const anetOneTurnStartedEventPayloadSchema = z
     // 漏声明时 strict 校验丢弃整条事件（Bot 串轮、运行中会话摘要读取 ZodError）。当前 CLI 已在
     // mapper 移除该字段；这里只为兼容旧发送方，App 不使用它（docs/anet-one-protocol.md「兼容回合开始事件」）。
     isFirstMessage: z.boolean().optional(),
-    // CLI 的高精度执行时间可含小数；漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
+    // 旧版本 CLI 会发送带小数的执行开始时间；当前 CLI 不再发送。这里只为兼容旧发送方，App 不使用它，
+    // 漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
     executionStartedAt: z.number().nonnegative().optional(),
     // Bugfix：CLI TurnStartedPayloadBase 新增的统计来源、工作流启动元数据与尾注下标漏声明时，
     // strict 校验丢弃整条 turn.started，Bot 收不到 task_run_started，上一轮正文会串进下一轮投递。
@@ -2634,32 +2433,28 @@ export type ANetOneWorkspaceUpdateInteractionPreferencesResult = z.infer<
   typeof anetOneWorkspaceUpdateInteractionPreferencesResultSchema
 >;
 
-export const anetOneModelIoPreferencesSchema = z
-  .object({
-    fullRetentionEnabled: z.boolean(),
-  })
-  .strict();
-export type ANetOneModelIoPreferences = z.infer<typeof anetOneModelIoPreferencesSchema>;
-
-export const anetOneWorkspaceUpdateModelIoPreferencesParamsSchema = z
+// 模型 I/O 记录开关（App 设置，默认关闭）；旧版 workspace/updateModelIoPreferences 已退役，
+// 新旧两端互不认识对方方法时按 method-not-found 降级。
+export const anetOneWorkspaceUpdateModelIoRecordingParamsSchema = z
   .object({
     workspace: anetOneWorkspaceRefSchema,
-    preferences: anetOneModelIoPreferencesSchema,
+    recordingEnabled: z.boolean(),
   })
   .strict();
-export type ANetOneWorkspaceUpdateModelIoPreferencesParams = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoPreferencesParamsSchema
+
+export type ANetOneWorkspaceUpdateModelIoRecordingParams = z.infer<
+  typeof anetOneWorkspaceUpdateModelIoRecordingParamsSchema
 >;
 
-export const anetOneWorkspaceUpdateModelIoPreferencesResultSchema = z
+export const anetOneWorkspaceUpdateModelIoRecordingResultSchema = z
   .object({
     workspace: anetOneWorkspaceRefSchema,
-    fullRetentionEnabled: z.boolean(),
+    recordingEnabled: z.boolean(),
     updatedSessionCount: z.number().int().nonnegative(),
   })
   .strict();
-export type ANetOneWorkspaceUpdateModelIoPreferencesResult = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoPreferencesResultSchema
+export type ANetOneWorkspaceUpdateModelIoRecordingResult = z.infer<
+  typeof anetOneWorkspaceUpdateModelIoRecordingResultSchema
 >;
 
 // 动态工作流灰度门禁：workspace 级事实，由 host→CLI 同步；旧 CLI method-not-found → host 降级忽略。
@@ -2787,72 +2582,6 @@ export const anetOneUserInputResponseSchema = z
   })
   .strict();
 export type ANetOneUserInputResponse = z.infer<typeof anetOneUserInputResponseSchema>;
-
-export const anetOneProviderRuntimeHeadersRequestReasonSchema = z.enum(requestVerificationReasons);
-export const anetOneProviderRuntimeHeadersRequestParamsSchema = z
-  .object({
-    requestId: nonEmptyString,
-    sessionId: nonEmptyString,
-    turnId: nonEmptyString.optional(),
-    workspace: anetOneWorkspaceRefSchema,
-    modelSelection: modelSelectionSchema,
-    providerId: nonEmptyString,
-    reason: anetOneProviderRuntimeHeadersRequestReasonSchema,
-  })
-  .strict();
-export type ANetOneProviderRuntimeHeadersRequestParams = z.infer<
-  typeof anetOneProviderRuntimeHeadersRequestParamsSchema
->;
-
-/** 请求取消只作用于同 workspace/session 的这一轮凭据刷新。 */
-export const anetOneProviderRuntimeHeadersCancelledSchema = z
-  .object({
-    requestId: nonEmptyString,
-    sessionId: nonEmptyString,
-    workspace: anetOneWorkspaceRefSchema,
-  })
-  .strict();
-export type ANetOneProviderRuntimeHeadersCancelled = z.infer<
-  typeof anetOneProviderRuntimeHeadersCancelledSchema
->;
-
-// 标准 JSON-RPC error 保留旧版 schema 兼容，不向严格校验的 response 增加字段。
-export const ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR = -32032;
-
-export const anetOneProviderRuntimeHeadersErrorCode = {
-  configNetwork: "request_verification_config_network",
-  configInvalid: "request_verification_config_invalid",
-} as const;
-
-export const anetOneProviderRuntimeHeadersResponseSchema = z.discriminatedUnion("headersApplied", [
-  z
-    .object({
-      headersApplied: z.literal(true),
-      // 合并重接：成功必须携带当前请求的鉴权材料，不依赖旧 Registry 已被写入。
-      requestAuth: z
-        .object({
-          apiKey: nonEmptyString.optional(),
-          apiKeyId: z.string().trim().min(1).optional(),
-          accountScope: z
-            .string()
-            .regex(/^[a-f0-9]{64}$/)
-            .optional(),
-          headers: z.record(nonEmptyString, nonEmptyString).optional(),
-        })
-        .strict(),
-      errorMessage: nonEmptyString.optional(),
-    })
-    .strict(),
-  z
-    .object({
-      headersApplied: z.literal(false),
-      errorMessage: nonEmptyString.optional(),
-    })
-    .strict(),
-]);
-export type ANetOneProviderRuntimeHeadersResponse = z.infer<
-  typeof anetOneProviderRuntimeHeadersResponseSchema
->;
 
 // ── Plugin management (list + enable/disable) ──
 // 镜像 @anet-one/contracts 的 PluginMetadata, 仅保留 UI 需要的可序列化字段。
@@ -4175,7 +3904,7 @@ export const anetOneProtocolMethods = {
   workspaceHookTrustGrant: "workspace/hooks/trustGrant",
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
-  workspaceUpdateModelIoPreferences: "workspace/updateModelIoPreferences",
+  workspaceUpdateModelIoRecording: "workspace/updateModelIoRecording",
   // 动态工作流灰度门禁是 workspace 级事实，由 host 在 agent 就绪时同步；
   // CLI 对 legacy create/resume 与 v4 冷恢复统一读取。旧 CLI method-not-found → host 降级忽略。
   workspaceUpdateDynamicWorkflowPolicy: "workspace/updateDynamicWorkflowPolicy",
@@ -4261,7 +3990,6 @@ export const anetOneProtocolMethods = {
   processNetworkCapture: "process/networkCapture",
   interactionRequestPermission: "interaction/requestPermission",
   interactionRequestUserInput: "interaction/requestUserInput",
-  interactionRequestProviderRuntimeHeaders: "interaction/requestProviderRuntimeHeaders",
   interactionRequestCredentialCipher: "interaction/requestCredentialCipher",
   // browser-use 反向请求由 agent 发起，host 转给 main 中的 CDP executor。
   interactionBrowserList: "interaction/browserList",
@@ -4395,8 +4123,6 @@ export const anetOneStoragePathReadySchema = z
   .object({ method: z.literal("startup/storagePathReady"), reuse: z.boolean().optional() })
   .strict();
 
-// 桌面本地 TTFT 的严格事实合同；检查点不能替代实际内容帧。
-export { localTtftFactsSchema } from "../local-ttft/contract.js";
 // 群来源由可信 Host 注入，V4 命令与持久化输入使用相同运行时校验。
 export {
   botIdentitySchema,

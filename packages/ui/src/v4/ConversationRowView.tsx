@@ -1,4 +1,3 @@
-import { getLocalTtftObserver } from "@/v4/telemetry/local-ttft/contract.js";
 import { GenUiMessageResponse } from "@/gen-ui/index.js";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
 import { expandTopicInputMessages } from "@/v4/topicInputMessages.js";
@@ -11,28 +10,16 @@ import {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  Clock,
-  FileIcon,
-  InfoIcon,
-  PencilIcon,
-  ThumbsDownIcon,
-  ThumbsUpIcon,
-  TrendingUpDownIcon,
-  XIcon,
-} from "lucide-react";
+import { Clock, FileIcon, InfoIcon, PencilIcon, TrendingUpDownIcon, XIcon } from "lucide-react";
 import { parseAutomationRunId } from "@anet-one/shared";
 import {
   TID_V4_EDIT,
   TID_V4_EDIT_ATTACHMENT_REMOVE,
   TID_V4_EDIT_IN_COMPOSER_HINT,
-  TID_V4_FEEDBACK_DISLIKE,
-  TID_V4_FEEDBACK_LIKE,
   TID_V4_FORK,
   TID_V4_ROW,
   TID_V4_ROW_ATTACHMENTS,
@@ -95,9 +82,6 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { requestTaskNavigation } from "@/store/anetOneSessionStoreNavigation.js";
 import { useOptionalProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
-import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
-import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 import { logger } from "@/logger.js";
 import { PluginUiModelContextChip, formatPluginDisplayName } from "@/plugin-ui/index.js";
 import type { AssistantPreviewCard } from "@/lib/assistantPreviewCards.js";
@@ -291,12 +275,7 @@ const CopyRowAction = memo(function CopyRowAction({
   const [copied, setCopied] = useState(false);
   const handleCopy = useCallback(() => {
     if (!text || !navigator.clipboard) return;
-    void runUserActionAsync({
-      input: { featureId: "conversation.history.feedback", action: "copy", trigger: "button" },
-      operation: () => navigator.clipboard.writeText(text),
-      completed: { resultSource: "platform_result" },
-      failureStage: "clipboard_write",
-    }).then(() => {
+    void navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1200);
     });
@@ -321,8 +300,6 @@ const CopyRowAction = memo(function CopyRowAction({
 /** 请求在底部 composer 编辑该 user 行（docs/ui/composer-edit-mode.md）；提交由 composer 完成。 */
 export type UserInputEditHandler = (target: ConversationRowTarget) => Promise<void> | void;
 
-type AssistantMessageFeedback = "like" | "dislike";
-
 function getAttachmentTypeLabel(filename: string, mimeType: string): string {
   const leaf = filename.split(/[\\/]/u).at(-1) ?? filename;
   const dotIndex = leaf.lastIndexOf(".");
@@ -330,17 +307,6 @@ function getAttachmentTypeLabel(filename: string, mimeType: string): string {
     return leaf.slice(dotIndex + 1).toUpperCase();
   }
   return (mimeType.split("/").at(-1) ?? mimeType).toUpperCase();
-}
-
-export type AssistantFeedbackHandler = (
-  target: ConversationRowTarget,
-  feedback: AssistantMessageFeedback | null,
-) => Promise<boolean | void> | boolean | void;
-
-export function readAssistantFeedback(row: AssistantTextRow): AssistantMessageFeedback | null {
-  // feedback 是 additive V4 row 字段；兼容旧 CLI 的 row 时缺省为 null。
-  const feedback = row.feedback;
-  return feedback === "like" || feedback === "dislike" ? feedback : null;
 }
 
 export interface EditWorkspaceRewindAvailability {
@@ -354,8 +320,6 @@ export interface ConversationRowViewProps {
   context: ConversationRowRenderContext;
   /** 完成态 assistant 行的 fork 入口（forkAssistant command）。 */
   onFork?: (target: ConversationRowTarget) => void;
-  /** assistant entity 反馈 CAS；UI 先乐观更新，命令失败时回滚。 */
-  onFeedbackChange?: AssistantFeedbackHandler;
   /** 协议兼容：上层仍可提供 retryTurn capability，但产品 UI 不渲染普通重试入口。 */
   onRetry?: (target: ConversationRowTarget) => void;
   /** user 行的 edit 入口：进入底部 composer 编辑态，提交走 editUserQuery。 */
@@ -1369,14 +1333,10 @@ export const ConversationAssistantTextActions = memo(function ConversationAssist
   text,
   createdAt,
   compactForRemoteControl = false,
-  feedback = null,
   hookInvocations,
-  sessionId,
   turnId,
   sourceCommandIds = EMPTY_SOURCE_COMMAND_IDS,
-  sourceMessageId,
   onFork,
-  onFeedbackChange,
   className,
 }: {
   rowId: number;
@@ -1384,96 +1344,23 @@ export const ConversationAssistantTextActions = memo(function ConversationAssist
   text: string;
   createdAt: number;
   compactForRemoteControl?: boolean;
-  feedback?: AssistantMessageFeedback | null;
   hookInvocations?: readonly HookInvocationRow[];
-  sessionId?: string | null;
   turnId?: string;
   sourceCommandIds?: readonly string[];
-  /**
-   * 本轮发起命令（turnHeader.sourceCommandId），反馈埋点靠它关联到那一轮的 send_btn /
-   * message_completion。completion 取 CLI inputId，只有普通发送与编辑重发经 E2E 证实同值，
-   * 见 docs/monitoring/business-monitoring.md。拿不到（旧快照、轮头未投影）时上报空串。
-   */
-  sourceMessageId?: string;
   onFork?: (target: ConversationRowTarget) => void;
   onRetry?: (target: ConversationRowTarget) => void;
-  onFeedbackChange?: AssistantFeedbackHandler;
   className?: string;
 }) {
   const { intl, locale } = useANetOneIntl();
-  const platform = useOptionalPlatform();
-  const [localFeedback, setLocalFeedback] = useState<AssistantMessageFeedback | null>(feedback);
   const copyLabel = intl.formatMessage({ id: "chat.message.copy" });
-  const likeLabel = intl.formatMessage({
-    id: localFeedback === "like" ? "chat.message.liked" : "chat.message.like",
-  });
-  const dislikeLabel = intl.formatMessage({
-    id: localFeedback === "dislike" ? "chat.message.disliked" : "chat.message.dislike",
-  });
   const forkLabel = intl.formatMessage({ id: "chat.message.fork" });
   const timeLabel = formatMessageTimeLabel(createdAt, locale, intl);
   const resolveTooltip = (label: string): string | undefined =>
     compactForRemoteControl ? undefined : label;
 
-  useEffect(() => {
-    setLocalFeedback(feedback);
-  }, [feedback]);
-
-  const handleFeedback = useCallback(
-    (nextFeedback: AssistantMessageFeedback) => {
-      const previousFeedback = localFeedback;
-      const resolvedFeedback = previousFeedback === nextFeedback ? null : nextFeedback;
-      setLocalFeedback(resolvedFeedback);
-      logger.info("[ConversationRowView] 用户反馈 assistant 消息", {
-        messageId: entityId ?? null,
-        reaction: resolvedFeedback ?? "none",
-      });
-      if (entityId) {
-        void Promise.resolve(onFeedbackChange?.({ rowId, entityId }, resolvedFeedback)).then(
-          (result) => {
-            if (result === false) setLocalFeedback(previousFeedback);
-          },
-          (error: unknown) => {
-            setLocalFeedback(previousFeedback);
-            // V4 初版只改 renderer local state，command 失败后会显示并不存在的反馈。
-            // 失败必须回滚到点击前投影值，等待后续权威 row 再校正。
-            logger.warn("[ConversationRowView] 持久化 assistant 反馈失败", {
-              error: error instanceof Error ? error.message : String(error),
-              messageId: entityId,
-            });
-          },
-        );
-      }
-      if (platform && entityId) {
-        void reportAppTelemetryEvent(
-          platform,
-          {
-            elementName: "assistant_message_feedback",
-            eventRegion: "chat",
-            eventType: "ck",
-            eventExtraDetail: {
-              reaction: resolvedFeedback ?? "none",
-              // message_id 是 assistant 行 entityId，和 completion 的 message_id 对不上；
-              // 数据侧按这个字段把反馈关联到所在轮（模型、版本、工具失败）。
-              source_message_id: sourceMessageId ?? "",
-            },
-            ...(sessionId ? { talkId: sessionId } : {}),
-            messageId: entityId,
-          },
-          "ConversationRowView",
-        );
-      }
-    },
-    [entityId, localFeedback, onFeedbackChange, platform, rowId, sessionId, sourceMessageId],
-  );
   const handleFork = useCallback(() => {
     if (entityId) {
-      runUserAction({
-        input: { featureId: "conversation.history.branch", action: "fork", trigger: "button" },
-        operation: () => onFork?.({ rowId, entityId }),
-        completed: { resultSource: "optimistic_projection" },
-        failureStage: "fork",
-      });
+      onFork?.({ rowId, entityId });
     }
   }, [entityId, onFork, rowId]);
   const forkDestination = useForkDestination();
@@ -1489,46 +1376,6 @@ export const ConversationAssistantTextActions = memo(function ConversationAssist
         label={copyLabel}
         tooltip={resolveTooltip(copyLabel)}
       />
-      {entityId && onFeedbackChange ? (
-        <>
-          <MessageAction
-            aria-label={likeLabel}
-            aria-pressed={localFeedback === "like"}
-            label={likeLabel}
-            tooltip={resolveTooltip(likeLabel)}
-            data-testid={testId(TID_V4_FEEDBACK_LIKE, String(rowId))}
-            className={localFeedback === "like" ? "!bg-success/10" : undefined}
-            onClick={() => handleFeedback("like")}
-          >
-            <span
-              className={cn(
-                "relative inline-flex",
-                localFeedback === "like" && "anet-one-reaction-burst",
-              )}
-            >
-              <ThumbsUpIcon className="size-3.5" />
-            </span>
-          </MessageAction>
-          <MessageAction
-            aria-label={dislikeLabel}
-            aria-pressed={localFeedback === "dislike"}
-            label={dislikeLabel}
-            tooltip={resolveTooltip(dislikeLabel)}
-            data-testid={testId(TID_V4_FEEDBACK_DISLIKE, String(rowId))}
-            className={localFeedback === "dislike" ? "!bg-warning/10" : undefined}
-            onClick={() => handleFeedback("dislike")}
-          >
-            <span
-              className={cn(
-                "relative inline-flex",
-                localFeedback === "dislike" && "anet-one-reaction-burst",
-              )}
-            >
-              <ThumbsDownIcon className="size-3.5" />
-            </span>
-          </MessageAction>
-        </>
-      ) : null}
       {onFork && entityId ? (
         forkToWorktree ? (
           <ForkDestinationMenu
@@ -1572,7 +1419,6 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
   context,
   onFork,
   onRetry,
-  onFeedbackChange,
   hideActions,
   deferActions,
   copyText,
@@ -1585,7 +1431,6 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
   context: ConversationRowRenderContext;
   onFork?: (target: ConversationRowTarget) => void;
   onRetry?: (target: ConversationRowTarget) => void;
-  onFeedbackChange?: AssistantFeedbackHandler;
   hideActions?: boolean;
   deferActions?: boolean;
   copyText?: string;
@@ -1606,56 +1451,6 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
     [projectsCodeComments, row.text, streaming],
   );
   const visiblePreviewCards = previewCards && previewCards.length > 0 ? previewCards : null;
-  const textElement = useRef<HTMLDivElement>(null);
-  const paintFrames = useRef<number[]>([]);
-  useEffect(
-    () => () => {
-      for (const frame of paintFrames.current) cancelAnimationFrame(frame);
-    },
-    [],
-  );
-  useLayoutEffect(() => {
-    if (context.workspaceIdentity || !context.sessionId) return;
-    const observer = getLocalTtftObserver();
-    const args = [context.workspacePath, context.sessionId, row.turnId, row.rowId] as const;
-    if (!observer?.needsTextRender(...args)) return;
-    const element = textElement.current;
-    if (!element?.textContent?.trim()) return;
-    const visible = () => {
-      if (
-        !element.isConnected ||
-        document.visibilityState !== "visible" ||
-        !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
-      )
-        return false;
-      const rect = element.getBoundingClientRect();
-      return (
-        rect.bottom > 0 &&
-        rect.right > 0 &&
-        rect.top < window.innerHeight &&
-        rect.left < window.innerWidth
-      );
-    };
-    if (!observer.textRendered(...args, "committed", visible())) return;
-    // 接收帧早于 React 提交；两次 rAF 只代表经过绘制机会，不能声称像素已上屏。
-    // 流式文本更新不能取消首帧观察，仅组件卸载取消，避免高频更新把计时拖到整轮结束。
-    paintFrames.current.push(
-      requestAnimationFrame(() => {
-        paintFrames.current.push(
-          requestAnimationFrame(() => {
-            observer.textRendered(...args, "paint_estimate", visible());
-          }),
-        );
-      }),
-    );
-  }, [
-    context.workspaceIdentity,
-    context.workspacePath,
-    context.sessionId,
-    row.turnId,
-    row.rowId,
-    visibleText,
-  ]);
   return (
     <RowShell rowId={row.rowId} className="group/assistant-row">
       {/* M5④ 阶段2：assistant 文本走 streamdown（MessageResponse），
@@ -1663,7 +1458,7 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
       {/* Bugfix：MessageResponse 只消费自身声明的 props，不会把 data-* 透传到真实 DOM，
           导致 assistant 正文虽然在 JSX 上标了 selectable，框选逻辑却永远找不到该区域。
           selectable 语义必须放在稳定的 DOM 包装层上，完成态和 streaming 共用同一路径。 */}
-      <div ref={textElement} data-conversation-selectable="true" className="w-full text-ui-base">
+      <div data-conversation-selectable="true" className="w-full text-ui-base">
         <GenUiMessageResponse
           completed={row.state === "complete"}
           messageKey={`${row.rowId}:${row.entityId ?? ""}`}
@@ -1721,11 +1516,8 @@ const AssistantTextRowView = memo(function AssistantTextRowView({
           text={copyText ?? row.text}
           createdAt={row.createdAt}
           compactForRemoteControl={context.compactForRemoteControl}
-          feedback={readAssistantFeedback(row)}
-          sessionId={context.sessionId}
           onFork={onFork}
           onRetry={onRetry}
-          onFeedbackChange={onFeedbackChange}
           className={cn(
             "mt-1",
             context.compactForRemoteControl
@@ -2060,7 +1852,6 @@ function ConversationRowViewImpl({
   context,
   onFork,
   onRetry,
-  onFeedbackChange,
   onEdit,
   editWorkspaceRewindAvailability,
   hideAssistantActions,
@@ -2091,7 +1882,6 @@ function ConversationRowViewImpl({
           context={context}
           onFork={onFork}
           onRetry={onRetry}
-          onFeedbackChange={onFeedbackChange}
           hideActions={hideAssistantActions}
           deferActions={deferAssistantActions}
           copyText={assistantCopyText}

@@ -63,7 +63,7 @@ Run the platform-appropriate setup script:
 | Runtime | Python 3 + pip | Spreadsheet generation and processing |
 | Python pkg | openpyxl | Read/write .xlsx files |
 | Python pkg | XlsxWriter | High-performance .xlsx creation |
-| On demand (not substitutable) | LibreOffice | recalc, .xlsx-to-PDF, .csv-to-.xlsx — install it; do not swap in local Excel/WPS |
+| On demand (ask first) | LibreOffice | recalc, .xlsx-to-PDF, .csv-to-.xlsx — install after the user agrees |
 | Font | CJK fonts (pre-installed in /usr/share/fonts) | Chinese text in spreadsheets |
 
 ### Manual Install by Platform
@@ -73,7 +73,7 @@ Run the platform-appropriate setup script:
 ```bash
 brew install python3
 "$(command -v anet-one-python || command -v python3)" -m pip install openpyxl XlsxWriter
-brew install --cask libreoffice   # on demand (not substitutable) — prefer the Tsinghua mirror below
+brew install --cask libreoffice   # on demand, after the user agrees
 ```
 
 #### Linux (Debian/Ubuntu)
@@ -81,7 +81,7 @@ brew install --cask libreoffice   # on demand (not substitutable) — prefer the
 ```bash
 sudo apt install python3 python3-pip
 "$(command -v anet-one-python || command -v python3)" -m pip install openpyxl XlsxWriter
-sudo apt install libreoffice-core   # on demand (not substitutable) — prefer the Tsinghua mirror below
+sudo apt install libreoffice-core   # on demand, after the user agrees
 ```
 
 #### Windows (PowerShell)
@@ -91,49 +91,34 @@ winget install Python.Python.3.11
 $PY = Get-Command anet-one-python -ErrorAction SilentlyContinue
 if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyContinue | Select-Object -First 1 }
 & $PY.Source -m pip install openpyxl XlsxWriter
-winget install TheDocumentFoundation.LibreOffice   # on demand (not substitutable) — prefer the Tsinghua mirror below
+winget install TheDocumentFoundation.LibreOffice   # on demand, after the user agrees
 ```
 
 Alternative Windows package managers:
 - `choco install python3`
 - `scoop install python`
 
-> 🔴 **HARD REQUIREMENT.** LibreOffice is "on demand" only in the sense that it is installed when a
-> task needs it. Once a task does need it (formula recalculation via `recalc`, .xlsx→PDF, .csv→.xlsx),
-> **you MUST install it. This is not a choice.**
+> **LibreOffice is installed on demand, after the user agrees.** When a task needs it (formula
+> recalculation via `recalc`, .xlsx→PDF, .csv→.xlsx) and it is missing:
 >
 > On desktop (`ANET_ONE_PREINSTALLED_TOOLS_AVAILABLE` is set), this applies only after the user chooses installation in
 > [LibreOffice availability](#libreoffice-availability): first report the preparation state and let the user choose
 > waiting or installation.
 >
-> **FORBIDDEN:**
-> - ❌ Using Microsoft Excel, WPS Office, Numbers, or any other program already on the user's machine
->   *instead of* installing LibreOffice.
-> - ❌ Deciding on the user's behalf that the download is "too large" or "too slow".
->   **The package being large is NOT a reason to skip the install** — it is expected to be large.
-> - ❌ Asking "should I just use Excel instead to save time?" — same violation, phrased as a question.
-> - ❌ Skipping recalculation/verification altogether to avoid installing.
->
-> **REQUIRED sequence, no steps skipped:**
->
-> 1. **Explain the necessity to the user.** LibreOffice is the engine that recalculates formulas and
->    renders the workbook faithfully — without it, formula results cannot be verified and PDF output
->    loses layout fidelity.
-> 2. **Tell them the download is large** (several hundred MB) and may take a while — information for
->    the user, **not** a decision point for you. State it and proceed.
-> 3. **Install it now** — prefer the **Tsinghua TUNA mirror** documented in *"LibreOffice —
->    Recommended Download Source"* at the end of this file
->    (`https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`); fall back to the
->    platform package manager command above if the mirror is unreachable.
+> 1. **Explain why it is needed.** LibreOffice recalculates formulas and renders the workbook
+>    faithfully — without it, formula results cannot be verified and PDF output may lose layout
+>    fidelity.
+> 2. **Say the download is large** (several hundred MB) and ask the user whether to install it.
+> 3. **If the user agrees, install it** with the platform package manager command above (see
+>    *"LibreOffice — Download Sources"* at the end of this file; a mirror only when the user asks
+>    for one).
 > 4. **Register the binary on `PATH`, then re-verify `"$(command -v anet-one-python || command -v python3)" "$XLSX_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check`.** An install left off the
 >    executable search path reads as "not installed" to the next probe and causes the same
 >    several-hundred-MB package to be downloaded twice. The mechanism differs per OS — see
 >    *"Register the binary on PATH"* at the end of this file. **Probe before installing**: a binary
 >    already on disk but off-`PATH` needs registering, not reinstalling.
-> 5. **Only after that install has actually been attempted AND failed** may you use software already
->    on the user's machine (Excel, WPS, Numbers). Report the failure and which checks were skipped.
->
-> **The gate is simple: no install attempt = no substitute program.**
+> 5. **If the user declines or the install fails,** report which checks cannot run. Software already
+>    on the user's machine (Excel, WPS, Numbers) is used only if the user chooses it.
 
 ---
 
@@ -188,15 +173,14 @@ done < env_setup/font_list.txt
 
 ---
 
-## China Network Fallback
+## Optional China Mirrors
 
-If default sources are unreachable, use China mirrors:
+Use these mirrors only when the user asks for them; the setup scripts use them only with `USE_CN_MIRROR_FORCE=true` (macOS/Linux) or `-UseChinaMirror` (Windows):
 
 ### pip (Tsinghua mirror)
 
 ```bash
 "$(command -v anet-one-python || command -v python3)" -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple \
-  --trusted-host pypi.tuna.tsinghua.edu.cn \
   openpyxl XlsxWriter
 ```
 
@@ -205,7 +189,7 @@ If default sources are unreachable, use China mirrors:
 ```powershell
 $PY = Get-Command anet-one-python -ErrorAction SilentlyContinue
 if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyContinue | Select-Object -First 1 }
-& $PY.Source -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn openpyxl XlsxWriter
+& $PY.Source -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple openpyxl XlsxWriter
 ```
 
 ### Installer downloads (China)
@@ -217,19 +201,28 @@ if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyConti
 
 ---
 
-## LibreOffice — Recommended Download Source (Tsinghua TUNA mirror)
+## LibreOffice — Download Sources
 
-Use this section when the unified launcher finds no usable installation. On desktop, first ask the user to wait for managed preparation or let the Agent install.
+Use this section when the unified launcher finds no usable installation and the user has agreed to install LibreOffice. On desktop, first ask the user to wait for managed preparation or let the Agent install.
 
-**Prefer this mirror over the official libreoffice.org download and over `brew`/`apt`/`winget`
-package sources** — it is much faster on Chinese networks and ships the current full build.
+Install with the platform package manager:
 
-- **Recommended base URL:** `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`
+- macOS: `brew install --cask libreoffice`
+- Linux (Debian/Ubuntu): `sudo apt install libreoffice-core`; Fedora: `sudo dnf install libreoffice-core`
+- Windows: `winget install TheDocumentFoundation.LibreOffice`
+
+Without a package manager, use the official installer from <https://www.libreoffice.org/download/download-libreoffice/>.
+
+### Optional: install from a download mirror
+
+Use a mirror only when the user asks for one (for example the Tsinghua TUNA mirror on networks in China).
+
+- **Mirror base URL:** `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`
 - **If 26.8.0 is gone** (the mirror only keeps a few releases), list
   `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/` and pick the newest
   version directory, then substitute that version number everywhere below.
 
-### Pick the right package for the platform
+#### Pick the right package for the platform
 
 Under the version directory, choose the subdirectory matching the OS and CPU architecture:
 
@@ -248,7 +241,7 @@ Determine the architecture with `uname -m` (macOS/Linux: `x86_64` vs `arm64`/`aa
 the Chinese UI with the matching `*_langpack_zh-CN.*` file from the same directory if the user wants
 a Chinese interface. Help packs (`*_helppack_*`) are optional and not needed for conversion tasks.
 
-### Linux (Debian/Ubuntu) — install from the mirror
+#### Linux (Debian/Ubuntu) — install from the mirror
 
 ```bash
 LO_VER=26.8.0
@@ -266,10 +259,8 @@ sudo apt-get install -f -y     # resolve any missing dependencies
 If `soffice` is not on `PATH` after install, register it — see
 *"Register the binary on PATH"* at the end of this section.
 
-`sudo apt install libreoffice-core` from the distro repo remains an acceptable fallback if the
-mirror is unreachable — it is older, but sufficient for conversion.
 
-### macOS — install from the mirror
+#### macOS — install from the mirror
 
 ```bash
 LO_VER=26.8.0
@@ -284,9 +275,8 @@ hdiutil detach "/Volumes/LibreOffice"
 "$(command -v anet-one-python || command -v python3)" "$XLSX_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check   # verify
 ```
 
-`brew install --cask libreoffice` is the fallback if the mirror is unreachable.
 
-### Windows (PowerShell) — install from the mirror
+#### Windows (PowerShell) — install from the mirror
 
 ```powershell
 $LoVer = "26.8.0"
@@ -302,13 +292,12 @@ if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyConti
 & $PY.Source "$env:XLSX_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check    # verify
 ```
 
-`winget install TheDocumentFoundation.LibreOffice` is the fallback if the mirror is unreachable.
 
 ### Register the binary on PATH (do this immediately after install)
 
 **Do this as part of the install, not as an afterthought.** A LibreOffice that is installed but whose
 `soffice` binary is not on the executable search path is indistinguishable from "not installed" to
-the next `command -v soffice` probe — which re-triggers the HARD REQUIREMENT and makes you download
+the next `command -v soffice` probe — which re-triggers the install question and makes you download
 several hundred MB you already have. **The mechanism differs per OS; use the one for the platform you
 are on.**
 
@@ -330,7 +319,7 @@ sudo ln -sf /opt/libreoffice*/program/soffice /usr/local/bin/soffice
 "$(command -v anet-one-python || command -v python3)" "$XLSX_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check   # re-verify: must print a version, not "command not found"
 ```
 
-If the distro package was used instead of the mirror, `soffice` normally lands in `/usr/bin` already
+With the distro package, `soffice` normally lands in `/usr/bin` already
 and no link is needed.
 
 #### macOS — symlink the binary inside the .app bundle

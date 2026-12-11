@@ -1,5 +1,4 @@
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
-import { requestSecurityMessagesEnUS } from "@/request-security-edition/messages.js";
 /** English translations */
 const enUS: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -838,7 +837,6 @@ const enUS: Record<string, string> = {
   "settings.source.info.version": "Version",
   "settings.source.info.hostname": "Hostname",
   "settings.source.info.osUser": "System user",
-  "settings.source.info.deviceId": "Device ID",
   "settings.source.unfinishedConnections": "Unfinished connections",
   "settings.source.clearUnfinished": "Clear all",
   "settings.source.clearUnfinishedDescription":
@@ -1035,33 +1033,16 @@ const enUS: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "You can turn them on again in Settings.",
   "chat.officeSuggestions.closeError": "Could not turn off suggestions. Please try again.",
   "occupationOnboarding.suggestionsHeading": "Suggested tasks",
-  "occupationOnboarding.infrastructure": "QA / Operations / Security",
-  "occupationOnboarding.product": "Product / Project / Solutions",
-  "occupationOnboarding.design": "UI / UX / Visual Design",
-  "occupationOnboarding.creator": "Media / Content Creation",
-  "occupationOnboarding.operations": "Operations / Commerce / Customer Service",
-  "occupationOnboarding.marketing": "Marketing / Brand / PR",
-  "occupationOnboarding.finance": "Finance / Accounting / Consulting",
-  "occupationOnboarding.independent": "Entrepreneurship / Freelancing / OPC",
-  "occupationOnboarding.accounting": "Accounting / Audit / Tax",
-  "occupationOnboarding.legal": "Legal / Administration / HR",
   "occupationOnboarding.skip": "Skip",
   "occupationOnboarding.start": "Get started",
   "occupationOnboarding.continue": "Next",
   "occupationOnboarding.saving": "Saving…",
   "occupationOnboarding.back": "Back",
   "occupationOnboarding.error": "Failed to save. Please try again.",
-  "occupationOnboarding.stepRole": "Your work",
   "occupationOnboarding.stepPreferences": "Preferences",
   "occupationOnboarding.heroTitle": "Agents that work together",
   "occupationOnboarding.heroDescription":
     "Tackle complex goals with multiple agents.\nStay in control, wherever you are.",
-  "occupationOnboarding.title": "What do you do?",
-  "occupationOnboarding.description": "Choose the closest match to your everyday work.",
-  "occupationOnboarding.office": "Office professional",
-  "occupationOnboarding.developer": "Software / Data / AI",
-  "occupationOnboarding.student": "Students / Teaching / Research",
-  "occupationOnboarding.other": "Other professions",
   "occupationOnboarding.preferences": "Personalize your work assistant",
   "occupationOnboarding.preferencesDescription": "Choose which features to enable.",
   "occupationOnboarding.migration": "Migrate conversations",
@@ -1291,10 +1272,6 @@ const enUS: Record<string, string> = {
   "conversationShare.copyFailed": "Could not copy share link",
   "conversationShare.error.serviceUnavailable":
     "The sharing service is temporarily unavailable. Try again later.",
-  "conversationShare.error.safetyCheckRejected":
-    "Content did not pass the safety check. Adjust the selected conversation or files.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "The safety check service is unavailable. Try again later.",
   "conversationShare.error.preparationNotFound":
     "Share preparation is no longer available. Generate a new link.",
   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
@@ -1326,8 +1303,6 @@ const enUS: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Error code",
   "conversationShare.error.network":
     "The share connection was interrupted or timed out. Check your network and retry.",
-  "conversationShare.error.safetyCheckTimeout":
-    "The share safety check took too long. Try again later.",
   "conversationShare.error.invalidSelection":
     "The selected conversation changed. Reopen the share panel and select it again.",
   "conversationShare.error.invalidConversation":
@@ -1456,10 +1431,6 @@ const enUS: Record<string, string> = {
     "The selection contains {actual} content blocks, above the limit of {limit}. Select fewer turns.",
   "conversationShare.issue.preparationStale":
     "This share attempt is no longer valid. Generate the link again.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "The conversation text did not pass the safety check. Select fewer turns or adjust the selection, then try again.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} in turn {turnOrdinal} did not pass the safety check. Deselect the turn or remove the file, then try again.",
   "conversationShare.issue.details": "Error details",
   "conversationShare.issue.requestIdLabel": "Server request ID",
   "conversationShare.issue.requestId": "Server request ID: {requestId}",
@@ -2476,7 +2447,8 @@ const enUS: Record<string, string> = {
   "modelTrajectory.refresh": "Refresh",
   "modelTrajectory.close": "Close",
   "modelTrajectory.loading": "Loading trajectory…",
-  "modelTrajectory.empty": "No model calls recorded (only ANet One Agent writes model-io)",
+  "modelTrajectory.empty":
+    "No model calls are recorded for this conversation. Model calls are recorded only while Record model I/O is turned on in Settings > Behavior and tools.",
   "modelTrajectory.error": "Failed to load trajectory",
   "modelTrajectory.truncatedNotice": "Too many records, showing the most recent calls",
   "modelTrajectory.summaryCalls": "{count} calls",
@@ -2976,13 +2948,8 @@ const enUS: Record<string, string> = {
   "appHeader.openProviderConfigInEditorFailed": "Could not open provider config in {editor}",
   "workspaceHeader.help.menu": "Help",
   "workspaceHeader.help.issueReport": "Report an issue",
-  "workspaceHeader.help.feedbackForm": "Feedback form",
   "workspaceHeader.help.reportVulnerability": "Report a vulnerability",
   "workspaceHeader.help.docs": "Product docs",
-  "workspaceHeader.help.copyDeviceMid": "Copy device MID",
-  "workspaceHeader.help.deviceMidCopied": "Device MID copied",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "Could not copy device MID. Check clipboard access and try again.",
   "titleBar.menu.file": "File",
   "titleBar.menu.view": "View",
   "titleBar.menu.help": "Help",
@@ -3455,7 +3422,6 @@ const enUS: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Remote control QR refreshed",
   "webRemoteControl.refreshQr.failed": "Could not refresh remote control QR: {error}",
   "webRemoteControl.stop": "Stop",
-  "webRemoteControl.pullMobileLogs": "Pull mobile logs",
   "webRemoteControl.switchWorkspace": "Switch workspace",
   "webRemoteControl.expandNavigation": "Expand tasks and workspaces",
   "webRemoteControl.collapseNavigation": "Collapse tasks and workspaces",
@@ -4222,9 +4188,6 @@ const enUS: Record<string, string> = {
   "settings.notificationSound": "Notification sound",
   "settings.notificationSoundDescription":
     "When notifications are enabled, you can mute the task notification sound separately.",
-  "settings.mobilePush": "Mobile push notifications",
-  "settings.mobilePushDescription":
-    "When a task completes, fails, or needs your confirmation, a notification is sent to the mobile app signed in to this account.",
   "notification.taskWithTitle": "Task: {title}",
   "notification.taskWaiting": "Task waiting for your confirmation",
   "notification.completed": "Task completed",
@@ -4277,9 +4240,9 @@ const enUS: Record<string, string> = {
     "You can type /workflow, and the model can also start a workflow on its own when your request calls for one.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Could not save the dynamic workflow setting",
-  "settings.modelIoFullRetention": "Keep complete model I/O",
-  "settings.modelIoFullRetentionDescription":
-    "Keep complete model requests and responses without compression, size limits, or automatic deletion.",
+  "settings.modelIoRecording": "Record model I/O",
+  "settings.modelIoRecordingDescription":
+    "Save model requests and responses on this computer for the model trajectory view. Older records are deleted automatically, and credentials are redacted.",
   "settings.performanceMode": "Performance mode",
   "settings.performanceModeDescription": "Simplify rendered output to improve performance.",
   "settings.taskAutoArchive": "Auto-archive old sessions",
@@ -4409,9 +4372,9 @@ const enUS: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Tool outputs & temporary caches",
   "resourceManager.storage.category.modelTrajectory": "Model call trajectories",
   "resourceManager.storage.category.devTraces": "Development traces",
-  "resourceManager.storage.category.logs": "Logs & crash reports",
+  "resourceManager.storage.category.logs": "Logs",
   "resourceManager.storage.category.backups": "Backups",
-  "resourceManager.storage.category.exports": "Exports & feedback bundles",
+  "resourceManager.storage.category.exports": "Exports",
   "resourceManager.storage.category.runtimes": "Agent runtimes & plugins",
   "resourceManager.storage.category.config": "Settings, credentials & workspace",
   "resourceManager.storage.category.other": "Other",
@@ -4425,12 +4388,10 @@ const enUS: Record<string, string> = {
     "Full model request/response records used by the trajectory viewer.",
   "resourceManager.storage.categoryDescription.devTraces":
     "Development protocol captures and retired diagnostics directories.",
-  "resourceManager.storage.categoryDescription.logs":
-    "App and agent logs plus crash reports; today's files are kept.",
+  "resourceManager.storage.categoryDescription.logs": "App and agent logs; today's files are kept.",
   "resourceManager.storage.categoryDescription.backups":
     "Database and settings copies made before upgrades or migrations.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Exported log bundles and feedback attachments.",
+  "resourceManager.storage.categoryDescription.exports": "Exported log archives.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Bundled agent runtimes, Computer Use components and plugins.",
   "resourceManager.storage.categoryDescription.config":
@@ -6015,10 +5976,6 @@ const enUS: Record<string, string> = {
   "chat.message.copy": "Copy",
   "chat.message.copy.copied": "Copied",
   "chat.message.copy.requiresFull": "Load full message before copying",
-  "chat.message.like": "Like",
-  "chat.message.liked": "Liked",
-  "chat.message.dislike": "Dislike",
-  "chat.message.disliked": "Disliked",
   "chat.message.fork": "Fork",
   "chat.message.forking": "Forking...",
   "chat.message.fork.unavailable": "Fork after task finishes",
@@ -7271,6 +7228,8 @@ const enUS: Record<string, string> = {
   "chat.attachments.clipboardText": "Pasted text",
   "chat.attachments.clipboardText.description": "{lineCount} lines",
   "chat.attachments.preview.open": "Open image preview",
+  "chat.image.remote.load": "Load image from {host}",
+  "chat.image.remote.blocked": "Remote image not loaded",
   "chat.attachments.preview.openVideo": "Open video preview",
   "chat.attachments.preview.openText": "Open text attachment",
   "chat.attachments.topicHistory": "Topic history · {count} messages",
@@ -7629,6 +7588,7 @@ const enUS: Record<string, string> = {
     "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
   "anet-one.error.providerBusiness.2007":
     "The upstream service is temporarily unavailable. Please try again later.",
+  "anet-one.error.modelSuspiciousEmpty": "The model returned no content.",
   "anet-one.error.providerBusiness.429":
     "You're sending requests too quickly. Please try again later.",
 
@@ -8205,7 +8165,7 @@ const enUS: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Devices, approvals and agent conversations from ANet Inbox on this computer.",
+    "This computer on ANet: local services, paired devices, approvals and agent conversations.",
   "anetLink.connection.checking": "Connecting to ANet Inbox",
   "anetLink.connection.connected": "Connected to ANet Inbox",
   "anetLink.connection.inbox": "Inbox",
@@ -8329,7 +8289,6 @@ const enUS: Record<string, string> = {
     "Permission for {tool} was allowed once on a paired device through ANet Inbox.",
   "anetLink.permissionBridge.deniedOnDevice":
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
-  ...requestSecurityMessagesEnUS,
   ...anetServicesMessagesEnUS,
 };
 

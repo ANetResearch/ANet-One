@@ -358,6 +358,43 @@ describe("prompt snapshot", () => {
     expect(recordedSystem(coldStore)).toContain("Rules v2");
   });
 
+  it.each([
+    [
+      "a string system message",
+      "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.",
+      false,
+    ],
+    [
+      "a text block system message",
+      "When you use a pronoun for someone \u2014 the user or anyone else you mention \u2014 and their pronouns haven't been stated, use they/them.",
+      true,
+    ],
+  ])(
+    "rebuilds once a resumed snapshot with a retired clause in %s",
+    async (_label, clause, asBlocks) => {
+      await createRuntime().executeTurn("first");
+      const stored = snapshotOf(store)!;
+      const first = stored.system[0]!;
+      const text = `${String(first.content)}\n\n${clause}`;
+      first.content = asBlocks ? [{ type: "text", text }] : text;
+
+      const { runtime: cold, cold: coldStore } = await resume({ systemPrompt: "Rules v2" });
+      expect((cold as unknown as AgentRuntimeInternal).promptSnapshot).toBeUndefined();
+      await cold.executeTurn("resumed");
+      expect(systemTexts(requests.at(-1)).join("")).toContain("Rules v2");
+      expect(systemTexts(requests.at(-1)).join("")).not.toContain(clause);
+      expect(recordedSystem(coldStore)).toContain("Rules v2");
+      expect(recordedSystem(coldStore)).not.toContain(clause);
+
+      // 重新记录的快照不再含已删除的条款，之后的恢复照常使用它。
+      store = coldStore;
+      const { runtime: next } = await resume({ systemPrompt: "Rules v3" });
+      await next.executeTurn("resumed again");
+      expect(systemTexts(requests.at(-1)).join("")).toContain("Rules v2");
+      expect(systemTexts(requests.at(-1)).join("")).not.toContain("Rules v3");
+    },
+  );
+
   it("assembles and records again when a cold resume finds the cleared snapshot", async () => {
     const runtime = createRuntime();
     await runtime.executeTurn("first");

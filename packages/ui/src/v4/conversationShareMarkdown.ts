@@ -4,6 +4,7 @@ import {
   type AssistantTextRange,
 } from "@/lib/assistantDirectiveParser.js";
 import { extractANetOneFileCitationDirectives } from "@/lib/anetOneFileCitation.js";
+import { isRemoteImageDestination } from "@/lib/markdownFileLink.js";
 
 function resolveCitationFileName(path: string): string {
   const normalizedPath = path.trim().replaceAll("\\", "/");
@@ -15,12 +16,6 @@ function resolveCitationFileName(path: string): string {
  * 尾部可选 title 原样保留 —— 只去掉开头那个 `!`，其余字节不动。
  */
 const markdownImagePattern = /!(\[[^\]]*\]\((?:<[^>\n]*>|[^)\s]*)(?:[^)\n]*)\))/gu;
-
-/** 会让访客浏览器向第三方发起请求的图片地址：绝对 http(s) 与协议相对 `//host`。 */
-function isRemoteImageDestination(destination: string): boolean {
-  const trimmed = destination.trim().replace(/^<|>$/gu, "");
-  return /^(?:https?:)?\/\//iu.test(trimmed);
-}
 
 function readImageDestination(imageSyntax: string): string {
   // imageSyntax 形如 `[alt](dest "title")`，取第一个 `(` 之后到首个空白/结尾之间的部分。

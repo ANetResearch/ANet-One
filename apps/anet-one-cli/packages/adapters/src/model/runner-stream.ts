@@ -14,7 +14,6 @@ import {
   inspectProviderFailure,
   type ClassifiedModelFailure,
 } from "./failure-classifier.js";
-import { resolveAnthropicRequestMetadataUserId } from "./anthropic-request-metadata.js";
 import {
   getErrorCode,
   getHttpResponseStatus,
@@ -56,7 +55,6 @@ import {
 import { toModelStreamEvent } from "./runner-normalization.js";
 import type { EnvRecord } from "./model-execution.js";
 import { detectProviderBusinessFinishError } from "./provider-finish-business-error.js";
-import { createRequestVerificationEmptyStreamError } from "./request-security-edition/recovery.js";
 import {
   calculateRetryDelay,
   logRetryDelayDecision,
@@ -70,8 +68,6 @@ import {
   createAttemptStatusContext,
   createStatusContext,
   publishModelStatus,
-  publishModelTelemetryMilestone,
-  logLocalModelMilestone,
 } from "./runner-status.js";
 import { StreamingToolCallAssembler } from "./streaming-tool-call-assembler.js";
 import type { ResolvedAiSdkModelRetryOptions } from "./retry-policy.js";
@@ -82,11 +78,6 @@ import type {
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
 import {
-  isRequestVerificationRejection,
-  RequestVerificationRetry,
-} from "./request-security-edition/recovery.js";
-import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
-import {
   nextUnrecognizedCodeStreak,
   retryAllowedByFailurePolicy,
 } from "./workflow-model-failure-policy.js";
@@ -94,7 +85,7 @@ import {
   modelFailureStatusFields,
   providerRequestIdFromHeaders,
   readModelFailureErrorPhase,
-} from "./runner-telemetry.js";
+} from "./runner-failure-fields.js";
 import {
   repairReasoningHistoryAfterRejection,
   thinkingSignatureRejectionEvidence,
@@ -115,7 +106,7 @@ export async function* runStreamText(input: {
   runtime: AiSdkModelRuntime;
   statusSink?: ModelStatusSink;
   streamIdleTimeoutMs: number;
-  modelIoFullRetentionEnabled: boolean;
+  modelIoRecordingEnabled: boolean;
 }): AsyncGenerator<ModelStreamEvent> {
   // 重试预算档位：只放宽瞬态失败的放弃条件；
   // `emittedRetryBoundaryEvent` 之后不重试的规则不变。状态事件 maxAttempts 以 0 表示无上限。
@@ -128,7 +119,7 @@ export async function* runStreamText(input: {
     resolved: input.resolved,
     transport: ModelTransportKindValue.Sse,
   });
-  const recordModelIO = shouldRecordModelIO(input.env);
+  const recordModelIO = shouldRecordModelIO(input.env, input.modelIoRecordingEnabled);
   const isDev = isDevelopmentModelIOEnv(input.env);
   let requestMessages = input.request.messages;
   let signatureRepairAttempted = false;
@@ -137,7 +128,6 @@ export async function* runStreamText(input: {
     signatureRepairAttempted && event.type === "finish"
       ? { ...event, signedReasoningReset: true }
       : event;
-  const authRetry = new RequestVerificationRetry(input.request, input.resolved);
   let emptyCompletionRetryCount = 0;
   // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下，见 workflow-model-failure-policy.ts。
   // 每次失败（外层 catch 与流内错误块两条路径）都经它更新一次。
@@ -154,13 +144,12 @@ export async function* runStreamText(input: {
     retryAttemptLoopContinues(
       retryBudget,
       attempt,
-      input.retry.maxAttempts + Number(signatureRepairAttempted) + authRetry.extraAttempts,
+      input.retry.maxAttempts + Number(signatureRepairAttempted),
     );
     attempt += 1
   ) {
-    const retryBudgetAttempt = attempt - Number(signatureRepairAttempted) - authRetry.extraAttempts;
+    const retryBudgetAttempt = attempt - Number(signatureRepairAttempted);
     const startedAt = Date.now();
-    const localAttemptStartedAt = performance.now();
     // SSE idle timeout 后的重试如果仍固定首请求窗口，容易被同一段 provider 静默窗口反复打断；
     // core recovery 和 adapter 内部 retry 都统一按重试次数每次增加 30s。
     const streamIdleTimeoutMs = resolveModelStreamIdleTimeoutMs({
@@ -182,7 +171,7 @@ export async function* runStreamText(input: {
     let statusContext = createAttemptStatusContext(
       {
         ...baseStatusContext,
-        maxAttempts: statusMaxAttempts(Number(signatureRepairAttempted) + authRetry.extraAttempts),
+        maxAttempts: statusMaxAttempts(Number(signatureRepairAttempted)),
       },
       attempt,
     );
@@ -201,8 +190,6 @@ export async function* runStreamText(input: {
     let timeToFirstProviderEventMs: number | undefined;
     let timeToFirstContentMs: number | undefined;
     let timeToFirstTextMs: number | undefined;
-    let localFirstContent = false;
-    let localFirstText = false;
     let streamMaxIdleMs = 0;
     let streamStallCount = 0;
     let streamOutputCommitted = false;
@@ -223,7 +210,7 @@ export async function* runStreamText(input: {
       input.logger?.warn("Retrying model stream after reasoning rejection", {
         attempt,
         event: "model.reasoning_signature_repair.retry",
-        maxAttempts: input.retry.maxAttempts + 1 + authRetry.extraAttempts,
+        maxAttempts: input.retry.maxAttempts + 1,
         nextAttempt: attempt + 1,
         // 同一事件也用于 Responses 加密推理被拒，记下类型以区分。
         providerKind: resolved.providerKind,
@@ -237,57 +224,14 @@ export async function* runStreamText(input: {
       });
       return true;
     };
-    const publishVisibleMilestones = async (observation: {
-      textMs?: number;
-      outputKind?: "text" | "reasoning" | "tool";
-    }): Promise<void> => {
-      if (
-        observation.outputKind &&
-        (statusContext.querySource === "main_turn" || statusContext.querySource === "compact")
-      ) {
-        if (!localFirstContent) {
-          localFirstContent = true;
-          logLocalModelMilestone(input.logger, statusContext, "first_content", {
-            attempt,
-            outputKind: observation.outputKind,
-            durationMs: performance.now() - localAttemptStartedAt,
-          });
-        }
-        if (observation.outputKind === "text" && !localFirstText) {
-          localFirstText = true;
-          logLocalModelMilestone(input.logger, statusContext, "first_text", {
-            attempt,
-            durationMs: performance.now() - localAttemptStartedAt,
-          });
-        }
-      }
+    const publishVisibleMilestones = async (observation: { textMs?: number }): Promise<void> => {
       // 接口接收时间独立于业务事件释放；缺少线协议观测时不能回退到缓冲后的时间。
       const firstContentAt = resolved.streamTiming?.firstContentAt;
       if (timeToFirstContentMs === undefined && firstContentAt !== undefined) {
         timeToFirstContentMs = firstContentAt - startedAt;
-        await publishModelTelemetryMilestone(
-          {
-            ...statusContext,
-            attempt,
-            elapsedMs: timeToFirstContentMs,
-            timestamp: new Date(firstContentAt).toISOString(),
-            type: "model_first_content",
-          },
-          { logger: input.logger, statusSink: input.statusSink },
-        );
       }
       if (timeToFirstTextMs === undefined && observation.textMs !== undefined) {
         timeToFirstTextMs = observation.textMs;
-        await publishModelTelemetryMilestone(
-          {
-            ...statusContext,
-            attempt,
-            elapsedMs: observation.textMs,
-            timestamp: new Date(startedAt + observation.textMs).toISOString(),
-            type: "model_first_text",
-          },
-          { logger: input.logger, statusSink: input.statusSink },
-        );
       }
     };
 
@@ -321,10 +265,7 @@ export async function* runStreamText(input: {
           timestamp: new Date().toISOString(),
           type: "model_request_failed",
         },
-        {
-          ...statusPublishOptions(input),
-          failureError: unwrapRetryError(admitError),
-        },
+        statusPublishOptions(input),
       );
       throw toAdapterError(admitError, admitFailure, statusContext, attempt, {
         errorPhase: "connect",
@@ -332,19 +273,9 @@ export async function* runStreamText(input: {
     }
 
     try {
-      resolved = await resolveModelForAttempt({
-        attempt,
-        reason: authRetry.takeReason(),
-        request: attemptRequest,
-        resolveModel: input.resolveModel,
-      });
-      const anthropicMetadataUserId = await resolveAnthropicRequestMetadataUserId({
-        env: input.env,
-        providerKind: resolved.providerKind,
-        sessionId: statusContext.sessionId,
-      });
+      attemptRequest.abortSignal?.throwIfAborted();
+      resolved = input.resolveModel();
       options = createStreamTextOptions({
-        anthropicMetadataUserId,
         env: input.env,
         includeModelIO: recordModelIO,
         request: attemptRequest,
@@ -397,16 +328,6 @@ export async function* runStreamText(input: {
         }
         if (timeToFirstProviderEventMs === undefined) {
           timeToFirstProviderEventMs = Date.now() - startedAt;
-          await publishModelTelemetryMilestone(
-            {
-              ...statusContext,
-              attempt,
-              elapsedMs: timeToFirstProviderEventMs,
-              timestamp: new Date(startedAt + timeToFirstProviderEventMs).toISOString(),
-              type: "model_first_provider_event",
-            },
-            { logger: input.logger, statusSink: input.statusSink },
-          );
         }
 
         let event: Awaited<ReturnType<typeof handleStreamChunk>>;
@@ -552,8 +473,6 @@ export async function* runStreamText(input: {
             } satisfies Record<string, unknown>),
         });
         if (hiddenProviderBusinessError) {
-          if (isRequestVerificationRejection(hiddenProviderBusinessError))
-            throw hiddenProviderBusinessError;
           const failure = classifyModelFailure(
             hiddenProviderBusinessError,
             input.request.abortSignal,
@@ -573,20 +492,12 @@ export async function* runStreamText(input: {
         if (isSuspiciousStreamDiagnostics(diagnostics)) {
           // 403 JSON 等业务错误有时不会让 AI SDK 抛出 error chunk，流会以空 completion 结束；
           // 若不在 adapter 层终止，core 会误报 “Model returned no text...”。
-          const streamEndedWithoutOutputError =
-            detectProviderBusinessFinishError({
-              providerId: String(statusContext.providerId),
-              providerKind: statusContext.providerKind,
-              source: diagnostics.lastErrorChunk ?? diagnostics.lastFinishChunk,
-            }) ??
-            createRequestVerificationEmptyStreamError({
-              headers: resolved.headers,
-              providerId: String(statusContext.providerId),
-              providerKind: resolved.providerKind,
-            });
+          const streamEndedWithoutOutputError = detectProviderBusinessFinishError({
+            providerId: String(statusContext.providerId),
+            providerKind: statusContext.providerKind,
+            source: diagnostics.lastErrorChunk ?? diagnostics.lastFinishChunk,
+          });
           if (streamEndedWithoutOutputError) {
-            if (isRequestVerificationRejection(streamEndedWithoutOutputError))
-              throw streamEndedWithoutOutputError;
             const failure = classifyModelFailure(
               streamEndedWithoutOutputError,
               input.request.abortSignal,
@@ -702,7 +613,6 @@ export async function* runStreamText(input: {
       }
       if (recordModelIO && options) {
         await recordStreamTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           isDev,
@@ -721,7 +631,6 @@ export async function* runStreamText(input: {
       attemptFailed = true;
       if (recordModelIO && options) {
         await recordStreamTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           error,
@@ -755,14 +664,10 @@ export async function* runStreamText(input: {
       if (retryWithRepairedHistory) {
         statusContext = {
           ...statusContext,
-          maxAttempts: statusMaxAttempts(1 + authRetry.extraAttempts),
+          maxAttempts: statusMaxAttempts(1),
         };
       }
       const failure = classifyModelFailure(error, input.request.abortSignal);
-      if (error instanceof RuntimeHeadersRefreshError) {
-        failure.message = error.message;
-        failure.retryable = error.retryable;
-      }
       countUnrecognizedCode(failure, error);
       const errorPhase =
         readModelFailureErrorPhase(error) ?? (streamIterator === undefined ? "prepare" : "stream");
@@ -785,23 +690,6 @@ export async function* runStreamText(input: {
         ),
         unrecognizedCodeStreak,
       });
-      const retryWithAuth = authRetry.claim(
-        error,
-        options === undefined ||
-          emittedRetryBoundaryEvent ||
-          streamOutputCommitted ||
-          (input.request.preserveProviderStreamBoundaries === true &&
-            failureDecision.context?.streamFailurePhase === "response_body"),
-      );
-      if (retryWithAuth) {
-        failureDecision.canRetry = true;
-        statusContext = {
-          ...statusContext,
-          maxAttempts: statusMaxAttempts(
-            Number(signatureRepairAttempted) + authRetry.extraAttempts,
-          ),
-        };
-      }
       if (retryWithRepairedHistory) {
         failureDecision.canRetry = true;
       }
@@ -838,25 +726,10 @@ export async function* runStreamText(input: {
           type: "model_request_failed",
           ...(error instanceof AiSdkModelAdapterError && error.usage ? { usage: error.usage } : {}),
         },
-        {
-          ...statusPublishOptions(input, admission),
-          failureError: unwrapRetryError(error),
-        },
+        statusPublishOptions(input, admission),
       );
       terminalStatusPublished = true;
 
-      if (retryWithAuth) {
-        await publishRetryScheduledStatus(
-          input,
-          statusContext,
-          attempt,
-          0,
-          { ...failure, retryReason: ModelRetryReason.AuthRefresh },
-          requestHeaders,
-          responseHeaders,
-        );
-        continue;
-      }
       if (retryWithRepairedHistory) {
         await publishRetryScheduledStatus(
           input,
@@ -941,11 +814,8 @@ export async function* runStreamText(input: {
             timestamp: new Date().toISOString(),
             type: "model_request_failed",
           },
-          {
-            // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
-            ...statusPublishOptions(input),
-            failureError: unwrapRetryError(sleepError),
-          },
+          // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
+          statusPublishOptions(input),
         );
         terminalStatusPublished = true;
         throw toAdapterError(sleepError, sleepFailure, statusContext, attempt, {
@@ -1290,7 +1160,6 @@ async function handleStreamErrorEvent(
   input: Parameters<typeof handleStreamChunk>[0],
   error: unknown,
 ): Promise<Awaited<ReturnType<typeof handleStreamChunk>>> {
-  if (isRequestVerificationRejection(error)) throw error;
   const retryWithRepairedHistory =
     !input.emittedRetryBoundaryEvent && input.repairThinkingSignatureRejection(error);
   const statusContext = retryWithRepairedHistory
@@ -1338,10 +1207,7 @@ async function handleStreamErrorEvent(
       timestamp: new Date().toISOString(),
       type: "model_request_failed",
     },
-    {
-      ...statusPublishOptions(input.input, input.admission),
-      failureError: unwrapRetryError(error),
-    },
+    statusPublishOptions(input.input, input.admission),
   );
 
   if (retryWithRepairedHistory) {
@@ -1652,13 +1518,11 @@ function statusPublishOptions(
   input: {
     logger?: Logger;
     request: AiSdkModelTextRequest;
-    resolved?: Pick<ResolvedAiSdkModel, "requestObservations">;
     statusSink?: ModelStatusSink;
   },
   admission?: AttemptAdmission,
 ) {
   return {
-    requestObservations: input.resolved?.requestObservations,
     logger: input.logger,
     requestStatusSink: input.request.statusSink,
     statusSink: input.statusSink,
@@ -1710,32 +1574,15 @@ function observeVisibleStreamEvent(
 ): {
   textMs?: number;
   outputCommitted: boolean;
-  outputKind?: "text" | "reasoning" | "tool";
 } {
   switch (event.type) {
     case "text_delta":
-      return {
-        textMs: event.text ? elapsed : undefined,
-        outputKind: event.text.trim() ? "text" : undefined,
-        outputCommitted: true,
-      };
+      return { textMs: event.text ? elapsed : undefined, outputCommitted: true };
     case "reasoning_delta":
-      return {
-        outputCommitted: true,
-        outputKind: event.text.trim() ? "reasoning" : undefined,
-      };
     case "tool_input_delta":
-      return {
-        outputCommitted: true,
-        outputKind: event.delta.trim() ? "tool" : undefined,
-      };
     case "tool_call":
-      return {
-        outputCommitted: true,
-        outputKind: event.toolCall.name.trim() ? "tool" : undefined,
-      };
     case "provider_tool_result":
-      return { outputCommitted: true, outputKind: "tool" };
+      return { outputCommitted: true };
     case "text_start":
     case "reasoning_start":
     case "tool_input_start":

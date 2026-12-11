@@ -134,14 +134,14 @@ describe("sandbox child spawn strategy", () => {
 
   it("keeps host-only run metadata out of the child payload (launch stays host-side)", async () => {
     // 只有 `args` 过界——沙箱脚本要读它。其余 run 元数据（lineage 指针、工具调用 id、父会话、
-    // 展示名、以及 launch 那一整块：发起锚点与子代理模型）全是宿主事实。把它们写进入口文件
+    // 展示名、以及 launch 那一整块：阶段表与子代理模型）全是宿主事实。把它们写进入口文件
     // 只会让一份 run 级事实多出一个永远不会被读的副本，而那个副本还会随入口文件留在项目的
     // .anet-one 目录里。launch 里的 `subagentModel` 尤其如此：模型面整个在宿主侧（子进程只把
     // ask 经桥递回来），子进程知道跑在哪个模型上既无用处，也没有任何代码路径会去读。
     //
     // 五个都真的传下去，否则「不在 payload 里」是一句废话。
     const { settlement, cwd } = await runOnce({
-      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
+      launch: { subagentModel: "example/model-a-lite$high" },
       resumedFrom: "run-predecessor",
       toolCallId: "call-origin",
       parentSessionId: "sess_parent",

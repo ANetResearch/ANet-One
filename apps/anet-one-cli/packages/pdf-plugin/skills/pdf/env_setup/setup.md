@@ -71,7 +71,7 @@ Run the platform-appropriate setup script:
 | Optional | playwright (npm) | HTML-to-PDF for Creative pipeline |
 | Optional | Chromium (via Playwright) | Headless rendering (large download) |
 | Optional | tectonic | LaTeX/Academic PDF compilation |
-| On demand (not substitutable) | LibreOffice | Office-to-PDF conversion — install it; do not swap in local Office/WPS |
+| On demand (ask first) | LibreOffice | Office-to-PDF conversion — install after the user agrees |
 
 > **Covers no longer need Playwright.** All Report/Academic covers render with ReportLab
 > (`scripts/cover_render.py`). Playwright/Chromium is required **only** for the Creative/poster
@@ -83,15 +83,13 @@ Run the platform-appropriate setup script:
 > [LibreOffice availability](#libreoffice-availability): first report the preparation state and let the user choose
 > waiting or installation.
 >
-> **Once an Office→PDF task is requested, LibreOffice MUST be installed — not substituted.** Using
-> the user's already-installed Word/WPS/Keynote/Pages *instead of* installing it is **forbidden**, and
-> the package being large (several hundred MB) is **not** a reason to skip the install. Required:
-> explain the necessity to the user (only engine that preserves themes, layouts, master slides and
-> pagination faithfully), tell them the download is large, then install it — **preferring the
-> Tsinghua TUNA mirror** documented in *"LibreOffice — Recommended Download Source"* at the end of
-> this file (`https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`), falling
-> back to the platform package manager command below. Another program is permitted **only after** an install attempt has actually failed, and that
-> failure must be reported to the user. **No install attempt = no substitute program.**
+> **When an Office→PDF task needs LibreOffice and it is missing, ask the user before installing it.**
+> Explain why it is needed (it preserves themes, layouts, master slides and pagination faithfully)
+> and that the download is large (several hundred MB). If the user agrees, install it with the
+> platform package manager command below (see *"LibreOffice — Download Sources"* at the end of this
+> file; a mirror only when the user asks for one). If the user declines or the install fails, say
+> what cannot be converted; another program already on the machine (Word, WPS, Keynote, Pages) is
+> used only if the user chooses it, with a warning that fidelity may differ.
 
 ### Manual Install by Platform
 
@@ -109,9 +107,8 @@ npm install -g playwright@1.50.0 && npx playwright install chromium
 
 # ── Optional: Academic/LaTeX (install on demand — downloads packages on first run) ──
 brew install tectonic
-# ── On demand, not substitutable: Office-to-PDF ──
-# Preferred: Tsinghua mirror — see "LibreOffice — Recommended Download Source" below
-brew install --cask libreoffice   # fallback if the mirror is unreachable
+# ── On demand, after the user agrees: Office-to-PDF ──
+brew install --cask libreoffice
 ```
 
 #### Linux (Debian/Ubuntu)
@@ -127,9 +124,8 @@ npm install -g playwright@1.50.0 && npx playwright install chromium && npx playw
 
 # ── Optional: Academic/LaTeX (install on demand) ──
 conda install -c conda-forge tectonic   # use Tsinghua mirror: conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge/
-# ── On demand, not substitutable: Office-to-PDF ──
-# Preferred: Tsinghua mirror — see "LibreOffice — Recommended Download Source" below
-sudo apt install libreoffice-core   # fallback if the mirror is unreachable
+# ── On demand, after the user agrees: Office-to-PDF ──
+sudo apt install libreoffice-core
 ```
 
 #### Windows (PowerShell)
@@ -145,8 +141,8 @@ npm install -g playwright@1.50.0
 npx playwright install chromium
 # optional:
 scoop install tectonic                           # LaTeX
-# on demand, not substitutable: prefer the Tsinghua mirror (see section below)
-winget install TheDocumentFoundation.LibreOffice  # Office-to-PDF fallback
+# on demand, after the user agrees:
+winget install TheDocumentFoundation.LibreOffice  # Office-to-PDF
 ```
 
 Alternative Windows package managers:
@@ -225,15 +221,14 @@ After font installation, `FONT_DIR` points to the user font directory:
 
 ---
 
-## China Network Fallback
+## Optional China Mirrors
 
-If default sources are unreachable, use China mirrors:
+Use these mirrors only when the user asks for them; the setup scripts use them only with `USE_CN_MIRROR_FORCE=true` (macOS/Linux) or `-UseChinaMirror` (Windows):
 
 ### pip (Tsinghua mirror)
 
 ```bash
 "$(command -v anet-one-python || command -v python3)" -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple \
-  --trusted-host pypi.tuna.tsinghua.edu.cn \
   pikepdf pdfplumber pypdf reportlab PyMuPDF
 ```
 
@@ -255,7 +250,7 @@ PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright/ npx playwrigh
 ```powershell
 $PY = Get-Command anet-one-python -ErrorAction SilentlyContinue
 if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyContinue | Select-Object -First 1 }
-& $PY.Source -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn pikepdf pdfplumber pypdf reportlab PyMuPDF
+& $PY.Source -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pikepdf pdfplumber pypdf reportlab PyMuPDF
 npm install -g playwright@1.50.0 --registry https://registry.npmmirror.com
 # Pinned to 1.50.0 — npmmirror has Chromium rev 1155 for this version
 $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
@@ -272,19 +267,28 @@ npx playwright install chromium
 
 ---
 
-## LibreOffice — Recommended Download Source (Tsinghua TUNA mirror)
+## LibreOffice — Download Sources
 
-Use this section when the unified launcher finds no usable installation. On desktop, first ask the user to wait for managed preparation or let the Agent install.
+Use this section when the unified launcher finds no usable installation and the user has agreed to install LibreOffice. On desktop, first ask the user to wait for managed preparation or let the Agent install.
 
-**Prefer this mirror over the official libreoffice.org download and over `brew`/`apt`/`winget`
-package sources** — it is much faster on Chinese networks and ships the current full build.
+Install with the platform package manager:
 
-- **Recommended base URL:** `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`
+- macOS: `brew install --cask libreoffice`
+- Linux (Debian/Ubuntu): `sudo apt install libreoffice-core`; Fedora: `sudo dnf install libreoffice-core`
+- Windows: `winget install TheDocumentFoundation.LibreOffice`
+
+Without a package manager, use the official installer from <https://www.libreoffice.org/download/download-libreoffice/>.
+
+### Optional: install from a download mirror
+
+Use a mirror only when the user asks for one (for example the Tsinghua TUNA mirror on networks in China).
+
+- **Mirror base URL:** `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`
 - **If 26.8.0 is gone** (the mirror only keeps a few releases), list
   `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/` and pick the newest
   version directory, then substitute that version number everywhere below.
 
-### Pick the right package for the platform
+#### Pick the right package for the platform
 
 Under the version directory, choose the subdirectory matching the OS and CPU architecture:
 
@@ -303,7 +307,7 @@ Determine the architecture with `uname -m` (macOS/Linux: `x86_64` vs `arm64`/`aa
 the Chinese UI with the matching `*_langpack_zh-CN.*` file from the same directory if the user wants
 a Chinese interface. Help packs (`*_helppack_*`) are optional and not needed for conversion tasks.
 
-### Linux (Debian/Ubuntu) — install from the mirror
+#### Linux (Debian/Ubuntu) — install from the mirror
 
 ```bash
 LO_VER=26.8.0
@@ -321,10 +325,8 @@ sudo apt-get install -f -y     # resolve any missing dependencies
 If `soffice` is not on `PATH` after install, register it — see
 *"Register the binary on PATH"* at the end of this section.
 
-`sudo apt install libreoffice-core` from the distro repo remains an acceptable fallback if the
-mirror is unreachable — it is older, but sufficient for conversion.
 
-### macOS — install from the mirror
+#### macOS — install from the mirror
 
 ```bash
 LO_VER=26.8.0
@@ -339,9 +341,8 @@ hdiutil detach "/Volumes/LibreOffice"
 "$(command -v anet-one-python || command -v python3)" "$PDF_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check   # verify
 ```
 
-`brew install --cask libreoffice` is the fallback if the mirror is unreachable.
 
-### Windows (PowerShell) — install from the mirror
+#### Windows (PowerShell) — install from the mirror
 
 ```powershell
 $LoVer = "26.8.0"
@@ -357,13 +358,12 @@ if (-not $PY) { $PY = Get-Command python3, python, py -ErrorAction SilentlyConti
 & $PY.Source "$env:PDF_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check    # verify
 ```
 
-`winget install TheDocumentFoundation.LibreOffice` is the fallback if the mirror is unreachable.
 
 ### Register the binary on PATH (do this immediately after install)
 
 **Do this as part of the install, not as an afterthought.** A LibreOffice that is installed but whose
 `soffice` binary is not on the executable search path is indistinguishable from "not installed" to
-the next `command -v soffice` probe — which re-triggers the HARD REQUIREMENT and makes you download
+the next `command -v soffice` probe — which re-triggers the install question and makes you download
 several hundred MB you already have. **The mechanism differs per OS; use the one for the platform you
 are on.**
 
@@ -385,7 +385,7 @@ sudo ln -sf /opt/libreoffice*/program/soffice /usr/local/bin/soffice
 "$(command -v anet-one-python || command -v python3)" "$PDF_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check   # re-verify: must print a version, not "command not found"
 ```
 
-If the distro package was used instead of the mirror, `soffice` normally lands in `/usr/bin` already
+With the distro package, `soffice` normally lands in `/usr/bin` already
 and no link is needed.
 
 #### macOS — symlink the binary inside the .app bundle

@@ -184,14 +184,13 @@ export interface RunWorkflowOptions {
    */
   resumedFrom?: string;
   /**
-   * 发起 run 那一轮的锚点；verbatim 转交 EngineConfig。
-   * `subagentModel` 与锚点、阶段表同车：本 run 子代理的规范 picker 串
+   * 建 run 的宿主元数据；verbatim 转交 EngineConfig。
+   * `subagentModel` 与阶段表同车：本 run 子代理的规范 picker 串
    * （`providerId/modelId[$reasoningLevel]`），harness 同样不读、不解析、不加工——它零 SQL 地
    * 活在 `run-launched` 事件里，解析与优先级都在宿主侧（bootstrap 的 workflow-actor-model.ts）。
    * `phaseAlongside` 与 `phaseNames` 按位置对齐（下标指向同一张表），同车同规。
    */
   launch?: {
-    inputId: string;
     phaseNames?: string[];
     subagentModel?: string;
     /** 脚本点名的模型 → 规范串（docs/dynamic-workflow/launch.md「Models the script names」），同车同规。 */

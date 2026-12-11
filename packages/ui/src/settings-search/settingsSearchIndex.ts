@@ -103,12 +103,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
-    id: "settings.mobilePush",
-    section: "general",
-    description: "settings.mobilePushDescription",
-    visibility: "desktop",
-  },
-  {
     id: "settings.closeToTrayOnWindows",
     section: "general",
     description: "settings.closeToTrayUnavailable",
@@ -176,9 +170,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
-    id: "settings.modelIoFullRetention",
+    id: "settings.modelIoRecording",
     section: "agentBehavior",
-    description: "settings.modelIoFullRetentionDescription",
+    description: "settings.modelIoRecordingDescription",
     visibility: "all",
   },
   {

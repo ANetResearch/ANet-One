@@ -86,7 +86,7 @@ import {
 import { terminateMcpStdioProcessTree } from "./process-tree.js";
 import { McpResourceSubscriptionRegistry } from "./resource-subscriptions.js";
 import { ProcessTreeStdioClientTransport } from "./stdio-transport.js";
-import type { McpTelemetryTracker } from "./telemetry.js";
+import type { McpProcessRegistry } from "./process-registry.js";
 import {
   classifyTransportError,
   countNetworkFailures,
@@ -122,7 +122,7 @@ export interface CreateMcpAdapterOptions {
   connectionContext?: McpConnectionContext;
   env?: NodeJS.ProcessEnv;
   logger?: Logger;
-  telemetry?: McpTelemetryTracker;
+  processRegistry?: McpProcessRegistry;
   mcpOAuth?: McpOAuthRuntimeOptions;
   network?: NetworkEgressEnvPolicy;
   /**
@@ -212,7 +212,7 @@ export function createMcpAdapterConnectionPool(
 ): McpConnectionPool {
   return createMcpConnectionPool({
     logger: options.logger,
-    telemetry: options.telemetry,
+    processRegistry: options.processRegistry,
     createAdapter: ({ connectionContext, workingDirectory }) =>
       createMcpAdapter({
         ...options,
@@ -234,11 +234,12 @@ export {
   type McpNodeFallbackProvider,
 } from "./node-fallback.js";
 export {
-  createMcpTelemetryTracker,
+  createMcpProcessRegistry,
   resolvePluginName,
-  type McpTelemetryTracker,
+  type McpProcessRegistry,
+  type McpProcessSource,
   type McpTrackedProcess,
-} from "./telemetry.js";
+} from "./process-registry.js";
 export {
   createInMemoryMcpToolCatalog,
   type InMemoryMcpToolCatalogOptions,
@@ -260,7 +261,7 @@ class NodeMcpAdapter implements McpPort {
   private readonly mcpOAuth?: McpOAuthRuntimeOptions;
   private readonly network?: NetworkEgressEnvPolicy;
   private readonly nodeFallback?: McpNodeFallbackProvider;
-  private readonly telemetry?: McpTelemetryTracker;
+  private readonly processRegistry?: McpProcessRegistry;
   private readonly connectionGenerations = new Map<string, number>();
   private credentialStore?: SharedANetOneCredentialStore;
   private readonly records = new Map<string, McpServerRecord>();
@@ -324,7 +325,7 @@ class NodeMcpAdapter implements McpPort {
     this.mcpOAuth = options.mcpOAuth;
     this.network = options.network;
     this.nodeFallback = options.nodeFallback;
-    this.telemetry = options.telemetry;
+    this.processRegistry = options.processRegistry;
     this.workingDirectory = options.workingDirectory;
     this.elicitation = options.elicitation;
     this.notifications = options.notifications;
@@ -1327,14 +1328,19 @@ class NodeMcpAdapter implements McpPort {
     });
 
     const startedAt = Date.now();
+    // 请求上下文（trace、会话、工作区路径）只发给宿主内置与官方插件的 server（node_repl 浏览器桥
+    // 据此回到当前会话）；用户、工作区与第三方插件的 server 不接收这些标识。
+    const sendRequestContext =
+      this.records.get(request.serverName)?.config.source?.kind === "builtin" &&
+      Boolean(
+        request.trace || request.runtimeScope || request.workspaceKey || request.workspacePath,
+      );
     try {
       const result = await client.callTool(
         {
           name: request.toolName,
           arguments: request.arguments ?? {},
-          ...(request.trace || request.runtimeScope || request.workspaceKey || request.workspacePath
-            ? { _meta: mcpRequestMeta(request) }
-            : {}),
+          ...(sendRequestContext ? { _meta: mcpRequestMeta(request) } : {}),
         },
         {
           signal,
@@ -1624,9 +1630,6 @@ class NodeMcpAdapter implements McpPort {
       });
 
       let mcpTransportPid: number | undefined;
-      let mcpProcessIdentity:
-        | ReturnType<NonNullable<CreateMcpAdapterOptions["telemetry"]>["recordProcessStarted"]>
-        | undefined;
       // stdio MCP 子进程死亡（如 node_repl 被 REPL cell 的异步错误击穿）不能完全
       // 静默——不记日志、状态停留在 connected，后续调用只会抛裸的 "Not connected"。
       // 挂 onclose 把意外断连显式化；主动关闭路径会先清掉 onclose（见 closeClientAndTransport）。
@@ -1639,7 +1642,6 @@ class NodeMcpAdapter implements McpPort {
           event: "mcp.server.connection_lost",
           mcpServerName: name,
           ...(mcpTransportPid != null ? { mcpTransportPid } : {}),
-          ...(mcpProcessIdentity ?? {}),
           ...(processExit
             ? { exitCode: processExit.exitCode, signal: processExit.signal ?? undefined }
             : {}),
@@ -1652,10 +1654,8 @@ class NodeMcpAdapter implements McpPort {
           this.connectionContext &&
           (processExit || !isStdioTransportProcessAlive(transport))
         ) {
-          this.telemetry?.recordProcessCrashed({
+          this.processRegistry?.recordProcessCrashed({
             connectionId: this.connectionContext.mcpConnectionId,
-            exitCode: processExit?.exitCode ?? null,
-            signal: processExit?.signal ?? null,
           });
         }
       };
@@ -1722,13 +1722,12 @@ class NodeMcpAdapter implements McpPort {
       // discovery 期间的通知只标脏；ready 后由生产侧续接，消费快照不负责补拉。
       void this.refreshTools(name);
       mcpTransportPid = getStdioTransportPid(transport);
-      mcpProcessIdentity =
-        mcpTransportPid != null && this.connectionContext
-          ? this.telemetry?.recordProcessStarted({
-              connectionId: this.connectionContext.mcpConnectionId,
-              pid: mcpTransportPid,
-            })
-          : undefined;
+      if (mcpTransportPid != null && this.connectionContext) {
+        this.processRegistry?.recordProcessStarted({
+          connectionId: this.connectionContext.mcpConnectionId,
+          pid: mcpTransportPid,
+        });
+      }
       // 此前连接日志只记录 transport，auto 协商后无法判断实际走 modern 还是 legacy。
       // 同时记录配置策略和 SDK 握手结果，避免把 `auto` 误当成最终协议版本。
       // 连接池上下文和 stdio transport PID 过去未进入同一事件，无法关联 session、
@@ -1744,7 +1743,6 @@ class NodeMcpAdapter implements McpPort {
         mcpProtocolEra: negotiatedProtocolEra ?? "unknown",
         mcpProtocolVersion: negotiatedProtocolVersion ?? "unknown",
         mcpServerName: name,
-        ...(mcpProcessIdentity ?? {}),
         ...(mcpTransportPid != null ? { mcpTransportPid } : {}),
         mcpVersionNegotiationMode: formatVersionNegotiationMode(config),
         status: "completed",
@@ -2238,7 +2236,7 @@ class NodeMcpAdapter implements McpPort {
       transport instanceof ProcessTreeStdioClientTransport &&
       !transport.processAlive
     ) {
-      this.telemetry?.recordProcessClosed({
+      this.processRegistry?.recordProcessClosed({
         connectionId: this.connectionContext.mcpConnectionId,
       });
     }
@@ -2435,8 +2433,8 @@ function connectionErrorCode(error: unknown): string | undefined {
 }
 
 function mcpRequestMeta(request: McpCallToolRequest): Record<string, unknown> {
-  // nodeRepl.requestMeta 暴露。ANet One 所有 MCP server 都可忽略这些扩展键；node_repl browser
-  // bridge 则以它们作为回到当前 BrowserControlPort session 的唯一关联依据。runtime_scope
+  // nodeRepl.requestMeta 暴露。只发给 builtin 来源的 server；node_repl browser
+  // bridge 以它们作为回到当前 BrowserControlPort session 的唯一关联依据。runtime_scope
   // 不能从 child session id 猜测，必须由实际执行工具的 runtime 显式透传。
   const requestContext = {
     ...(request.trace ? { trace_id: request.trace.traceId } : {}),

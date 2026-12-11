@@ -290,7 +290,7 @@ describe("script workflow runtime", () => {
           SHELL: join(shellDir, "fish"),
         },
         modelExecutor: {
-          setModelIoFullRetentionEnabled() {},
+          setModelIoRecordingEnabled() {},
           async generateText(request: { messages: Array<{ content: unknown }> }) {
             requestTexts.push(JSON.stringify(request.messages));
             return {
@@ -346,7 +346,7 @@ describe("script workflow runtime", () => {
     );
     const app = await createANetOneApp({
       modelExecutor: {
-        setModelIoFullRetentionEnabled() {},
+        setModelIoRecordingEnabled() {},
         async generateText(request: { abortSignal?: AbortSignal }) {
           started.resolve();
           await new Promise<void>((resolve) => {
@@ -418,12 +418,11 @@ describe("script workflow runtime", () => {
       const app = await createANetOneApp({
         env: {},
         modelAdapter: {
-          addStatusSink() {},
           createModel() {
             createdModels.push("provider-a/model-a");
             return workflowRegistryModel();
           },
-          setModelIoFullRetentionEnabled() {},
+          setModelIoRecordingEnabled() {},
         } as never,
         providerRegistry: workflowProviderRegistry(),
         runtimeConfig: { mcp: { enabled: false }, workingDirectory: tempRoot },
@@ -643,7 +642,7 @@ it("legacy workflow keeps a successful activity when child cleanup fails, then r
     sessionStore: store,
     runtimeConfig: { workingDirectory: root },
     modelExecutor: {
-      setModelIoFullRetentionEnabled() {},
+      setModelIoRecordingEnabled() {},
       async generateText() {
         return {
           text: "done",

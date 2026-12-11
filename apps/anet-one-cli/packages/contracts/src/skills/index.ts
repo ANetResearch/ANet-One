@@ -58,15 +58,6 @@ export interface SkillMetadata {
   policy?: SkillPolicy;
 }
 
-/** Skill tool result 中允许跨边界传播的最小 metadata；不包含正文或 description。 */
-export interface SkillTelemetryMetadata {
-  /** 实际解析的技能原始名称；不限插件来源。 */
-  name?: string;
-  qualifiedName?: string;
-  pluginId?: string;
-  source?: SkillSource;
-}
-
 export interface SkillDiagnostic {
   code: SkillDiagnosticCode;
   severity: SkillDiagnosticSeverity;

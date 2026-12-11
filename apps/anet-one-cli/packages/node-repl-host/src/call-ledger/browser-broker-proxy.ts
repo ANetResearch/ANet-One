@@ -104,9 +104,6 @@ async function handleSocket(
       respondError(UNAUTHORIZED_MESSAGE);
       return;
     }
-    // 会话能力标签 browser_use 按「真实尝试」记：记在检查上游和转发之前，上游报错也算
-    // （session-features-header.md「BUA/CUA 标签的补充规则」）。
-    if (payload.op === "list" || payload.op === "execute") entry.facts.browserUse = true;
     if (!input.upstream) {
       respondError(UNAVAILABLE_MESSAGE);
       return;

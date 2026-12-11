@@ -13,7 +13,7 @@ import type {
   TraceId,
   TurnId,
 } from "@anet-one/contracts";
-import { HookEventName, SessionEventType, ModelErrorCode } from "@anet-one/contracts";
+import { HookEventName, SessionEventType } from "@anet-one/contracts";
 import type {
   ConversationDelta,
   ConversationSnapshot,
@@ -3750,30 +3750,6 @@ describe("V4 API 重试状态投影", () => {
       ...overrides,
     };
   }
-
-  it("配置读取重试保留错误类别，桌面与手机使用同一状态", () => {
-    const { log, projection } = runningProjection();
-    const deltas = projection.applyEvent(
-      log.push(
-        SessionEventType.ModelNetworkStatus,
-        modelStatus({
-          type: "model_retry_scheduled",
-          delayMs: 2000,
-          nextAttempt: 2,
-          reason: "network_error",
-          errorCode: ModelErrorCode.ModelRequestVerificationConfigNetwork,
-        }),
-        { turnId: "turn-retry-1" },
-      ),
-    );
-    expect(projection.getSnapshot().control.apiRetry?.reasonCode).toBe(
-      "request_verification_config_network",
-    );
-    expect(() => conversationSnapshotSchema.parse(projection.getSnapshot())).not.toThrow();
-    for (const profile of [DELIVERY_PROFILES.continuous, DELIVERY_PROFILES.replayable]) {
-      expect(filterConversationDeltasForProfile(deltas, profile)).toEqual(deltas);
-    }
-  });
 
   it("429 重试在两个 delivery profile 中可见，并保持到首次有效模型进展", () => {
     const { log, projection } = runningProjection();

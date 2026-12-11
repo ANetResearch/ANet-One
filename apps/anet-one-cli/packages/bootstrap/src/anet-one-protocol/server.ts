@@ -69,10 +69,6 @@ import {
 import { listChildProcesses } from "./process-child-processes.js";
 import { ProtocolRuntimeResources } from "./runtime-resources.js";
 import {
-  ConversationInputPredictionHandler,
-  createInputPredictionSessionLoader,
-} from "./input-prediction-handler.js";
-import {
   readWorkspacePresentation,
   testProviderModelConnectivity,
 } from "./workspace-model-runtime.js";
@@ -130,7 +126,7 @@ import {
 import { listPluginUiSurfaces } from "./plugin-ui-surfaces.js";
 import { updateInteractionPreferences } from "./interaction-preferences.js";
 import { refreshProviderRegistry } from "./provider-registry-refresh.js";
-import { updateModelIoPreferences } from "./model-io-preferences.js";
+import { updateModelIoRecording } from "./model-io-recording.js";
 import { updateDynamicWorkflowPolicy } from "./dynamic-workflow-policy.js";
 import { grantWorkspaceHookTrustForProtocol } from "./workspace-hook-trust.js";
 import {
@@ -322,7 +318,6 @@ export class ANetOneProtocolAgentServer {
   private readonly pendingClientRequests = new Map<string, PendingClientRequest<unknown>>();
   private readonly pluginOperationControllers = new Map<string, AbortController>();
   private readonly workspaceGenerateTextControllers = new Map<string, AbortController>();
-  private readonly inputPrediction: ConversationInputPredictionHandler;
   /**
    * subscribe initial frame 按 JSON-RPC request id 隔离。connection 必须先 take，
    * 再写 response line，最后按数组顺序写 notification，不能靠 microtask 猜时序。
@@ -357,7 +352,7 @@ export class ANetOneProtocolAgentServer {
       logger: this.logger,
       appRuntimePreferences: {
         askUserQuestionAutoResolutionEnabled: true,
-        modelIoFullRetentionEnabled: false,
+        modelIoRecordingEnabled: false,
         // 动态工作流灰度门 fail-closed：Host 必须显式 workspace/updateDynamicWorkflowPolicy
         // 才开启。
         dynamicWorkflowEnabled: false,
@@ -373,13 +368,6 @@ export class ANetOneProtocolAgentServer {
     };
     // v4 通道：gateway 闭包持有 context 做帧出口与命令副作用，构造完立即挂回。
     this.context.v4Gateway = createConversationV4Gateway(this.context);
-    this.inputPrediction = new ConversationInputPredictionHandler({
-      loadSession: createInputPredictionSessionLoader({
-        sessions: this.context.sessions,
-        sessionStore: resolvedDeps.sessionStore,
-      }),
-      logger: this.logger,
-    });
     this.browserControlPort = createProtocolBrowserControlBroker(this.context);
     const sessionResidentTargetCount =
       deps.sessionResidentPoolOptions?.targetCount ?? deps.sessionResidentTargetCount;
@@ -423,34 +411,6 @@ export class ANetOneProtocolAgentServer {
     return this.context.v4Gateway?.pruneDetachedChildPublishers(nowMs) ?? 0;
   }
 
-  /**
-   * 内存诊断计数器；完整事件统计沿用 60s 周期，不触碰 session 状态。
-   * getStats 会扫描历史事件，15s 分配诊断必须跳过，避免长对话因采集增加 CPU 开销。
-   */
-  collectMemoryDiagnostics(options?: { includeEventStats?: boolean }): Record<string, number> {
-    const counters: Record<string, number> = {
-      sessions: this.context.sessions.size,
-    };
-    if (options?.includeEventStats !== false) {
-      counters.eventRows = 0;
-      counters.eventEvicted = 0;
-      counters.eventTransientRetained = 0;
-      for (const record of this.context.sessions.values()) {
-        const stats = record.eventStore.getStats?.();
-        counters.eventRows += stats?.events ?? 0;
-        counters.eventEvicted += stats?.evictedEvents ?? 0;
-        counters.eventTransientRetained += stats?.retainedTransient ?? 0;
-      }
-    }
-    const v4 = this.context.v4Gateway?.collectMemoryDiagnostics();
-    if (v4) {
-      for (const [key, value] of Object.entries(v4)) {
-        counters[`v4.${key}`] = value;
-      }
-    }
-    return counters;
-  }
-
   setNotificationSink(sink: (message: ANetOneProtocolOutboundMessage) => void): void {
     this.runtimeResources.assertServing();
     this.clientDisconnectError = undefined;
@@ -488,7 +448,6 @@ export class ANetOneProtocolAgentServer {
       controller.abort(error);
     }
     this.workspaceGenerateTextControllers.clear();
-    this.inputPrediction.dispose(error);
     for (const controller of this.pluginOperationControllers.values()) {
       controller.abort(error);
     }
@@ -707,9 +666,6 @@ export class ANetOneProtocolAgentServer {
       // ── 行分页 query（独立分支，便于与帧分派改动合并）──
       case V4_METHODS.conversationRowsRange:
         return await this.requireV4Gateway().rowsRange(request.params);
-      // 手机输入预测：只读、无状态；同会话新请求替代旧请求。
-      case V4_METHODS.conversationInputPrediction:
-        return await this.inputPrediction.handle(request.params);
       case V4_METHODS.conversationPlans:
         return await this.requireV4Gateway().plans(request.params);
       case V4_METHODS.backgroundBashOutput:
@@ -864,8 +820,8 @@ export class ANetOneProtocolAgentServer {
         return await refreshProviderRegistry(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateInteractionPreferences:
         return await updateInteractionPreferences(this.context, request.params);
-      case anetOneProtocolMethods.workspaceUpdateModelIoPreferences:
-        return await updateModelIoPreferences(this.context, request.params);
+      case anetOneProtocolMethods.workspaceUpdateModelIoRecording:
+        return await updateModelIoRecording(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateDynamicWorkflowPolicy:
         return await updateDynamicWorkflowPolicy(this.context, request.params);
       case anetOneProtocolMethods.workspaceGenerateText:
@@ -953,7 +909,7 @@ export class ANetOneProtocolAgentServer {
       case anetOneProtocolMethods.pluginsOverview:
         return await getPluginsOverview(this.context, request.params);
       case anetOneProtocolMethods.processChildProcesses:
-        return listChildProcesses(this.context.deps.mcpTelemetry?.listProcesses() ?? []);
+        return listChildProcesses(this.context.deps.mcpProcessRegistry?.listProcesses() ?? []);
       case anetOneProtocolMethods.runtimeCapabilities: {
         const params = anetOneRuntimeCapabilitiesParamsSchema.parse(request.params ?? {});
         // 旧 Host 的严格 schema 不接收新增字段；先协商，再发布目录来源。

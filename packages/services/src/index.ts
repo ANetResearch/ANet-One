@@ -10,11 +10,6 @@ export {
   type ProviderSettingsView,
 } from "./model-provider/providerFacadeServices.js";
 export { IProviderProvisioningTargetService } from "./model-provider/providerProvisioning.js";
-export {
-  collectServiceMemoryDiagnostics,
-  memoryDiagnosticsRegistry,
-  registerMemoryDiagnosticsProvider,
-} from "./memoryDiagnostics.js";
 
 // Accessor
 export type { IServiceAccessor } from "./accessor.js";
@@ -41,11 +36,6 @@ export type {
 } from "./conversation-share/conversationShare.js";
 // Conversation share 的具体实现依赖 Node 文件系统，只能从 @anet-one/services/node 引入；
 // 根入口必须保持 browser-safe，避免 renderer 解析到 node:* 模块。
-export {
-  createConversationTelemetryService,
-  type ConversationTelemetryWorkspaceTarget,
-  type IConversationTelemetryService,
-} from "./conversation-telemetry/conversationTelemetry.js";
 
 // File service — IFileService is both a type (interface) and value (descriptor)
 export { IFileService } from "./file/file.js";
@@ -76,7 +66,7 @@ export {
 // Broadcast service — IBroadcastService is both a type (interface) and value (descriptor)
 export { IBroadcastService } from "./broadcast/broadcast.js";
 
-// Onboarding 完成记录服务（本地持久化，后续上传服务器）
+// 首次引导结论服务（仅本地持久化）
 export { IOnboardingRecordService } from "./onboarding/onboardingRecord.js";
 export type {
   CreateOnboardingRecordServiceOptions,
@@ -171,8 +161,6 @@ export type {
   ANetOneAgentRuntimeLifecycleEvent,
   ANetOneAgentRuntimePolicy,
   ANetOneAgentReadSessionParams,
-  ANetOneAgentRespondProviderRuntimeHeadersParams,
-  ANetOneAgentProviderRuntimeHeadersRequest,
   ANetOneAgentResumeSessionParams,
   ANetOneAgentRunAutomationNowResult,
   ANetOneAgentSavedWorkflowTarget,
@@ -363,7 +351,7 @@ export {
 // Plugins service — IPluginsService is both a type (interface) and value (descriptor)
 export { IPluginsService } from "./plugins/plugins.js";
 // 设置页插件管理薄服务（UI 平台能力面不再直触 anetOneAgentService）
-export { IPluginManagementService, withPluginTelemetry } from "./plugins/pluginManagement.js";
+export { IPluginManagementService } from "./plugins/pluginManagement.js";
 
 // Subagents service — ISubagentsService is both a type (interface) and value (descriptor)
 export { ISubagentsService } from "./subagents/subagents.js";

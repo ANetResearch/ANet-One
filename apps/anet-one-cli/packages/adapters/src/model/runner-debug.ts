@@ -61,10 +61,14 @@ interface ModelIOCompactionState {
 
 const modelIOCompactionStates = new Map<string, ModelIOCompactionState>();
 
-export function shouldRecordModelIO(env: EnvRecord): boolean {
-  // 开发态与生产态都记录(分别落到 debug / rollout 目录);仅测试态(ANET_ONE_RUNTIME_ENV=test)不写,
-  // 避免单测产生磁盘副作用。未设时按生产处理(记录到 rollout,带条数上限)。
-  return normalizeRuntimeEnv(env) !== "test";
+export function shouldRecordModelIO(env: EnvRecord, recordingEnabled: boolean): boolean {
+  // 测试态(ANET_ONE_RUNTIME_ENV=test)从不写;开发态写 debug 目录供本地调试;
+  // 生产态(未设时同样按生产处理)只在用户于设置中打开模型 I/O 记录后写 rollout 目录,默认不写。
+  const runtimeEnv = normalizeRuntimeEnv(env);
+  if (runtimeEnv === "test") {
+    return false;
+  }
+  return runtimeEnv === "development" || recordingEnabled;
 }
 
 // 判定当前是否开发态,用于选择落盘目录(debug vs rollout)。
@@ -78,7 +82,6 @@ export function recordGenerateTextDebug(input: {
   debugDir?: string;
   error?: unknown;
   isDev: boolean;
-  modelIoFullRetentionEnabled: boolean;
   normalizedToolCalls: ModelTextResult["toolCalls"];
   options: AiSdkGenerateTextOptions;
   recordModelIO: boolean;
@@ -155,7 +158,6 @@ export function recordGenerateTextDebug(input: {
     },
     input.debugDir,
     input.isDev,
-    input.modelIoFullRetentionEnabled,
   );
 }
 
@@ -176,7 +178,6 @@ export async function recordStreamTextDebug(input: {
   debugDir?: string;
   error?: unknown;
   isDev: boolean;
-  modelIoFullRetentionEnabled: boolean;
   normalizedToolCalls: ModelTextResult["toolCalls"];
   options: AiSdkStreamTextOptions;
   recordModelIO: boolean;
@@ -264,7 +265,6 @@ export async function recordStreamTextDebug(input: {
       },
       input.debugDir,
       input.isDev,
-      input.modelIoFullRetentionEnabled,
     );
   } catch {
     // Model I/O debug logging must never affect the model request path.
@@ -469,7 +469,6 @@ function writeModelIODebugRecord(
   record: Record<string, unknown>,
   debugDir?: string,
   isDev?: boolean,
-  modelIoFullRetentionEnabled = false,
 ): void {
   try {
     // model-I/O 诊断直接持久化 AI SDK 的 request/response headers，
@@ -484,13 +483,6 @@ function writeModelIODebugRecord(
     const fileName = `model-io-${sessionSegment}.jsonl`;
     const filePath = join(dir, fileName);
     const fileExists = existsSync(filePath);
-    if (modelIoFullRetentionEnabled) {
-      // 全量保留仍经过统一脱敏边界，但跳过轮转、限额重置、生产裁剪和上下文压缩。
-      // 这是用户显式选择的诊断模式；更新 compaction state 使关闭后下一次 bounded 写入可平滑续接。
-      appendFileSync(filePath, `${stringifyDebugRecord(sanitizedRecord)}\n`, "utf8");
-      modelIOCompactionStates.set(filePath, buildModelIOCompactionState(sanitizedRecord));
-      return;
-    }
     // 生产态(rollout)做容量上限,避免长期运行把磁盘刷爆;开发态(debug)也保留更高的单文件上限。
     // 同一 session 之前每次模型请求都会新建一个完整上下文文件，形成三角形重复；
     // 现在改为一个 session 一个 JSONL 文件，新请求 append 到同文件，只有新 session 才参与淘汰。

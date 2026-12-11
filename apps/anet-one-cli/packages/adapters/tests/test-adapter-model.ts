@@ -11,8 +11,6 @@ import type { TestAiSdkModelAdapter } from "./test-provider-config.js";
 import { createTestModelProperties } from "./test-model-format.js";
 
 type TestModelTextRequest = ModelTextRequest & {
-  modelRequestSessionFeatures?: ModelInvocationContext["modelRequestSessionFeatures"];
-  anomalyGuardMarkers?: ModelInvocationContext["anomalyGuardMarkers"];
   properties?: ModelProperties;
 };
 
@@ -66,15 +64,10 @@ function modelRequest(request: ModelTextRequest): ModelRequest {
 function invocationContext(request: TestModelTextRequest): ModelInvocationContext {
   return {
     metadata: request.metadata,
-    modelCall: request.modelCall,
     // 准入端口与重试预算（docs/dynamic-workflow/concurrency.md「Where the port is bound」）同样经调用上下文到 runner。
     modelRequestAdmission: request.modelRequestAdmission,
     modelRetryBudget: request.modelRetryBudget,
-    modelRequestSessionType: request.modelRequestSessionType,
-    modelRequestSessionFeatures: request.modelRequestSessionFeatures,
-    anomalyGuardMarkers: request.anomalyGuardMarkers,
     preserveProviderStreamBoundaries: request.preserveProviderStreamBoundaries,
-    refreshRuntimeHeadersBeforeAttempt: request.refreshRuntimeHeadersBeforeAttempt,
     statusSink: request.statusSink,
     streamIdleTimeoutRetryNumber: request.streamIdleTimeoutRetryNumber,
     streamRecovery: request.streamRecovery,

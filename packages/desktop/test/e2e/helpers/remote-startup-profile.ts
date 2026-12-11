@@ -7,7 +7,6 @@ export async function seedRemoteOnboardingFixture(options: {
   enabled: boolean;
   specs: readonly string[];
   appConfigDir: string;
-  userId: string;
 }): Promise<void> {
   if (
     !options.enabled ||
@@ -17,20 +16,11 @@ export async function seedRemoteOnboardingFixture(options: {
   )
     return;
 
-  // 只填 setting.json 不足以完成新引导，产品按独立记录及当前 userId 判定。
-  // 保留匿名条目供 live 账号登录认领，不伪造真实账号或绕开服务的认领规则。
+  // 只填 setting.json 不足以完成新引导，产品按独立的引导结论记录判定。
   const record = onboardingRecordFileSchema.parse({
-    version: 1,
-    deviceMid: "anet-one-remote-e2e-device",
-    entries: [options.userId, null].map((userId) => ({
-      userId,
-      occupation: "developer",
-      interfaceMode: "coding",
-      memoryEnabled: false,
-      proactiveSuggestionsEnabled: false,
-      completedAt: new Date().toISOString(),
-      uploadState: "pending",
-    })),
+    version: 3,
+    outcome: "completed",
+    decidedAt: new Date().toISOString(),
   });
   await mkdir(options.appConfigDir, { recursive: true });
   await writeFile(
@@ -50,7 +40,6 @@ export async function seedRemoteOnboardingFixture(options: {
     JSON.stringify(
       {
         ...settings,
-        onboardingOccupation: "developer",
         memoryEnabled: false,
         proactiveSuggestionsEnabled: false,
       },

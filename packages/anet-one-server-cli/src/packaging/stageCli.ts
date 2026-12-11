@@ -14,7 +14,7 @@ import {
   type ServerTarget,
 } from "../runtime/manifest.js";
 import { stageRelease } from "./stage.js";
-import { resolveNodeDistBase } from "./nodeDistMirror.js";
+import { resolveNodeDistBase, verifyNodeArchive } from "./nodeDistMirror.js";
 
 const log = (...args: unknown[]): void => console.log("[stage]", ...args);
 
@@ -65,7 +65,7 @@ async function downloadFile(url: string, destinationPath: string): Promise<void>
  * 准备目标平台的 Node 二进制（固定 v22.16.0）。查找顺序：
  * 1. 现有远端资产链的 mock-cdn 缓存（避免重复下载）；
  * 2. 本包自有缓存；
- * 3. 从 Node dist 镜像（见 resolveNodeDistBase）下载 tar.xz 并解出 bin/node 后写入自有缓存。
+ * 3. 从 Node dist（见 resolveNodeDistBase）下载归档，按同目录的 SHASUMS256.txt 校验后解出 node 写入自有缓存。
  */
 async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise<string> {
   const mockCdnReleasesDir = join(repoRoot, "packages/desktop/mock-cdn/releases");
@@ -96,12 +96,16 @@ async function ensureNodeBinary(repoRoot: string, target: ServerTarget): Promise
   }
 
   const archiveName = `node-${nodeVersion}-${nodeTarget}.${isWindows ? "zip" : "tar.xz"}`;
-  const url = `${resolveNodeDistBase()}/${nodeVersion}/${archiveName}`;
+  const releaseBase = `${resolveNodeDistBase()}/${nodeVersion}`;
+  const url = `${releaseBase}/${archiveName}`;
   log(`download node runtime: ${url}`);
   const tempDir = await mkdtemp(join(tmpdir(), "anet-one-server-node-"));
   try {
     const archivePath = join(tempDir, archiveName);
+    const shasumsPath = join(tempDir, "SHASUMS256.txt");
+    await downloadFile(`${releaseBase}/SHASUMS256.txt`, shasumsPath);
     await downloadFile(url, archivePath);
+    await verifyNodeArchive(archivePath, archiveName, await readFile(shasumsPath, "utf8"));
     await mkdir(cacheDir, { recursive: true });
     if (isWindows) {
       await runCommand(

@@ -656,7 +656,7 @@ def check_helvetica_in_cjk(doc, result):
 
 
 def check_metadata(doc, result):
-    """Check PDF metadata presence for title, author, creator."""
+    """Check the title metadata; author and creator are optional and only reported when present."""
     meta = doc.metadata or {}
 
     def _missing(v):
@@ -675,14 +675,10 @@ def check_metadata(doc, result):
     else:
         result.ok("Title metadata present \u2713")
 
-    if _missing(author):
-        result.warn("Metadata", "Missing author metadata")
-    else:
+    if not _missing(author):
         result.ok("Author metadata present \u2713")
 
-    if _missing(creator):
-        result.warn("Metadata", "Missing creator metadata")
-    else:
+    if not _missing(creator):
         result.ok("Creator metadata present \u2713")
 
 

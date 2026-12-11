@@ -1,22 +1,130 @@
-===============
-Online services
-===============
+==========================
+Network use and local data
+==========================
 
-Upstream connects to the vendor's servers for sign-in, subscription plans,
-usage quotas, configuration, updates, telemetry, feedback, sharing, remote
-control, the plugin marketplace and plugin icons. ANet One sends nothing to the
-vendor. Each service is either removed or reads its address from the product
-module, where it is empty by default; an empty address turns the feature off.
+This page states what ANet One sends over the network, to whom and when, and
+what it keeps on the computer. It describes the current source tree; the
+upstream services that were removed are listed at the end.
 
-The product module
-==================
+Principles
+==========
 
-``packages/shared/src/anetOneProduct.ts`` holds:
+* **No tracking.** The application records no usage events. There is no event
+  sink, no analytics, no user-action tracing, no performance or timing
+  report, no crash reporter and no metrics pipeline, and no code path that
+  would send such data if a variable were set.
+* **No telemetry transport.** Neither the desktop application nor the
+  command-line agent contains an OpenTelemetry exporter or any other
+  telemetry client. No build setting, environment variable or project
+  ``.env`` file enables one. ``OTEL_*`` variables are passed unchanged to the
+  commands and MCP servers the agent starts, for the use of those programs.
+* **No device or installation identifier.** The application creates no
+  persistent identifier for the computer, the installation or the user, and
+  sends none: not to model providers, not with the update check, not to
+  configured services. The only identifiers sent are those a protocol needs,
+  each random and limited to its use: a per-request identifier on
+  configuration requests, the conversation's session identifier for the
+  OpenCode Go service, and the registration identifier at a remote control
+  relay.
+* **No service of its own.** Every request goes to an address that the user
+  configured, that a distribution configured at build time, or that the user
+  or the agent addressed in a conversation. An empty address turns the
+  feature off without a request.
+* **No content restriction of its own.** The application adds no content
+  policy to system prompts, tools, skills or sharing. A refusal or content
+  filter applied by a model provider is reported as the provider's decision.
+* **Logs stay local.** Logs are written on the computer and leave it only
+  when the user exports them (:ref:`export-logs`). The record of model
+  requests and responses is off by default.
 
-* the product identity and links: name, homepage (the repository), releases,
-  documentation, issues, maintainer; ``config/product.json`` is the same data
-  for build scripts;
-* the service addresses, each settable through an environment variable:
+Requests the application makes
+==============================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 30 48
+
+   * - Request
+     - When
+     - Recipient and content
+   * - Model requests
+     - When a conversation runs a turn; for auxiliary steps such as
+       compaction, the session title and memory; for commit message
+       suggestions; and for the provider connection test.
+     - The address configured for the provider. Prompts, history, tool
+       results and attachments, with the headers listed in
+       :ref:`model-requests`.
+   * - Update check
+     - Only in builds made with an update feed. The released macOS build
+       checks at startup and then every 15 minutes (every 2 minutes while
+       an update is offered or downloaded).
+     - The feed given at build time; for the released macOS build, the
+       ``latest-mac.yml`` asset of the latest GitHub release. Platform and
+       release channel only. An update is downloaded when the user chooses
+       to, or automatically if the user turned that on.
+   * - Configured services
+     - Only while the corresponding address is set (:ref:`service-addresses`).
+     - Configuration and scenes, conversation sharing, the remote control
+       relay and phone page, the plugin marketplace catalogue and icons,
+       preinstalled tools, remote server packages, the ANet model service.
+   * - MCP servers
+     - When a server added by the user, by a workspace or by a plugin is
+       enabled and the agent starts.
+     - The server's own address or process. Protocol negotiation, tool
+       discovery, OAuth when the server declares it, and the tool name and
+       arguments of each call.
+   * - Web fetch and web search
+     - When the user or the agent asks for them in a conversation.
+     - Web fetch requests the given address and identifies itself as
+       ``ANet-One-WebFetch/0.1`` with the repository address; the page
+       content may then be passed to the configured model. Web search runs
+       through the configured provider's own search tool.
+   * - Browsing
+     - When the user opens a page in the embedded browser, or the agent
+       uses the browser tool.
+     - The sites opened, as in any browser.
+   * - Plugins from added sources
+     - When the user adds, refreshes or installs from a marketplace or a
+       repository.
+     - The marketplace or repository host, for example GitHub.
+   * - Remote hosts and bots
+     - SSH hosts the user adds; bot channels only while remote control is
+       configured and a bot is set up.
+     - The host, or the chosen chat platform (Telegram, Feishu, Lark,
+       WeChat), with the content the bot is set to deliver.
+   * - Document skills
+     - On the first PDF compile with Tectonic; Chromium, LibreOffice and
+       Python packages only after the user agrees to install them.
+     - Tectonic downloads its TeX bundle; installers use the platform
+       package manager or the package index, and package mirrors in China
+       only when requested.
+   * - Remote images
+     - When the user selects the placeholder of an image in Markdown.
+     - The image host.
+   * - Links
+     - When the user selects a link such as Help > Report an issue or
+       Help > Changelog.
+     - Opened in the system browser.
+
+ANet Inbox and the local core are reached through Unix sockets on the same
+computer. ANet One sends no request to a hub. The local core and the anet
+daemon are separate programs with their own network behaviour; ANet One asks
+the local core to set up a node only when the owner does so on the ANet page.
+
+With no provider configured and no address set, a build from source makes no
+network request of its own at startup; the released macOS build makes only the
+update check.
+
+.. _service-addresses:
+
+Service addresses
+=================
+
+``packages/shared/src/anetOneProduct.ts`` holds the product identity and
+links (name, homepage, releases, documentation, issues, maintainer;
+``config/product.json`` is the same data for build scripts) and the service
+addresses. Each address is empty by default and can be set at build time or
+through the environment at launch:
 
 .. list-table::
    :header-rows: 1
@@ -30,7 +138,7 @@ The product module
      - ``ANET_ONE_CONFIG_SERVICE_URL``
    * - Update feed
      - ``releaseFeedUrl``
-     - ``ANET_ONE_RELEASE_FEED_URL``
+     - ``ANET_ONE_RELEASE_FEED_URL`` (build time only)
    * - Sharing
      - ``shareServiceOrigin``, ``shareWebUrl``
      - ``ANET_ONE_SHARE_SERVICE_ORIGIN``, ``ANET_ONE_SHARE_WEB_URL``
@@ -46,29 +154,48 @@ The product module
    * - Remote server packages
      - ``remoteAssetReleaseRoots``
      - ``ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS`` (comma-separated)
-   * - Feedback form
-     - ``feedbackFormUrl``
-     - ``ANET_ONE_FEEDBACK_FORM_URL``
+
+The ANet model service preset reads ``ANET_ONE_MODEL_SERVICE_URL`` and
+``ANET_ONE_MODEL_SERVICE_MODELS`` (:ref:`model-providers`).
 
 ``isEndpointConfigured`` decides whether an address is set (an absolute
 ``http``, ``https``, ``ws`` or ``wss`` address); code that may only run with a
 configured service calls ``requireConfiguredEndpoint``.
 
-Configuration
-=============
+.. _model-requests:
 
-Client configuration (rollouts, plugin store order and recommendations, the
-vulnerability report link), scenes and the built-in model catalogue are read
-from ``<configServiceUrl>/api/v1/client/configs`` and ``.../client/scenes``; a
-path in the address is kept. The requests carry no credential and no device
-identifier.
+Model requests
+==============
 
-With ``ANET_ONE_CONFIG_SERVICE_URL`` empty, nothing is requested: rollouts keep
-their default values, the force-update guard does not block, scenes are empty,
-and the built-in model catalogue is the copy bundled with the application,
-which is never refreshed. The address is read at run time from the
-environment, so a packaged application needs the variable at launch; the
-setting for the backend address does not change it.
+Requests to model providers go to the address configured for the provider; no
+address is rewritten and no request is routed through another service. Apart
+from the protocol headers of the provider's API (authentication, content type,
+API version), a request carries:
+
+* ``User-Agent: ANetOne/<version>``, exactly. A ``User-Agent`` configured for
+  the provider is sent unchanged instead;
+* the headers configured for the provider;
+* ``x-opencode-session`` with the conversation's session identifier, only
+  for the OpenCode Go service (``https://opencode.ai/zen/go``), which uses it
+  to keep a conversation on one session.
+
+Beyond these, no request, trace, session, query or device identifier,
+application title, referrer, operating system, language, time zone or release
+channel is sent, and Anthropic requests carry no ``metadata.user_id``. Request identifiers stay
+in the local log. A model is always bound to a configured provider; a bare
+model name is refused rather than resolved through a default hosted gateway.
+
+Tool calls to MCP servers carry the session, turn, trace and workspace context
+in ``_meta`` only for the built-in servers (``node_repl`` and the official
+plugins' servers), which use it to return results to the right conversation.
+Servers added by the user, by a workspace or by a third-party plugin receive
+only the tool name and arguments.
+
+When a provider ends a response without any output and states the reason as a
+content filter (``content_filter``, ``content-filter``, ``sensitive``) or a
+refusal (``refusal``), the turn ends with an error that names the model, the
+finish reason exactly as the provider returned it and the number of input
+tokens the provider reported. Such a turn is not retried automatically.
 
 Updates
 =======
@@ -77,23 +204,47 @@ The desktop application checks for updates only when three conditions hold:
 the build is the production identity, updates were enabled at build time
 (``ANET_ONE_AUTO_UPDATE=1``), and a release feed was given at build time
 (``ANET_ONE_RELEASE_FEED_URL``). Otherwise the updater does not start and the
-Help menu has no "Check for Updates" entry. A packaged build reads no other
-source: command-line arguments, environment variables and the backend address
-cannot change where an installer is downloaded from. An unpackaged development
-build may override the feed with ``--anet-one-update-feed-url`` or
-``ANET_ONE_UPDATE_FEED_URL``.
+Help menu has no "Check for Updates" entry. The released macOS build is made
+with the feed
+``https://github.com/ANetResearch/ANet-One/releases/latest/download/latest-mac.yml``
+(:doc:`release`). A packaged build reads no other source: command-line
+arguments, environment variables and the backend address cannot change where
+an installer is downloaded from. An unpackaged development build may override
+the feed with ``--anet-one-update-feed-url`` or ``ANET_ONE_UPDATE_FEED_URL``.
 
 The feed is the address of an electron-builder manifest (``latest.yml``,
 ``latest-mac.yml``, ``latest-linux.yml``). ``{platform}`` (for example
 ``darwin-aarch64``) and ``{channel}`` (``stable`` or ``preview``) in the
-address are replaced, and both are also sent as query parameters, so the
-manifests can be served as static files, for example
-``https://updates.example.com/{channel}/{platform}/latest.yml``. Files named in
-a manifest are resolved relative to it. The request carries no credential and
-no device identifier. Installers are still verified as before: the hash in the
-manifest, and the code signature on Windows and macOS.
+address are replaced; both are also sent as the ``platform`` and ``channel``
+query parameters and the ``X-Platform`` and ``X-Release-Channel`` headers, so
+the manifests can be served as static files. Files named in a manifest are
+resolved relative to it. The request carries no credential and no
+identifier: electron-updater's per-installation staging identifier
+(``x-user-staging-id`` and the ``.updaterId`` file) is held in memory for the
+running process only and never sent or written. The updater library sends
+``User-Agent: electron-builder``. Installers are verified by the hash in the
+manifest and, on Windows and macOS, by the code signature.
 
 Help > Changelog opens the releases page of the repository.
+
+Configuration
+=============
+
+Client configuration (rollouts, plugin store order and recommendations, the
+vulnerability report link), scenes and the built-in model catalogue are read
+from ``<configServiceUrl>/api/v1/client/configs`` and ``.../client/scenes``; a
+path in the address is kept. The requests carry the ``app_version`` and
+``platform`` query parameters and a random ``X-Request-Id`` per request, and
+no credential, device identifier, operating system version, release channel,
+interface language or time zone. The read made by the desktop main process
+goes through Electron and carries Chromium's default ``User-Agent``.
+
+With ``ANET_ONE_CONFIG_SERVICE_URL`` empty, nothing is requested: rollouts keep
+their default values, the force-update guard does not block, scenes are empty,
+and the built-in model catalogue is the copy bundled with the application,
+which is never refreshed. The address is read at run time from the
+environment, so a packaged application needs the variable at launch; the
+setting for the backend address does not change it.
 
 Sharing
 =======
@@ -105,33 +256,51 @@ Settings > Shares) is available only when both ``ANET_ONE_SHARE_SERVICE_ORIGIN``
 environment at launch. Otherwise the share menu and Settings > Shares are
 hidden and every share operation is refused without a request.
 
-Requests carry no credential; upstream's sign-in to the vendor's share service
-is removed. A share service that requires authorization answers with HTTP 401,
-which the application shows as a refusal with a retry action. The public share
-page requests previews anonymously from the configured share origin, or from
-its own origin when none is set.
+Requests carry no credential. A share service that requires authorization
+answers with HTTP 401, which the application shows as a refusal with a retry
+action. The public share page requests previews anonymously from the
+configured share origin, or from its own origin when none is set.
 
-Remote control
-==============
+The protocol has no moderation step. The upload acknowledgement carries no
+review status, publishing sends a single confirm request and does not wait for
+a review result, and a refusal with a code the application does not recognise
+is shown as a generic failure that can be retried. Any content policy belongs to
+whoever operates the share service. The privacy confirmation before publishing
+and the structural, path and SVG checks on shared content remain.
+
+Remote control and bots
+=======================
 
 Remote control from a phone needs a relay (``ANET_ONE_REMOTE_RELAY_WS_URL``,
 ``ws`` or ``wss``) and the phone page (``ANET_ONE_REMOTE_WEB_URL``, ``http`` or
 ``https``), set at build time or in the environment at launch. Without both, the
 remote control manager does not start or poll, and no part of the interface
 offers remote control; the bot integrations (WeChat, Feishu, Lark, Telegram),
-which are set up from the remote control dialog, are hidden with it.
+which are set up from the remote control dialog, are hidden with it, and bots
+stored by an earlier configuration neither poll their channels at startup nor
+resume polling when the bot configuration changes.
 
-Upstream paired a phone through the vendor's account: the phone signed in to
-the vendor, and the relay matched both sides by the vendor's user id. That
-sign-in is removed and no other pairing method exists yet, so even with both
-addresses configured, pairing reports that it is not available and no request
-reaches the relay. The phone page shows the same notice. The phone no longer
-sends usage reports to the desktop application.
+No pairing method exists yet, so even with both addresses configured, pairing
+reports that it is not available and no request reaches the relay. The phone
+page shows the same notice. The phone sends no usage reports, logs or device
+information to the desktop application, and the desktop pushes no
+notifications to the phone.
+
+The desktop identifies itself to a relay with a random identifier created when
+it registers there and stored with that registration; no installation
+identifier is reused. A registration saved by an earlier version without such
+an identifier is replaced by a new one on the next connection.
 
 The Android shell (``packages/android``) has the application id
 ``chat.anet.one.mobile``. Its default remote control address is the Gradle
 property ``remoteControlDefaultUrl``, empty by default; only ``https``
-addresses on that host are opened.
+addresses on that host are opened. A link is opened by entering it or by
+following an ``anet-one://remote`` or matching ``https`` link. The shell has no
+QR code scanner and no camera permission. The WebView runs with Safe Browsing
+off and with ``android.webkit.WebView.MetricsOptOut`` set, so visited
+addresses and usage metrics are not sent to Google, and the application opts
+out of Android backup (``android:allowBackup="false"``), so remote control
+links and cookies are not copied to a cloud backup.
 
 Plugin marketplace
 ==================
@@ -142,23 +311,23 @@ when ``ANET_ONE_PLUGIN_MARKETPLACE_URL`` (an ``http`` or ``https`` address) is
 set; otherwise refreshing the official marketplace makes no request and records
 no failure. A marketplace record left by an earlier build that still points at
 upstream's catalogue is switched to the configured source, or to the bundled
-plugins alone. Marketplaces added by the user, and the Claude Code marketplace
-on GitHub, are fetched from their own sources as before.
+plugins alone. No third-party marketplace is registered for new profiles; the
+Claude Code marketplace on GitHub (``claude-plugins-official``) can be added as
+a source, and a profile that already lists it keeps the record. Marketplaces
+added by the user are fetched from their own sources.
 
 The marketplace has two segments, Public (the official marketplace) and
-Personal (marketplaces added by the user). Upstream's Community segment is
-removed: entries that a configured catalogue marks as community-published are
-not offered for installation, neither in the marketplace nor among the plugins
-recommended in a side pane. Plugins already installed from such entries remain
-in the list of installed plugins and keep working. The resource manager groups
-plugin processes as built-in plugins and as third-party plugins and MCP
-servers.
+Personal (marketplaces added by the user). Entries that a configured catalogue
+marks as community-published are not offered for installation, neither in the
+marketplace nor among the plugins recommended in a side pane. Plugins already
+installed from such entries remain in the list of installed plugins and keep
+working. The resource manager groups plugin processes as built-in plugins and
+as third-party plugins and MCP servers.
 
-Plugin icons that are not bundled (for the official plugins and the Claude Code
-marketplace) are loaded from ``ANET_ONE_PLUGIN_ASSETS_BASE_URL``; without it the
-interface shows a default icon and no icon list is requested. Suggested prompts
-on an empty conversation use Lucide icons, and those that needed plugins from
-upstream's catalogue (financial data, Feishu and similar services) are removed.
+Plugin icons that are not bundled are loaded from
+``ANET_ONE_PLUGIN_ASSETS_BASE_URL``; without it the interface shows a default
+icon and no icon list is requested. Suggested prompts on an empty conversation
+use Lucide icons.
 
 Downloads
 =========
@@ -170,14 +339,78 @@ Two features download archives, and both use only configured addresses:
   ``OSS_PATH_PREFIX``) or from ``ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS``, with the
   version appended; ``ANET_ONE_REMOTE_ASSET_CDN_BASE_URL`` overrides both.
   Without any of them nothing is downloaded and only a local release
-  directory is used. Upstream chose between two vendor CDNs by language and
-  time zone; that choice is removed.
+  directory is used.
 * Preinstalled tools: downloaded from ``ANET_ONE_PREINSTALLED_TOOLS_BASE_URL``
   (or the ordered candidates in ``ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL``).
   Without either, the tools have no download target and are not installed.
 
-Pages generated by the visualize plugin may load resources only from public
-library and font CDNs; the vendor host is removed from that list.
+Generated pages and document skills
+===================================
+
+Pages generated by the visualize plugin load only files bundled with the
+plugin (Floating UI, Lucide, D3, topojson-client and the world and United
+States map topologies) and inline content. Their content security policy names
+no external origin, the desktop host cancels every network request such a page
+makes, and standalone exports embed the bundled files.
+
+The design plugin's skeletons and examples use system font stacks and draw
+charts with inline SVG; they link no web fonts and no script CDNs. Its page
+audit aborts every request outside the audited page's own origin and reports
+it as an external resource.
+
+The document skills render offline. The HTML-to-PDF, poster and cover
+renderers block network requests; math is typeset with a locally installed
+KaTeX, or left as LaTeX source with a warning. Chromium and LibreOffice are
+installed only after the user agrees, and package mirrors in China are used
+only when requested (``USE_CN_MIRROR_FORCE`` or ``-UseChinaMirror``). The LaTeX
+engine Tectonic downloads its TeX bundle on the first compile; the PDF skill
+states this beforehand and names TeX Live as the offline alternative. Document
+metadata carries a title, and an author only when the user names one; the
+application's name is not written into documents.
+
+Content shown in the application
+================================
+
+The application does not contact third parties to display content:
+
+* Images in Markdown (assistant replies, previews) whose address is ``http``,
+  ``https`` or protocol-relative are not loaded automatically. Each is shown as
+  a placeholder naming the host, and loads only when the user selects it.
+  Workspace files, attachments and ``data:`` images are shown directly. Raw
+  HTML ``img`` elements in Markdown go through the same placeholder.
+* The new-tab page shows the icons of recently visited sites from a copy taken
+  while the site was open: the page's icon is read by the page itself, reduced
+  to a 32-pixel PNG and stored with the visit. Icon addresses stored by
+  earlier versions are ignored and a default icon is shown.
+* The spellchecker uses the operating system on macOS. On Windows and Linux,
+  where Chromium would download Hunspell dictionaries from a Google server,
+  spellchecking is off in the application, plugin and recorder sessions.
+
+Content policy
+==============
+
+The application adds no content restriction of its own:
+
+* The system prompts of the main agent, subagents and workflow children
+  contain no refusal clause about the kind of work requested and no rule on
+  how to refer to people. A session saved by an earlier version whose stored
+  system prompt still contains either clause is given a prompt built from
+  the current code on its next request.
+* Web fetch passes every page to the model with the same neutral extraction
+  instruction; there are no quotation limits or refusal instructions by host.
+  The list of preapproved hosts only decides whether a fetch needs approval.
+* Sharing has no moderation step (see Sharing).
+* The document and design skills require no disclaimers, simulation labels,
+  attribution footers or warnings, do not ask to keep or refuse to remove
+  watermarks or AI labels, and state no rule about brand logos.
+
+These protections remain, because they guard the user's own system and data:
+tool permission prompts and risk classification, secret redaction, egress and
+SSRF guards, sandboxing and content security policies, the framing of
+untrusted content against prompt injection, the share privacy confirmation,
+signature and checksum checks, and the repetition guard of the agent loop.
+
+.. _model-providers:
 
 Model providers
 ===============
@@ -204,36 +437,102 @@ is read; it makes no network request to do so.
   created from this preset reports a missing template while the variable is
   unset.
 
-The vendor's provider templates, plans and account providers are removed
-(:ref:`removed-services`).
+Local logs and records
+======================
 
-Model requests
-==============
+Everything in this section stays on the computer. The data directory is
+``~/.anet-one`` unless a custom data directory is set.
 
-Requests to model providers go to the address configured for the provider; no
-address is rewritten. They carry three headers of their own:
+.. list-table::
+   :header-rows: 1
+   :widths: 28 32 40
 
-* ``User-Agent: ANetOne/<version>``;
-* ``X-Title: ANet One`` and ``HTTP-Referer`` with the repository address, by
-  which some model aggregators identify the application.
+   * - Record
+     - Location and retention
+     - Content
+   * - Desktop application log
+     - ``<data directory>/v2/logs/<date>.log``, one file per day; files
+       older than 14 days are deleted at startup.
+     - Operational events, warnings and errors of the desktop processes,
+       including errors caught by the interface. A renderer, child process
+       or unresponsive window that fails writes one line without page
+       addresses; an unexpected agent exit is logged with its exit code and
+       a redacted stderr excerpt.
+   * - Agent log
+     - ``~/.anet-one/cli/log``; files older than 7 days are deleted.
+     - Operational events, warnings and errors of the agent, including
+       model request identifiers. Credentials in structured fields are
+       redacted.
+   * - Usage records
+     - The local session database.
+     - Token counts, durations and outcomes per model call, tool call and
+       turn, shown in Settings > Usage stats.
+   * - Model I/O record
+     - ``~/.anet-one/cli/rollout``, at most three session files of 64 MB
+       each; written only while the switch is on.
+     - Full model requests and responses, with sensitive request headers
+       and inline image and video data redacted. Off by default; see below.
+   * - Resource manager
+     - Nothing is kept.
+     - Process figures are read only while the resource manager window is
+       open and asks for them.
 
-No device identifier, operating system, language, time zone or release
-channel is sent. The web fetch tool identifies itself as
-``ANet-One-WebFetch/0.1`` with the repository address.
+Model I/O recording is opt-in. In release builds, model requests and
+responses are recorded only while Settings > Behavior and tools > Record model
+I/O is turned on; it is off by default, and turning it off stops the
+recording. The model trajectory view shows the recorded calls of a
+conversation, or an empty state that points to the switch. Development builds
+started from source write the same record to a debug directory for local
+debugging; tests write none.
 
-When a provider ends a response without any output and states the reason as a
-content filter (``content_filter``, ``content-filter``, ``sensitive``) or a
-refusal (``refusal``), the turn ends with an error that names the model, the
-finish reason exactly as the provider returned it and the number of input
-tokens the provider reported. Such a turn is not retried automatically.
+.. _export-logs:
+
+Export logs
+-----------
+
+Help > Export logs (also in the tray menu, the Windows caption menu and the
+startup error screen) is started only by the user. It writes a ZIP archive to
+``<data directory>/export-log/`` and reveals it in the file manager; if the
+archive cannot be written, a folder with the same content is written
+instead. Nothing is uploaded. The archive contains:
+
+* the desktop application logs (``.log`` files at the top of
+  ``<data directory>/v2/logs``) modified in the last three days;
+* the agent logs in ``~/.anet-one/cli/log`` modified in the last three days;
+* the application settings (``setting.json``) and the agent configuration
+  (``~/.anet-one/cli/config.json``);
+* the exit logs of the Computer Use helper (``*.exit.log``);
+* ``about.txt`` with the application version and build, the Electron,
+  Chromium and Node.js versions, the operating system and the host name.
+
+Credential files are skipped, and secrets in the text files are redacted
+before they are copied. The model I/O record, usage records, conversations and attachments
+are never part of the archive.
+
+Data left by earlier versions
+-----------------------------
+
+On the first launch of this version the application removes once, on a
+best-effort basis, the files that earlier versions left behind:
+``telemetry-state.json`` and its lock (the device identifier), crash dumps,
+``<userData>/.updaterId``, the model call records kept by default, agent
+memory diagnostics, phone and relay logs and the feedback archive directory.
+It then writes ``<userData>/retired-local-data-cleanup.json`` and logs one
+line. Fields that earlier versions stored for removed features (the onboarding
+occupation and upload state, Like and Dislike ratings, the mobile push and
+endpoint settings, the full-retention setting of model I/O) are ignored when
+read; the onboarding record is rewritten without them.
 
 .. _removed-services:
 
 Removed services
 ================
 
-These upstream services are removed, not merely left unconfigured; the patch
-named in each entry lists what it deletes.
+Upstream connects to the vendor's servers for sign-in, subscription plans,
+usage quotas, configuration, updates, telemetry, feedback, sharing, remote
+control, the plugin marketplace and plugin icons. These services are removed,
+not merely left unconfigured; the patch named in an entry lists what it
+deletes.
 
 .. list-table::
    :header-rows: 1
@@ -241,13 +540,32 @@ named in each entry lists what it deletes.
 
    * - Service
      - What remains
-   * - Telemetry transports: the Aliyun ARMS real-user monitoring SDK and the
-       HTTP event report (``0015-no-telemetry-transports.patch``)
-     - Code that records events still calls the same functions, which now end
-       locally and send nothing. Crash dumps are written locally and never
-       uploaded. Process resource samples go to a debug log in development
-       builds only. The command-line application's OpenTelemetry export stays
-       available for users who configure their own collector.
+   * - Telemetry: the real-user monitoring SDK and the HTTP event report
+       (``0015-no-telemetry-transports.patch``), the event producers, the
+       OpenTelemetry exporters of the desktop and the agent, the agent's
+       conversation facts, resource and heap sampling, RPC and first-token
+       timings, and periodic memory log lines
+     - Nothing (see Principles). The agent sends one live notification,
+       ``v4/session/activity``, with turn start and end and the main turn's
+       generation progress (character counts and the output token count the
+       provider reports); the desktop uses it for the running task count and
+       for the extension API ``models.onDidGenerate``. A remote server
+       advertises no telemetry capability.
+   * - Installation identifiers: the persistent device identifier of the
+       desktop application, the agent and remote servers, the Help > Copy
+       device MID entry, the device ID row of source server settings, and the
+       phone page's stream identifier derived from screen and platform
+       properties
+     - Nothing.
+   * - Identifying request data: attribution headers on model requests,
+       ``metadata.user_id`` on Anthropic requests, the trace header on web
+       fetch requests, request context sent to every MCP server, client
+       headers on configuration requests, the update staging identifier, and
+       the hooks that let a vendor component rewrite or verify model requests
+     - The headers listed in :ref:`model-requests`.
+   * - Phone input prediction: suggested next inputs for the remote-control
+       composer, generated by sending recent conversation to the model
+     - Nothing. A phone that asks receives no suggestions.
    * - Marketing messages, published content bundles and the rewards website
        (``0016-no-marketing-rewards.patch``)
      - Nothing. The sidebar slot that showed marketing banners is removed
@@ -303,13 +621,37 @@ named in each entry lists what it deletes.
    * - Off-peak plan: tasks that the vendor's gateway ran at discounted
        hours with tickets from the vendor account
        (``0027-no-off-peak-ui.patch``, ``0037-no-off-peak-services.patch``)
-     - Automations holds scheduled tasks only, and the agent no longer offers
+     - Automations holds scheduled tasks only, and the agent does not offer
        the tools that created off-peak tasks. The database table and column
        that held them stay, unused; stored tasks and conversations that refer
        to them load as ordinary history.
+   * - Onboarding survey: the occupation question and the onboarding record
+       kept for upload with the device identifier and the account ID
+     - First-run onboarding asks for the interface mode and the preferences
+       only, and writes them to the settings. The local onboarding record
+       notes only whether onboarding was completed or closed.
+   * - Like and Dislike on assistant replies, kept with the conversation for
+       the vendor's analytics
+     - Nothing.
    * - Feedback upload, support tickets and the vendor's community links
-       (``0028-no-vendor-feedback.patch``)
-     - Help > Export logs still writes the logs to a local archive. Help >
-       Report an issue opens the issues page of the repository; a feedback
-       form entry appears only when ``ANET_ONE_FEEDBACK_FORM_URL`` is set.
-       Error banners link to the issues page.
+       (``0028-no-vendor-feedback.patch``), and the feedback form entry
+     - Help > Report an issue opens the issues page of the repository. Error
+       banners link to the issues page.
+   * - Diagnostic collection: crash dump capture with crash annotations, the
+       agent's heap sampling and memory diagnostic records, the structured
+       process exception line of the agent, agent lifecycle diagnostics
+       (stderr tails, termination reasons, readiness and uptime), the
+       feedback diagnostic archive, window screenshots, the phone log channel,
+       the phone's diagnostic and device information report, and the relay
+       message log
+     - The local logs and Export logs described in
+       :ref:`export-logs`. Phones and desktops of earlier versions that still
+       send these messages are ignored.
+   * - Content restrictions: the security refusal clause and the pronoun rule
+       in system prompts, the quotation and refusal rules of web fetch, share
+       moderation, and the mandatory disclaimers, labels, watermark rule and
+       brand rules of the document and design skills
+     - Nothing (see Content policy).
+   * - The intranet reachability check, which requested a vendor host to
+       decide which defaults to use, and the vendor endpoint origin
+     - Nothing.

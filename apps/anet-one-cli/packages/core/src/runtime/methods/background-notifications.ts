@@ -132,8 +132,7 @@ export interface PersistedBackgroundTaskNotificationBatch {
 const MAX_BACKGROUND_RESULT_TITLES = 3;
 
 /**
- * 后台 Agent 的无进展提醒与中间通知（parked 时发出）都不是这次运行的结果：不计入「消费了后台 Agent 结果」，
- * 也不决定这一轮的 message_source。三处埋点判断（合批轮、回合中途消费、来源）共用这一个函数。
+ * 后台 Agent 的无进展提醒与中间通知（parked 时发出）都不是这次运行的结果，不决定这一轮的来源。
  */
 export function isBackgroundSubagentNotice(
   originMeta: BackgroundResultOriginMeta | undefined,

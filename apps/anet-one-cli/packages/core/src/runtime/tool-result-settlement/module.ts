@@ -4,7 +4,7 @@
  */
 export const toolResultSettlementModule = {
   id: "tool-result-settlement",
-  requires: ["anet-one-cli", "session-features"],
+  requires: ["anet-one-cli"],
   provides: ["tool-result-settlement"],
   publicEntrypoints: ["../methods/tool-result-settlement.ts", "contract.ts"],
 } as const;

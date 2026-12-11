@@ -227,21 +227,20 @@ describe(`${MARKER}: 远端 daemon 正在 starting 时连接，以及远端 agen
     const capturePath = process.env.E2E_PROVIDER_CAPTURE_PATH?.trim();
     if (!capturePath) throw new Error(`${MARKER}: E2E_PROVIDER_CAPTURE_PATH 未配置`);
     const capture = JSON.parse(await readFile(capturePath, "utf8")) as E2ENetworkCaptureArtifact;
-    // 远端 agent 运行在 Linux 容器内，X-Platform 区分远端与本机发出的模型请求。
-    const remoteRequests = capture.records
+    // 模型请求只以 User-Agent 标明 App 版本，不携带平台、系统、语言或设备等来源头。
+    const chatRequests = capture.records
       .filter((record) => record.path.includes("/chat/completions"))
-      .filter((record) => record.requestHeaders["x-platform"]?.startsWith("linux-"))
       .map((record) => ({
-        platform: record.requestHeaders["x-platform"],
         userAgent: record.requestHeaders["user-agent"],
-        appVersion: record.requestHeaders["x-anet-one-app-version"],
+        sourceHeaders: Object.keys(record.requestHeaders).filter((name) =>
+          /^x-(platform|release-channel|os-|client-|device-|anet-one-)/u.test(name),
+        ),
       }));
-    facts.remoteRequests = remoteRequests;
-    expect(remoteRequests.length).toBeGreaterThan(0);
-    for (const request of remoteRequests) {
-      // AI SDK 会在产品标识后追加 ai-sdk/runtime 片段；断言首个产品标识是 App 版本。
-      expect(request.userAgent?.split(" ")[0]).toBe(`ANetOne/${appVersion}`);
-      expect(request.appVersion).toBe(appVersion);
+    facts.chatRequests = chatRequests;
+    expect(chatRequests.length).toBeGreaterThan(0);
+    for (const request of chatRequests) {
+      expect(request.userAgent).toBe(`ANetOne/${appVersion}`);
+      expect(request.sourceHeaders).toEqual([]);
     }
   });
 });

@@ -105,7 +105,7 @@ Exit codes: 0 = success, 1 = bad args, 2 = file not found, 3 = parse error, 4 = 
 
 Recognised keys: `Title`, `Author`, `Subject`, `Keywords`, `Creator`, `Producer`.
 
-`meta.brand` adds standard branding metadata (producer, creator) in one step.
+`meta.brand` sets the Title (from `--title`, the existing title or the file name) and, when `--author` is given, the Author in one step. It writes no Creator.
 
 ---
 
@@ -266,9 +266,9 @@ Use the unified launcher instead of a platform-specific program path.
 
 **Priority**: Office conversion uses the unified launcher. When neither program is usable, retain current files and follow the installation/failure guidance linked at the top of this brief. On desktop, first let the user choose waiting or Agent installation.
 
-### Non-managed fallback (post-install-failure only): Spreadsheet → PDF without LibreOffice
+### Non-managed fallback: Spreadsheet → PDF without LibreOffice
 
-Use this **only** when no usable LibreOffice remains and the chosen install attempt has failed. On desktop, first let the user choose waiting for preparation or Agent installation; retain existing files. Use openpyxl + HTML + Playwright. Let data shape drive layout:
+Use this when no usable LibreOffice remains and the user declined installation or the install failed. On desktop, first let the user choose waiting for preparation or Agent installation; retain existing files. Use openpyxl + HTML + Playwright. Let data shape drive layout:
 
 | Factor | Decision |
 |--------|----------|

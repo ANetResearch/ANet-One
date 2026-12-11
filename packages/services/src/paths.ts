@@ -239,14 +239,6 @@ export function getExportLogDir(): string {
   return join(getANetOneDataRootDir(), "export-log");
 }
 
-export function getFeedbackRootDir(): string {
-  return join(getANetOneDataRootDir(), "feedback");
-}
-
-export function getFeedbackLogArchiveDir(): string {
-  return join(getFeedbackRootDir(), "logs");
-}
-
 export function getGitCheckpointIndexRootDir(): string {
   return join(getANetOneDataRootDir(), "git-checkpoint-index");
 }

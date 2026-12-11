@@ -19,12 +19,11 @@ test("counts empty files and trailing newlines consistently", () => {
   assert.equal(countLines("one\r\ntwo\r\n"), 2);
 });
 
-test("collects TypeScript files and skips generated directories and excluded packages", async (t) => {
+test("collects TypeScript files and skips generated directories", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "anet-one-count-ts-lines-"));
   t.after(() => rm(root, { force: true, recursive: true }));
 
   await mkdir(join(root, "packages", "core", "src"), { recursive: true });
-  await mkdir(join(root, "packages", "debug", "src"), { recursive: true });
   await mkdir(join(root, "src"), { recursive: true });
   await mkdir(join(root, "src", "tests"), { recursive: true });
   await mkdir(join(root, "src", "__tests__"), { recursive: true });
@@ -40,7 +39,6 @@ test("collects TypeScript files and skips generated directories and excluded pac
   await writeFile(join(root, "dist", "built.ts"), "one\n");
   await writeFile(join(root, "node_modules", "pkg", "dep.ts"), "one\n");
   await writeFile(join(root, "packages", "core", "src", "index.ts"), "one\n");
-  await writeFile(join(root, "packages", "debug", "src", "debug.ts"), "one\n");
 
   const files = await collectTypeScriptFiles(root);
 

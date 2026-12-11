@@ -50,11 +50,7 @@ import type {
   RemoteSessionClosedEvent,
   RemoteTarget,
   SSHConfigAliasOption,
-  RendererActionTraceBatchV1,
-  RendererActionTraceConfigV1,
-  RendererHeapSample,
   TaskNotificationPayload,
-  WindowScreenshotResult,
   EmbeddedBrowserDataClearResult,
   WSLDistro,
   UpdateCheckResultPayload,
@@ -270,8 +266,6 @@ declare global {
       onTaskNotificationClick(handler: (taskId: string) => void): () => void;
       /** 打开外部 URL */
       openExternal(url: string): void;
-      /** 读取产品配置的反馈表单地址；未配置时为 null */
-      getFeedbackFormUrl(): Promise<string | null>;
       /** 在系统文件管理器中打开指定路径 */
       openInFileManager(path: string): Promise<{ success: boolean; error?: string }>;
       /** 使用系统默认应用打开本地文件 */
@@ -291,26 +285,15 @@ declare global {
       onPaymentCallback(cb: (url: string) => void): () => void;
       /** 通知 main process renderer 已就绪 */
       notifyRendererReady(): void;
-      /** 读取 Desktop Renderer 用户操作 Trace 灰度配置。 */
-      getRendererActionTraceConfig?(): Promise<RendererActionTraceConfigV1>;
-      /** 订阅 Renderer 用户操作 Trace 灰度配置变化。 */
-      onRendererActionTraceConfigChanged?(
-        callback: (config: RendererActionTraceConfigV1) => void,
-      ): () => void;
-      /** 发送已结束的 ui_action batch；Main 不返回业务结果。 */
-      reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
-      /** 主窗口 renderer 的 60 秒 heap 读数；单向 send，Main 不回执。 */
-      reportRendererHeapSample?(sample: RendererHeapSample): void;
       /** 触发任务状态对应的系统通知 */
       showTaskNotification(payload: TaskNotificationPayload): void;
-      /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+      /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示 */
       exportLogs(): Promise<{
         success: boolean;
         path?: string;
         error?: string;
       }>;
-      /** 截取当前窗口，用于错误反馈携带现场画面 */
-      captureWindowScreenshot?(): Promise<WindowScreenshotResult | null>;
+
       /** main 验签后把本地预览地址还原为源 HTML 的 file URL；不可信或非 HTML 为 null */
       resolveBrowserPreviewSource?(url: string): Promise<string | null>;
       browserViewAttachGuest?(payload: {

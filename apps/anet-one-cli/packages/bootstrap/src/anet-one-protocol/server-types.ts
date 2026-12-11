@@ -11,7 +11,7 @@ import {
   type SessionStorePort,
   type TraceContext,
 } from "@anet-one/contracts";
-import type { McpTelemetryTracker } from "@anet-one/adapters";
+import type { McpProcessRegistry } from "@anet-one/adapters/mcp";
 import type { SessionDataFilesPort } from "@anet-one/adapters/storage";
 import type { WorkspaceHookPolicyProvider } from "@anet-one/core";
 import {
@@ -56,7 +56,7 @@ export interface ANetOneProtocolAgentDependencies {
   loggerFactory?: LoggerFactory;
   mcpPort?: McpPort;
   /** 资源管理器：`process/childProcesses` 读取 MCP 子进程 pid 与插件归属 */
-  mcpTelemetry?: Pick<McpTelemetryTracker, "listProcesses">;
+  mcpProcessRegistry?: Pick<McpProcessRegistry, "listProcesses">;
   platform?: NodeJS.Platform | string;
   /** 仅用于构造单个 CLI/app-server 的混合 resident 策略；生产默认值由 pool 定义。 */
   sessionResidentPoolOptions?: SessionResidentPoolOptions;
@@ -148,7 +148,7 @@ export interface ANetOneProtocolAgentServerContext {
   logger?: Logger;
   appRuntimePreferences: {
     askUserQuestionAutoResolutionEnabled: boolean;
-    modelIoFullRetentionEnabled: boolean;
+    modelIoRecordingEnabled: boolean;
     /**
      * host 同步的动态工作流灰度门。
      * 缺省 false（fail-closed）：不认识该方法的旧 Host 或还没来得及同步的启动窗口里，

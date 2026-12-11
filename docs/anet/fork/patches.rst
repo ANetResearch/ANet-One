@@ -327,3 +327,51 @@ Current patches
        ``specs/anet-local-core-link.md``).
    * - ``0071-release-4.5.0.patch``
      - Version 4.5.0, README news entries, third-party notices.
+   * - ``0072-anet-page-subtitle.patch``
+     - The ANet page subtitle names the local services and devices, not only
+       ANet Inbox (all locales).
+   * - ``0073-release-4.5.1.patch``
+     - Version 4.5.1 (carries local core 0.3.1), release notes, third-party
+       notices.
+   * - ``0074-no-prompt-restrictions.patch``
+     - Prompts carry no content restrictions: the security refusal clause, the
+       pronoun rule and the quotation limits of web fetch extraction are removed;
+       stored prompt snapshots that contain a removed clause are rebuilt once;
+       publishing a shared conversation no longer waits for a moderation verdict.
+   * - ``0075-no-cli-telemetry.patch``
+     - The command-line agent has no telemetry: the OpenTelemetry package and
+       exporters, MCP process events and the device identifier are removed; the
+       MCP process registry keeps only what the Resource Manager reads.
+   * - ``0076-no-desktop-telemetry.patch``
+     - The desktop has no telemetry exporters, resource sampling pipelines or
+       periodic metric log lines; the Resource Manager samples only while its
+       window is open.
+   * - ``0077-session-activity.patch``
+     - Agent conversation facts are removed; a slim ``v4/session/activity``
+       notification (turn start and end, generation progress) carries what the
+       interface and extensions need.
+   * - ``0078-no-app-events.patch``
+     - Application event producers, installation identifiers, and Like and
+       Dislike are removed; the onboarding record keeps only its outcome.
+   * - ``0079-no-external-sends.patch``
+     - Nothing is sent to parties the user did not configure: identifying
+       headers and vendor hooks are removed from model and MCP requests, build
+       tools and the Android shell do not report usage, unused vendor
+       dependencies are removed, and remote images and favicons load only on
+       request.
+   * - ``0080-no-diagnostic-collection.patch``
+     - Crash capture, memory diagnostics and phone log collection are removed;
+       Help > Export logs exports application and agent logs and configuration
+       only; model input and output recording is off unless turned on in
+       Settings; files left by removed mechanisms are deleted once.
+   * - ``0081-plugins-no-external-loads.patch``
+     - Plugins, skills and generated pages load only bundled or inline
+       resources (map data and ``topojson-client`` are bundled), carry no
+       watermark, disclaimer or brand rules, and do not install software or
+       switch package mirrors unasked.
+   * - ``0082-telemetry-residue.patch``
+     - Residue of the removed mechanisms is cleared from protocols, tests,
+       scripts and records; :doc:`services` describes network use and local data
+       as they now stand.
+   * - ``0083-release-4.6.0.patch``
+     - Version 4.6.0, release notes, third-party notices regenerated.

@@ -326,8 +326,8 @@ export class WorkflowEngine implements WorkflowHostApi, WorkflowReportSink {
       this.journal.updateRunStatus(this.runId, "running");
     }
     this.record({ type: "run-started", runId: this.runId, caps: this.caps });
-    // 建 run 那一世才记锚点，且放在 run-started 之后：投影把 run-started 当作建条目事件，
-    // 锚点事件对它只是抬水位（reducer 的 default 分支）。
+    // 建 run 那一世才记 run-launched，且放在 run-started 之后：投影把 run-started 当作建条目事件，
+    // 这条事件对它只是抬水位（reducer 的 default 分支）。
     if (existing === undefined && config.launch !== undefined) {
       this.record(runLaunchedEvent(config.launch, config));
     }

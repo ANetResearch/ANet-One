@@ -833,7 +833,6 @@ const ptBR: Record<string, string> = {
   "settings.source.info.version": "Versão",
   "settings.source.info.hostname": "Nome do host",
   "settings.source.info.osUser": "Usuário do sistema",
-  "settings.source.info.deviceId": "ID do dispositivo",
   "settings.source.unfinishedConnections": "Conexões não concluídas",
   "settings.source.clearUnfinished": "Limpar tudo",
   "settings.source.clearUnfinishedDescription":
@@ -1044,33 +1043,16 @@ const ptBR: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "Você pode reativá-las nas Configurações.",
   "chat.officeSuggestions.closeError": "Não foi possível desativar as sugestões. Tente novamente.",
   "occupationOnboarding.suggestionsHeading": "Tarefas sugeridas",
-  "occupationOnboarding.infrastructure": "QA / Operações / Segurança",
-  "occupationOnboarding.product": "Produto / Projetos / Soluções",
-  "occupationOnboarding.design": "UI / UX / Design visual",
-  "occupationOnboarding.creator": "Mídia / Criação de conteúdo",
-  "occupationOnboarding.operations": "Operações / Comércio / Atendimento ao cliente",
-  "occupationOnboarding.marketing": "Marketing / Marca / RP",
-  "occupationOnboarding.finance": "Finanças / Contabilidade / Consultoria",
-  "occupationOnboarding.independent": "Empreendedorismo / Freelancer / OPC",
-  "occupationOnboarding.accounting": "Contabilidade / Auditoria / Impostos",
-  "occupationOnboarding.legal": "Jurídico / Administrativo / RH",
   "occupationOnboarding.skip": "Pular",
   "occupationOnboarding.start": "Começar",
   "occupationOnboarding.continue": "Avançar",
   "occupationOnboarding.saving": "Salvando…",
   "occupationOnboarding.back": "Voltar",
   "occupationOnboarding.error": "Falha ao salvar. Tente novamente.",
-  "occupationOnboarding.stepRole": "Seu trabalho",
   "occupationOnboarding.stepPreferences": "Preferências",
   "occupationOnboarding.heroTitle": "Agentes que trabalham em conjunto",
   "occupationOnboarding.heroDescription":
     "Alcance objetivos complexos com vários agentes.\nMantenha o controle, onde quer que você esteja.",
-  "occupationOnboarding.title": "O que você faz?",
-  "occupationOnboarding.description": "Escolha a opção mais próxima do seu trabalho diário.",
-  "occupationOnboarding.office": "Profissional de escritório",
-  "occupationOnboarding.developer": "Software / Dados / IA",
-  "occupationOnboarding.student": "Estudantes / Ensino / Pesquisa",
-  "occupationOnboarding.other": "Outras profissões",
   "occupationOnboarding.preferences": "Personalize seu assistente de trabalho",
   "occupationOnboarding.preferencesDescription": "Escolha quais recursos ativar.",
   "occupationOnboarding.migration": "Migrar conversas",
@@ -1306,10 +1288,6 @@ const ptBR: Record<string, string> = {
   "conversationShare.copyFailed": "Não foi possível copiar o link de compartilhamento",
   "conversationShare.error.serviceUnavailable":
     "O serviço de compartilhamento está temporariamente indisponível. Tente novamente mais tarde.",
-  "conversationShare.error.safetyCheckRejected":
-    "O conteúdo não passou na verificação de segurança. Ajuste a conversa ou os arquivos selecionados.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "O serviço de verificação de segurança está indisponível. Tente novamente mais tarde.",
   "conversationShare.error.preparationNotFound":
     "A preparação do compartilhamento não está mais disponível. Gere um novo link.",
   "conversationShare.error.preparationExpired":
@@ -1344,8 +1322,6 @@ const ptBR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Código do erro",
   "conversationShare.error.network":
     "A conexão de compartilhamento foi interrompida ou expirou. Verifique sua rede e tente novamente.",
-  "conversationShare.error.safetyCheckTimeout":
-    "A verificação de segurança do compartilhamento demorou demais. Tente novamente mais tarde.",
   "conversationShare.error.invalidSelection":
     "A conversa selecionada foi alterada. Reabra o painel de compartilhamento e selecione-a novamente.",
   "conversationShare.error.invalidConversation":
@@ -1474,10 +1450,6 @@ const ptBR: Record<string, string> = {
     "A seleção contém {actual} blocos de conteúdo, acima do limite de {limit}. Selecione menos turnos.",
   "conversationShare.issue.preparationStale":
     "Esta tentativa de compartilhamento não é mais válida. Gere o link novamente.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "O texto da conversa não passou na verificação de segurança. Selecione menos turnos ou ajuste a seleção e tente novamente.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} no turno {turnOrdinal} não passou na verificação de segurança. Desmarque o turno ou remova o arquivo e tente novamente.",
   "conversationShare.issue.details": "Detalhes do erro",
   "conversationShare.issue.requestIdLabel": "ID da solicitação no servidor",
   "conversationShare.issue.requestId": "ID da solicitação no servidor: {requestId}",
@@ -2493,7 +2465,7 @@ const ptBR: Record<string, string> = {
   "modelTrajectory.close": "Fechar",
   "modelTrajectory.loading": "Carregando trajetória…",
   "modelTrajectory.empty":
-    "Nenhuma chamada de modelo registrada (somente o ANet One Agent grava model-io)",
+    "Nenhuma chamada de modelo foi registrada nesta conversa. As chamadas de modelo são registradas somente enquanto Registrar E/S do modelo estiver ativado em Configurações > Comportamento e ferramentas.",
   "modelTrajectory.error": "Falha ao carregar a trajetória",
   "modelTrajectory.truncatedNotice": "Registros demais; exibindo as chamadas mais recentes",
   "modelTrajectory.summaryCalls": "{count} chamadas",
@@ -3005,10 +2977,6 @@ const ptBR: Record<string, string> = {
   "workspaceHeader.help.issueReport": "Relatar um problema",
   "workspaceHeader.help.reportVulnerability": "Relatar uma vulnerabilidade",
   "workspaceHeader.help.docs": "Documentação do produto",
-  "workspaceHeader.help.copyDeviceMid": "Copiar MID do dispositivo",
-  "workspaceHeader.help.deviceMidCopied": "MID do dispositivo copiado",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "Não foi possível copiar o MID do dispositivo. Verifique o acesso à área de transferência e tente novamente.",
   "titleBar.menu.file": "Arquivo",
   "titleBar.menu.view": "Exibir",
   "titleBar.menu.help": "Ajuda",
@@ -3482,7 +3450,6 @@ const ptBR: Record<string, string> = {
   "webRemoteControl.refreshQr.failed":
     "Não foi possível atualizar o QR de controle remoto: {error}",
   "webRemoteControl.stop": "Parar",
-  "webRemoteControl.pullMobileLogs": "Obter logs do celular",
   "webRemoteControl.switchWorkspace": "Trocar espaço de trabalho",
   "webRemoteControl.expandNavigation": "Expandir tarefas e espaços de trabalho",
   "webRemoteControl.collapseNavigation": "Recolher tarefas e espaços de trabalho",
@@ -4255,9 +4222,6 @@ const ptBR: Record<string, string> = {
   "settings.notificationSound": "Som de notificação",
   "settings.notificationSoundDescription":
     "Com as notificações ativadas, você pode silenciar separadamente o som das notificações de tarefas.",
-  "settings.mobilePush": "Notificações push no celular",
-  "settings.mobilePushDescription":
-    "Quando uma tarefa for concluída, falhar ou precisar da sua confirmação, uma notificação será enviada ao app móvel conectado a esta conta.",
   "notification.taskWithTitle": "Tarefa: {title}",
   "notification.taskWaiting": "Tarefa aguardando sua confirmação",
   "notification.completed": "Tarefa concluída",
@@ -4312,9 +4276,9 @@ const ptBR: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "Padrão",
   "settings.dynamicWorkflow.saveError":
     "Não foi possível salvar a configuração de fluxo de trabalho dinâmico",
-  "settings.modelIoFullRetention": "Manter E/S completa do modelo",
-  "settings.modelIoFullRetentionDescription":
-    "Mantém as solicitações e respostas completas do modelo, sem compressão, limites de tamanho ou exclusão automática.",
+  "settings.modelIoRecording": "Registrar E/S do modelo",
+  "settings.modelIoRecordingDescription":
+    "Salva neste computador as solicitações e respostas do modelo para a visualização da trajetória. Os registros mais antigos são excluídos automaticamente, e as credenciais são ocultadas.",
   "settings.performanceMode": "Modo de desempenho",
   "settings.performanceModeDescription":
     "Simplifica a saída renderizada para melhorar o desempenho.",
@@ -4443,9 +4407,9 @@ const ptBR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Saídas de ferramentas e caches temporários",
   "resourceManager.storage.category.modelTrajectory": "Trajetórias de chamadas de modelo",
   "resourceManager.storage.category.devTraces": "Rastreamentos de desenvolvimento",
-  "resourceManager.storage.category.logs": "Logs e relatórios de falhas",
+  "resourceManager.storage.category.logs": "Logs",
   "resourceManager.storage.category.backups": "Backups",
-  "resourceManager.storage.category.exports": "Exportações e pacotes de feedback",
+  "resourceManager.storage.category.exports": "Exportações",
   "resourceManager.storage.category.runtimes": "Runtimes de agente e plugins",
   "resourceManager.storage.category.config": "Configurações, credenciais e espaço de trabalho",
   "resourceManager.storage.category.other": "Outros",
@@ -4460,11 +4424,10 @@ const ptBR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Capturas de protocolo de desenvolvimento e diretórios de diagnóstico desativados.",
   "resourceManager.storage.categoryDescription.logs":
-    "Logs do aplicativo e do agente, além de relatórios de falhas; os arquivos de hoje são mantidos.",
+    "Logs do aplicativo e do agente; os arquivos de hoje são mantidos.",
   "resourceManager.storage.categoryDescription.backups":
     "Cópias do banco de dados e das configurações feitas antes de atualizações ou migrações.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Pacotes de logs exportados e anexos de feedback.",
+  "resourceManager.storage.categoryDescription.exports": "Pacotes de logs exportados.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Runtimes de agente incluídos, componentes do Computer Use e plugins.",
   "resourceManager.storage.categoryDescription.config":
@@ -6084,10 +6047,6 @@ const ptBR: Record<string, string> = {
   "chat.message.copy": "Copiar",
   "chat.message.copy.copied": "Copiado",
   "chat.message.copy.requiresFull": "Carregue a mensagem completa antes de copiar",
-  "chat.message.like": "Curtir",
-  "chat.message.liked": "Curtido",
-  "chat.message.dislike": "Não curtir",
-  "chat.message.disliked": "Não curtido",
   "chat.message.fork": "Bifurcar",
   "chat.message.forking": "Bifurcando...",
   "chat.message.fork.unavailable": "Bifurque após a tarefa terminar",
@@ -7336,6 +7295,8 @@ const ptBR: Record<string, string> = {
   "chat.attachments.clipboardText": "Texto colado",
   "chat.attachments.clipboardText.description": "{lineCount} linhas",
   "chat.attachments.preview.open": "Abrir pré-visualização da imagem",
+  "chat.image.remote.load": "Carregar imagem de {host}",
+  "chat.image.remote.blocked": "Imagem remota não carregada",
   "chat.attachments.preview.openVideo": "Abrir pré-visualização do vídeo",
   "chat.attachments.preview.openText": "Abrir anexo de texto",
   "chat.attachments.topicHistory": "Histórico do tópico · {count} mensagens",
@@ -7687,6 +7648,7 @@ const ptBR: Record<string, string> = {
     "O sistema está ocupado. Mude de modelo, mude para uma assinatura do Coding Plan ou tente novamente mais tarde.",
   "anet-one.error.providerBusiness.2007":
     "O serviço upstream está temporariamente indisponível. Tente novamente mais tarde.",
+  "anet-one.error.modelSuspiciousEmpty": "O modelo não retornou nenhum conteúdo.",
   "anet-one.error.providerBusiness.429":
     "Você está enviando solicitações rápido demais. Tente novamente mais tarde.",
   "debugInfo.taskId": "ID da tarefa",
@@ -8267,7 +8229,7 @@ const ptBR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Dispositivos, aprovações e conversas com agentes do ANet Inbox neste computador.",
+    "Este computador na ANet: serviços locais, dispositivos pareados, aprovações e conversas com agentes.",
   "anetLink.connection.checking": "Conectando ao ANet Inbox",
   "anetLink.connection.connected": "Conectado ao ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

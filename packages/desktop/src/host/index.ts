@@ -30,10 +30,7 @@ import {
   type IDisposable,
   type IChannelServer,
   LoggingChannelServer,
-  NetworkTelemetryChannelServer,
 } from "@anet-one/rpc";
-import { registerHostServiceResourceTelemetry } from "./hostServiceResourceTelemetry.js";
-import { resolveResourceTelemetryEnvironmentKey } from "./hostResourceTelemetryEnvironment.js";
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
 import {
   createAppControlNavigationBridge,
@@ -75,7 +72,6 @@ import {
   createANetOneAgentConnectionScope,
   type IServiceAccessor,
   type ANetOneAgentV4ClientMode,
-  collectServiceMemoryDiagnostics,
   createWebRemoteProjectTreeActivityBridge,
 } from "@anet-one/services";
 import {
@@ -154,7 +150,7 @@ import {
 // 静态 import 会导致 local 模式的 host process 也崩溃。
 // 改为动态 import，仅 remote 模式时才加载。
 import type { IRemoteBackend } from "@anet-one/server/remote";
-import type { BrowserBackendDescriptor, Locale, RemoteTarget } from "@anet-one/shared";
+import type { BrowserBackendDescriptor, RemoteTarget } from "@anet-one/shared";
 import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
@@ -224,7 +220,6 @@ import {
   createRemotePromptAttachmentTransferService,
   type RemotePromptAttachmentTransferService,
 } from "./promptAttachmentTransferService.js";
-import { startHostSelfResourceTelemetry } from "./hostSelfResourceTelemetry.js";
 type HostRemoteConnection = ServerRemoteConnection;
 interface HostRemoteConnectionCapabilities {
   promptAttachmentTransferFactory?: (
@@ -829,15 +824,6 @@ async function dispatchManualAutomationRun(params: {
 // Node warning 不是远端连接失败，改成结构化 warn，避免默认 stderr 被误染成 error。
 process.on("warning", (warning) => logger.warn(`${warning.name}: ${warning.message}`));
 
-// Host 进程自身的 60 秒采样：一次读数两个出口——门控后写本地
-// `[memory]` 行，同一次读数换算成 HostResourceSample 经 parentPort 送 main 作 heap 来源。
-// services 计数器由各 service 工厂自注册。
-const hostSelfResourceTelemetry = startHostSelfResourceTelemetry({
-  logger,
-  collectCounters: collectServiceMemoryDiagnostics,
-  postMessage: parentPort ? (message) => parentPort.postMessage(message) : undefined,
-});
-
 const runtimeProcessLifecycleReporter = {
   onSpawn(event) {
     if (!parentPort) {
@@ -857,7 +843,6 @@ const runtimeProcessLifecycleReporter = {
     parentPort.postMessage({
       type: HostResponseTypes.AgentProcessExited,
       ...event,
-      signal: event.signal ?? null,
     });
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["processLifecycleReporter"];
@@ -1370,21 +1355,6 @@ let desktopDataBaseDirMigration:
 // 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
 let windowHostExtensions: WindowHostExtensions | null = null;
 /**
- * Main 推送的实时界面语言，供 ANet One endpoint 请求的 X-Client-Language。
- * 过去 Host 用进程 Intl locale（Dock 启动无 LANG 会回退 en-US）；setting.json 写入可能滞后或失败，
- * 也不能代表当前界面，所以只认 Main 的 InitLocal 初值与 application-locale-changed 变更。
- */
-let applicationLocale: Locale | undefined;
-/**
- * InitLocal 没带 locale（或尚未到达）时的兜底：setting.json 里持久化的界面语言。
- * 以前这种情况下 NodeApiClient 回落到进程 Intl 系统语言，会和 UI 选的语言不一致。
- * 只作兜底，Main 推送的 applicationLocale 永远优先。
- */
-let persistedApplicationLocale: Locale | undefined;
-function resolveHostClientLanguage(): Locale | undefined {
-  return applicationLocale ?? persistedApplicationLocale;
-}
-/**
  * Agent 回复语言（null 为未设置），应答 CLI 的 session/readReplyLanguage。
  * 值由 Main 持有；这里只认 InitLocal 初值与 reply-language-changed，不读 setting.json。
  */
@@ -1526,8 +1496,6 @@ async function ensureSourceServerConnectionManager(): Promise<SourceServerConnec
   });
   return await sourceServerRuntimeInitializeFlight;
 }
-/** 本地 host services 的资源遥测订阅；远端连接的订阅由各自的 connection handle 持有。 */
-let activeLocalResourceTelemetry: IDisposable | null = null;
 // 资源管理器采样只在 main 请求时执行一次，Host 不维护任何周期定时器。
 const hostResourceUsageResponder = createHostResourceUsageResponder({
   getAgentService: () => activeServices?.getOptional(IANetOneAgentService),
@@ -1570,23 +1538,6 @@ async function createWindowRemoteConnectionHandle(params: {
   let managerConnectionInvalidatedSubscription: { dispose(): void } | undefined;
   let managerReconnectSubscription: { dispose(): void } | undefined;
   let services: ServiceCollection;
-  let resourceTelemetry: IDisposable | undefined;
-  const refreshResourceTelemetry = () => {
-    resourceTelemetry?.dispose();
-    // Source 重连会替换 services；遥测也必须释放旧订阅并挂到新一代代理，避免重连后静默丢样本。
-    resourceTelemetry = registerHostServiceResourceTelemetry({
-      services,
-      postMessage: (message) => parentPort?.postMessage(message),
-      runtimeSurface: "remote",
-      // SSH/WSL/Docker 也会复用兼容的旧 Source；所有 Server 都须声明能力才订阅新增事件。
-      telemetrySupported: connection.serverInfo.capabilities.processResourceTelemetry === true,
-      environmentKey: resolveResourceTelemetryEnvironmentKey(
-        params.target,
-        connection.serverInfo.serverId,
-      ),
-      onError: (error) => logger.warn("remote resource telemetry subscription failed", error),
-    });
-  };
   let lastNotifiedRecoveryAttempt = 0;
   let disposed = false;
   let sourceClosed = false;
@@ -1737,7 +1688,6 @@ async function createWindowRemoteConnectionHandle(params: {
         sourceServices: activeServices ?? undefined,
         targetKind: params.target.kind,
       });
-      refreshResourceTelemetry();
       lastNotifiedRecoveryAttempt = 0;
       for (const listener of reconnectListeners) listener();
     });
@@ -1762,7 +1712,6 @@ async function createWindowRemoteConnectionHandle(params: {
       if (!disposed && !sourceClosed && event.channel === "state:projects") notifyProjectChange();
     });
   }
-  refreshResourceTelemetry();
   // 桌面 attachment 对远端媒体走 Host loopback Range 数据面；services 会随 Source 重连换代，
   // 工厂在调用时再取当前 file service。server 直连保持 renderer inline 读取。
   const remoteMediaPreviewFactory =
@@ -1871,7 +1820,6 @@ async function createWindowRemoteConnectionHandle(params: {
       managerConnectionInvalidatedSubscription?.dispose();
       managerReconnectSubscription?.dispose();
       projectSubscription?.dispose();
-      resourceTelemetry?.dispose();
       await disposeHostRemoteConnection(connection);
     },
   };
@@ -2040,16 +1988,6 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 });
 
 const windowHostControllerRuntime = createWindowHostControllerRuntime({
-  onRunStarted: (run) =>
-    parentPort?.postMessage({
-      type: HostResponseTypes.Broadcast,
-      message: { channel: "mobile-push:run", payload: run },
-    }),
-  onNotification: (event) =>
-    parentPort?.postMessage({
-      type: HostResponseTypes.Broadcast,
-      message: { channel: "mobile-push:event", payload: event },
-    }),
   createId: randomUUID,
   readHostTaskList: (query) => {
     if (!activeServices) throw new Error("Window Host services unavailable");
@@ -2175,26 +2113,6 @@ const webRemoteProjectTreeActivity = createWebRemoteProjectTreeActivityBridge({
   subscribeRows: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
   notifyProjectChange,
 });
-
-function wireLocalResourceTelemetry(services: ServiceCollection): void {
-  activeLocalResourceTelemetry?.dispose();
-  activeLocalResourceTelemetry = registerHostServiceResourceTelemetry({
-    services,
-    postMessage: (message) => parentPort?.postMessage(message),
-    runtimeSurface: "local",
-    onError: (error) => logger.warn("local resource telemetry subscription failed", error),
-  });
-}
-
-function disposeLocalResourceTelemetry(): void {
-  try {
-    activeLocalResourceTelemetry?.dispose();
-  } catch {
-    // 资源遥测释放失败不能阻塞 Host 的既有 shutdown barrier。
-  } finally {
-    activeLocalResourceTelemetry = null;
-  }
-}
 
 type ExposedServicePortHandle = {
   server: IChannelServer & { ready(): void };
@@ -2360,8 +2278,7 @@ function exposeServicesOnMessagePort(
   // attach 模式复用已就绪服务，必须立即初始化新的 RPC MessagePort。
   logger.info(`creating ChannelServer (deferInit=${deferInit})`);
   const rawServer = new ChannelServer(protocol, "host", 1000, deferInit);
-  const loggedServer = new LoggingChannelServer(rawServer, logRpc);
-  const server = new NetworkTelemetryChannelServer(loggedServer);
+  const server = new LoggingChannelServer(rawServer, logRpc);
   const agentService = services.getOptional(IANetOneAgentService);
   const connectionContext = { connectionId: `host-rpc-${randomUUID()}`, clientMode };
   const connectionScope = agentService
@@ -2599,8 +2516,6 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
     windowHostExtensions?.dispose();
     windowHostExtensions = null;
     hostNetworkCapture.setCaptureId(null);
-    hostSelfResourceTelemetry.stop();
-    disposeLocalResourceTelemetry();
     disposeAttachedServicePorts();
     windowHostControllerRuntime.dispose();
     for (const key of Array.from(cronRunSubscriptions.keys())) {
@@ -2693,7 +2608,6 @@ function disposeHostResourcesBestEffort(reason: string): void {
   windowHostExtensions?.dispose();
   windowHostExtensions = null;
   hostNetworkCapture.setCaptureId(null);
-  disposeLocalResourceTelemetry();
   disposeAttachedServicePorts();
   windowHostControllerRuntime.dispose();
   for (const key of Array.from(cronRunSubscriptions.keys())) {
@@ -2807,18 +2721,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
 
   const msg = result.data;
   // 在任何 await 之前同步赋值：InitLocal 与变更消息同端口按序到达，初值不会覆盖较新的变更。
-  if (msg.type === HostMessageTypes.InitLocal && msg.locale) {
-    applicationLocale = msg.locale;
-  }
   if (msg.type === HostMessageTypes.InitLocal) {
     replyLanguage = msg.replyLanguage ?? null;
   }
   if (msg.type === HostMessageTypes.ReplyLanguageChanged) {
     replyLanguage = msg.replyLanguage;
-    return;
-  }
-  if (msg.type === HostMessageTypes.ApplicationLocaleChanged) {
-    applicationLocale = msg.locale;
     return;
   }
   if (msg.type === HostMessageTypes.NetworkCapture) {
@@ -3653,13 +3560,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           desktopDataDirectoryManaged: true,
           shareCredentialKeyWithDataRoot,
         });
-        // 不阻塞启动：读到持久化语言后作为 X-Client-Language 的兜底。
-        void settingService.get().then(
-          (settings) => {
-            persistedApplicationLocale = settings.locale;
-          },
-          () => {},
-        );
         const hostApiNetworkTransport = createHostApiNetworkTransport(async () => {
           const settings = await settingService.get();
           return {
@@ -3901,7 +3801,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               credentialCipherProvider: credentialCipherBridge.cipher,
               settingService,
               hostApiNetworkTransport,
-              resolveClientLanguage: resolveHostClientLanguage,
               resolveReplyLanguage: () => replyLanguage,
               authorizeLocalMediaPreviewPath,
               // launch.md「The user's choice」：本机用户选择变化后，推给本窗口所有在线的远程 Host。
@@ -3919,10 +3818,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               },
               registerPluginSandbox: pluginSandboxRegistrationBridge.register,
               runtimeProcessEnvPatch: msg.runtimeProcessEnvPatch,
-              agentTelemetry: {
-                getDeviceMid: () => msg.deviceMid,
-                runtimeSurface: "desktop_local_host",
-              },
+              agentRuntimeSurface: "desktop_local_host",
               serviceAuthorityMode: "desktop-local",
               anetOneAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
               anetOneBuiltinProviderConfigFilePath: msg.anetOneBuiltinProviderConfigFilePath,
@@ -4094,7 +3990,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         services.register(IExtensionsService, windowHostExtensions.service);
         services.register(IExtensionViewsService, windowHostExtensions.viewsService);
         services.register(IExtensionGrantsService, windowHostExtensions.grantsService);
-        wireLocalResourceTelemetry(services);
         hasDisposedHostResources = false;
         disposeHostResourcesInFlight = null;
         const agentWarmupTargets =

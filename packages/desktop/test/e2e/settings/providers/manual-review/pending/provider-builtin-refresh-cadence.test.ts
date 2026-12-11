@@ -114,7 +114,6 @@ describe("Built-in 按服务端间隔自动刷新", () => {
             models: current.models.deleteExactForProvider(providerId),
           }));
           await seedSettings({
-            anetOneEndpointOrigin: `https://${CONTROL_HOST}`,
             httpProxy: network.proxyUrl,
             httpProxyNoProxy: "localhost,127.0.0.1,::1",
             httpProxyCaCertPath: network.caCertPath,

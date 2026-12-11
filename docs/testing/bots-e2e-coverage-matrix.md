@@ -79,7 +79,7 @@ BOT-E2E-DT-01 首轮正式回放在读取 fixture 时报告 `ENOENT`，尚未进
 包含查找更新：唯一包含候选或唯一完整名字匹配直接发送，所有未解决名字一起返回。
 本次 147 项单测通过；`desktop-e2e-20261008-093912-272` 的 Feishu/Lark × 群/话题
 4 项通过，验证简称、多目标原生 at 与多个失败项零发送。根/CLI typecheck、E2E typecheck、
-根 lint、架构检查通过；CLI 全量 lint 被未改动 telemetry 文件 max-lines 阻断，
+根 lint、架构检查通过；CLI 全量 lint 被未改动文件的 max-lines 阻断，
 改动 CLI 文件单独 lint 通过。Bot pending spec 不受通用 fixture checker 支持，
 当时使用现有 Bot synthetic fixture 与显式 replay，尚未转正；现已转正，见本文顶部。
 英文全名与多人分隔已更新工具提示，真实模型自然语言解析及真实租户仍待实测。
@@ -340,7 +340,7 @@ GR-02/04 runtime evidence will use the existing E2E-only `window.__testActions` 
   full cross-host restart behavior remain unverified. Synthetic fixtures and
   unit tests do not stand in for those checks.
 - Broader CLI `session-persistence.test.ts` did not pass in this environment:
-  its existing model adapter fixtures lack `setModelIoFullRetentionEnabled`;
+  its existing model adapter fixtures lack `setModelIoRecordingEnabled`;
   diagnostic isolation also exposed local plugin/hook dependencies and stale
   legacy queue/prompt event expectations. Those exploratory fixture edits were
   reverted, and this unrelated suite is not reported as passing. The new group
@@ -939,7 +939,7 @@ MN-01 正式用例覆盖 Feishu/Lark × 群/话题的活跃发送重放：平台
 验证：`desktop-e2e-20261009-072256-679` TP-04/05 共 2 passing；服务 112、
 Provider 100、CLI 上下文 5 条测试通过。根 typecheck、CLI typecheck、desktop
 typecheck:e2e、根 lint、改动 CLI 文件 lint、架构与 fixture 检查通过。
-CLI 全量 lint 被既有 debug/cli/telemetry 文件的 max-lines 错误阻塞，未改动这些文件。
+CLI 全量 lint 被既有文件的 max-lines 错误阻塞，未改动这些文件。
 平台 HTTP 与模型使用合成夹具；不证明真实模型始终正确理解无 @ 分工，也不替代真实租户、
 手机远控和其他操作系统验证。本次只改变 Bot 入口与输入上下文，不修改 desktop continuous /
 mobile replayable 的流恢复协议；未新增 Docker/CI 准入。

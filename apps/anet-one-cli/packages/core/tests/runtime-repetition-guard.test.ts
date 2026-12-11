@@ -49,12 +49,13 @@ function stopResponse(text: string) {
   };
 }
 
+/** 防护只改写请求与提示，不写会话事件。 */
 async function anomalyEvents(
   eventStore: ReturnType<typeof createTestSessionEventStore>,
   sessionId: any,
 ) {
   const events = await eventStore.getEvents(sessionId);
-  return events.filter((event) => event.type === SessionEventType.ModelAnomalyWarning);
+  return events.filter((event) => String(event.type) === "model_anomaly_warning");
 }
 
 describe("AgentRuntime repeated tool result reminder", () => {
@@ -96,16 +97,7 @@ describe("AgentRuntime repeated tool result reminder", () => {
     const warnings = await anomalyEvents(eventStore, sessionId);
 
     expect(result.response).toBe("done");
-    expect(warnings.map((event) => event.payload)).toEqual([
-      expect.objectContaining({
-        category: "repeated_tool_result",
-        observedCount: 2,
-        threshold: 2,
-        toolCallId: "run-2",
-        toolName: "Noop",
-        warningInjected: true,
-      }),
-    ]);
+    expect(warnings).toEqual([]);
     expect(requestContexts[2]).not.toContain("You just called Noop");
     expect(requestContexts[3]).toContain(
       "You just called Noop with exactly the same input as an earlier call in this turn, and got exactly the same result.",
@@ -198,13 +190,7 @@ describe("AgentRuntime repetition loop guard", () => {
     expect(yieldedLoopChars).toBeLessThan(10_000);
     expect(requestTexts[1]).not.toContain("Go. Emit.");
     expect(requestTexts[1]).not.toContain("Output token limit hit");
-    expect(warnings.map((event) => event.payload)).toEqual([
-      expect.objectContaining({
-        category: "repetition_loop",
-        observedCount: 1,
-        warningInjected: false,
-      }),
-    ]);
+    expect(warnings).toEqual([]);
     expect(events.some((event) => event.type === SessionEventType.StreamRecoveryRetryStarted)).toBe(
       true,
     );
@@ -254,9 +240,7 @@ describe("AgentRuntime repetition loop guard", () => {
 
     expect(result.response).toBe("done");
     expect(requestCount).toBe(2);
-    expect((await anomalyEvents(eventStore, sessionId))[0]?.payload).toMatchObject({
-      category: "repetition_loop",
-    });
+    expect(await anomalyEvents(eventStore, sessionId)).toEqual([]);
   });
 
   it("stops re-issuing after the resend budget and lets the reply finish", async () => {
@@ -293,7 +277,7 @@ describe("AgentRuntime repetition loop guard", () => {
     // 第 1 次被截断重发；第 2 次预算已用完，不再检测，回复按原样结束。
     expect(requestCount).toBe(2);
     expect(result.response).toContain("Go. Emit. Now.");
-    expect(await anomalyEvents(eventStore, sessionId)).toHaveLength(1);
+    expect(await anomalyEvents(eventStore, sessionId)).toEqual([]);
   });
 
   it("is off when the resend budget is configured as 0", async () => {

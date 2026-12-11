@@ -46,7 +46,6 @@ import type {
   SessionModePort,
   SessionStorePort,
   SkillPort,
-  SkillTelemetryMetadata,
   SubagentIdentity,
   SubagentPort,
   SubagentRunOptions,
@@ -54,8 +53,6 @@ import type {
   ToolCancellationPolicy,
   ToolContractDeclaration,
   ToolExecutionMode,
-  ToolExecutionSpanWriter,
-  ToolExecutionTelemetry,
   ToolResultBudgetStrategy,
   ToolResultDisplayPayload,
   ToolTimeoutPolicy,
@@ -190,10 +187,6 @@ export interface ToolExecutionContext {
   toolSearch?: ToolSearchExecutionContext;
   toolCallId: string;
   /**
-   * 当前 Tool 的实时观测写入器。Handler 只能通过窄接口写事实，不能接触原始 OTel Span。
-   */
-  telemetry?: ToolExecutionSpanWriter;
-  /**
    * Runtime 日志。只给需要记录工具内部事实（如 Bash 子进程 pid）的 handler 用，
    * 工具调用开始/结束的通用日志仍由 executor 写。
    */
@@ -258,8 +251,6 @@ export interface ToolExecutionContext {
   recordReadFileStateMetadata?: (metadata: PersistedReadFileStateMetadata) => void;
   /** 记录这次调用派生的子代理事实；执行器挂上最后一次记录（成功、失败结果都挂），结算写进 tool part。 */
   recordSubagent?: (facts: SubagentToolPartFacts) => void;
-  /** 记录 Skill resolved metadata；仅用于 telemetry，不改变模型可见结果。 */
-  recordSkillTelemetryMetadata?: (metadata: SkillTelemetryMetadata) => void;
   /**
    * 「本会话的工作流工具面此刻是不是按需且尚未激活、是哪一种」的同步只读探针（handlers/skill.ts 的
    * 未激活提示）。runtime 直接读它自己的 `dynamicWorkflowToolsActivated`，这里不存任何副本。缺席 =
@@ -609,8 +600,6 @@ export interface ToolExecutionResult {
   /** Agent 调用派生的子代理事实（child session 就绪后才有）；成功与失败结果都带。 */
   subagent?: SubagentToolPartFacts;
   serialization?: ToolResultSerialization;
-  /** Executor 汇总后的内部性能事实；不进入模型可见 Tool Output。 */
-  performance?: ToolExecutionTelemetry;
   error?: {
     code?: string;
     detail?: string;

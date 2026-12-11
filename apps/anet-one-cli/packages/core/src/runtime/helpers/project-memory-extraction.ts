@@ -121,54 +121,39 @@ async function executeProjectMemoryExtraction(
     snapshot: ProjectMemoryExtractionSnapshot;
   },
 ) {
-  const telemetry = runtime.agentTelemetry.detached({
-    causation: input.snapshot.causation,
-    executionKind: "background",
-    operation: "project_memory_extract",
-    targetKind: "project_memory",
-    traceContext: input.snapshot.traceContext,
-    trigger: "scheduler",
-  });
-
-  return telemetry.run(async () => {
-    try {
-      const manifest = await scanMemoryManifest({
-        fileSystem: runtime.fileSystemPort!,
-        rootDir: input.snapshot.memoryRoot,
-        signal: input.abortSignal,
-      });
-      if (input.abortSignal.aborted) {
-        telemetry.finishCancelled("abort_signal");
-        return "aborted" as const;
-      }
-      const prompt = buildMemoryExtractionPrompt({
-        manifest,
-        messageCount: input.messageCount,
-      });
-      await runMemoryAgentLoop({
-        abortSignal: input.abortSignal,
-        bashShellSelection: input.snapshot.bashShellSelection,
-        entries: projectMemoryAgentEntries(input.snapshot, prompt),
-        executeToolCalls: createProjectMemoryAgentToolRunner(runtime, input.snapshot),
-        maxTurns: EXTRACTION_MAX_TURNS,
-        registry: runtime.registry,
-        renderRequest: (entries) => renderProjectMemoryAgentRequest(input.snapshot, entries),
-        model: input.snapshot.model,
-        rootDir: input.snapshot.memoryRoot,
-        workingDirectory: input.snapshot.workingDirectory,
-        workspaceRoot: input.snapshot.workspaceRoot,
-      });
-      telemetry.finishCompleted();
-      return "success" as const;
-    } catch (error) {
-      if (input.abortSignal.aborted || isAbortError(error)) {
-        telemetry.finishCancelled("abort_signal");
-        return "aborted" as const;
-      }
-      telemetry.finishFailed("execute", "internal", error);
-      return "error" as const;
+  try {
+    const manifest = await scanMemoryManifest({
+      fileSystem: runtime.fileSystemPort!,
+      rootDir: input.snapshot.memoryRoot,
+      signal: input.abortSignal,
+    });
+    if (input.abortSignal.aborted) {
+      return "aborted" as const;
     }
-  });
+    const prompt = buildMemoryExtractionPrompt({
+      manifest,
+      messageCount: input.messageCount,
+    });
+    await runMemoryAgentLoop({
+      abortSignal: input.abortSignal,
+      bashShellSelection: input.snapshot.bashShellSelection,
+      entries: projectMemoryAgentEntries(input.snapshot, prompt),
+      executeToolCalls: createProjectMemoryAgentToolRunner(runtime, input.snapshot),
+      maxTurns: EXTRACTION_MAX_TURNS,
+      registry: runtime.registry,
+      renderRequest: (entries) => renderProjectMemoryAgentRequest(input.snapshot, entries),
+      model: input.snapshot.model,
+      rootDir: input.snapshot.memoryRoot,
+      workingDirectory: input.snapshot.workingDirectory,
+      workspaceRoot: input.snapshot.workspaceRoot,
+    });
+    return "success" as const;
+  } catch (error) {
+    if (input.abortSignal.aborted || isAbortError(error)) {
+      return "aborted" as const;
+    }
+    return "error" as const;
+  }
 }
 
 function isAbortError(error: unknown): boolean {

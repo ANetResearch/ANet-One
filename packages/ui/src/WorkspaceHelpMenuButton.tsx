@@ -9,8 +9,6 @@ import {
   ActivityIcon,
   BookOpenIcon,
   CircleHelpIcon,
-  ClipboardListIcon,
-  CopyIcon,
   DownloadIcon,
   InfoIcon,
   MessageSquareIcon,
@@ -29,12 +27,10 @@ import {
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useDesktopUpdateMenu } from "@/hooks/useDesktopUpdateMenu.js";
-import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
-import { toast } from "@/components/ui/toast.js";
 
 export function WorkspaceHelpMenuButton({
   className,
@@ -54,7 +50,6 @@ export function WorkspaceHelpMenuButton({
   const { url: vulnerabilityReportUrl, loading: vulnerabilityReportLoading } =
     useVulnerabilityReportUrl(open);
   const updateMenu = useDesktopUpdateMenu(isDesktop);
-  const feedbackFormUrl = useFeedbackFormUrl();
   const helpMenuLabel = intl.formatMessage({ id: "workspaceHeader.help.menu" });
   const helpMenuActions = createHelpMenuActionHandlers({ platform, intl });
   const handleOpenResourceManager = () => {
@@ -63,19 +58,6 @@ export function WorkspaceHelpMenuButton({
 
   const handleShowAbout = () => {
     void platform.executeDesktopCommand(DesktopCommandIds.ShowAbout);
-  };
-
-  const handleCopyDeviceMid = async () => {
-    try {
-      const deviceMid = platform.getDeviceId();
-      if (!deviceMid || typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error("clipboard unavailable");
-      }
-      await navigator.clipboard.writeText(deviceMid);
-      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopied" }));
-    } catch {
-      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopyFailed" }));
-    }
   };
 
   return (
@@ -112,13 +94,6 @@ export function WorkspaceHelpMenuButton({
             <MessageSquareIcon className="size-4" />
             {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
           </DropdownMenuItem>
-          {/* 反馈表单只在产品配置了 feedbackFormUrl 时出现。 */}
-          {feedbackFormUrl ? (
-            <DropdownMenuItem onSelect={() => platform.openExternal(feedbackFormUrl)}>
-              <ClipboardListIcon className="size-4" />
-              {intl.formatMessage({ id: "workspaceHeader.help.feedbackForm" })}
-            </DropdownMenuItem>
-          ) : null}
           {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
             <DropdownMenuItem
               disabled={vulnerabilityReportLoading}
@@ -142,10 +117,6 @@ export function WorkspaceHelpMenuButton({
               <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
                 <DownloadIcon className="size-4" />
                 {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleCopyDeviceMid}>
-                <CopyIcon className="size-4" />
-                {intl.formatMessage({ id: "workspaceHeader.help.copyDeviceMid" })}
               </DropdownMenuItem>
               <DropdownMenuItem
                 data-testid={TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER}

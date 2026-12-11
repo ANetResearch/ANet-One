@@ -7,8 +7,6 @@ import {
   type PermissionUpdate,
   type ToolResultDisplayPayload,
   type ToolSideEffectScope,
-  type ToolExecutionTelemetry,
-  type SkillTelemetryMetadata,
   type TraceContext,
   type TurnId,
 } from "@anet-one/contracts";
@@ -56,8 +54,6 @@ export async function emitToolCallResult(
   serialization: ToolResultSerialization,
   durationMs: number,
   display: ToolResultDisplayPayload | undefined,
-  perf: ToolExecutionTelemetry | undefined,
-  skillMetadata: SkillTelemetryMetadata | undefined,
   pluginId?: string,
 ): Promise<void> {
   await deps.emitEvent({
@@ -70,13 +66,11 @@ export async function emitToolCallResult(
     sequenceNumber: 0,
     payload: {
       toolCallId: toolCall.id,
-      ...(skillMetadata ? { skillMetadata } : {}),
       ...(pluginId ? { pluginId } : {}),
       result: {
         success: true,
         content: serialization.content,
         display,
-        perf,
         truncated: serialization.truncated,
         originalBytes: serialization.originalBytes,
         returnedBytes: serialization.returnedBytes,
@@ -94,7 +88,6 @@ export async function emitToolCallError(
   traceContext: TraceContext,
   turnId: TurnId | undefined,
   error: ToolExecutionResult["error"],
-  skillMetadata?: SkillTelemetryMetadata,
   pluginId?: string,
 ): Promise<void> {
   await deps.emitEvent({
@@ -108,7 +101,6 @@ export async function emitToolCallError(
     payload: {
       toolCallId,
       error,
-      ...(skillMetadata ? { skillMetadata } : {}),
       ...(pluginId ? { pluginId } : {}),
     },
   });

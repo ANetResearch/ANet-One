@@ -68,7 +68,7 @@ parameters:
       resolves per-glyph fallback automatically.
 outputs:
   - path: <out>/index.html
-    description: Self-contained HTML, kami CSS inlined, zero JS, zero external dependencies beyond Google Fonts.
+    description: Self-contained HTML, kami CSS inlined, zero JS, zero external dependencies; fonts come from system stacks.
 capabilities_required:
   - file-write
 example_prompt: |
@@ -79,6 +79,7 @@ example_prompt: |
   three numbered chapters covering the studio, the app, and the roadmap.
   English-language stack.
 ---
+<!-- Modified by ZCode and ANet One: system serif stacks instead of web fonts. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # kami-landing
 

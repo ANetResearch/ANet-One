@@ -273,9 +273,8 @@ describe("ANet One App Provider Registry runtime", () => {
     const app = await createANetOneApp({
       env: {},
       modelAdapter: {
-        addStatusSink() {},
         createModel: () => fakeModel(),
-        setModelIoFullRetentionEnabled() {},
+        setModelIoRecordingEnabled() {},
       } as never,
       providerRegistry: source,
       runtimeConfig: {
@@ -531,9 +530,8 @@ function fakeModel(): Model {
 
 function fakeModelAdapter(createModel: (input?: unknown) => Model = fakeModel) {
   return {
-    addStatusSink() {},
     createModel,
-    setModelIoFullRetentionEnabled() {},
+    setModelIoRecordingEnabled() {},
   } as never;
 }
 

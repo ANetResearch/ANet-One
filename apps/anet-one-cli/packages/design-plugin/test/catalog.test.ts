@@ -19,10 +19,8 @@ const blockOf = (text: string) => text.slice(text.indexOf(BLOCK_BEGIN), text.ind
 const skeletonText = TRACKS.map((t: string) => blockOf(trackText[t] as string)).join("\n");
 const generated = () => buildAll(resourceRoot, referencesDir) as Map<string, string>;
 const resources = collectResources(resourceRoot);
-const allSkeletonNames: string[] = [...resources.skeletons.keys()];
-const excluded: string[] = CONFIG.excludeSkeletons;
-// 依赖 Open Design 运行时的骨架留在磁盘上但不列出；其余都要恰好列一次。
-const skeletonNames: string[] = allSkeletonNames.filter((n) => !excluded.includes(n));
+// 磁盘上的每个骨架都要恰好列一次。
+const skeletonNames: string[] = [...resources.skeletons.keys()];
 const skillNames: string[] = [...resources.skills.keys()];
 const systemNames: string[] = [...resources.systems.keys()];
 const craftNames: string[] = resources.craft;
@@ -138,11 +136,10 @@ describe("生成文件的新鲜度与体量", () => {
 describe("catalog.md 覆盖与对应", () => {
   const { names, paths } = listed(committed);
 
-  it("每个骨架、技能、设计系统和 craft 都列出或明确排除；列出的每项都能解析到随包文件", () => {
+  it("每个骨架、技能、设计系统和 craft 都列出；列出的每项都能解析到随包文件", () => {
     expect(sorted(names.skeletons)).toEqual(sorted(skeletonNames));
     expect(names.skeletons).toHaveLength(skeletonNames.length);
-    expect(sorted([...names.skills, ...CONFIG.skills.exclude])).toEqual(sorted(skillNames));
-    expect(names.skills.filter((n) => CONFIG.skills.exclude.includes(n))).toEqual([]);
+    expect(sorted(names.skills)).toEqual(sorted(skillNames));
     expect(sorted(names.systems)).toEqual(sorted(systemNames));
     expect(sorted(names.craft)).toEqual(sorted(craftNames));
     expect(paths.length).toBeGreaterThan(100);
@@ -158,8 +155,7 @@ describe("catalog.md 覆盖与对应", () => {
       ...CONFIG.missing.flatMap((m: { usedBy: string[] }) => m.usedBy),
     ];
     expect(skeletonRefs.filter((n) => !skeletonNames.includes(n))).toEqual([]);
-    expect(excluded.filter((n) => !allSkeletonNames.includes(n))).toEqual([]);
-    const skillRefs = [...CONFIG.skills.exclude, ...Object.keys(CONFIG.skills.override), ...CONFIG.nameMismatch];
+    const skillRefs = [...Object.keys(CONFIG.skills.override), ...CONFIG.nameMismatch];
     expect(skillRefs.filter((n) => !skillNames.includes(n))).toEqual([]);
     const systemRefs = [...Object.keys(CONFIG.systemNotes), ...Object.keys(CONFIG.systemOverride)];
     expect(systemRefs.filter((n) => !systemNames.includes(n))).toEqual([]);
@@ -202,7 +198,7 @@ describe("design-resources 输入数据质量", () => {
   ];
 
   it("每个 SKILL.md 有 frontmatter，name 等于目录名（已知例外除外），description 非空，triggers 是字符串数组", () => {
-    expect(files.length).toBeGreaterThan(75);
+    expect(files.length).toBeGreaterThan(70);
     const problems: string[] = [];
     for (const { dir, file } of files) {
       const raw = splitFrontmatter(readFileSync(file, "utf8"));
@@ -325,19 +321,9 @@ describe("catalog.md 内容", () => {
     }
   });
 
-  it("open-design-landing-deck 不承诺缺失的同伴文件；gstack 三个方法型技能不再列出", () => {
+  it("open-design-landing-deck 不承诺缺失的同伴文件", () => {
     const note = skeletonText.split("\n").find((line) => line.startsWith("- Note, `open-design-landing-deck`")) ?? "";
     for (const phrase of ["`scripts/compose.ts`", "not shipped", "`schema.ts`", "do not run"]) expect(note, phrase).toContain(phrase);
-    for (const name of ["design-review", "plan-design-review", "design-consultation"]) {
-      expect(committed + skeletonText, name).not.toContain(`\`${name}\``);
-    }
-    expect(skillNames).toEqual(expect.arrayContaining(["design-review", "plan-design-review", "design-consultation"]));
-  });
-
-  it("依赖 Open Design 运行时的四个骨架不出现在任何生成块里，并写明未列出的目录不能用", () => {
-    expect(sorted(excluded)).toEqual(sorted(["live-artifact", "live-dashboard", "hyperframes", "video-shortform"]));
-    for (const name of excluded) expect(skeletonText, name).not.toContain(`\`${name}\``);
-    for (const track of TRACKS) expect(blockOf(trackText[track] as string), track).toContain("Folders not listed need a runtime this host lacks");
   });
 
   it("craft 节把 animation-discipline 和 references/motion.md 配对，并写明冲突时以 motion 为准", () => {
@@ -347,10 +333,12 @@ describe("catalog.md 内容", () => {
     expect(existsSync(join(skillRoot, "references", "motion.md"))).toBe(true);
   });
 
-  it("设计系统节首行链接 BRAND-DISCLAIMER.md；kami 注明只经 kami-* 骨架选择", () => {
+  it("设计系统节首行只给出 DESIGN.md 路径，不附加品牌使用限制；kami 注明只经 kami-* 骨架选择", () => {
     const systems = section(committed, "Design systems");
     const first = systems.split("\n")[1] as string;
-    expect(first).toContain("[BRAND-DISCLAIMER.md](../design-resources/design-systems/BRAND-DISCLAIMER.md)");
+    expect(first).toBe("`design-resources/design-systems/<name>/DESIGN.md`; read the file, not this line.");
+    expect(first).not.toMatch(/logo|trademark|authori[sz]ation/i);
+    expect(first).not.toContain("BRAND-DISCLAIMER.md");
     expect(existsSync(join(resourceRoot, "design-systems", "BRAND-DISCLAIMER.md"))).toBe(true);
     expect(systems).toMatch(/`kami` \(only via kami-\* skeletons\)/);
   });
@@ -360,6 +348,6 @@ describe("catalog.md 内容", () => {
     const missing = skeletonNames.filter((n) => !existsSync(join(resourceRoot, "design-skeletons", n, "example.html")));
     expect(missing.length).toBeGreaterThan(0);
     expect(sorted(marked)).toEqual(sorted(missing));
-    expect(readdirSync(join(resourceRoot, "design-skeletons")).length).toBe(allSkeletonNames.length);
+    expect(readdirSync(join(resourceRoot, "design-skeletons")).length).toBe(skeletonNames.length);
   });
 });

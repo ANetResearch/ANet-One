@@ -325,8 +325,6 @@ export interface AppSettings {
   closeToTrayOnWindows?: boolean;
   /** 开启后阻止系统闲置休眠（手动开关，防不了合盖）。 */
   keepAwakeWhileRunning?: boolean;
-  /** 本机 offline push 上报开关，缺省视为开启（spec：docs/web-remote-control/mobile-event-push.md 6.4）。 */
-  mobilePushEnabled?: boolean;
   /**
    * 经 ANet Inbox 把 Agent 的权限请求发给本人的设备（权限桥，specs/anet-inbox-link.md）；
    * 缺省视为开启。没有 Inbox 时不起作用。
@@ -363,8 +361,8 @@ export interface AppSettings {
   askUserQuestionAutoResolutionEnabled?: boolean;
   /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */
   pluginAutoRecommendationEnabled?: boolean;
-  /** 是否完整保留 Model I/O；开启后不轮转、不限额重置、不压缩或裁剪，鉴权信息仍会脱敏。 */
-  modelIoFullRetentionEnabled?: boolean;
+  /** 是否在本机记录模型请求与响应（供调用轨迹查看）；默认关闭，记录时鉴权信息仍会脱敏。 */
+  modelIoRecordingEnabled?: boolean;
   /**
    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。
@@ -384,22 +382,6 @@ export interface AppSettings {
   memoryEnabled?: boolean;
   /** Agent 回复语言（自由文本，未设置时跟随对话语言）；只由 Main 写入，见 docs/i18n/agent-reply-language.md。 */
   replyLanguage?: string;
-  onboardingOccupation?:
-    | "office"
-    | "developer"
-    | "independent"
-    | "infrastructure"
-    | "product"
-    | "design"
-    | "student"
-    | "creator"
-    | "operations"
-    | "marketing"
-    | "finance"
-    | "accounting"
-    | "legal"
-    | "other"
-    | null;
   proactiveSuggestionsEnabled?: boolean;
   /** 新版只保存活动执行目录；不表达项目/连接成员，null 表示明确清空。 */
   lastActiveWorkspace?: PersistedWorkspaceSessionEntry | null;
@@ -452,6 +434,8 @@ export interface AppSettings {
   /** V2 非敏感注册身份；JWT 和一次性 token 不持久化于 AppSettings。 */
   webRemoteControlRelayV2Device?: {
     deviceSid: string;
+    /** 注册时生成的 relay 范围随机标识；旧记录没有该字段，下次连接时重新注册。 */
+    deviceMid?: string;
     userId: string;
     endpointOrigin: string;
   };
@@ -464,6 +448,4 @@ export interface AppSettings {
     workspaceIdentity?: string;
     initialTaskId?: string;
   };
-  /** 设置页里的临时 endpoint override；正式/测试默认 base url 由 ANET_ONE_BASE_URL env 管理。 */
-  anetOneEndpointOrigin?: string;
 }

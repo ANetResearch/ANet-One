@@ -1,19 +1,16 @@
-// App 侧 context 组成：查询、变更通知与模型请求指标通知（context-composition 模块）。
-// 规格：apps/anet-one-cli/docs/design/v2/model/context-composition.md §3.6；
-// 模型请求指标见 docs/monitoring/conversation-telemetry-v4.md「模型请求指标」。
+// App 侧 context 组成：查询与变更通知（context-composition 模块）。
+// 规格：apps/anet-one-cli/docs/design/v2/model/context-composition.md §3.6。
 //
 // 不在模块顶层创建 logger：本文件经 anetOneAgent 可达 Renderer，createServiceLogger 读 process.pid 会白屏。
 import { Emitter, type Event } from "@anet-one/rpc";
 import {
   V4_METHODS,
   V4_NOTIFICATIONS,
-  modelRequestMetricsFactSchema,
   v4ConversationContextCompositionChangedSchema,
   v4ConversationContextCompositionParamsSchema,
   v4ConversationContextCompositionResultSchema,
   type ContextComposition,
   type ContextCompositionChangedEvent,
-  type ModelRequestMetricsFact,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ModelSelection } from "@anet-one/shared";
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
@@ -35,8 +32,6 @@ export interface ContextCompositionClientDeps {
   isRuntimeUnavailableError(error: unknown): boolean;
   resolveWorkspaceKey(target: ANetOneAgentWorkspaceTarget): string;
   logger: Pick<ServiceLogger, "debug">;
-  /** 同源通知交给会话遥测 owner；不改变扩展订阅。 */
-  onModelRequestMetrics?(target: ANetOneAgentWorkspaceTarget, fact: ModelRequestMetricsFact): void;
 }
 
 export interface ContextCompositionClient {
@@ -44,7 +39,6 @@ export interface ContextCompositionClient {
     params: ANetOneAgentContextCompositionParams,
   ): Promise<ContextComposition | null>;
   onDidChange(target: ANetOneAgentWorkspaceTarget): Event<ContextCompositionChangedEvent>;
-  onModelRequestMetrics(target: ANetOneAgentWorkspaceTarget): Event<ModelRequestMetricsFact>;
   /** 通知路由：认识的方法返回 true（已处理，调用方直接 return）。 */
   handleNotification(
     workspace: ANetOneAgentWorkspaceTarget,
@@ -57,7 +51,6 @@ export function createContextCompositionClient(
   deps: ContextCompositionClientDeps,
 ): ContextCompositionClient {
   const changedEmitters = new Map<string, Emitter<ContextCompositionChangedEvent>>();
-  const metricsEmitters = new Map<string, Emitter<ModelRequestMetricsFact>>();
   const emitterFor = <T>(map: Map<string, Emitter<T>>, target: ANetOneAgentWorkspaceTarget) => {
     const key = deps.resolveWorkspaceKey(target);
     let emitter = map.get(key);
@@ -98,9 +91,6 @@ export function createContextCompositionClient(
     onDidChange(target) {
       return emitterFor(changedEmitters, target).event;
     },
-    onModelRequestMetrics(target) {
-      return emitterFor(metricsEmitters, target).event;
-    },
     handleNotification(workspace, message) {
       if (message.method === V4_NOTIFICATIONS.conversationContextCompositionChanged) {
         const parsed = v4ConversationContextCompositionChangedSchema.safeParse(message.params);
@@ -109,21 +99,11 @@ export function createContextCompositionClient(
         else deps.logger.debug(undefined, "丢弃无效 context 组成变更通知");
         return true;
       }
-      if (message.method === V4_NOTIFICATIONS.modelRequestMetrics) {
-        const parsed = modelRequestMetricsFactSchema.safeParse(message.params);
-        if (parsed.success) {
-          deps.onModelRequestMetrics?.(workspace, parsed.data);
-          emitterFor(metricsEmitters, workspace).fire(parsed.data);
-        } else deps.logger.debug(undefined, "丢弃无效模型请求指标");
-        return true;
-      }
       return false;
     },
     dispose() {
       for (const emitter of changedEmitters.values()) emitter.dispose();
       changedEmitters.clear();
-      for (const emitter of metricsEmitters.values()) emitter.dispose();
-      metricsEmitters.clear();
     },
   };
 }

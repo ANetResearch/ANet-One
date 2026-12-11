@@ -553,7 +553,6 @@ const koKR: Record<string, string> = {
   "settings.source.info.version": "버전",
   "settings.source.info.hostname": "호스트 이름",
   "settings.source.info.osUser": "시스템 사용자",
-  "settings.source.info.deviceId": "기기 ID",
   "settings.source.unfinishedConnections": "완료되지 않은 연결",
   "settings.source.clearUnfinished": "모두 지우기",
   "settings.source.clearUnfinishedDescription":
@@ -742,33 +741,16 @@ const koKR: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "설정에서 다시 켤 수 있습니다.",
   "chat.officeSuggestions.closeError": "제안을 끌 수 없습니다. 다시 시도하세요.",
   "occupationOnboarding.suggestionsHeading": "추천 작업",
-  "occupationOnboarding.infrastructure": "QA / 운영 / 보안",
-  "occupationOnboarding.product": "제품 / 프로젝트 / 솔루션",
-  "occupationOnboarding.design": "UI / UX / 비주얼 디자인",
-  "occupationOnboarding.creator": "미디어 / 콘텐츠 제작",
-  "occupationOnboarding.operations": "운영 / 커머스 / 고객 서비스",
-  "occupationOnboarding.marketing": "마케팅 / 브랜드 / PR",
-  "occupationOnboarding.finance": "재무 / 회계 / 컨설팅",
-  "occupationOnboarding.independent": "창업 / 프리랜서 / OPC",
-  "occupationOnboarding.accounting": "회계 / 감사 / 세무",
-  "occupationOnboarding.legal": "법무 / 행정 / 인사",
   "occupationOnboarding.skip": "건너뛰기",
   "occupationOnboarding.start": "시작하기",
   "occupationOnboarding.continue": "다음",
   "occupationOnboarding.saving": "저장 중…",
   "occupationOnboarding.back": "뒤로",
   "occupationOnboarding.error": "저장하지 못했습니다. 다시 시도하세요.",
-  "occupationOnboarding.stepRole": "직무",
   "occupationOnboarding.stepPreferences": "환경설정",
   "occupationOnboarding.heroTitle": "함께 일하는 에이전트",
   "occupationOnboarding.heroDescription":
     "여러 에이전트로 복잡한 목표를 해결하세요.\n어디에 있든 주도권을 유지하세요.",
-  "occupationOnboarding.title": "어떤 일을 하시나요?",
-  "occupationOnboarding.description": "평소 업무와 가장 가까운 항목을 선택하세요.",
-  "occupationOnboarding.office": "사무직",
-  "occupationOnboarding.developer": "소프트웨어 / 데이터 / AI",
-  "occupationOnboarding.student": "학생 / 교육 / 연구",
-  "occupationOnboarding.other": "기타 직업",
   "occupationOnboarding.preferences": "업무 어시스턴트 개인화",
   "occupationOnboarding.preferencesDescription": "사용할 기능을 선택하세요.",
   "occupationOnboarding.migration": "대화 마이그레이션",
@@ -978,10 +960,6 @@ const koKR: Record<string, string> = {
   "conversationShare.copyFailed": "공유 링크를 복사할 수 없습니다",
   "conversationShare.error.serviceUnavailable":
     "공유 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "conversationShare.error.safetyCheckRejected":
-    "콘텐츠가 안전 검사를 통과하지 못했습니다. 선택한 대화나 파일을 조정하세요.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "안전 검사 서비스를 사용할 수 없습니다. 나중에 다시 시도하세요.",
   "conversationShare.error.preparationNotFound":
     "공유 준비 정보를 더 이상 사용할 수 없습니다. 새 링크를 생성하세요.",
   "conversationShare.error.preparationExpired": "공유 준비가 만료되었습니다. 새 링크를 생성하세요.",
@@ -1012,8 +990,6 @@ const koKR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "오류 코드",
   "conversationShare.error.network":
     "공유 연결이 끊어졌거나 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
-  "conversationShare.error.safetyCheckTimeout":
-    "공유 안전 검사가 너무 오래 걸렸습니다. 나중에 다시 시도하세요.",
   "conversationShare.error.invalidSelection":
     "선택한 대화가 변경되었습니다. 공유 패널을 다시 열고 다시 선택하세요.",
   "conversationShare.error.invalidConversation":
@@ -1985,7 +1961,8 @@ const koKR: Record<string, string> = {
   "modelTrajectory.refresh": "새로고침",
   "modelTrajectory.close": "닫기",
   "modelTrajectory.loading": "호출 기록 로드 중…",
-  "modelTrajectory.empty": "기록된 모델 호출이 없습니다(ANet One Agent만 model-io를 기록합니다)",
+  "modelTrajectory.empty":
+    "이 대화에는 기록된 모델 호출이 없습니다. 모델 호출은 설정 > 동작 및 도구에서 모델 I/O 기록이 켜져 있는 동안에만 기록됩니다.",
   "modelTrajectory.error": "호출 기록을 불러오지 못했습니다",
   "modelTrajectory.truncatedNotice": "기록이 너무 많아 최근 호출만 표시합니다",
   "modelTrajectory.summaryCalls": "호출 {count}회",
@@ -2484,10 +2461,6 @@ const koKR: Record<string, string> = {
   "workspaceHeader.help.issueReport": "문제 신고",
   "workspaceHeader.help.reportVulnerability": "취약점 신고",
   "workspaceHeader.help.docs": "제품 문서",
-  "workspaceHeader.help.copyDeviceMid": "기기 MID 복사",
-  "workspaceHeader.help.deviceMidCopied": "기기 MID가 복사되었습니다",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "기기 MID를 복사할 수 없습니다. 클립보드 액세스를 확인한 후 다시 시도하세요.",
   "titleBar.menu.file": "파일",
   "titleBar.menu.view": "보기",
   "titleBar.menu.help": "도움말",
@@ -2949,7 +2922,6 @@ const koKR: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "원격 제어 QR을 새로고침했습니다",
   "webRemoteControl.refreshQr.failed": "원격 제어 QR을 새로고침할 수 없습니다: {error}",
   "webRemoteControl.stop": "중지",
-  "webRemoteControl.pullMobileLogs": "모바일 로그 가져오기",
   "webRemoteControl.switchWorkspace": "워크스페이스 전환",
   "webRemoteControl.expandNavigation": "작업 및 워크스페이스 펼치기",
   "webRemoteControl.collapseNavigation": "작업 및 워크스페이스 접기",
@@ -3711,9 +3683,6 @@ const koKR: Record<string, string> = {
   "settings.notificationSound": "알림 소리",
   "settings.notificationSoundDescription":
     "알림이 켜져 있을 때 작업 알림 소리만 따로 끌 수 있습니다.",
-  "settings.mobilePush": "모바일 푸시 알림",
-  "settings.mobilePushDescription":
-    "작업 완료, 실패 또는 확인 대기 시 이 계정으로 로그인된 모바일 앱으로 푸시합니다.",
   "notification.taskWithTitle": "작업: {title}",
   "notification.taskWaiting": "작업이 확인을 기다리고 있습니다",
   "notification.completed": "작업 완료",
@@ -3770,9 +3739,9 @@ const koKR: Record<string, string> = {
     "/workflow를 입력할 수 있으며, 요청에 필요하면 모델이 스스로 워크플로를 시작할 수도 있습니다.",
   "settings.dynamicWorkflow.defaultTag": "기본값",
   "settings.dynamicWorkflow.saveError": "동적 워크플로 설정을 저장할 수 없습니다",
-  "settings.modelIoFullRetention": "전체 모델 I/O 보관",
-  "settings.modelIoFullRetentionDescription":
-    "압축, 크기 제한, 자동 삭제 없이 전체 모델 요청과 응답을 보관합니다.",
+  "settings.modelIoRecording": "모델 I/O 기록",
+  "settings.modelIoRecordingDescription":
+    "모델 요청과 응답을 이 컴퓨터에 저장하여 호출 기록 보기에 사용합니다. 오래된 기록은 자동으로 삭제되며 자격 증명은 가려집니다.",
   "settings.performanceMode": "성능 모드",
   "settings.performanceModeDescription": "렌더링 출력을 단순화하여 성능을 향상합니다.",
   "settings.taskAutoArchive": "오래된 세션 자동 보관",
@@ -3898,9 +3867,9 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "도구 출력 및 임시 캐시",
   "resourceManager.storage.category.modelTrajectory": "모델 호출 기록",
   "resourceManager.storage.category.devTraces": "개발 추적",
-  "resourceManager.storage.category.logs": "로그 및 충돌 보고서",
+  "resourceManager.storage.category.logs": "로그",
   "resourceManager.storage.category.backups": "백업",
-  "resourceManager.storage.category.exports": "내보내기 및 피드백 번들",
+  "resourceManager.storage.category.exports": "내보내기",
   "resourceManager.storage.category.runtimes": "에이전트 런타임 및 플러그인",
   "resourceManager.storage.category.config": "설정, 자격 증명 및 워크스페이스",
   "resourceManager.storage.category.other": "기타",
@@ -3915,11 +3884,10 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "개발 프로토콜 캡처 및 사용 중지된 진단 디렉터리입니다.",
   "resourceManager.storage.categoryDescription.logs":
-    "앱 및 에이전트 로그와 충돌 보고서입니다. 오늘 파일은 유지됩니다.",
+    "앱 및 에이전트 로그입니다. 오늘 파일은 유지됩니다.",
   "resourceManager.storage.categoryDescription.backups":
     "업그레이드 또는 마이그레이션 전에 만든 데이터베이스 및 설정 사본입니다.",
-  "resourceManager.storage.categoryDescription.exports":
-    "내보낸 로그 번들과 피드백 첨부 파일입니다.",
+  "resourceManager.storage.categoryDescription.exports": "내보낸 로그 번들입니다.",
   "resourceManager.storage.categoryDescription.runtimes":
     "번들된 에이전트 런타임, Computer Use 구성 요소, 플러그인입니다.",
   "resourceManager.storage.categoryDescription.config":
@@ -5493,10 +5461,6 @@ const koKR: Record<string, string> = {
   "chat.message.copy": "복사",
   "chat.message.copy.copied": "복사됨",
   "chat.message.copy.requiresFull": "복사하기 전에 전체 메시지를 불러오세요",
-  "chat.message.like": "좋아요",
-  "chat.message.liked": "좋아요 표시함",
-  "chat.message.dislike": "싫어요",
-  "chat.message.disliked": "싫어요 표시함",
   "chat.message.fork": "포크",
   "chat.message.forking": "포크 중...",
   "chat.message.fork.unavailable": "작업이 끝난 후 포크",
@@ -6701,6 +6665,8 @@ const koKR: Record<string, string> = {
   "chat.attachments.clipboardText": "붙여넣은 텍스트",
   "chat.attachments.clipboardText.description": "{lineCount}줄",
   "chat.attachments.preview.open": "이미지 미리 보기 열기",
+  "chat.image.remote.load": "{host}의 이미지 불러오기",
+  "chat.image.remote.blocked": "원격 이미지를 불러오지 않았습니다",
   "chat.attachments.preview.openVideo": "동영상 미리 보기 열기",
   "chat.attachments.preview.openText": "텍스트 첨부 파일 열기",
   "chat.attachments.topicHistory": "주제 기록 · 메시지 {count}개",
@@ -7051,6 +7017,7 @@ const koKR: Record<string, string> = {
     "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
   "anet-one.error.providerBusiness.2007":
     "업스트림 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "anet-one.error.modelSuspiciousEmpty": "모델이 콘텐츠를 반환하지 않았습니다.",
   "anet-one.error.providerBusiness.429":
     "요청을 너무 빠르게 보내고 있습니다. 잠시 후 다시 시도하세요.",
   // Debug info bar
@@ -7620,7 +7587,7 @@ const koKR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "이 컴퓨터의 ANet Inbox에 있는 기기, 승인 대기 요청, 에이전트와의 대화입니다.",
+    "ANet에서의 이 컴퓨터: 로컬 서비스, 페어링된 기기, 승인 및 에이전트 대화.",
   "anetLink.connection.checking": "ANet Inbox에 연결하는 중",
   "anetLink.connection.connected": "ANet Inbox에 연결됨",
   "anetLink.connection.inbox": "Inbox",

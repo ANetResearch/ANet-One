@@ -16,7 +16,7 @@ Skeleton row flags: `self` = own visual rules, no design system needed; `+x` = e
 - `taste-skill` — anti-slop tuning: density, motion, variance
 
 ## Design systems
-`design-resources/design-systems/<name>/DESIGN.md`; read the file, not this line. With a brand system also read [BRAND-DISCLAIMER.md](../design-resources/design-systems/BRAND-DISCLAIMER.md).
+`design-resources/design-systems/<name>/DESIGN.md`; read the file, not this line.
 
 - **Tech / SaaS**: `agentic` AI-first, delegated task flows; `airbnb`; `airtable`; `apple`; `application` purple app dashboard, top nav; `arc` translucent, sidebar-first; `figma`; `linear-app`; `notion`; `raycast`; `vercel`
 - **Style**: `artistic` expressive type, bold color; `bento` modular card grid; `bold` heavy type, high contrast; `brutalism` raw anti-design; `glassmorphism` frosted translucent layers

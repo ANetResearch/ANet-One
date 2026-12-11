@@ -153,7 +153,6 @@ export type {
   ModelSelection,
   ModelStatusSink,
   ModelStreamRecoveryStatus,
-  ModelAnomalyGuardMarker,
   ModelStreamEvent,
   ModelStreamingPayload,
   ModelToolSideEffectScope,

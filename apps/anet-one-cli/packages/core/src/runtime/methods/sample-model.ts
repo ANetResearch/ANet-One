@@ -10,7 +10,6 @@ import {
 } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { createRuntimeModel } from "./runtime-model.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 
 export interface SampleModelInput {
@@ -68,15 +67,8 @@ export async function sampleModel(
     result = await runWithModelInvocationContext(
       {
         metadata: traceContextToLogContext(traceContext),
-        modelRequestSessionType: "other",
-        modelCall: { operation: "workspace_generate_text" },
         statusSink,
         traceContext,
-        refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-          abortSignal: signal,
-          model,
-          traceContext,
-        }),
       },
       () =>
         model.generateText({

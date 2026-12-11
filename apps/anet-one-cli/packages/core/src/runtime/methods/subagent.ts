@@ -265,15 +265,10 @@ export function createDefaultSubagentPort(
             ? childModel
             : baseChildModelFactory(target);
         const parentToolCallId = traceStringAttribute(request.traceContext, "parentToolCallId");
-        // 对外交互端口（permission broker + provider runtime headers）：与 dwf actor、legacy
-        // workflow child 共用同一条派生，路由身份统一落到本 runtime 的会话。
+        // 对外交互端口（permission broker）：与 dwf actor、legacy workflow child 共用同一条派生，
+        // 路由身份统一落到本 runtime 的会话。
         const childClientPorts = deriveChildClientPorts(
-          {
-            permissionBroker: this.permissionBroker,
-            ...(this.providerRuntimeHeadersPort === undefined
-              ? {}
-              : { providerRuntimeHeadersPort: this.providerRuntimeHeadersPort }),
-          },
+          { permissionBroker: this.permissionBroker },
           {
             agentId: request.agentId,
             agentType: request.agentType,
@@ -380,11 +375,6 @@ export function createDefaultSubagentPort(
             mcp: childMcpAccess.config,
           },
           {
-            agentTelemetry: this.agentTelemetry.port,
-            agentTelemetryCausation: this.agentTelemetry.captureCausation(),
-            // 前台 child 的生命周期被父 Agent Tool await，使用真实父子 Span；后台 child
-            // 可能晚于父 Tool/Turn 结束，只能作为独立 Trace 用 Link 保留因果关系。
-            agentTelemetryCausationMode: request.background ? "linked_root" : "child",
             eventStore: this.eventStore,
             // 日期公告取运行时时钟；child 继承父时钟，父子只有一个日期来源。
             now: this.now,
@@ -400,7 +390,7 @@ export function createDefaultSubagentPort(
             modelFactory: childModelFactory,
             resolveEffectiveModelSelection: deps.resolveEffectiveModelSelection,
             // 子 runtime 自己仍使用 request.sessionId 做事件持久化和 trace 归档；对外阻塞交互
-            // （permission / AskUserQuestion / provider runtime headers）一律路由回父 session——
+            // （permission / AskUserQuestion）一律路由回父 session——
             // 桌面 UI 只认识父 task 的 sessionId。派生收敛在 deriveChildClientPorts 一处，
             // dwf actor 与 legacy workflow child 走同一条。
             ...childClientPorts,

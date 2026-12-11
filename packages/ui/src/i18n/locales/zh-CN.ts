@@ -1,5 +1,4 @@
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
-import { requestSecurityMessagesZhCN } from "@/request-security-edition/messages.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -788,7 +787,6 @@ const zhCN: Record<string, string> = {
   "settings.source.info.version": "版本",
   "settings.source.info.hostname": "主机名",
   "settings.source.info.osUser": "系统用户",
-  "settings.source.info.deviceId": "设备 ID",
   "settings.source.unfinishedConnections": "未完成的连接",
   "settings.source.clearUnfinished": "清理全部",
   "settings.source.clearUnfinishedDescription":
@@ -953,16 +951,6 @@ const zhCN: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "可以在设置界面随时开启",
   "chat.officeSuggestions.closeError": "关闭失败，请重试",
   "occupationOnboarding.suggestionsHeading": "试试这些任务",
-  "occupationOnboarding.infrastructure": "测试/运维/安全",
-  "occupationOnboarding.product": "产品/项目/解决方案",
-  "occupationOnboarding.design": "UI/UX/视觉设计",
-  "occupationOnboarding.creator": "自媒体/内容创作",
-  "occupationOnboarding.operations": "运营/电商/客户服务",
-  "occupationOnboarding.marketing": "市场营销/品牌/公关",
-  "occupationOnboarding.finance": "金融/财务/咨询",
-  "occupationOnboarding.independent": "创业/自由职业/OPC",
-  "occupationOnboarding.accounting": "财务/审计/税务",
-  "occupationOnboarding.legal": "法律/行政/人力资源",
   "occupationOnboarding.skip": "跳过",
   // 引导组件直接引用这些 key；缺失时会显示原始 key，并影响复用该文案的界面。
   "occupationOnboarding.start": "开始使用",
@@ -970,16 +958,9 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.saving": "正在保存…",
   "occupationOnboarding.back": "返回",
   "occupationOnboarding.error": "保存失败，请重试。",
-  "occupationOnboarding.stepRole": "工作方向",
   "occupationOnboarding.stepPreferences": "助手偏好",
   "occupationOnboarding.heroTitle": "多智能体协同工作",
   "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
-  "occupationOnboarding.title": "您的主要工作方向是？",
-  "occupationOnboarding.description": "选择最接近您日常工作的一项，让 ANet One 更懂您的工作。",
-  "occupationOnboarding.office": "白领 / 办公人群",
-  "occupationOnboarding.developer": "软件开发/数据/AI",
-  "occupationOnboarding.student": "学生/教师/科研",
-  "occupationOnboarding.other": "其他职业",
   "occupationOnboarding.preferences": "选择您的工作助手偏好",
   "occupationOnboarding.preferencesDescription": "按需开启以下功能。",
   "occupationOnboarding.migration": "迁移会话数据",
@@ -1195,9 +1176,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.publishSucceededWithSkips": "分享链接已生成，部分内容未完整包含在分享中",
   "conversationShare.copyFailed": "复制分享链接失败",
   "conversationShare.error.serviceUnavailable": "分享服务暂时异常，请稍后重试。",
-  "conversationShare.error.safetyCheckRejected":
-    "内容未通过安全检查，请调整所选对话或文件后再分享。",
-  "conversationShare.error.safetyCheckUnavailable": "安全检查服务暂不可用，请稍后重试。",
   "conversationShare.error.preparationNotFound": "分享准备记录已失效，请重新生成链接。",
   "conversationShare.error.preparationExpired": "分享准备已过期，请重新生成链接。",
   "conversationShare.import.notAllowed": "此分享仅支持查看，无法导入。请让分享者开放导入权限。",
@@ -1223,7 +1201,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.issue.clientRequestIdLabel": "客户端请求 ID",
   "conversationShare.issue.codeLabel": "错误码",
   "conversationShare.error.network": "分享请求连接中断或超时，请检查网络后重试。",
-  "conversationShare.error.safetyCheckTimeout": "分享安全检查超时，请稍后重试。",
   "conversationShare.error.invalidSelection": "所选对话已发生变化，请重新打开分享面板并选择。",
   "conversationShare.error.invalidConversation":
     "所选对话内容暂时无法发布，请取消最近选择的轮次后重试；仍然失败请在错误详情中复制 request-id 反馈。",
@@ -1330,10 +1307,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.issue.contentBlocksLimit":
     "所选内容包含 {actual} 个内容块，超过上限 {limit}，请减少所选轮次。",
   "conversationShare.issue.preparationStale": "本次分享的状态已变化，请重新生成链接。",
-  "conversationShare.issue.conversationSafetyRejected":
-    "所选对话的文字内容未通过安全检查，请减少或调整所选轮次后重试。",
-  "conversationShare.issue.artifactSafetyRejected":
-    "第 {turnOrdinal} 轮的 {artifactDisplayName} 未通过安全检查，请取消该轮或移除该文件后重试。",
   "conversationShare.issue.details": "错误详情",
   "conversationShare.issue.requestIdLabel": "服务端请求 ID",
   "conversationShare.issue.requestId": "服务端请求 ID：{requestId}",
@@ -2291,7 +2264,8 @@ const zhCN: Record<string, string> = {
   "modelTrajectory.refresh": "刷新",
   "modelTrajectory.close": "关闭",
   "modelTrajectory.loading": "正在加载调用轨迹…",
-  "modelTrajectory.empty": "暂无模型调用记录（仅 ANet One Agent 会落盘 model-io）",
+  "modelTrajectory.empty":
+    "此对话没有模型调用记录。仅当“设置 > 行为与工具”中的“记录模型 I/O”开启时，才会记录模型调用。",
   "modelTrajectory.error": "读取调用轨迹失败",
   "modelTrajectory.truncatedNotice": "记录过多，仅展示最近的调用",
   "modelTrajectory.summaryCalls": "{count} 次调用",
@@ -2751,12 +2725,8 @@ const zhCN: Record<string, string> = {
   "appHeader.openProviderConfigInEditorFailed": "无法在 {editor} 中打开 Provider 配置文件",
   "workspaceHeader.help.menu": "帮助",
   "workspaceHeader.help.issueReport": "问题上报",
-  "workspaceHeader.help.feedbackForm": "反馈表单",
   "workspaceHeader.help.reportVulnerability": "提交漏洞",
   "workspaceHeader.help.docs": "产品文档",
-  "workspaceHeader.help.copyDeviceMid": "复制设备 MID",
-  "workspaceHeader.help.deviceMidCopied": "设备 MID 已复制",
-  "workspaceHeader.help.deviceMidCopyFailed": "复制设备 MID 失败，请检查剪贴板权限后重试。",
   "titleBar.menu.file": "文件",
   "titleBar.menu.view": "视图",
   "titleBar.menu.help": "帮助",
@@ -3208,7 +3178,6 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "已刷新远程控制二维码",
   "webRemoteControl.refreshQr.failed": "刷新远程控制二维码失败：{error}",
   "webRemoteControl.stop": "停止",
-  "webRemoteControl.pullMobileLogs": "拉取手机日志",
   "webRemoteControl.switchWorkspace": "切换工作区",
   "webRemoteControl.expandNavigation": "展开任务和工作区",
   "webRemoteControl.collapseNavigation": "收起任务和工作区",
@@ -3938,9 +3907,6 @@ const zhCN: Record<string, string> = {
   "settings.notificationDescription": "任务完成、失败或需要确认时发送桌面通知。",
   "settings.notificationSound": "通知声音",
   "settings.notificationSoundDescription": "通知开启后，可单独关闭任务通知提示音。",
-  "settings.mobilePush": "手机推送通知",
-  "settings.mobilePushDescription":
-    "任务完成、失败或需要确认时，会推送到已登录此账户的手机端 App。",
   "notification.taskWithTitle": "任务：{title}",
   "notification.taskWaiting": "任务等待您的确认",
   "notification.completed": "任务已完成",
@@ -3991,9 +3957,9 @@ const zhCN: Record<string, string> = {
     "除了 /workflow 命令，模型也会根据您的意图主动运行工作流。",
   "settings.dynamicWorkflow.defaultTag": "默认",
   "settings.dynamicWorkflow.saveError": "保存动态工作流设置失败",
-  "settings.modelIoFullRetention": "完整保留模型 I/O",
-  "settings.modelIoFullRetentionDescription":
-    "保留完整的模型请求和响应，不自动压缩、限制大小或删除旧记录。",
+  "settings.modelIoRecording": "记录模型 I/O",
+  "settings.modelIoRecordingDescription":
+    "在本机保存模型请求与响应，供调用轨迹查看。较早的记录会被自动删除，凭据会被脱敏。",
   "settings.performanceMode": "性能模式",
   "settings.performanceModeDescription": "精简渲染输出，提高性能。",
   "settings.taskAutoArchive": "自动归档旧会话",
@@ -4118,9 +4084,9 @@ const zhCN: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "工具输出与临时缓存",
   "resourceManager.storage.category.modelTrajectory": "模型调用轨迹",
   "resourceManager.storage.category.devTraces": "开发诊断抓包",
-  "resourceManager.storage.category.logs": "日志与崩溃报告",
+  "resourceManager.storage.category.logs": "日志",
   "resourceManager.storage.category.backups": "备份",
-  "resourceManager.storage.category.exports": "导出与反馈包",
+  "resourceManager.storage.category.exports": "导出",
   "resourceManager.storage.category.runtimes": "Agent 运行时与插件",
   "resourceManager.storage.category.config": "配置、凭据与工作区",
   "resourceManager.storage.category.other": "其他",
@@ -4133,10 +4099,9 @@ const zhCN: Record<string, string> = {
   "resourceManager.storage.categoryDescription.modelTrajectory":
     "模型请求与响应的完整记录，用于查看调用轨迹。",
   "resourceManager.storage.categoryDescription.devTraces": "开发态协议抓包与已退役的诊断目录。",
-  "resourceManager.storage.categoryDescription.logs":
-    "应用与 Agent 日志、崩溃报告；清理时保留当天。",
+  "resourceManager.storage.categoryDescription.logs": "应用与 Agent 日志；清理时保留当天。",
   "resourceManager.storage.categoryDescription.backups": "升级或迁移前自动留下的数据库与配置副本。",
-  "resourceManager.storage.categoryDescription.exports": "导出的日志包与反馈附件。",
+  "resourceManager.storage.categoryDescription.exports": "导出的日志包。",
   "resourceManager.storage.categoryDescription.runtimes":
     "内置 Agent 运行时、Computer Use 组件与插件。",
   "resourceManager.storage.categoryDescription.config": "设置、凭据、记忆与默认工作区文件。",
@@ -5607,10 +5572,6 @@ const zhCN: Record<string, string> = {
   "chat.message.copy": "复制",
   "chat.message.copy.copied": "已复制",
   "chat.message.copy.requiresFull": "加载完整消息后复制",
-  "chat.message.like": "赞",
-  "chat.message.liked": "已赞",
-  "chat.message.dislike": "踩",
-  "chat.message.disliked": "已踩",
   "chat.message.fork": "分叉",
   "chat.message.forking": "正在分叉...",
   "chat.message.fork.unavailable": "任务结束后可分叉",
@@ -6891,6 +6852,8 @@ const zhCN: Record<string, string> = {
   "chat.attachments.clipboardText": "粘贴文本",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "打开图片预览",
+  "chat.image.remote.load": "加载来自 {host} 的图片",
+  "chat.image.remote.blocked": "远程图片未加载",
   "chat.attachments.preview.openVideo": "打开视频预览",
   "chat.attachments.preview.openText": "打开文本附件",
   "chat.attachments.topicHistory": "话题历史 · {count} 条消息",
@@ -7778,7 +7741,7 @@ const zhCN: Record<string, string> = {
   // ANet 页（specs/anet-inbox-link.md）
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
-  "anetLink.description": "本机 ANet Inbox 中的设备、待审批请求与 Agent 会话。",
+  "anetLink.description": "这台电脑在 ANet 上的本机服务、已配对设备、待审批请求与 Agent 会话。",
   "anetLink.connection.checking": "正在连接 ANet Inbox",
   "anetLink.connection.connected": "已连接 ANet Inbox",
   "anetLink.connection.inbox": "Inbox",
@@ -7896,7 +7859,6 @@ const zhCN: Record<string, string> = {
     "已在一台已配对的设备上经 ANet Inbox 允许一次 {tool} 的权限请求。",
   "anetLink.permissionBridge.deniedOnDevice":
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
-  ...requestSecurityMessagesZhCN,
   ...anetServicesMessagesZhCN,
 };
 

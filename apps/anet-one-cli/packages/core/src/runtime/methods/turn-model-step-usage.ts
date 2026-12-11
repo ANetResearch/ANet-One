@@ -42,7 +42,6 @@ export async function recordMainTurnModelUsage(
     // 就会把旧请求的 token 归到新模型。这里只消费 model step 开始时的不可变快照。
     model: input.model,
     networkEventStartIndex: input.networkEventStartIndex,
-    parentUserMessageId: state.currentUserMessageId,
     querySource: querySourceForTask(runtime.config.taskType),
     result: input.result,
     startedAt: input.startedAt,

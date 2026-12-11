@@ -1,4 +1,4 @@
-import { redactAgentDiagnosticSecrets } from "@anet-one/shared/agent-crash-diagnostic";
+import { redactAgentDiagnosticSecrets } from "#src/anet-one-agent/agentProcessExit.js";
 import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
 

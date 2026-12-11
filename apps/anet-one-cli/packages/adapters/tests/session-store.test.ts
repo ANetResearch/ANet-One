@@ -3207,8 +3207,6 @@ describe("SQLite session store", () => {
     const store = await createSqliteSessionStore({ dbPath });
     const sessionID = createSessionId("usage-observability");
     const turnID = createTurnId("usage-turn");
-    const traceID = createTraceId();
-    const messageID = createMessageId("usage-assistant");
     const toolCallID = createToolCallId("usage-tool");
     const oldTime = 1_700_000_000_000;
     const now = Date.now();
@@ -3224,12 +3222,10 @@ describe("SQLite session store", () => {
       });
 
       await store.recordModelUsage({
-        assistantMessageID: messageID,
         cacheCreationInputTokens: 4,
         cacheReadInputTokens: 30,
         completedAt: now + 1200,
         durationMs: 1200,
-        finishReason: "stop",
         id: "usage_model_recent",
         inputTokens: 44,
         logicalRequestId: "logical-recent",
@@ -3237,12 +3233,9 @@ describe("SQLite session store", () => {
         outputTokens: 2,
         providerId: "test-provider",
         querySource: "main_turn",
-        rawUsage: { inputTokens: 44 },
-        reasoningLevel: "high",
         sessionID,
         startedAt: now,
         status: "completed",
-        traceID,
         turnID,
       });
       await store.recordModelUsage({
@@ -3267,7 +3260,6 @@ describe("SQLite session store", () => {
         startedAt: now,
         status: "completed",
         toolCallCount: 1,
-        traceID,
         turnID,
       });
       await store.upsertToolUsage({
@@ -3280,7 +3272,6 @@ describe("SQLite session store", () => {
         status: "completed",
         toolCallID,
         toolName: "Read",
-        traceID,
         turnID,
       });
       await store.upsertToolUsage({
@@ -3315,6 +3306,7 @@ describe("SQLite session store", () => {
           input_tokens: number;
           output_tokens: number;
           variant: string | null;
+          trace_id: string | null;
         };
         expect(modelRow).toMatchObject({
           cache_creation_input_tokens: 4,
@@ -3322,75 +3314,11 @@ describe("SQLite session store", () => {
           computed_total_tokens: 46,
           input_tokens: 44,
           output_tokens: 2,
-          variant: "high",
+          variant: null,
+          trace_id: null,
         });
       } finally {
         db.close();
-      }
-    } finally {
-      store.close();
-      await rm(tempRoot, { force: true, recursive: true });
-    }
-  });
-
-  it("maps the domain reasoning level to the legacy model usage variant column", async () => {
-    const tempRoot = await mkdtemp(join(tmpdir(), "anet-one-usage-reasoning-level-"));
-    const dbPath = join(tempRoot, "session.sqlite");
-    const store = await createSqliteSessionStore({ dbPath });
-    const sessionID = createSessionId("usage-reasoning-level");
-
-    try {
-      await store.createSession({
-        id: sessionID,
-        projectID: createProjectId("usage-reasoning-level"),
-        slug: "usage-reasoning-level",
-        directory: tempRoot,
-        title: "usage reasoning level",
-        version: "0.1.0",
-      });
-
-      await store.recordModelUsage({
-        id: "usage_reasoning_level",
-        logicalRequestId: "logical-reasoning-level",
-        modelId: "test-model",
-        providerId: "test-provider",
-        querySource: "main_turn",
-        reasoningLevel: "high",
-        sessionID,
-        startedAt: Date.now(),
-        status: "completed",
-      });
-
-      const db = new DatabaseSync(dbPath, { readOnly: true });
-      try {
-        expect(
-          db.prepare("select variant from model_usage where id = ?").get("usage_reasoning_level"),
-        ).toEqual({ variant: "high" });
-      } finally {
-        db.close();
-      }
-
-      await store.recordModelUsage({
-        id: "usage_reasoning_level",
-        logicalRequestId: "logical-reasoning-level",
-        modelId: "test-model",
-        providerId: "test-provider",
-        querySource: "main_turn",
-        reasoningLevel: "max",
-        sessionID,
-        startedAt: Date.now(),
-        status: "completed",
-      });
-
-      const updatedDb = new DatabaseSync(dbPath, { readOnly: true });
-      try {
-        expect(
-          updatedDb
-            .prepare("select variant from model_usage where id = ?")
-            .get("usage_reasoning_level"),
-        ).toEqual({ variant: "max" });
-      } finally {
-        updatedDb.close();
       }
     } finally {
       store.close();

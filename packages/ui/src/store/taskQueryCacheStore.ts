@@ -14,7 +14,6 @@ import {
   type TaskEntityKey,
   type TaskListCacheKey,
 } from "@/lib/taskQueryCache.js";
-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
 
 export interface TaskListMembershipState {
   pinned: boolean;
@@ -998,12 +997,3 @@ export function removeTaskFromTaskQueryCaches(
 ): boolean {
   return useTaskQueryCacheStore.getState().removeTask(task);
 }
-
-// 内存诊断计数器：版本化 queryKey 只增不删，先落日志。
-uiMemoryDiagnosticsRegistry.register("taskQueryCache", () => {
-  const state = useTaskQueryCacheStore.getState();
-  return {
-    queryKeys: Object.keys(state.resultsByQueryKey).length,
-    taskMetas: Object.keys(state.taskMetaByEntityKey).length,
-  };
-});

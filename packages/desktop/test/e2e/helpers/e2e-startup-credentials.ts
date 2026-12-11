@@ -1,4 +1,3 @@
-import { isRequestSecuritySpec } from "./request-security-edition/index.js";
 export interface E2EStartupCredentialSeedOptions {
   specs?: string[];
   remoteProfile?: boolean;
@@ -15,10 +14,7 @@ export function createE2EStartupCredentialSeed(
   if (options.remoteProfile) return {};
   const requiresANetOneJwt = options.specs?.some((spec) => {
     const fileName = spec.replaceAll("\\", "/").split("/").at(-1);
-    return (
-      fileName === "conversation-session-share-popover.test.ts" ||
-      isRequestSecuritySpec(fileName)
-    );
+    return fileName === "conversation-session-share-popover.test.ts";
   });
   // Bug 原因：默认假 OAuth 即使没有 JWT，仍会访问真实账号控制面并触发过期弹窗。
   // 默认空凭据；只有显式账号 mock 或 JWT 专项采用合成身份，不再逐条排除普通用例。

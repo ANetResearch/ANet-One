@@ -5,7 +5,7 @@ import type {
   ANetOneAgentRuntimeLifecycleEvent,
   ANetOneAgentWorkspaceTarget,
 } from "@anet-one/services";
-import type { ConversationTelemetryInput } from "@anet-one/shared/anet-one-protocol-v4";
+import type { SessionActivity } from "@anet-one/shared/anet-one-protocol-v4";
 
 export interface TaskActivityTracker extends IDisposable {
   readonly onDidChangeRunningTaskCount: Event<number>;
@@ -14,14 +14,14 @@ export interface TaskActivityTracker extends IDisposable {
 
 type AgentActivitySource = Pick<
   IANetOneAgentService,
-  "onAgentRuntimeLifecycle" | "onDynamicConversationTelemetryFact"
+  "onAgentRuntimeLifecycle" | "onDynamicSessionActivity"
 >;
 
 interface WorkspaceActivity {
   target: ANetOneAgentWorkspaceTarget;
   activeSessionIds: Set<string>;
   runtimeIdentity: string;
-  telemetry: IDisposable;
+  activity: IDisposable;
 }
 
 function workspaceKey(target: ANetOneAgentWorkspaceTarget): string {
@@ -49,18 +49,18 @@ export function createTaskActivityTracker(
   const removeWorkspace = (key: string, runtimeIdentity?: string): void => {
     const current = workspaces.get(key);
     if (!current || (runtimeIdentity && current.runtimeIdentity !== runtimeIdentity)) return;
-    current.telemetry.dispose();
+    current.activity.dispose();
     workspaces.delete(key);
     publishCount();
   };
 
-  const acceptFact = (key: string, fact: ConversationTelemetryInput): void => {
+  const acceptActivity = (key: string, activity: SessionActivity): void => {
     const workspace = workspaces.get(key);
     if (!workspace) return;
-    if (fact.kind === "turn.started") {
-      workspace.activeSessionIds.add(fact.sessionId);
-    } else if (fact.kind === "turn.terminal") {
-      workspace.activeSessionIds.delete(fact.sessionId);
+    if (activity.kind === "turn.started") {
+      workspace.activeSessionIds.add(activity.sessionId);
+    } else if (activity.kind === "turn.ended") {
+      workspace.activeSessionIds.delete(activity.sessionId);
     } else {
       return;
     }
@@ -76,10 +76,8 @@ export function createTaskActivityTracker(
     }
     removeWorkspace(key);
     const activeSessionIds = new Set<string>();
-    const telemetry = source?.onDynamicConversationTelemetryFact(event)((fact) =>
-      acceptFact(key, fact),
-    );
-    if (!telemetry) return;
+    const activity = source?.onDynamicSessionActivity(event)((value) => acceptActivity(key, value));
+    if (!activity) return;
     workspaces.set(key, {
       activeSessionIds,
       target: {
@@ -87,7 +85,7 @@ export function createTaskActivityTracker(
         ...(event.workspaceIdentity ? { workspaceIdentity: event.workspaceIdentity } : {}),
       },
       runtimeIdentity: event.runtimeIdentity.identity,
-      telemetry,
+      activity,
     });
   };
 
@@ -102,7 +100,7 @@ export function createTaskActivityTracker(
       if (disposed) return;
       disposed = true;
       lifecycle?.dispose();
-      for (const workspace of workspaces.values()) workspace.telemetry.dispose();
+      for (const workspace of workspaces.values()) workspace.activity.dispose();
       workspaces.clear();
       runningTaskCount = 0;
       changed.dispose();

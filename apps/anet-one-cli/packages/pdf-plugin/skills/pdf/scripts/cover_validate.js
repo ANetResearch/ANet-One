@@ -323,8 +323,15 @@ async function main() {
 
   try {
     const page = await browser.newPage({ viewport: { width: widthPx, height: heightPx } });
+    // Validation never fetches from the network: only file:, data:, blob: and about: resources load.
+    const blocked = new Set();
+    await page.route((u) => !/^(file|data|blob|about):$/.test(u.protocol), (route) => {
+      blocked.add(new URL(route.request().url()).host);
+      return route.abort('blockedbyclient');
+    });
     await page.goto('file://' + absIn, { waitUntil: 'networkidle' });
     console.log(`   ✓ HTML loaded`);
+    if (blocked.size) console.log(`   ⚠ Network resources not loaded (offline rendering): ${[...blocked].join(', ')}`);
 
     // Wait for fonts
     const fontsLoaded = await page.evaluate(() =>

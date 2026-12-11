@@ -332,7 +332,6 @@ export const conversationShareArtifactUploadDataSchema = z.object({
   size_bytes: z.number().int().nonnegative(),
   sha256: conversationShareSha256Schema,
   status: z.literal("uploaded"),
-  safety_status: z.string().trim().min(1),
 });
 export type ConversationShareArtifactUpload = z.infer<
   typeof conversationShareArtifactUploadDataSchema
@@ -477,9 +476,6 @@ export const conversationShareKnownErrorCodeSchema = z.union([
   z.literal(3212),
   z.literal(3213),
   z.literal(3214),
-  z.literal(3215),
-  z.literal(3216),
-  z.literal(3217),
   z.literal(3218),
 ]);
 export type ConversationShareApiErrorCode = z.infer<typeof conversationShareKnownErrorCodeSchema>;
@@ -501,9 +497,6 @@ const SHARE_ERROR_KIND_BY_CODE = {
   3212: "expired",
   3213: "authentication_required",
   3214: "import_not_allowed",
-  3215: "safety_check_pending",
-  3216: "safety_check_rejected",
-  3217: "safety_check_unavailable",
   3218: "revoked",
 } as const satisfies Record<ConversationShareApiErrorCode, string>;
 

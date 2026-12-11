@@ -798,7 +798,6 @@ const hiIN: Record<string, string> = {
   "settings.source.info.version": "वर्शन",
   "settings.source.info.hostname": "होस्टनेम",
   "settings.source.info.osUser": "सिस्टम यूज़र",
-  "settings.source.info.deviceId": "डिवाइस ID",
   "settings.source.unfinishedConnections": "अधूरे कनेक्शन",
   "settings.source.clearUnfinished": "सभी साफ़ करें",
   "settings.source.clearUnfinishedDescription":
@@ -979,33 +978,16 @@ const hiIN: Record<string, string> = {
   "chat.officeSuggestions.closeDescription": "आप सेटिंग्स में इन्हें फिर से चालू कर सकते हैं।",
   "chat.officeSuggestions.closeError": "सुझाव बंद नहीं हो सके। फिर कोशिश करें।",
   "occupationOnboarding.suggestionsHeading": "सुझाए गए टास्क",
-  "occupationOnboarding.infrastructure": "QA / आईटी संचालन / सुरक्षा",
-  "occupationOnboarding.product": "प्रोडक्ट / प्रोजेक्ट / समाधान",
-  "occupationOnboarding.design": "UI / UX / विज़ुअल डिज़ाइन",
-  "occupationOnboarding.creator": "मीडिया / कंटेंट निर्माण",
-  "occupationOnboarding.operations": "संचालन / वाणिज्य / ग्राहक सेवा",
-  "occupationOnboarding.marketing": "मार्केटिंग / ब्रांड / जनसंपर्क",
-  "occupationOnboarding.finance": "वित्त / लेखांकन / परामर्श",
-  "occupationOnboarding.independent": "उद्यमिता / फ़्रीलांसिंग / OPC",
-  "occupationOnboarding.accounting": "लेखांकन / ऑडिट / कर",
-  "occupationOnboarding.legal": "कानून / प्रशासन / HR",
   "occupationOnboarding.skip": "छोड़ें",
   "occupationOnboarding.start": "शुरू करें",
   "occupationOnboarding.continue": "आगे",
   "occupationOnboarding.saving": "सहेजा जा रहा है...",
   "occupationOnboarding.back": "पीछे",
   "occupationOnboarding.error": "सहेजा नहीं जा सका। फिर कोशिश करें।",
-  "occupationOnboarding.stepRole": "आपका काम",
   "occupationOnboarding.stepPreferences": "पसंद",
   "occupationOnboarding.heroTitle": "साथ मिलकर काम करने वाले एजेंट",
   "occupationOnboarding.heroDescription":
     "कई एजेंटों के साथ मिलकर जटिल लक्ष्य पूरे करें।\nआप जहाँ भी हों, नियंत्रण आपके हाथ में रहे।",
-  "occupationOnboarding.title": "आप क्या काम करते हैं?",
-  "occupationOnboarding.description": "अपने रोज़मर्रा के काम से सबसे ज़्यादा मेल खाने वाला विकल्प चुनें।",
-  "occupationOnboarding.office": "ऑफ़िस पेशेवर",
-  "occupationOnboarding.developer": "सॉफ़्टवेयर / डेटा / AI",
-  "occupationOnboarding.student": "विद्यार्थी / शिक्षण / शोध",
-  "occupationOnboarding.other": "अन्य पेशे",
   "occupationOnboarding.preferences": "अपने काम के असिस्टेंट को अपनी पसंद के अनुसार ढालें",
   "occupationOnboarding.preferencesDescription": "चुनें कि कौन-सी सुविधाएँ चालू करनी हैं।",
   "occupationOnboarding.migration": "बातचीत माइग्रेट करें",
@@ -1228,10 +1210,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.publishSucceededWithSkips": "शेयर लिंक बन गया; कुछ सामग्री पूरी तरह शामिल नहीं है",
   "conversationShare.copyFailed": "शेयर लिंक कॉपी नहीं हो सका",
   "conversationShare.error.serviceUnavailable": "शेयर सेवा फ़िलहाल उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
-  "conversationShare.error.safetyCheckRejected":
-    "सामग्री सुरक्षा जाँच में पास नहीं हुई। चुनी गई बातचीत या फ़ाइलों का चयन बदलें।",
-  "conversationShare.error.safetyCheckUnavailable":
-    "सुरक्षा जाँच सेवा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
   "conversationShare.error.preparationNotFound":
     "शेयर की तैयारी का रिकॉर्ड अब उपलब्ध नहीं है। नया लिंक बनाएँ।",
   "conversationShare.error.preparationExpired":
@@ -1263,8 +1241,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.issue.codeLabel": "त्रुटि कोड",
   "conversationShare.error.network":
     "शेयर करने के दौरान कनेक्शन टूट गया या उसका समय समाप्त हो गया। अपना नेटवर्क जाँचें और फिर कोशिश करें।",
-  "conversationShare.error.safetyCheckTimeout":
-    "शेयर की सुरक्षा जाँच में बहुत समय लग गया। बाद में फिर कोशिश करें।",
   "conversationShare.error.invalidSelection":
     "चुनी गई बातचीत बदल गई है। शेयर पैनल फिर से खोलें और बातचीत दोबारा चुनें।",
   "conversationShare.error.invalidConversation":
@@ -1390,10 +1366,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.issue.contentBlocksLimit":
     "चयन में {actual} सामग्री ब्लॉक हैं, जो {limit} की सीमा से अधिक हैं। कम टर्न चुनें।",
   "conversationShare.issue.preparationStale": "शेयर करने का यह प्रयास अब मान्य नहीं है। लिंक फिर से बनाएँ।",
-  "conversationShare.issue.conversationSafetyRejected":
-    "बातचीत का टेक्स्ट सुरक्षा जाँच में पास नहीं हुआ। कम टर्न चुनें या चयन बदलें, फिर दोबारा कोशिश करें।",
-  "conversationShare.issue.artifactSafetyRejected":
-    "टर्न {turnOrdinal} में {artifactDisplayName} सुरक्षा जाँच में पास नहीं हुई। इस टर्न का चयन हटाएँ या फ़ाइल हटाएँ, फिर दोबारा कोशिश करें।",
   "conversationShare.issue.details": "त्रुटि का विवरण",
   "conversationShare.issue.requestIdLabel": "सर्वर अनुरोध ID",
   "conversationShare.issue.requestId": "सर्वर अनुरोध ID: {requestId}",
@@ -2379,7 +2351,8 @@ const hiIN: Record<string, string> = {
   "modelTrajectory.refresh": "रीफ़्रेश करें",
   "modelTrajectory.close": "बंद करें",
   "modelTrajectory.loading": "कॉल ट्रेस लोड हो रहा है...",
-  "modelTrajectory.empty": "कोई मॉडल कॉल दर्ज नहीं है (सिर्फ़ ANet One Agent ही model-io लिखता है)",
+  "modelTrajectory.empty":
+    "इस बातचीत के लिए कोई मॉडल कॉल रिकॉर्ड नहीं है। मॉडल कॉल केवल तभी रिकॉर्ड होती हैं जब सेटिंग्स > व्यवहार और टूल में मॉडल I/O रिकॉर्ड करें चालू हो।",
   "modelTrajectory.error": "कॉल ट्रेस लोड नहीं हो सका",
   "modelTrajectory.truncatedNotice": "रिकॉर्ड बहुत ज़्यादा हैं। सबसे हाल के कॉल दिखाए जा रहे हैं",
   "modelTrajectory.summaryCalls": "{count} कॉल",
@@ -2867,10 +2840,6 @@ const hiIN: Record<string, string> = {
   "workspaceHeader.help.issueReport": "समस्या की रिपोर्ट करें",
   "workspaceHeader.help.reportVulnerability": "सुरक्षा खामी की रिपोर्ट करें",
   "workspaceHeader.help.docs": "प्रोडक्ट दस्तावेज़",
-  "workspaceHeader.help.copyDeviceMid": "डिवाइस MID कॉपी करें",
-  "workspaceHeader.help.deviceMidCopied": "डिवाइस MID कॉपी हो गया",
-  "workspaceHeader.help.deviceMidCopyFailed":
-    "डिवाइस MID कॉपी नहीं हो सका। क्लिपबोर्ड ऐक्सेस की अनुमति जाँचें और फिर कोशिश करें।",
   "titleBar.menu.file": "फ़ाइल",
   "titleBar.menu.view": "व्यू",
   "titleBar.menu.help": "सहायता",
@@ -3333,7 +3302,6 @@ const hiIN: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "रिमोट कंट्रोल का QR कोड रीफ़्रेश हो गया",
   "webRemoteControl.refreshQr.failed": "रिमोट कंट्रोल का QR कोड रीफ़्रेश नहीं हो सका: {error}",
   "webRemoteControl.stop": "रोकें",
-  "webRemoteControl.pullMobileLogs": "फ़ोन से लॉग प्राप्त करें",
   "webRemoteControl.switchWorkspace": "वर्कस्पेस बदलें",
   "webRemoteControl.expandNavigation": "टास्क और वर्कस्पेस की सूची फैलाएँ",
   "webRemoteControl.collapseNavigation": "टास्क और वर्कस्पेस की सूची समेटें",
@@ -4087,9 +4055,6 @@ const hiIN: Record<string, string> = {
   "settings.notificationSound": "नोटिफ़िकेशन की आवाज़",
   "settings.notificationSoundDescription":
     "नोटिफ़िकेशन चालू होने पर भी आप टास्क नोटिफ़िकेशन की आवाज़ अलग से बंद कर सकते हैं।",
-  "settings.mobilePush": "मोबाइल पुश नोटिफ़िकेशन",
-  "settings.mobilePushDescription":
-    "टास्क पूरा होने, विफल होने या आपकी पुष्टि की ज़रूरत होने पर, इस खाते से लॉगिन किए गए मोबाइल ऐप पर नोटिफ़िकेशन भेजा जाता है।",
   "notification.taskWithTitle": "टास्क: {title}",
   "notification.taskWaiting": "टास्क आपकी पुष्टि का इंतज़ार कर रहा है",
   "notification.completed": "टास्क पूरा हुआ",
@@ -4142,9 +4107,9 @@ const hiIN: Record<string, string> = {
     "आप /workflow टाइप कर सकते हैं। आपके अनुरोध के लिए वर्कफ़्लो की ज़रूरत होने पर मॉडल उसे खुद भी शुरू कर सकता है।",
   "settings.dynamicWorkflow.defaultTag": "डिफ़ॉल्ट",
   "settings.dynamicWorkflow.saveError": "डायनेमिक वर्कफ़्लो सेटिंग सहेजी नहीं जा सकी",
-  "settings.modelIoFullRetention": "मॉडल का पूरा I/O रखें",
-  "settings.modelIoFullRetentionDescription":
-    "मॉडल के सभी अनुरोध और जवाब पूरे रखें। उन पर कम्प्रेशन या आकार की सीमा लागू नहीं होगी और वे अपने आप नहीं हटेंगे।",
+  "settings.modelIoRecording": "मॉडल I/O रिकॉर्ड करें",
+  "settings.modelIoRecordingDescription":
+    "मॉडल ट्रैजेक्टरी दृश्य के लिए मॉडल के अनुरोध और जवाब इस कंप्यूटर पर सहेजे जाते हैं। पुराने रिकॉर्ड अपने आप हटा दिए जाते हैं और क्रेडेंशियल छिपाए जाते हैं।",
   "settings.performanceMode": "परफ़ॉर्मेंस मोड",
   "settings.performanceModeDescription": "परफ़ॉर्मेंस बेहतर करने के लिए रेंडर किए गए आउटपुट को सरल बनाएँ।",
   "settings.taskAutoArchive": "पुराने सेशन अपने आप आर्काइव करें",
@@ -4268,9 +4233,9 @@ const hiIN: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "टूल आउटपुट और अस्थायी कैश",
   "resourceManager.storage.category.modelTrajectory": "मॉडल कॉल की ट्रैजेक्टरी",
   "resourceManager.storage.category.devTraces": "डेवलपमेंट ट्रेस",
-  "resourceManager.storage.category.logs": "लॉग और क्रैश रिपोर्ट",
+  "resourceManager.storage.category.logs": "लॉग",
   "resourceManager.storage.category.backups": "बैकअप",
-  "resourceManager.storage.category.exports": "एक्सपोर्ट और फ़ीडबैक बंडल",
+  "resourceManager.storage.category.exports": "एक्सपोर्ट",
   "resourceManager.storage.category.runtimes": "एजेंट रनटाइम और प्लगइन",
   "resourceManager.storage.category.config": "सेटिंग्स, क्रेडेंशियल और वर्कस्पेस",
   "resourceManager.storage.category.other": "अन्य",
@@ -4284,11 +4249,10 @@ const hiIN: Record<string, string> = {
     "मॉडल के अनुरोधों और जवाबों के पूरे रिकॉर्ड, जिनका इस्तेमाल मॉडल कॉल का क्रम दिखाने के लिए होता है।",
   "resourceManager.storage.categoryDescription.devTraces":
     "डेवलपमेंट के दौरान कैप्चर किया गया प्रोटोकॉल ट्रैफ़िक और अब इस्तेमाल न होने वाली डायग्नोस्टिक्स डायरेक्टरी।",
-  "resourceManager.storage.categoryDescription.logs":
-    "ऐप और एजेंट के लॉग और क्रैश रिपोर्ट। आज की फ़ाइलें रखी जाती हैं।",
+  "resourceManager.storage.categoryDescription.logs": "ऐप और एजेंट के लॉग। आज की फ़ाइलें रखी जाती हैं।",
   "resourceManager.storage.categoryDescription.backups":
     "अपग्रेड या माइग्रेशन से पहले बनाई गई डेटाबेस और सेटिंग्स की प्रतियाँ।",
-  "resourceManager.storage.categoryDescription.exports": "एक्सपोर्ट किए गए लॉग बंडल और फ़ीडबैक अटैचमेंट।",
+  "resourceManager.storage.categoryDescription.exports": "एक्सपोर्ट किए गए लॉग बंडल।",
   "resourceManager.storage.categoryDescription.runtimes":
     "ऐप के साथ आने वाले एजेंट रनटाइम, Computer Use घटक और प्लगइन।",
   "resourceManager.storage.categoryDescription.config":
@@ -5841,10 +5805,6 @@ const hiIN: Record<string, string> = {
   "chat.message.copy": "कॉपी करें",
   "chat.message.copy.copied": "कॉपी किया गया",
   "chat.message.copy.requiresFull": "कॉपी करने से पहले पूरा संदेश लोड करें",
-  "chat.message.like": "पसंद करें",
-  "chat.message.liked": "पसंद किया",
-  "chat.message.dislike": "नापसंद करें",
-  "chat.message.disliked": "नापसंद किया",
   "chat.message.fork": "फ़ोर्क करें",
   "chat.message.forking": "फ़ोर्क हो रहा है...",
   "chat.message.fork.unavailable": "टास्क समाप्त होने के बाद फ़ोर्क करें",
@@ -7042,6 +7002,8 @@ const hiIN: Record<string, string> = {
   "chat.attachments.clipboardText": "पेस्ट किया गया टेक्स्ट",
   "chat.attachments.clipboardText.description": "{lineCount} पंक्तियाँ",
   "chat.attachments.preview.open": "इमेज का प्रीव्यू खोलें",
+  "chat.image.remote.load": "{host} से छवि लोड करें",
+  "chat.image.remote.blocked": "दूरस्थ छवि लोड नहीं की गई",
   "chat.attachments.preview.openVideo": "वीडियो का प्रीव्यू खोलें",
   "chat.attachments.preview.openText": "टेक्स्ट अटैचमेंट खोलें",
   "chat.attachments.topicHistory": "विषय का इतिहास · {count} संदेश",
@@ -7369,6 +7331,7 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.2007":
     "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+  "anet-one.error.modelSuspiciousEmpty": "मॉडल ने कोई सामग्री नहीं लौटाई।",
   "anet-one.error.providerBusiness.429": "आप बहुत तेज़ी से अनुरोध भेज रहे हैं। थोड़ी देर बाद फिर कोशिश करें।",
   "debugInfo.taskId": "टास्क ID",
   "debugInfo.traceId": "ट्रेस ID",
@@ -7923,7 +7886,8 @@ const hiIN: Record<string, string> = {
   // ANet 页（specs/anet-inbox-link.md）
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
-  "anetLink.description": "इस कंप्यूटर पर ANet Inbox से डिवाइस, स्वीकृतियाँ और एजेंट के साथ बातचीत।",
+  "anetLink.description":
+    "ANet पर यह कंप्यूटर: स्थानीय सेवाएँ, युग्मित डिवाइस, मंज़ूरियाँ और एजेंट के साथ बातचीत।",
   "anetLink.connection.checking": "ANet Inbox से कनेक्ट किया जा रहा है",
   "anetLink.connection.connected": "ANet Inbox से कनेक्ट है",
   "anetLink.connection.inbox": "Inbox",

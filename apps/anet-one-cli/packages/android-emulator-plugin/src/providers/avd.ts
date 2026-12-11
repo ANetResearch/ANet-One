@@ -63,7 +63,8 @@ export async function startEmulator(input: StartInput = {}): Promise<StartResult
   const before = new Set((await listDevices().catch(() => [])).map((item) => item.serial));
   const emulator = await requireTool("emulator");
   const env = await androidEnv();
-  const child = spawnChild(emulator, ["-avd", avd.name], {
+  // -no-metrics: the emulator otherwise reports usage statistics to Google.
+  const child = spawnChild(emulator, ["-avd", avd.name, "-no-metrics"], {
     env: Object.fromEntries(
       Object.entries({ ...process.env, ...env }).filter(
         (item): item is [string, string] => typeof item[1] === "string",

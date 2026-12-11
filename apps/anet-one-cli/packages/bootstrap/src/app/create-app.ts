@@ -40,10 +40,8 @@ import {
   type AmendWorkflowRunSettingsInput,
   type ResumeSessionResult,
 } from "@anet-one/core";
-import { createModelTelemetry } from "@anet-one/telemetry";
 import {
   createRootTraceContext,
-  ModelRequestSessionFeature,
   traceContextToLogContext,
   type TraceContext,
   type SessionId,
@@ -242,10 +240,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     ...traceContextToLogContext(traceContext),
     module: "adapters.model",
   });
-  const modelTelemetry = createModelTelemetry({
-    owner: options.telemetryOwner,
-    sessionId,
-  });
   let nodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
   let ownedNodeReplBrowserBroker: NodeReplBrowserBroker | undefined;
   let providerModelRuntime: ApiProviderModelRuntime | undefined;
@@ -357,8 +351,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             permissionBroker: options.permissionBroker,
             providerRegistry: options.providerRegistry,
             configuredDefaultModelSelection: options.configuredDefaultModelSelection,
-            providerEndpointRoutingPort: options.providerEndpointRoutingPort,
-            providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
             readReplyLanguage: options.readReplyLanguage,
             modelAdapter: options.modelAdapter,
             env: options.env,
@@ -604,7 +596,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     const executionPort =
       options.executionPort ??
       createNodeExecutionAdapter({
-        onToolExecResource: options.onToolExecResource,
         network: {
           httpProxy: configResult.config.network.httpProxy,
           noProxy: configResult.config.network.noProxy,
@@ -628,7 +619,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         noProxy: configResult.config.network.noProxy,
         caCertFile: configResult.config.network.caCertFile,
       });
-    const providerEndpointRoutingPort = options.providerEndpointRoutingPort;
     markMcpAdapterInitialized({
       configuredMcpServers,
       hasInjectedMcpPort: options.mcpPort !== undefined,
@@ -762,7 +752,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
 
     const modelExecutionConfig = createRuntimeAiSdkModelExecutionConfig(options.env, {
       appVersion,
-      endpointRoutingPort: providerEndpointRoutingPort,
       network: configResult.config.network,
       sourceTitle: options.sourceTitle,
     });
@@ -772,20 +761,16 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         env: options.env,
         logger: modelLogger,
         modelIoDir,
-        modelIoFullRetentionEnabled: options.modelIoFullRetentionEnabled,
+        modelIoRecordingEnabled: options.modelIoRecordingEnabled,
         executionConfig: modelExecutionConfig,
-        statusSink: modelTelemetry.statusSink,
         streamIdleTimeoutMs: configResult.config.modelStream.idleTimeoutMs,
       });
-    if (options.modelAdapter && modelTelemetry.statusSink) {
-      modelAdapter.addStatusSink(modelTelemetry.statusSink);
-    }
     // 进程级并发治理器：run service 拿它的窄端口给
     // driver（每个 actor runtime 一个请求级准入端口）；主 runtime 挂它的 observer（下面 deps）——
     // 不排队、不看冷却，但计入在飞并喂信号。进程级单例——配额本就在账号上，不按会话分。
-    // 不再经 adapter 级 addStatusSink 喂信号：同一事件只能沿 ticket 喂一次。
+    // 治理器只经 ticket 喂信号：同一事件只能沿 ticket 喂一次。
     const workflowConcurrencyGovernor = getWorkflowConcurrencyGovernor();
-    modelAdapter.setModelIoFullRetentionEnabled(options.modelIoFullRetentionEnabled ?? false);
+    modelAdapter.setModelIoRecordingEnabled(options.modelIoRecordingEnabled ?? false);
     providerModelRuntime = new ApiProviderModelRuntime({
       registry: options.providerRegistry,
       modelAdapter,
@@ -796,7 +781,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     // 新建的 Model 才看得到，child 不各自冻结一份。
     const modelFactory = providerModelRuntime.modelFactory;
     const scriptWorkflowFacade = createScriptWorkflowBridge({
-      agentTelemetry: modelTelemetry.agentExecution,
       appOptions: options,
       appVersion,
       artifactStore,
@@ -875,7 +859,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
                   ).configOverrides,
                 },
                 deps: {
-                  agentTelemetry: modelTelemetry.agentExecution,
                   appOptions: options,
                   appVersion,
                   artifactStore,
@@ -962,15 +945,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             registerResidencyBlockingWork: (work) => {
               void getRuntime().trackResidencyBlockingWork(work);
             },
-            // 发起锚点：CreateWorkflow 在父会话的活动轮里执行，
-            // 那一轮的 inputId 就是子代理 agent_step 要挂的 message。trace.turnId 对不上活动轮
-            // （理论上不该发生）就交回 submit 侧兜底铸值，绝不把别的轮的 id 记成锚点。
-            resolveLaunchInputId: (trace) => {
-              const active = getRuntime().getActiveTurnInfo();
-              return active !== undefined && active.turnId === trace.turnId
-                ? active.inputId
-                : undefined;
-            },
             ...(isDynamicWorkflowTaskLinkStore(sessionStore)
               ? { taskLinkStore: sessionStore }
               : {}),
@@ -1032,7 +1006,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             },
           }
         : {}),
-      agentTelemetry: modelTelemetry.agentExecution,
       // 主代理的模型请求过治理器的 observer：立即放行，但让治理器看见它的 429 / 成功。
       modelRequestAdmission: workflowConcurrencyGovernor.observer(),
       // 主代理的 subagent 不是 observer：和 workflow run 一样排队、看冷却，同一父会话共用一条队列。
@@ -1064,7 +1037,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       eventSink: options.eventSink,
       modelFactory,
       modelIoDir,
-      providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
       readReplyLanguage: options.readReplyLanguage,
       resolveEffectiveModelSelection: options.resolveEffectiveModelSelection,
       isRemoteWorkspace: () =>
@@ -1113,12 +1085,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
               source: "command",
               traceContext: resolverOptions?.traceContext ?? traceContext,
             });
-            // 同一展开点打会话能力标签（docs/design/v2/model/session-features-header.md）；
-            // 灰度关闭时命令不展开、不进入本分支，所以不打。
-            runtime?.recordSessionFeature({
-              feature: ModelRequestSessionFeature.WorkflowCmd,
-              traceContext: resolverOptions?.traceContext ?? traceContext,
-            });
           }
           return builtin.prompt;
         }
@@ -1140,7 +1106,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       traceContext,
     });
     const workflowFacade = createWorkflowFacade({
-      agentTelemetry: modelTelemetry.agentExecution,
       appOptions: options,
       appVersion,
       artifactStore,
@@ -1358,8 +1323,8 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         workspaceHookRuntimeSecurity?.reloadTrust() ?? Promise.resolve(),
       reloadWorkspaceMcpTrust: () =>
         mcpPort?.refreshWorkspaceTrustAdmission?.() ?? Promise.resolve(),
-      setModelIoFullRetentionEnabled: (enabled) =>
-        modelAdapter.setModelIoFullRetentionEnabled(enabled),
+      setModelIoRecordingEnabled: (enabled) =>
+        modelAdapter.setModelIoRecordingEnabled(enabled),
       readToolResultArtifact: (uri) =>
         artifactStore.readToolResultArtifact({ uri, trace: traceContext }),
       // wire/staging 全程是 decoded chunk；只有完整 checksum commit 后才在
@@ -1484,19 +1449,7 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             await closeSession?.();
           }
         } finally {
-          try {
-            providerModelRuntime?.dispose();
-          } finally {
-            try {
-              await modelTelemetry.shutdown();
-            } catch (error) {
-              // 遥测失败不表示 session 仍占用运行资源，也不能覆盖真正的关闭错误。
-              logger.warn("Session telemetry shutdown failed", {
-                event: "session.telemetry_shutdown.failed",
-                error: error instanceof Error ? error.message : String(error),
-              });
-            }
-          }
+          providerModelRuntime?.dispose();
         }
       },
       ...workflowFacade,
@@ -1679,7 +1632,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       () => undefined,
     );
     providerModelRuntime?.dispose();
-    void modelTelemetry.shutdown().catch(() => undefined);
     void ownedNodeReplBrowserBroker?.close();
     startupTimer.fail("ANet One app startup failed", error, {
       context: { sessionId, workingDirectory },

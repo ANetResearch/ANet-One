@@ -8,7 +8,6 @@ import {
 import { classifyModelFailure, inspectProviderFailure } from "./failure-classifier.js";
 import { getResponseHeaders, unwrapRetryError } from "./failure-inspection.js";
 import { AiSdkModelAdapterError } from "./errors.js";
-import { resolveAnthropicRequestMetadataUserId } from "./anthropic-request-metadata.js";
 import { createGenerateTextOptions } from "./runner-options.js";
 import { detectProviderBusinessFinishError } from "./provider-finish-business-error.js";
 import {
@@ -52,13 +51,11 @@ import type {
   AiSdkModelTextRequest,
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
-import { RequestVerificationRetry } from "./request-security-edition/recovery.js";
-import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
 import {
   nextUnrecognizedCodeStreak,
   retryAllowedByFailurePolicy,
 } from "./workflow-model-failure-policy.js";
-import { modelFailureStatusFields, providerRequestIdFromHeaders } from "./runner-telemetry.js";
+import { modelFailureStatusFields, providerRequestIdFromHeaders } from "./runner-failure-fields.js";
 import {
   repairReasoningHistoryAfterRejection,
   thinkingSignatureRejectionEvidence,
@@ -80,7 +77,7 @@ export async function runGenerateText(input: {
   retry: ResolvedAiSdkModelRetryOptions;
   runtime: AiSdkModelRuntime;
   statusSink?: ModelStatusSink;
-  modelIoFullRetentionEnabled: boolean;
+  modelIoRecordingEnabled: boolean;
 }): Promise<ModelTextResult> {
   // 重试预算档位：workflow actor 的请求带 unbounded，
   // 只放宽瞬态失败的放弃条件；状态事件里的 maxAttempts 以 0 表示无上限。
@@ -94,11 +91,10 @@ export async function runGenerateText(input: {
     transport: ModelTransportKindValue.Http,
   });
   const recordModelIO =
-    input.request.metadata?.skipTranscript !== true && shouldRecordModelIO(input.env);
+    input.request.metadata?.skipTranscript !== true && shouldRecordModelIO(input.env, input.modelIoRecordingEnabled);
   const isDev = isDevelopmentModelIOEnv(input.env);
   let requestMessages = input.request.messages;
   let signatureRepairAttempted = false;
-  const authRetry = new RequestVerificationRetry(input.request, input.resolved);
   let emptyCompletionRetryCount = 0;
   // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下，见 workflow-model-failure-policy.ts。
   let unrecognizedCodeStreak = 0;
@@ -108,18 +104,18 @@ export async function runGenerateText(input: {
     retryAttemptLoopContinues(
       retryBudget,
       attempt,
-      input.retry.maxAttempts + Number(signatureRepairAttempted) + authRetry.extraAttempts,
+      input.retry.maxAttempts + Number(signatureRepairAttempted),
     );
     attempt += 1
   ) {
-    const retryBudgetAttempt = attempt - Number(signatureRepairAttempted) - authRetry.extraAttempts;
+    const retryBudgetAttempt = attempt - Number(signatureRepairAttempted);
     const attemptRequest = { ...input.request, messages: requestMessages };
     const startedAt = Date.now();
     let resolved = input.resolved;
     let statusContext = createAttemptStatusContext(
       {
         ...baseStatusContext,
-        maxAttempts: statusMaxAttempts(Number(signatureRepairAttempted) + authRetry.extraAttempts),
+        maxAttempts: statusMaxAttempts(Number(signatureRepairAttempted)),
       },
       attempt,
     );
@@ -155,10 +151,7 @@ export async function runGenerateText(input: {
           timestamp: new Date().toISOString(),
           type: "model_request_failed",
         },
-        {
-          ...statusPublishOptions(input),
-          failureError: unwrapRetryError(admitError),
-        },
+        statusPublishOptions(input),
       );
       throw toAdapterError(admitError, admitFailure, statusContext, attempt, {
         errorPhase: "connect",
@@ -166,19 +159,9 @@ export async function runGenerateText(input: {
     }
 
     try {
-      resolved = await resolveModelForAttempt({
-        attempt,
-        reason: authRetry.takeReason(),
-        request: attemptRequest,
-        resolveModel: input.resolveModel,
-      });
-      const anthropicMetadataUserId = await resolveAnthropicRequestMetadataUserId({
-        env: input.env,
-        providerKind: resolved.providerKind,
-        sessionId: statusContext.sessionId,
-      });
+      attemptRequest.abortSignal?.throwIfAborted();
+      resolved = input.resolveModel();
       options = createGenerateTextOptions({
-        anthropicMetadataUserId,
         env: input.env,
         includeModelIO: recordModelIO,
         request: attemptRequest,
@@ -303,7 +286,6 @@ export async function runGenerateText(input: {
       const completedAt = Date.now();
 
       recordGenerateTextDebug({
-        modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
         attempt,
         debugDir: input.debugDir,
         isDev,
@@ -370,10 +352,6 @@ export async function runGenerateText(input: {
         throw error;
       const completedAt = Date.now();
       const failure = classifyModelFailure(error, input.request.abortSignal);
-      if (error instanceof RuntimeHeadersRefreshError) {
-        failure.message = error.message;
-        failure.retryable = error.retryable;
-      }
       const providerCode = inspectProviderFailure(error).providerErrorCode;
       unrecognizedCodeStreak = nextUnrecognizedCodeStreak(
         unrecognizedCodeStreak,
@@ -395,26 +373,17 @@ export async function runGenerateText(input: {
         requestMessages = repairedMessages;
         statusContext = {
           ...statusContext,
-          maxAttempts: statusMaxAttempts(1 + authRetry.extraAttempts),
+          maxAttempts: statusMaxAttempts(1),
         };
       }
       const canRetryWithFailurePolicy =
         retryBudgetAllows(retryBudget, retryBudgetAttempt, input.retry.maxAttempts) &&
         // workflow 流量（无上限预算）读策略表而不是分类器的 retryable；有界预算逐字不变。
         retryAllowedByFailurePolicy(failure, retryBudget, providerCode, unrecognizedCodeStreak);
-      const retryWithAuth = authRetry.claim(error, options === undefined);
-      if (retryWithAuth)
-        statusContext = {
-          ...statusContext,
-          maxAttempts: statusMaxAttempts(
-            Number(signatureRepairAttempted) + authRetry.extraAttempts,
-          ),
-        };
-      const canRetry = retryWithAuth || retryWithRepairedHistory || canRetryWithFailurePolicy;
+      const canRetry = retryWithRepairedHistory || canRetryWithFailurePolicy;
 
       if (options) {
         recordGenerateTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           error,
@@ -446,10 +415,7 @@ export async function runGenerateText(input: {
           type: "model_request_failed",
           ...(error instanceof AiSdkModelAdapterError && error.usage ? { usage: error.usage } : {}),
         },
-        {
-          ...statusPublishOptions(input, admission),
-          failureError: unwrapRetryError(error),
-        },
+        statusPublishOptions(input, admission),
       );
 
       if (!canRetry) {
@@ -465,19 +431,6 @@ export async function runGenerateText(input: {
           errorPhase: requestInvocationCompleted ? "response" : "prepare",
           unrecognizedCodeStreak,
         });
-      }
-
-      if (retryWithAuth) {
-        await publishRetryScheduledStatus(
-          input,
-          statusContext,
-          attempt,
-          0,
-          { ...failure, retryReason: ModelRetryReason.AuthRefresh },
-          requestHeaders,
-          responseHeaders,
-        );
-        continue;
       }
 
       if (retryWithRepairedHistory) {
@@ -564,11 +517,8 @@ export async function runGenerateText(input: {
             timestamp: new Date().toISOString(),
             type: "model_request_failed",
           },
-          {
-            // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
-            ...statusPublishOptions(input),
-            failureError: unwrapRetryError(sleepError),
-          },
+          // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
+          statusPublishOptions(input),
         );
         throw toAdapterError(sleepError, sleepFailure, statusContext, attempt, {
           errorPhase: "connect",
@@ -642,13 +592,11 @@ function statusPublishOptions(
   input: {
     logger?: Logger;
     request: AiSdkModelTextRequest;
-    resolved?: Pick<ResolvedAiSdkModel, "requestObservations">;
     statusSink?: ModelStatusSink;
   },
   admission?: AttemptAdmission,
 ) {
   return {
-    requestObservations: input.resolved?.requestObservations,
     logger: input.logger,
     requestStatusSink: input.request.statusSink,
     statusSink: input.statusSink,

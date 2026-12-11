@@ -288,9 +288,7 @@ describe("visualize protocol-only skill discovery", () => {
         sessions: new Map(),
       } as unknown as ANetOneProtocolAgentServerContext;
       const workspace = { workspacePath: root, workspaceKey: root };
-      await createWorkspaceANetOneApp(context, workspace, {
-        providerRuntimeHeadersPort: {} as ANetOneAppOptions["providerRuntimeHeadersPort"],
-      });
+      await createWorkspaceANetOneApp(context, workspace, {});
       expect(createANetOneApp).toHaveBeenCalledWith(
         expect.objectContaining({ includeVisualize: true }),
       );

@@ -1,4 +1,4 @@
-"""Use the pinned browser distributions in standalone HTML without a network request."""
+"""Embed the bundled browser libraries and map data in standalone HTML."""
 
 import base64
 import hashlib
@@ -13,9 +13,9 @@ _VENDOR = Path(__file__).resolve().parents[1] / "assets" / "vendor"
 
 def embed_vendor_scripts(html: str) -> str:
     manifest = json.loads((_VENDOR / "manifest.json").read_text(encoding="utf-8"))
-    resources = {entry["url"]: entry for entry in manifest["resources"]}
+    resources = {"vendor/" + entry["file"]: entry for entry in manifest["resources"]}
     if len(resources) != len(manifest["resources"]):
-        raise ValueError("duplicate bundled resource URL")
+        raise ValueError("duplicate bundled resource file")
     data_urls: dict[str, str] = {}
     offsets = [0] + [match.end() for match in re.finditer("\n", html)]
     replacements: list[tuple[int, int, str]] = []

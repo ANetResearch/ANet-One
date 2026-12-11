@@ -3,8 +3,6 @@ import {
   type PluginUiToolResultNotification,
 } from "@anet-one/shared/mcp-apps";
 import { randomUUID } from "node:crypto";
-import { LocalTtftRecorder } from "./local-ttft/contract.js";
-import { localTtftNow, localTtftFactsSchema } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   backgroundBashOutputResultSchema,
   v4BackgroundBashOutputParamsSchema,
@@ -84,9 +82,8 @@ import type {
   V4ConversationRowsRangeResult,
   WorkspaceConfigState,
   WorkspaceConfigTopicFrame,
-  ConversationTelemetryFact,
   CuaPermissionObservation,
-  ConversationOpenTiming,
+  SessionActivity,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   DELIVERY_PROFILES,
@@ -164,11 +161,8 @@ import { SessionsIndexPublisher } from "./sessions-index-publisher.js";
 import { SessionsIndexPublisherRegistry } from "./sessions-index-publisher-registry.js";
 import { WorkspaceConfigPublisher } from "./workspace-config-publisher.js";
 import type { TopicFrameReservation } from "./topic-frame-reservation.js";
-import {
-  ConversationTelemetryFactNormalizer,
-  PluginDiscoveryFactNormalizer,
-} from "./conversation-telemetry-facts.js";
 import { CuaPermissionObservationNormalizer } from "./cua-permission-observation.js";
+import { SessionActivityNormalizer } from "./session-activity.js";
 import { V4CapabilityUnsupportedError } from "./commands/handlers/interaction-background.js";
 
 function toRuntimeTurnId(turnId: string | null): TurnId | null {
@@ -185,7 +179,6 @@ function rowTargetActionForCommand(
     case "editUserQuery":
     case "retryTurn":
     case "applyFileRewind":
-    case "setAssistantFeedback":
       return type;
     default:
       return null;
@@ -233,7 +226,6 @@ interface BinaryReadCacheEntry {
 export interface V4GatewayHost {
   /** 正在拆旧实例时，不允许订阅抢先重建 publisher。 */
   isSessionStopping?(sessionId: string): boolean;
-  cliVersion?: string;
   /** 会话是否在宿主注册表中活跃（inbox 的 sessionNotFound 裁决依据）。 */
   sessionExists(sessionId: string): boolean;
   /**
@@ -256,21 +248,8 @@ export interface V4GatewayHost {
    * host 与测试 host 都必须显式接收 physical wire，类型层不再允许退回逻辑帧。
    */
   emitWireFrame(frame: RoutedTopicWireFrame): void;
-  /** 当前进程 live ingest 的无正文事实；不缓存、不进入 topic replay。 */
-  emitConversationTelemetryFact?(fact: ConversationTelemetryFact): void;
-  /** 接纳归属在原版 started 后独立通知，不扩展旧 strict fact。 */
-  emitTurnAdmissionTelemetry?(
-    fact: import("@anet-one/shared/anet-one-protocol-v4").TurnAdmissionTelemetry,
-  ): void;
-  /** 失败轮归因；独立通知，必须先于同源 turn.terminal 发送，不扩展旧 strict fact。 */
-  emitTurnFailureTelemetry?(
-    fact: import("@anet-one/shared/anet-one-protocol-v4").TurnFailureTelemetry,
-  ): void;
-  /** 当前进程 live 的模型请求指标；独立通知，不进 telemetry fact union。 */
-  emitModelRequestMetrics?(
-    fact: import("@anet-one/shared/anet-one-protocol-v4").ModelRequestMetricsFact,
-  ): void;
-  emitLocalTtftFacts?(facts: import("@anet-one/shared").LocalTtftFacts): void;
+  /** 当前进程 live ingest 的会话活动（轮次起止、主轮生成进度）；不缓存、不进入 topic replay。 */
+  emitSessionActivity?(activity: SessionActivity): void;
   /** 当前进程 live request_access 权限事实；不缓存、不进入 topic replay。 */
   emitCuaPermissionObservation?(observation: CuaPermissionObservation): void;
   /** 成功 UI 工具结果的窗口副作用；与 conversation 订阅、历史 hydration 无关。 */
@@ -295,8 +274,6 @@ export interface V4GatewayHost {
    * 会话不在册返回 null（gateway 跳过，保持空初值）；未实现（旧宿主/测试桩）同。
    */
   getSessionConfigSeed?(sessionId: string): SessionConfigSeed | null;
-  /** 只读会话创建期 App 开关，不读取实时设置或推断 Memory 工具使用。 */
-  getSessionMemoryEnabled?(sessionId: string): boolean | undefined;
   /**
    * 冷恢复 usage 种子：transcript 合成路径可能只能生成 0/默认窗口的占位
    * ModelComplete；宿主可从持久化 assistant tokens / runtime snapshot 提供真实水位。
@@ -539,7 +516,7 @@ interface ProjectionEventCommitWaiter {
 }
 
 const PROJECTION_EVENT_COMMIT_TIMEOUT_MS = 25_000;
-const MAX_TELEMETRY_EVENT_IDS = 2_000;
+const MAX_LIVE_OBSERVATION_EVENT_IDS = 2_000;
 /** detached subagent child 终态后无订阅者时，publisher 由低频 tick 释放前的保留时长。 */
 export const DETACHED_CHILD_PUBLISHER_GRACE_MS = 120_000;
 
@@ -565,7 +542,7 @@ class ProjectionEventCommitWaitError extends Error {
  * 消费，公共 JSON-RPC result schema 始终严格为 `{ ack }`。
  */
 export interface V4SubscribeDispatchResult<TFrame> {
-  ack: SubscribeAck & { openTiming?: ConversationOpenTiming };
+  ack: SubscribeAck;
   initialFrame: TFrame | null;
   initialWires: RoutedTopicWireFrame[];
   commit(): boolean;
@@ -682,19 +659,6 @@ export class ConversationV4Gateway {
   private readonly attachmentUploads: AttachmentUploadRegistry;
   private readonly binaryReadCache = new Map<string, BinaryReadCacheEntry>();
   private binaryReadCacheBytes = 0;
-  private readonly localTtft = new LocalTtftRecorder(
-    localTtftNow,
-    () => {
-      this.host.onError?.(
-        "v4.localTtft.completedCapacity",
-        new Error("TTFT completed record capacity exceeded"),
-      );
-    },
-    (facts) => {
-      const parsed = localTtftFactsSchema.safeParse(facts);
-      if (parsed.success) this.host.emitLocalTtftFacts?.(parsed.data);
-    },
-  );
   /** 高频进度事件的 index fan-out 节流（14-sessions-index「事件 fan-out 节奏」）。 */
   private readonly indexFanoutThrottle = new SessionsIndexFanoutThrottle({
     publish: (sessionId) => this.publishCurrentSummaryToIndex(sessionId),
@@ -702,10 +666,9 @@ export class ConversationV4Gateway {
   private readonly attachmentPruneTimer: ReturnType<typeof setInterval>;
   private readonly now: () => number;
   private readonly createLogEpoch: (sessionId: string) => string;
-  private readonly telemetryNormalizer = new ConversationTelemetryFactNormalizer();
-  private readonly pluginDiscoveryNormalizer = new PluginDiscoveryFactNormalizer();
+  private readonly sessionActivityNormalizer = new SessionActivityNormalizer();
   private readonly cuaPermissionNormalizer = new CuaPermissionObservationNormalizer();
-  private readonly telemetryEventIds = new Set<string>();
+  private readonly liveObservationEventIds = new Set<string>();
   private disposed = false;
 
   /** session entry 状态变更后的轻量 metadata 更新，不重放 conversation event。 */
@@ -919,70 +882,29 @@ export class ConversationV4Gateway {
       hydrationBuffer.eventIds.add(eventId);
       hydrationBuffer.rawEvents.push(event);
     }
-    this.emitLiveTelemetryFact(sessionId, event);
+    this.emitLiveObservations(sessionId, event);
     for (const normalizedEvent of this.normalizeRuntimeEventSequence(sessionId, event)) {
-      try {
-        this.localTtft.event(sessionId, normalizedEvent);
-      } catch (error) {
-        try {
-          this.host.onError?.("v4.localTtft.observe", error);
-        } catch {
-          /* 诊断回调也不能阻断实际内容。 */
-        }
-      }
       this.ingestNormalizedEvent(sessionId, normalizedEvent);
     }
   }
 
-  private emitLiveTelemetryFact(sessionId: string, event: SessionEvent): void {
+  private emitLiveObservations(sessionId: string, event: SessionEvent): void {
     const eventId = String(event.id);
-    // 主 session 与 detached child 各自维护事件序列，eventId 不能假设跨
-    // session 全局唯一。旧去重只用 eventId，会把 child 的同号事件误判成主会话重放，
-    // 导致前台 Subagent 的真实轮次事实被静默丢弃。
-    const telemetryEventKey = `${sessionId}\0${eventId}`;
-    if (this.telemetryEventIds.has(telemetryEventKey)) return;
-    this.telemetryEventIds.add(telemetryEventKey);
-    if (this.telemetryEventIds.size > MAX_TELEMETRY_EVENT_IDS) {
-      const oldest = this.telemetryEventIds.values().next().value;
-      if (typeof oldest === "string") this.telemetryEventIds.delete(oldest);
+    // 主 session 与 detached child 各自维护事件序列，eventId 不能假设跨 session 全局唯一；
+    // 同一事件重复 ingest（hydration 与 live 交错）只观察一次。
+    const eventKey = `${sessionId}\0${eventId}`;
+    if (this.liveObservationEventIds.has(eventKey)) return;
+    this.liveObservationEventIds.add(eventKey);
+    if (this.liveObservationEventIds.size > MAX_LIVE_OBSERVATION_EVENT_IDS) {
+      const oldest = this.liveObservationEventIds.values().next().value;
+      if (typeof oldest === "string") this.liveObservationEventIds.delete(oldest);
     }
     try {
-      // 必须在 normalize 之前：normalize 处理 TurnError 时会清掉轮次映射。先于 turn.terminal 发送，
-      // App 收到终态时才已记下归因。单独 try：归因失败不能影响终态事实与 message_completion。
-      const failure = this.telemetryNormalizer.normalizeTurnFailure(sessionId, event);
-      if (failure) this.host.emitTurnFailureTelemetry?.(failure);
+      const activity = this.sessionActivityNormalizer.normalize(sessionId, event);
+      if (activity) this.host.emitSessionActivity?.(activity);
     } catch (error) {
-      this.host.onError?.("v4.telemetry.turnFailure", error);
-    }
-    try {
-      const config =
-        this.publishers.get(sessionId)?.getSnapshot().config ??
-        this.host.getSessionConfigSeed?.(sessionId) ??
-        undefined;
-      const fact = this.telemetryNormalizer.normalize(sessionId, event, {
-        memoryEnabled: this.host.getSessionMemoryEnabled?.(sessionId),
-        modelName: config?.model,
-        modelProvider: config?.provider,
-      });
-      if (fact) {
-        this.host.emitConversationTelemetryFact?.(fact);
-      }
-      const admission = this.telemetryNormalizer.normalizeTurnAdmission(sessionId, event);
-      if (admission) this.host.emitTurnAdmissionTelemetry?.(admission);
-      const metrics = this.telemetryNormalizer.normalizeModelRequestMetrics(sessionId, event, {
-        memoryEnabled: this.host.getSessionMemoryEnabled?.(sessionId),
-      });
-      if (metrics) this.host.emitModelRequestMetrics?.(metrics);
-    } catch (error) {
-      // 轮次事实绝不能反向阻断 conversation 投影；严格 schema 失败只记录诊断。
-      this.host.onError?.("v4.telemetry.normalize", error);
-    }
-    try {
-      // 同一事件可同时产生工具事实与插件推荐事实；后者由桌面 Host 单点转成插件业务埋点。
-      const pluginFact = this.pluginDiscoveryNormalizer.normalize(sessionId, event);
-      if (pluginFact) this.host.emitConversationTelemetryFact?.(pluginFact);
-    } catch (error) {
-      this.host.onError?.("v4.telemetry.pluginDiscovery", error);
+      // 活动通知只服务运行中任务计数与扩展生成速率，异常不能阻断 conversation 主链路。
+      this.host.onError?.("v4.sessionActivity.normalize", error);
     }
     try {
       const observation = this.cuaPermissionNormalizer.normalize(sessionId, event);
@@ -1627,7 +1549,6 @@ export class ConversationV4Gateway {
     // - 有 publisher 但事件日志覆盖不了 transcript（fork child：resume 的 ingest 抢先
     //   建了个只含 fork 事件的 cold publisher）→ 用 transcript 合成**重建**。
     // - 有 publisher 且事件日志完整（流式 live）→ 保留，重放会双计且打断流。
-    const restoreStartedAt = performance.now();
     const existingReady = this.readyFlights.get(sessionId);
     const historyFirst = params.historyFirst === true && Boolean(this.host.loadPersistedMessages);
     const initialState = this.publishers.get(sessionId)?.getSnapshot().runtimeInitialization;
@@ -1660,15 +1581,9 @@ export class ConversationV4Gateway {
                 params.additionalDirectories,
               )
             : await this.hydratePublisher(sessionId);
-    const cliSessionRestoreMs = !isLiveConversation
-      ? Math.max(0, Math.round(performance.now() - restoreStartedAt))
-      : undefined;
     // 旧入口允许 UI 自选 deliveryProfile，桌面调用遗漏时还会默认成
     // replayable。现在只认 host attachment 注入的可信 clientMode。
     const profileName = params.clientMode === "desktop-continuous" ? "continuous" : "replayable";
-    // subscribeReserved 已构建 wire projection；若在它之后才开始计时，大会话的
-    // 行过滤/窗口截断会落在 restore 与 encode 两段之外。起点必须覆盖构建与 physical encode。
-    const initialFrameEncodeStartedAt = performance.now();
     const result = publisher.subscribeReserved({
       connectionId: params.connectionId,
       base: params.base,
@@ -1690,23 +1605,6 @@ export class ConversationV4Gateway {
         if (state) this.scheduleFlush(routeKey, state, publisher);
         this.historyOpenings.get(sessionId)?.start();
       });
-      dispatch.ack = {
-        ...dispatch.ack,
-        openTiming: {
-          version: 1,
-          ...(cliSessionRestoreMs !== undefined
-            ? historyFirst
-              ? { historyReadyMs: cliSessionRestoreMs }
-              : { cliSessionRestoreMs }
-            : {}),
-          initialFrameEncodeMs: Math.max(
-            0,
-            Math.round(performance.now() - initialFrameEncodeStartedAt),
-          ),
-          sessionRuntimeState: isLiveConversation ? "warm" : "cold",
-          snapshotRowCount: publisher.getSnapshot().rows.window.length,
-        },
-      };
     } catch (error) {
       // 重订 initial encode 失败时客户端仍持有旧 subId；replacement 必须
       // 原子 rollback，旧 publisher subscription 与 flush timer 都继续有效。
@@ -2671,19 +2569,6 @@ export class ConversationV4Gateway {
    * settle 仍然固化结果供 duplicate 重放。
    */
   async handleCommand(rawParams: unknown): Promise<CommandAck> {
-    let ttftCapacityRejected = false;
-    const ttftCommand =
-      typeof rawParams === "object" && rawParams !== null && "ttft" in rawParams
-        ? parseCommandEnvelope(rawParams)
-        : undefined;
-    if (ttftCommand?.ok && ttftCommand.envelope.ttft) {
-      const sessionId = ttftCommand.envelope.sessionId;
-      const control = sessionId ? this.publishers.get(sessionId)?.getSnapshot().control : undefined;
-      ttftCapacityRejected = !this.localTtft.receive(
-        ttftCommand.envelope,
-        control?.canStop === true,
-      );
-    }
     // READY 只存在于冷恢复窗口；正常命令直接进入 inbox，避免重复解析信封。
     if (this.readyFlights.size > 0) {
       const parsed = parseCommandEnvelope(rawParams);
@@ -2693,12 +2578,7 @@ export class ConversationV4Gateway {
     }
 
     const outcome = await this.inbox.handle(rawParams);
-    if (outcome.kind === "ack")
-      return {
-        ...outcome.ack,
-        ...(ttftCapacityRejected ? { ttftExcluded: "capacity" as const } : {}),
-      };
-    this.localTtft.admitted(outcome.envelope.commandId);
+    if (outcome.kind === "ack") return outcome.ack;
     let durableInputIntent: ConversationInputIntent | null = null;
     let settledAck: CommandAck | null = null;
     type CommandFinal = Parameters<typeof outcome.settle>[0];
@@ -2711,11 +2591,7 @@ export class ConversationV4Gateway {
     };
     const settleOnce = (final: CommandFinal): CommandAck => {
       if (settledAck) return settledAck;
-      const ack = {
-        ...outcome.ack,
-        ...final,
-        ...(ttftCapacityRejected ? { ttftExcluded: "capacity" as const } : {}),
-      };
+      const ack = { ...outcome.ack, ...final };
       outcome.settle(final);
       settledAck = ack;
       return ack;
@@ -2785,18 +2661,9 @@ export class ConversationV4Gateway {
       const admittedSessionId =
         result?.type === "createSession" ? result.sessionId : outcome.envelope.sessionId;
       if (admittedSessionId) this.publishCurrentSummaryToIndex(admittedSessionId);
-      // 新建/侧聊命令采用结果会话的开关，避免把父会话或当前 App 设置误记到新会话。
-      const telemetrySessionId =
-        result?.type === "createSession" || result?.type === "createSelectionSideSession"
-          ? result.sessionId
-          : outcome.envelope.sessionId;
-      const memoryEnabled = telemetrySessionId
-        ? this.host.getSessionMemoryEnabled?.(telemetrySessionId)
-        : undefined;
       const final = {
         status: "accepted" as const,
         ...(result ? { result } : {}),
-        ...(memoryEnabled !== undefined ? { memoryEnabled } : {}),
       };
       return settleOnce(final);
     } catch (error) {
@@ -2845,14 +2712,7 @@ export class ConversationV4Gateway {
 
   /** v4/commands/query：同 key 与 handleCommand 共用 CommandInbox gate。 */
   async queryCommands(rawParams: unknown): Promise<CommandsQueryResult> {
-    const receivedAt = localTtftNow();
     const params = commandsQueryParamsSchema.parse(rawParams);
-    // 校准是纯时钟探测，不能触发命令账本查询、恢复或 admission gate。
-    if (params.clock)
-      return {
-        results: params.commands.map((key) => ({ key, result: "unknown" as const })),
-        clock: { instanceId: this.localTtft.instanceId, receivedAt, sentAt: localTtftNow() },
-      };
     await Promise.all(
       params.commands.map((key) => {
         const ready = key.sessionId === null ? undefined : this.readyFlights.get(key.sessionId);
@@ -3075,10 +2935,10 @@ export class ConversationV4Gateway {
   }
 
   /**
-   * 内存诊断计数器。只读 size，不触碰状态。
-   * detachedLive 用于观察子 session publisher 是否随父 session 释放。
+   * 各内部表的大小，只读 size，不触碰状态。
+   * detachedLive 用于核对子 session publisher 是否随父 session 释放。
    */
-  collectMemoryDiagnostics(): Record<string, number> {
+  countRetainedState(): Record<string, number> {
     return {
       publishers: this.publishers.size,
       detachedLive: this.detachedLiveSessions.size,
@@ -3143,7 +3003,7 @@ export class ConversationV4Gateway {
     this.historyOpenings.get(sessionId)?.cancel();
     this.rawSequenceStates.delete(sessionId);
     if (options.clearCommandInbox) this.inbox.clearSession(sessionId);
-    this.telemetryNormalizer.clearSession(sessionId);
+    this.sessionActivityNormalizer.clearSession(sessionId);
     this.detachedLiveSessions.delete(sessionId);
     this.projectionFaultedSessions.delete(sessionId);
     // detached child 归属清理：自己作为 child 从父表摘除；作为父则连带释放没有 record 的 child。
@@ -3168,7 +3028,6 @@ export class ConversationV4Gateway {
 
   dispose(): void {
     this.disposed = true;
-    this.localTtft.clear();
     for (const sessionId of this.projectionEventCommitWaiters.keys()) {
       this.rejectProjectionEventWaiters(
         sessionId,
@@ -3196,7 +3055,7 @@ export class ConversationV4Gateway {
     for (const opening of this.historyOpenings.values()) opening.cancel();
     this.historyOpenings.clear();
     this.rawSequenceStates.clear();
-    this.telemetryEventIds.clear();
+    this.liveObservationEventIds.clear();
     this.detachedLiveSessions.clear();
     this.detachedChildParent.clear();
     this.detachedChildrenByParent.clear();
@@ -3865,64 +3724,6 @@ export class ConversationV4Gateway {
     // resync/subscribe recovery 已进入 request-scoped outbox 时，online
     // flush 若复用同一 inFlight 会让 physical wire 抢在 ACK response 前出站。
     if (this.controlReservations.has(reservation)) return false;
-    const sessionId = parseConversationTopic(reservation.frame.topic);
-    const route = this.flushStates.get(
-      subscriptionRouteKey(
-        reservation.frame.topic,
-        reservation.frame.subscriptionId,
-        sessionId
-          ? (this.publishers
-              .get(sessionId)
-              ?.connectionIdForSubscription(reservation.frame.subscriptionId) ?? "")
-          : "",
-      ),
-    );
-    if (
-      sessionId &&
-      route?.deliveryProfile === "continuous" &&
-      reservation.deliveryKind === "online" &&
-      reservation.frame.payload.kind === "deltas" &&
-      this.localTtft.forSession(sessionId)
-    ) {
-      const rows = this.publishers.get(sessionId)?.getSnapshot().rows.window ?? [];
-      const turns = new Set<string>();
-      for (const delta of reservation.frame.payload.deltas) {
-        if (delta.op === "row.appended" || delta.op === "row.upserted") turns.add(delta.row.turnId);
-        else if (delta.op === "row.delta") {
-          const row = rows.find((item) => item.rowId === delta.rowId);
-          if (row) turns.add(row.turnId);
-        }
-      }
-      const related = rows
-        .filter((row) => row.kind === "turnHeader" && turns.has(row.turnId))
-        .flatMap((header) =>
-          header.kind === "turnHeader" && header.sourceCommandId
-            ? [this.localTtft.forSession(sessionId, header.sourceCommandId)]
-            : [],
-        )
-        .filter((facts) => facts !== undefined);
-      const candidates = related.length ? related : [this.localTtft.forSession(sessionId)];
-      const observations: import("@anet-one/shared").LocalTtftFacts[] = [];
-      for (const facts of candidates) {
-        if (!facts || observations.some((item) => item.observationId === facts.observationId))
-          continue;
-        const header = rows.find(
-          (row) => row.kind === "turnHeader" && row.sourceCommandId === facts.commandId,
-        );
-        const observation = localTtftFactsSchema.safeParse({
-          ...facts,
-          ...(this.host.cliVersion ? { cliVersion: this.host.cliVersion } : {}),
-          ...(header ? { productTurnId: header.turnId } : {}),
-        });
-        // 转正前后的内容可能被同批发送；按实际 row 所属原输入携带事实，不能取最新队列项。
-        if (observation.success) observations.push(observation.data);
-      }
-      if (observations.length) {
-        (reservation.frame as ConversationTopicFrame).ttft = observations[0];
-        if (observations.length > 1)
-          (reservation.frame as ConversationTopicFrame).ttftRelated = observations.slice(1, 17);
-      }
-    }
     const wires = encodeReservedTopicFrame(reservation as TopicFrameReservation<RoutedTopicFrame>);
     for (const wire of wires) this.host.emitWireFrame(wire);
     return reservation.commit();

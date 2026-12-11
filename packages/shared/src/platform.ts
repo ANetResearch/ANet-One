@@ -36,12 +36,6 @@ import type {
   ExtensionNotificationPayload,
   NotificationsShowResult,
 } from "#src/extension-host/notifications.js";
-import type { ArmsCustomEventPayload, RendererTelemetryEventPayload } from "./telemetry.js";
-import type {
-  RendererActionTraceBatchV1,
-  RendererActionTraceConfigV1,
-} from "./rendererActionTrace.js";
-import type { RendererHeapSample } from "./validation.js";
 import type {
   CuaAccessibilitySettingsResult,
   OpenCuaPermissionOnboardingOptions,
@@ -466,13 +460,6 @@ export interface ANetOneStdioTapDevState {
 
 export type DesktopTitleBarTheme = "light" | "dark" | "system";
 
-export interface WindowScreenshotResult {
-  dataBase64: string;
-  filename: string;
-  contentType: string;
-  size: number;
-}
-
 export type ChromeBrowserDataImportError =
   | "chrome_profile_not_found"
   | "chrome_profile_ambiguous"
@@ -778,9 +765,7 @@ export const DesktopCommandIds = {
   RelaunchApp: "relaunchApp",
   RestartAfterCrash: "restartAfterCrash",
   ReportIssue: "reportIssue",
-  OpenFeedbackForm: "openFeedbackForm",
   ExportLogs: "exportLogs",
-  PullMobileLogs: "pullMobileLogs",
   ToggleDevTools: "toggleDevTools",
   OpenResourceManager: "openResourceManager",
   ToggleANetOneStdioTapDevProxy: "toggleANetOneStdioTapDevProxy",
@@ -987,9 +972,6 @@ export interface IPlatformService {
     request: string | ApplicationIconRequest,
   ): Promise<ApplicationIconInfo | null>;
 
-  /** 产品配置的外部反馈表单地址（feedbackFormUrl）；未配置时为 null，入口隐藏。 */
-  getFeedbackFormUrl(): Promise<string | null>;
-
   /** 在系统文件管理器中打开指定路径 */
   openInFileManager(path: string): Promise<{ success: boolean; error?: string }>;
 
@@ -1036,28 +1018,6 @@ export interface IPlatformService {
 
   /** 用户点了扩展通知：Main 恢复并聚焦窗口后回调，带要打开的视图。返回 disposer。 */
   onExtensionNotificationClick?(handler: (click: ExtensionNotificationClick) => void): () => void;
-
-  /** UI 侧 telemetry 事件的宿主接收点；事件只在本机终止，不出网。 */
-  reportTelemetryEvent(payload: RendererTelemetryEventPayload): Promise<void>;
-
-  /** UI 侧自定义指标事件的宿主接收点；事件只在本机终止，不出网。 */
-  reportArmsCustomEvent(payload: ArmsCustomEventPayload): Promise<void>;
-
-  /** 读取 Desktop Renderer 用户操作 Trace 的当前灰度配置；Web/手机不实现。 */
-  getRendererActionTraceConfig?(): Promise<RendererActionTraceConfigV1>;
-  /** 订阅 Main 推送的 Renderer 用户操作 Trace 配置；Web/手机不实现。 */
-  onRendererActionTraceConfigChanged?(
-    callback: (config: RendererActionTraceConfigV1) => void,
-  ): () => void;
-  /** Renderer → Main：发送已结束的 ui_action batch；严格旁路、fire-and-forget。 */
-  reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
-  reportLocalTtftBatch?(batch: import("./local-ttft/contract.js").LocalTtftBatch): void;
-
-  /**
-   * Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，进 `renderer_main` 角色事件。单向 send、fire-and-forget；
-   * Web 端与手机远控没有桥，不实现即 no-op。
-   */
-  reportRendererHeapSample?(sample: RendererHeapSample): void;
 
   /** 同步当前窗口所有 tab 的 workspace 路径到 main 进程（用于跨窗口去重） */
   syncWindowTabs(paths: string[]): void;
@@ -1232,11 +1192,8 @@ export interface IPlatformService {
   /** 显式 App 导航能力：只在桌面导航 owner 挂载时注册，返回真实导航提交结果。 */
   onAppControlNavigation?(handler: AppNavigationHandler): () => void;
 
-  /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
+  /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在系统文件浏览器中显示 */
   exportLogs(): Promise<{ success: boolean; path?: string; error?: string }>;
-
-  /** 截取当前窗口，用于错误反馈携带现场画面；Web fallback 可返回 null */
-  captureWindowScreenshot?(): Promise<WindowScreenshotResult | null>;
 
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
   browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;
@@ -1420,12 +1377,4 @@ export interface IPlatformService {
 
   /** 同步桌面标题栏亮/暗色，驱动原生窗口控制按钮配色 */
   setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;
-
-  /** 获取当前设备的稳定标识符
-   *
-   * - 桌面端：基于 userData 路径的 SHA-256，始终稳定且唯一
-   * - 手机端（Web 远程控制）：物理属性指纹（browserPlatform | screen.width | screen.height | colorDepth），
-   *   抗浏览器/网络/语言/时区变化，换手机才会变
-   */
-  getDeviceId(): string;
 }

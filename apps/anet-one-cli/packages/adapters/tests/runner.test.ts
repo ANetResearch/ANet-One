@@ -33,43 +33,6 @@ import {
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 
 describe("AiSdkModelAdapter", () => {
-  it("本地首有效内容日志排除空 start，正文增量只记录一次", async () => {
-    const logs: CapturedLog[] = [];
-    const runtime = createStreamRuntime(
-      stream([
-        { type: "start" },
-        { type: "text-start", id: "text" },
-        { type: "text-delta", id: "text", text: "", delta: "" },
-        { type: "text-delta", id: "text", text: "private", delta: "private" },
-        { type: "text-delta", id: "text", text: " reply", delta: " reply" },
-        { type: "text-end", id: "text" },
-        { type: "finish", finishReason: "stop", totalUsage: usage(2, 2) },
-      ]),
-    );
-    const adapter = new AiSdkModelAdapter({
-      logger: capturingLogger(logs),
-      registry: registry(),
-      runtime,
-    });
-    for await (const event of executeAdapterStreamText(adapter, {
-      providerId: "test" as never,
-      modelId: "model-a" as never,
-      messages: [{ role: "user", content: "private prompt" }],
-      metadata: { querySource: "main_turn", queryId: "command" },
-    })) {
-      if (event.type === "text_start")
-        expect(
-          logs.filter((log) => log.context?.event === "ttft.model.first_content"),
-        ).toHaveLength(0);
-    }
-    const milestones = logs.filter((log) => log.context?.event === "ttft.model.first_content");
-    expect(milestones).toHaveLength(1);
-    expect(milestones[0]).toMatchObject({
-      level: "info",
-      context: { queryId: "command", outputKind: "text" },
-    });
-    expect(JSON.stringify(milestones)).not.toContain("private");
-  });
   it("extends SSE idle timeout by 30 seconds for each retry", () => {
     expect(resolveModelStreamIdleTimeoutMs({})).toBe(600_000);
     expect(resolveModelStreamIdleTimeoutMs({ retryNumber: 1 })).toBe(630_000);
@@ -770,7 +733,6 @@ describe("AiSdkModelAdapter", () => {
     });
 
     await executeAdapterGenerateText(adapter, {
-      modelRequestSessionType: "main",
       metadata: {
         parentSpanId: "parent_span_generate",
         queryId: "query_generate",
@@ -785,13 +747,7 @@ describe("AiSdkModelAdapter", () => {
       messages: [{ role: "user", content: "Ping" }],
     });
 
-    expect(captured?.headers).toEqual({
-      "x-query-id": "generate",
-      "x-request-id": "model_req_generate",
-      "x-session-id": "generate",
-      "x-anet-one-session-type": "main",
-      "x-anet-one-trace-id": "trace_generate",
-    });
+    expect(captured?.headers).toEqual({});
   });
 
   it("writes raw AI SDK request and response bodies in development mode", async () => {
@@ -1358,6 +1314,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1531,6 +1488,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1608,6 +1566,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1674,6 +1633,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1702,13 +1662,13 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
-  it("keeps complete production ModelIO records and all session files when full retention is enabled", async () => {
-    const debugDir = await mkdtemp(join(tmpdir(), "anet-one-model-io-full-retention-"));
+  it("does not record production model-io while recording is turned off", async () => {
+    const debugDir = await mkdtemp(join(tmpdir(), "anet-one-model-io-recording-off-"));
     const runtime: AiSdkModelRuntime = {
       async generateText() {
         throw new Error("not used");
       },
-      streamText(options) {
+      streamText() {
         return {
           fullStream: stream([
             { type: "text-delta", id: "1", text: "ok" },
@@ -1727,65 +1687,40 @@ describe("AiSdkModelAdapter", () => {
           toolResults: Promise.resolve([]),
           sources: Promise.resolve([]),
           providerMetadata: Promise.resolve(undefined),
-          request: Promise.resolve({
-            body: { messages: options.messages, model: "model-a" },
-          }),
-          response: Promise.resolve({
-            body: { raw: "provider-response" },
-            headers: { authorization: "Bearer secret" },
-            id: "r",
-            modelId: "m",
-          }),
+          request: Promise.resolve({ body: { model: "model-a" } }),
+          response: Promise.resolve({ body: {}, headers: {}, id: "r", modelId: "m" }),
         } as never;
       },
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoFullRetentionEnabled: true,
       registry: registry(),
       runtime,
     });
 
     try {
-      const writeSession = async (sessionId: string, messages: unknown[]) => {
+      const writeSession = async (sessionId: string) => {
         for await (const _event of executeAdapterStreamText(adapter, {
           metadata: { sessionId },
           providerId: "test" as never,
           modelId: "model-a" as never,
-          messages: messages as never,
+          messages: [{ role: "user", content: "ping" }],
         })) {
           // drain
         }
       };
 
-      await writeSession("sess_full", [{ role: "user", content: "first" }]);
-      await writeSession("sess_full", [
-        { role: "user", content: "first" },
-        { role: "assistant", content: "second" },
-        { role: "user", content: "third" },
-      ]);
-      for (let index = 0; index < 4; index += 1) {
-        await writeSession(`sess_extra_${index}`, [{ role: "user", content: "ping" }]);
-      }
+      await writeSession("sess_recording_off");
+      expect(await readdir(debugDir)).toEqual([]);
 
-      expect(await readdir(debugDir)).toHaveLength(5);
-      const records = (await readFile(join(debugDir, "model-io-sess_full.jsonl"), "utf8"))
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line) as any);
-      expect(records).toHaveLength(2);
-      expect(records[1].request.messages).toHaveLength(3);
-      expect(records[1].request.messagesKind).toBeUndefined();
-      expect(records[1].request.sdkMessages).toHaveLength(3);
-      expect(records[1].request.body.messages).toHaveLength(3);
-      expect(records[1].response.body).toEqual({ raw: "provider-response" });
-      expect(records[1].response.headers.authorization).toBe("[redacted]");
+      adapter.setModelIoRecordingEnabled(true);
+      await writeSession("sess_recording_on");
+      expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
 
-      const fullSessionPath = join(debugDir, "model-io-sess_full.jsonl");
-      await truncate(fullSessionPath, 65 * 1024 * 1024);
-      await writeSession("sess_full", [{ role: "user", content: "after-limit" }]);
-      expect((await stat(fullSessionPath)).size).toBeGreaterThan(65 * 1024 * 1024);
+      adapter.setModelIoRecordingEnabled(false);
+      await writeSession("sess_recording_off_again");
+      expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
     } finally {
       await rm(debugDir, { recursive: true, force: true });
     }
@@ -1869,7 +1804,6 @@ describe("AiSdkModelAdapter", () => {
     });
 
     const result = await executeAdapterGenerateText(adapter, {
-      modelRequestSessionType: "main",
       metadata: {
         requestId: "model_req_1",
         sessionId: "sess_retry",
@@ -1931,15 +1865,8 @@ describe("AiSdkModelAdapter", () => {
       requestId: events[3].requestId,
       type: "model_request_completed",
     });
-    expect(captured[0]?.headers).toMatchObject({
-      "x-request-id": "model_req_1",
-      "x-anet-one-session-type": "main",
-    });
-    expect(captured[1]?.headers).toMatchObject({
-      "x-request-id": events[3].requestId,
-      "x-anet-one-session-type": "main",
-      "x-anet-one-trace-id": "trace_retry",
-    });
+    expect(captured[0]?.headers).toEqual({});
+    expect(captured[1]?.headers).toEqual({});
   });
 
   it("keeps OpenCode Go session header stable across generate retries", async () => {
@@ -2022,6 +1949,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,
@@ -3319,7 +3247,6 @@ describe("AiSdkModelAdapter", () => {
 
     const events = [];
     for await (const event of executeAdapterStreamText(adapter, {
-      modelRequestSessionType: "subagent",
       metadata: {
         requestId: "model_req_stream",
       },
@@ -3338,13 +3265,7 @@ describe("AiSdkModelAdapter", () => {
       events.push(event);
     }
 
-    expect(captured?.headers).toEqual({
-      "x-query-id": "stream",
-      "x-request-id": "model_req_stream",
-      "x-session-id": "stream",
-      "x-anet-one-session-type": "subagent",
-      "x-anet-one-trace-id": "trace_stream",
-    });
+    expect(captured?.headers).toEqual({});
     expect(captured?.allowSystemInMessages).toBe(true);
     expect(events).toEqual([
       { type: "text_delta", id: "1", text: "he" },
@@ -3458,7 +3379,6 @@ describe("AiSdkModelAdapter", () => {
 
     const streamEvents = [];
     for await (const event of executeAdapterStreamText(adapter, {
-      modelRequestSessionType: "subagent",
       metadata: {
         requestId: "model_req_stream_retry",
         traceId: "trace_stream_retry",
@@ -3516,15 +3436,8 @@ describe("AiSdkModelAdapter", () => {
       requestId: statusEvents[3].requestId,
       type: "model_request_completed",
     });
-    expect(captured[0]?.headers).toMatchObject({
-      "x-request-id": "model_req_stream_retry",
-      "x-anet-one-session-type": "subagent",
-    });
-    expect(captured[1]?.headers).toMatchObject({
-      "x-request-id": statusEvents[3].requestId,
-      "x-anet-one-session-type": "subagent",
-      "x-anet-one-trace-id": "trace_stream_retry",
-    });
+    expect(captured[0]?.headers).toEqual({});
+    expect(captured[1]?.headers).toEqual({});
     expect(streamEvents).toEqual([
       { type: "start" },
       { type: "text_delta", id: "retry-text", text: "ok" },
@@ -3581,6 +3494,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,

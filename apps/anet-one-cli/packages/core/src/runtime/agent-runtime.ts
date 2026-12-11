@@ -10,7 +10,6 @@ import {
 } from "../subagent/definitions.js";
 import { DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY, resolveExecutionState } from "@anet-one/shared";
 import type { BackgroundBashOutputResult } from "@anet-one/shared";
-import type { ModelRequestSessionFeature } from "@anet-one/contracts";
 import {
   createDenyPermissionBroker,
   createRootTraceContext,
@@ -154,7 +153,6 @@ import type { ProjectMemoryRecallPrefetch } from "./helpers/project-memory-recal
 import type { ProjectMemoryExtractionScheduler } from "./helpers/project-memory-extraction.js";
 import type { ProjectMemoryUpdate } from "./helpers/project-memory-dream.js";
 import { projectPersistentAgentMemoryTools } from "../subagent/persistent-memory.js";
-import { RuntimeTelemetryFacade } from "../telemetry/runtime-telemetry.js";
 import type { WorkspaceHookRuntimeAdmissionPort } from "../hooks/workspace-hook-runtime-admission.js";
 import { disposeNodeReplSession } from "../tool/handlers/node-repl.js";
 import { cloneModelSelection } from "./model-selection.js";
@@ -186,7 +184,6 @@ export class AgentRuntime {
   private workspaceHookAdmission?: WorkspaceHookRuntimeAdmissionPort;
   private modelFactory: AgentRuntimeDeps["modelFactory"];
   private modelIoDir?: string;
-  private providerRuntimeHeadersPort?: AgentRuntimeDeps["providerRuntimeHeadersPort"];
   private readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   private browserControlPort?: AgentRuntimeDeps["browserControlPort"];
   /** 模型请求准入端口；随每次模型请求进调用上下文。 */
@@ -199,9 +196,6 @@ export class AgentRuntime {
   /** launch.md「On demand: activation」：onDemand 会话出生为 false，`activateDynamicWorkflowTools` 翻为 true。 */
   private dynamicWorkflowToolsActivated: boolean;
   private dynamicWorkflowActivationSource?: DynamicWorkflowActivationSource;
-  /** docs/design/v2/model/session-features-header.md：本会话用过的能力标签，出生为空。 */
-  private sessionFeatures = new Set<ModelRequestSessionFeature>();
-  private sessionFeaturesWrite: Promise<void> = Promise.resolve();
   private contextBuilder: ContextBuilder | null = null;
   private contextInitialized = false;
   private contextSourceSnapshot?: ContextSourceSnapshot;
@@ -295,7 +289,6 @@ export class AgentRuntime {
   private pendingWorktreeCreation?: import("@anet-one/contracts").WorktreeCreationFact;
   private sessionStartHookRan = false;
   private sessionTitleGenerationAttempted = false;
-  private agentTelemetry: RuntimeTelemetryFacade;
 
   constructor(sessionId: SessionId, config: AgentRuntimeConfig, deps: AgentRuntimeDeps) {
     const runtime = this as unknown as AgentRuntimeInternal;
@@ -320,15 +313,6 @@ export class AgentRuntime {
     this.getAgentDefinitions = () =>
       projectPersistentAgentMemoryTools(definitions.get(), this.config.memory);
     this.prepareAgentDefinitions = definitions.prepare;
-    this.agentTelemetry = new RuntimeTelemetryFacade({
-      agentName: config.agentName,
-      causation: deps.agentTelemetryCausation,
-      causationMode: deps.agentTelemetryCausationMode,
-      parentSessionId: config.parentSessionId,
-      port: deps.agentTelemetry,
-      sessionId,
-      taskType: config.taskType,
-    });
     this.permissionService =
       deps.permissionService ?? new PermissionService(defaultPermissionConfig);
     this.permissionBroker = deps.permissionBroker ?? createDenyPermissionBroker();
@@ -353,7 +337,6 @@ export class AgentRuntime {
     this.isRemoteWorkspace = deps.isRemoteWorkspace ?? (() => false);
     this.modelFactory = deps.modelFactory;
     this.modelIoDir = deps.modelIoDir;
-    this.providerRuntimeHeadersPort = deps.providerRuntimeHeadersPort;
     this.readReplyLanguage = deps.readReplyLanguage;
     this.browserControlPort = deps.browserControlPort;
     this.modelRequestAdmission = deps.modelRequestAdmission;
@@ -454,7 +437,6 @@ export class AgentRuntime {
           this.workChanged.delete(notify);
         }
       }
-      await this.sessionFeaturesWrite;
       await this.releaseRuntimeResources();
     })();
     return this.retirement;
@@ -491,7 +473,6 @@ export class AgentRuntime {
       while (this.residencyBlockingWork.size > 0) {
         await Promise.allSettled(this.residencyBlockingWork);
       }
-      await this.sessionFeaturesWrite;
       const errors = results.flatMap((result) =>
         result.status === "rejected" ? [result.reason] : [],
       );
@@ -820,9 +801,9 @@ export interface AgentRuntime {
     interactionOrigin?: ChildClientPortsContext;
   }): Promise<void>;
   /**
-   * 外部子 runtime 的接缝（三）：铸造子 runtime 的对外交互端口（permission broker +
-   * provider runtime headers），已绑定本 runtime 的客户端路由身份。class 外构造的子 runtime
-   * **必须**经这里取这两个端口，不能自行从 appOptions 取——理由见 `methods/config.ts` 的实现注释。
+   * 外部子 runtime 的接缝（三）：铸造子 runtime 的对外交互端口（permission broker），
+   * 已绑定本 runtime 的客户端路由身份。class 外构造的子 runtime **必须**经这里取端口，
+   * 不能自行从 appOptions 取——理由见 `methods/config.ts` 的实现注释。
    */
   createChildClientPorts(context: ChildClientPortsContext): ClientFacingPorts;
   getContextBuilder(): ContextBuilder;
@@ -846,14 +827,6 @@ export interface AgentRuntime {
     source: DynamicWorkflowActivationSource;
     traceContext?: TraceContext;
   }): Promise<boolean>;
-  /**
-   * 记录本会话用过一项能力（docs/design/v2/model/session-features-header.md）。只增不减，
-   * 已有时 no-op 返回 false；此后的模型请求在 `x-anet-one-session-features` 中带上它。
-   */
-  recordSessionFeature(input: {
-    feature: ModelRequestSessionFeature;
-    traceContext?: TraceContext;
-  }): boolean;
   trackResumedDynamicWorkflowRun(input: {
     runId: string;
     toolCallId?: string;

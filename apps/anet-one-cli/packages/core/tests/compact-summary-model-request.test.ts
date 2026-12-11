@@ -5,7 +5,6 @@ import {
   createCoreError,
   createRootTraceContext,
   createSessionId,
-  getCurrentModelInvocationContext,
   type Logger,
   type Model,
   type ModelInvocationContext,
@@ -151,8 +150,9 @@ describe("runCompactSummaryModelRequest", () => {
   it("falls back to non-stream generation after a terminal pre-event stream failure", async () => {
     const streamError = new Error("stream transport unavailable");
     const { logger, warn } = createCapturingLogger();
-    const { generateContexts, modelExecutor, generateText, streamContexts, streamText } =
-      createScriptedModelExecutor({ streamError });
+    const { modelExecutor, generateText, streamText } = createScriptedModelExecutor({
+      streamError,
+    });
     const { request } = createRequest();
 
     const result = await runCompactSummaryModelRequest({
@@ -165,11 +165,6 @@ describe("runCompactSummaryModelRequest", () => {
     expect(streamText).toHaveBeenCalledWith(expectedModelRequest(request));
     expect(generateText).toHaveBeenCalledTimes(1);
     expect(generateText).toHaveBeenCalledWith(expectedModelRequest(request));
-    expect(streamContexts[0]?.modelCall?.logicalCallId).toBeTruthy();
-    expect(generateContexts[0]?.modelCall).toMatchObject({
-      callCause: "fallback_replacement",
-      previousLogicalCallId: streamContexts[0]?.modelCall?.logicalCallId,
-    });
     expect(warn).toHaveBeenCalledWith(
       "Compact summary stream failed; falling back to non-streaming",
       expect.objectContaining({
@@ -903,20 +898,14 @@ function createScriptedModelExecutor(input: {
   streamEvents?: ModelStreamEvent[];
 }): {
   generateText: ReturnType<typeof vi.fn>;
-  generateContexts: ModelInvocationContext[];
   modelExecutor: TestModelExecutor;
-  streamContexts: ModelInvocationContext[];
   streamText: ReturnType<typeof vi.fn>;
 } {
-  const generateContexts: ModelInvocationContext[] = [];
-  const streamContexts: ModelInvocationContext[] = [];
   const generateText = vi.fn(async (_request: ModelRequest) => {
-    generateContexts.push(getCurrentModelInvocationContext() ?? {});
     if (input.generateError !== undefined) throw input.generateError;
     return input.generateResult ?? DEFAULT_RESULT;
   });
   const streamText = vi.fn((_request: ModelRequest) => {
-    streamContexts.push(getCurrentModelInvocationContext() ?? {});
     return (async function* (): AsyncGenerator<ModelStreamEvent> {
       for (const event of input.streamEvents ?? []) {
         yield event;
@@ -926,10 +915,8 @@ function createScriptedModelExecutor(input: {
   });
 
   return {
-    generateContexts,
     generateText,
     modelExecutor: { generateText, streamText } as TestModelExecutor,
-    streamContexts,
     streamText,
   };
 }

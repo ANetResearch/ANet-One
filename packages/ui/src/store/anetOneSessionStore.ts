@@ -11,7 +11,6 @@ import { getWorkspaceState } from "./anetOneSessionStoreSelectors.js";
 import { createNavigationSlice } from "./anetOneSessionStoreNavigation.js";
 import { createTaskSlice } from "./anetOneSessionStoreTaskSlice.js";
 import { createWorkspaceSlice } from "./anetOneSessionStoreWorkspaceSlice.js";
-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
 
 export const useANetOneSessionStore = create<ANetOneSessionStoreState>()((set, get) => ({
   workspaces: {},
@@ -46,8 +45,3 @@ export type {
   TaskNavEntry,
   WorkspaceNavEntry,
 } from "@/lib/taskNavigationHistory.js";
-
-// 内存诊断计数器：workspace 桶全仓无删除路径，先落日志。
-uiMemoryDiagnosticsRegistry.register("sessionStore", () => ({
-  workspaces: Object.keys(useANetOneSessionStore.getState().workspaces).length,
-}));

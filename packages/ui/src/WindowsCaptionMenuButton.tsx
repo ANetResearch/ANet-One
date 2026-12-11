@@ -1,7 +1,6 @@
 import { DesktopCommandIds } from "@anet-one/shared";
 import type { UpdateStatePayload } from "@anet-one/shared";
 import { useCallback, useEffect, useState } from "react";
-import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
@@ -58,7 +57,6 @@ export function WindowsCaptionMenuButton({
   const { intl } = useANetOneIntl();
   const newTaskShortcutLabel = useShortcutCommandLabel("newTask");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
-  const feedbackFormUrl = useFeedbackFormUrl();
   const helpMenuActions = createHelpMenuActionHandlers({ platform, intl });
   const [updateState, setUpdateState] = useState<UpdateStatePayload | null>(null);
   const [stdioTapDevState, setStdioTapDevState] = useState({
@@ -238,11 +236,6 @@ export function WindowsCaptionMenuButton({
         <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
           {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
         </DropdownMenuItem>
-        {feedbackFormUrl ? (
-          <DropdownMenuItem onSelect={() => platform.openExternal(feedbackFormUrl)}>
-            {intl.formatMessage({ id: "workspaceHeader.help.feedbackForm" })}
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
           {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
         </DropdownMenuItem>

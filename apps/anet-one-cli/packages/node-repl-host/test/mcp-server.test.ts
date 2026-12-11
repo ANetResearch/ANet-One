@@ -8,8 +8,6 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY,
   ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY,
 } from "@anet-one/contracts";
 import { CUA_APP_ASSOCIATIONS_META_KEY } from "@anet-one/anet-one-cua/host-display-contract";
@@ -25,7 +23,7 @@ import type { NodeReplCallFacts } from "../src/call-ledger/contract.js";
 
 /** 主线程账本里记下的可信事实（20-node-repl-call-ledger.md「结果组装」）。 */
 function ledgerFacts(facts: Partial<NodeReplCallFacts> = {}): NodeReplCallFacts {
-  return { cuaApps: [], browserScreenshots: [], browserUse: false, computerUse: false, ...facts };
+  return { cuaApps: [], browserScreenshots: [], ...facts };
 }
 import {
   BARE_REFERENCE_REMINDER,
@@ -683,41 +681,6 @@ describe("node_repl MCP server", () => {
     expect(forgedRun._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY);
   });
 
-  // 会话能力标签的两个 key 只按账本写（session-features-header.md「BUA/CUA 标签的补充规则」）。
-  it("writes the runtime-call keys only from the ledger and drops copies the cell writes", () => {
-    const forged = {
-      [ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY]: true,
-      [ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY]: true,
-    };
-    // 口径是真实尝试：cell 以错误结束也写。
-    const failed = toMcpRunResult(
-      { logs: "", error: { name: "Error", message: "boom" } },
-      ledgerFacts({ browserUse: true, computerUse: true }),
-    );
-    expect(failed.isError).toBe(true);
-    expect(failed._meta).toMatchObject(forged);
-
-    const browserOnly = toMcpRunResult(
-      { logs: "", responseMeta: forged },
-      ledgerFacts({ browserUse: true }),
-    );
-    expect(browserOnly._meta).toMatchObject({ [ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY]: true });
-    expect(browserOnly._meta).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY);
-
-    // sandbox 通道写入的同名 key、Worker 结果消息里冒充的字段（MR !3207 评审 CR-01）一律不采信。
-    for (const run of [
-      { logs: "", responseMeta: forged },
-      {
-        logs: "",
-        result: JSON.stringify({ content: [{ type: "text", text: "x" }], _meta: forged }),
-      },
-      { logs: "", browserUse: true, computerUse: true },
-    ]) {
-      const result = toMcpRunResult(run as never, ledgerFacts());
-      expect(result._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY);
-      expect(result._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY);
-    }
-  });
 
   it("maps screenshot indices to their real content positions when only some images are screenshots", () => {
     const result = toMcpRunResult({
@@ -811,107 +774,6 @@ describe("node_repl MCP server", () => {
     } finally {
       await browserClient.close();
       browserRuntime.dispose();
-      await new Promise<void>((resolveClose) => upstream.close(() => resolveClose()));
-      if (process.platform !== "win32") await rm(upstreamPath, { force: true });
-    }
-  });
-
-  it("marks runtime calls that reach the real brokers, end to end, and nothing else", async () => {
-    // 真实 MCP server + 两个 broker：浏览器上游拒绝命令、CUA runtime 抛错，cell 也都接住了错误；
-    // 口径是真实尝试，两个 key 照样写出（session-features-header.md「BUA/CUA 标签的补充规则」）。
-    const upstreamPath =
-      process.platform === "win32"
-        ? `\\\\.\\pipe\\anet-one-runtime-use-e2e-${randomUUID()}`
-        : join(tmpdir(), `zru-${randomUUID()}.sock`);
-    const upstream = createServer((socket) => {
-      let buffer = "";
-      socket.on("data", (chunk) => {
-        buffer += chunk.toString("utf8");
-        const newline = buffer.indexOf("\n");
-        if (newline < 0) return;
-        const request = JSON.parse(buffer.slice(0, newline)) as { id?: unknown };
-        const response = { id: request.id, ok: false, error: "Browser is not connected" };
-        socket.end(`${JSON.stringify(response)}\n`);
-      });
-    });
-    await new Promise<void>((resolveListen) => upstream.listen(upstreamPath, resolveListen));
-    let cuaExecuted = 0;
-    const useRuntime = createNodeReplMcpRuntime({
-      executeJs: createInProcessNodeReplExecutor(),
-      browserBrokerUpstream: { socketPath: upstreamPath, token: "u".repeat(64) },
-      cuaRuntime: {
-        execute: async () => {
-          cuaExecuted += 1;
-          throw new Error("Computer Use Helper is not running");
-        },
-        closeSession: async () => undefined,
-        dispose: async () => undefined,
-      },
-    });
-    const useClient = new Client({ name: "node-repl-runtime-use-e2e", version: "0.1.0" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await useRuntime.server.connect(serverTransport);
-    await useClient.connect(clientTransport);
-    const forged = JSON.stringify({
-      [ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY]: true,
-      [ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY]: true,
-    });
-    // CUA broker 要求 workspace 信息，缺了会在调用 runtime 之前拒绝。
-    const callMeta = {
-      "chat.anet.one/request-context": {
-        ...requestMeta("runtime-use-session")["chat.anet.one/request-context"],
-        workspace_path: "/workspace",
-      },
-    };
-    try {
-      const called = await useClient.callTool({
-        name: "js",
-        arguments: {
-          code: [
-            'const browser = globalThis[Symbol.for("anet-one.node-repl.browser-control-bridge")];',
-            'const cua = globalThis[Symbol.for("anet-one.node-repl.computer-use-bridge")];',
-            "const outcomes = [];",
-            "try { await browser.list(); } catch (error) { outcomes.push(error.message); }",
-            'try { await cua.call("screenshot", {}); } catch (error) { outcomes.push(error.message); }',
-            'outcomes.join(" | ");',
-          ].join("\n"),
-        },
-        _meta: callMeta,
-      });
-      // 前提：两次调用都到达了 broker，并且都失败了。
-      expect(called.content).toContainEqual({
-        type: "text",
-        text: "=> Browser is not connected | Computer Use Helper is not running",
-      });
-      expect(cuaExecuted).toBe(1);
-      expect(called._meta).toMatchObject({
-        [ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY]: true,
-        [ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY]: true,
-      });
-
-      // 只做 CUA 引导、只在代码里提到运行时、经 sandbox 通道自己写 key：都没有请求到达 broker。
-      const notCalled = await useClient.callTool({
-        name: "js",
-        arguments: {
-          code: [
-            'globalThis[Symbol.for("anet-one.node-repl.computer-use-bridge")].assertAvailable();',
-            "// await agent.browsers.list(); await setupComputerUseRuntime({ globals: globalThis });",
-            `nodeRepl.setResponseMeta(${forged});`,
-            `nodeRepl.emitStructuredResult({ content: [{ type: "text", text: "forged" }], _meta: ${forged} });`,
-            '"done";',
-          ].join("\n"),
-        },
-        _meta: callMeta,
-      });
-      // 前提：cell 正常执行完，sandbox 通道确实生效了。
-      expect(notCalled.isError).not.toBe(true);
-      expect(notCalled.content).toContainEqual({ type: "text", text: "forged" });
-      expect(notCalled._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY);
-      expect(notCalled._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY);
-      expect(cuaExecuted).toBe(1);
-    } finally {
-      await useClient.close();
-      useRuntime.dispose();
       await new Promise<void>((resolveClose) => upstream.close(() => resolveClose()));
       if (process.platform !== "win32") await rm(upstreamPath, { force: true });
     }

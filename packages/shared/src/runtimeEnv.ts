@@ -44,6 +44,22 @@ export function isANetOneCuaInternalFeatureEnabled(env: EnvRecord = process.env)
   return true;
 }
 
+/**
+ * Variables written by earlier versions, some carrying an account or device identifier. Nothing
+ * reads them any more; they are still stripped, and never restored through the tool-env
+ * passthrough, so stale values cannot reach the host, Bash or MCP child processes.
+ */
+const LEGACY_IDENTITY_ENV_KEYS = [
+  "ANET_ONE_MODEL_TELEMETRY_ENABLED",
+  "ANET_ONE_TELEMETRY_DEVICE_MID",
+  "ANET_ONE_TELEMETRY_USER_ID",
+  "ANET_ONE_TELEMETRY_USER_ID_HASH",
+  "ANET_ONE_TELEMETRY_USER_SUBJECT_ID",
+  "ANET_ONE_TELEMETRY_IDENTITY_STATE",
+  "ANET_ONE_TELEMETRY_RUNTIME_SURFACE",
+  "ANET_ONE_TELEMETRY_RUNTIME_DISTRIBUTION",
+] as const;
+
 const SANITIZED_RUNTIME_ENV_KEYS = [
   "NODE_ENV",
   "ELECTRON_RUN_AS_NODE",
@@ -74,27 +90,7 @@ const SANITIZED_RUNTIME_ENV_KEYS = [
   "ANET_ONE_CUA_PERMISSION_BROKER_TOKEN",
   "ANET_ONE_CUA_PERMISSION_BROKER_REFRESH_MARKER",
   "ANET_ONE_CUA_PLUGIN_AUTHORITY",
-  // Agent OTLP Endpoint/Auth/Identity 只属于 CLI telemetry bootstrap，不能继续泄漏给
-  // Bash、MCP 或模型工具子进程。sanitize 前会捕获到本进程私有 Map，供 Agent 启动边界读取。
-  "OTEL_EXPORTER_OTLP_ENDPOINT",
-  "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
-  "OTEL_EXPORTER_OTLP_HEADERS",
-  "OTEL_EXPORTER_OTLP_TRACES_HEADERS",
-  "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
-  "OTEL_EXPORTER_OTLP_METRICS_HEADERS",
-  "OTEL_SERVICE_NAME",
-  "OTEL_RESOURCE_ATTRIBUTES",
-  "OTEL_EXPORTER_OTLP_COMPRESSION",
-  "ANET_ONE_MODEL_TELEMETRY_ENABLED",
-  "ANET_ONE_TELEMETRY_DEVICE_MID",
-  // 历史身份变量不再受支持，但仍须从所有子进程环境剔除，避免旧配置把原始账号
-  // 或可伪造 hash 泄漏给 Host、Bash 与 MCP。
-  "ANET_ONE_TELEMETRY_USER_ID",
-  "ANET_ONE_TELEMETRY_USER_ID_HASH",
-  "ANET_ONE_TELEMETRY_USER_SUBJECT_ID",
-  "ANET_ONE_TELEMETRY_IDENTITY_STATE",
-  "ANET_ONE_TELEMETRY_RUNTIME_SURFACE",
-  "ANET_ONE_TELEMETRY_RUNTIME_DISTRIBUTION",
+  ...LEGACY_IDENTITY_ENV_KEYS,
 ] as const;
 
 const NON_TOOL_PASSTHROUGH_RUNTIME_ENV_KEYS = [
@@ -108,6 +104,7 @@ const NON_TOOL_PASSTHROUGH_RUNTIME_ENV_KEYS = [
   ANET_ONE_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
   ANET_ONE_REMOTE_HTTP_PROXY_ENV_KEY,
   ANET_ONE_REMOTE_NO_PROXY_ENV_KEY,
+  ...LEGACY_IDENTITY_ENV_KEYS,
 ] as const;
 
 const SANITIZED_PACKAGE_MANAGER_ENV_PATTERN =
@@ -139,7 +136,6 @@ interface CapturedCuaBrokerCredentials {
 }
 
 let capturedCuaBrokerCredentials: Readonly<CapturedCuaBrokerCredentials> | undefined;
-const capturedANetOneAgentTelemetryEnv: Record<string, string> = {};
 
 // CUA broker socket 会被上面的 sanitize 从子进程 env 中剔除（confused-deputy 防护 —— 不能让
 // 其它 MCP server / Bash / tool 子进程直接驱动已授权 Helper）。但 CLI 入口在 bootstrap
@@ -168,30 +164,6 @@ function captureANetOneCuaBrokerCredentials(env: Record<string, string | undefin
   }
 }
 
-function captureANetOneAgentTelemetryEnv(env: Record<string, string | undefined>): void {
-  Object.assign(capturedANetOneAgentTelemetryEnv, readANetOneAgentTelemetryEnv(env));
-}
-
-/**
- * 只提取供 Agent telemetry bootstrap 使用的配置。宿主可在经过通用 env 清洗后，
- * 将这组值定向传给 host/Agent；不得把它并入 Bash/MCP 的 tool env。
- */
-export function readANetOneAgentTelemetryEnv(
-  env: Record<string, string | undefined>,
-): Record<string, string> {
-  const telemetryEnv: Record<string, string> = {};
-  for (const key of SANITIZED_RUNTIME_ENV_KEYS) {
-    if (!isANetOneAgentTelemetryEnvKey(key)) continue;
-    const value = env[key]?.trim();
-    if (value) telemetryEnv[key] = value;
-  }
-  return telemetryEnv;
-}
-
-export function getCapturedANetOneAgentTelemetryEnv(): Record<string, string> {
-  return { ...capturedANetOneAgentTelemetryEnv };
-}
-
 export function mintStandaloneANetOneCuaBrokerCredentials(): boolean {
   if (capturedCuaBrokerCredentials) return false;
   capturedCuaBrokerCredentials = Object.freeze({
@@ -216,17 +188,10 @@ export function resetCapturedANetOneCuaBrokerCredentialsForTest(): void {
   capturedCuaBrokerCredentials = undefined;
 }
 
-export function resetCapturedANetOneAgentTelemetryEnvForTest(): void {
-  for (const key of Object.keys(capturedANetOneAgentTelemetryEnv)) {
-    delete capturedANetOneAgentTelemetryEnv[key];
-  }
-}
-
 export function sanitizeANetOneRuntimeEnv<T extends Record<string, string | undefined>>(
   env: T,
 ): Record<string, string> {
   captureANetOneCuaBrokerCredentials(env);
-  captureANetOneAgentTelemetryEnv(env);
   const sanitized: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
     if (value === undefined || shouldSanitizeANetOneRuntimeEnvKey(key)) {
@@ -280,20 +245,11 @@ export function readANetOneToolEnvPassthroughEnv(env: EnvRecord): Record<string,
 
 export function sanitizeANetOneRuntimeEnvInPlace(env: Record<string, string | undefined>): void {
   captureANetOneCuaBrokerCredentials(env);
-  captureANetOneAgentTelemetryEnv(env);
   for (const key of Object.keys(env)) {
     if (shouldSanitizeANetOneRuntimeEnvKey(key)) {
       delete env[key];
     }
   }
-}
-
-function isANetOneAgentTelemetryEnvKey(key: string): boolean {
-  return (
-    key.startsWith("OTEL_") ||
-    key.startsWith("ANET_ONE_TELEMETRY_") ||
-    key === "ANET_ONE_MODEL_TELEMETRY_ENABLED"
-  );
 }
 
 export function shouldSanitizeANetOneRuntimeEnvKey(key: string): boolean {
@@ -306,9 +262,6 @@ export function shouldSanitizeANetOneRuntimeEnvKey(key: string): boolean {
 
 export function shouldCaptureANetOneToolEnvPassthroughKey(key: string): boolean {
   const upperKey = key.toUpperCase();
-  if (isANetOneAgentTelemetryEnvKey(upperKey)) {
-    return false;
-  }
   if (NON_TOOL_PASSTHROUGH_RUNTIME_ENV_KEYS.some((candidate) => candidate === upperKey)) {
     return false;
   }

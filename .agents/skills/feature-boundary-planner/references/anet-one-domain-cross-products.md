@@ -26,7 +26,7 @@ Use this reference after `anet-one-feature-graph.yaml` when scanning or planning
 | Workspace identity/remote runtime | workspace identity, SSH, WSL, Docker, remote session, reconnect, app global state | `workspaceIdentity`, `workspacePath`, `workspaceKey`, `remoteSessionId`, service authority, local app-global vs remote execution facts, provider registry sync | `docs/remote-workspace-session-unified-settings.md`, `docs/ssh-remote-app-global-state-authority.md`, `docs/remote/*.md`, `docs/web-remote-control/*.md` | `packages/ui/src/store/tabWorkspaceIdentity.ts`, `packages/ui/src/lib/remoteWorkspaceProviderSync.ts`, `packages/shared/src/remoteTarget.ts`, `packages/services/src/model-provider` |
 | Persistence/index/snapshot | persisted data, sqlite, task list, settings, localStorage, restore, snapshot, migration | session JSON authority, task sqlite index metadata, runtime snapshot fields, settings schema, localStorage preference, remote history, migration and fallback | `docs/task/task-sqlite-index.md`, `docs/task/task-snapshot-on-demand.md`, `docs/remote-workspace-session-unified-settings.md`, `docs/superpowers/specs/2026-06-02-app-usage-db-migration-design.md` | `packages/services/src/session/taskIndexRepo.ts`, `packages/services/src/session/legacyTaskSessionFile.ts`, `packages/shared/src/workspaceSessionRestore.ts`, `packages/ui/src/root/remoteWorkspaceSessionPersistence.ts` |
 | Rendering/performance | render perf, streaming, large tool input, markdown, Mermaid, background task, logs, CPU | active vs background task, delta size/count, parser/materialization budget, React store writes, snapshot payload size, production logging level | `docs/chat/message-render-performance.md`, `docs/performance/streaming-tool-input-backpressure.md`, `docs/performance/renderer-production-logging.md`, `docs/chat/mermaid-rendering.md` | `packages/ui/src/hooks/taskStreamEventHandlers.ts`, `packages/ui/src/lib/anetOneSessionProjection.ts`, `packages/shared/src/streaming-tool-input-preview.ts`, `packages/ui/src/logger.ts`, `packages/services/src/session/continuousStreamCoalescer.ts` |
-| Monitoring/telemetry/usage | telemetry, monitor, usage stats, data tracking, trace | channel (local product events, CLI OTLP traces, local usage DB, logs), event volume, privacy, model/task ids, retry/error attribution, range | `docs/monitoring/performance-telemetry-catalog.md`, `docs/monitoring/business-monitoring.md` | `packages/ui/src/lib/appTelemetry.ts`, `packages/ui/src/lib/messageTelemetry.ts`, `packages/ui/src/lib/uiPerfArmsTelemetry.ts`, `packages/services/src/telemetry`, `packages/services/src/usage-stats` |
+| Logs/usage | logs, usage stats, diagnostics | channel (local usage DB, local logs), log volume, privacy, model/task ids, retry/error attribution, range | `docs/anet/fork/services.rst` | `packages/ui/src/logger.ts`, `packages/services/src/usage-stats` |
 | Permission/tool/MCP/subagents | approve, permission, elicitation, tool card, MCP, subagent, background agent | option response passthrough, `permissionUpdates`, pending snapshot recovery, tool lifecycle, read/write/destructive classification, MCP platform boundary, nested tool rendering | `docs/permission-project-approval.md`, `docs/mcp-platform-boundary.md`, `docs/agent-tool-call-renderer.md`, `docs/mcp-*.md` | `packages/shared/src/anet-one-protocol/index.ts`, `packages/shared/src/mcp.ts`, `packages/ui/src/ToolCallBlocks*`, `packages/ui/src/store/mcpStore*` |
 | UI shell/theme/locale/responsive | theme, locale, language, mobile shell, settings UI, command center, sidebar | desktop vs mobile viewport, light/dark/system theme, persisted `anet-one-theme`, locale preference, i18n keys, DESIGN.md constraints, screenshot text | `docs/ui/default-theme.md`, `docs/web-remote-control/mobile-theme-control.md`, `docs/ui/*.md` | `packages/ui/src/i18n`, `packages/ui/src/useTheme.ts`, `packages/ui/src/SettingsPage.tsx`, `packages/ui/src/WebRemoteControlMobileShell.tsx` |
 | Desktop lifecycle/logging/release | crash, ANR, update, log export, data directory, bundle, zoom | process role, renderer/main/host log path, crash source, update lifecycle, data dir override, OS-specific behavior | `docs/desktop/*.md`, `docs/desktop-bundle-size-architecture.md` | `packages/desktop/src/main`, `packages/desktop/src/preload`, `packages/services/src/logger/serviceLogger.ts` |
@@ -45,7 +45,6 @@ Use this reference after `anet-one-feature-graph.yaml` when scanning or planning
 | Provider registry for remote workspace | Remote Environment Config, Account Source and Registry | remote Host/Worker Registry instances | target store/Registry revision, remote session id, Model creation; Local-to-Remote Provisioning writes formal stores rather than injecting Registry snapshots |
 | Workspace isolation key | `workspaceIdentity?.trim() || workspacePath` | tab/task/plugin/skill/cache keys | state bucket key, remote identity, path execution target |
 | Theme and locale | Renderer local preference plus broadcast for app windows | DOM classes, settings UI, mobile localStorage | settings value, DOM class, i18n text |
-| Telemetry | Declared event channel owner | transport queue/backend | event payload shape, sampling/aggregation rule, privacy filter |
 
 ## High-Risk Cross-Products
 
@@ -61,7 +60,7 @@ Use these as prompts for pairwise coverage. Do not explode every axis; prune wit
 | mobile remote x permission/elicitation | If a phone reconnects after a gap, should pending blockers render from snapshot, stream replay, or both? |
 | replayable mirror x snapshot payload limit | Does a truncated snapshot cover the required watermark, or must UI wait for a fresher snapshot? |
 | rendering performance x large streaming tool input | Which client gets live preview, summary-only state, or final-only materialization? |
-| telemetry x streaming step volume | Is the event per chunk, per step, per message, or aggregated; and which local channel records it? |
+| logs x streaming step volume | Is the log line per chunk, per step, per message, or aggregated, and at which level is it written? |
 | persistence x stale task index | When index and session snapshot disagree, which source wins and what UI should show before repair? |
 | theme/locale x mobile remote | Are desktop and phone preferences intentionally independent, and how should screenshots assert copy? |
 | MCP/platform x web/mobile | Does the path call `IPlatformService`, shared-host attachment, or unsupported fallback? |
@@ -74,7 +73,7 @@ Use these as prompts for pairwise coverage. Do not explode every axis; prune wit
 - Task sqlite index is not the authority for session content or runtime settings.
 - Queue items are future user intent; compact/edit/fork should not rewrite them unless product explicitly says so.
 - Runtime snapshot fields such as pending permissions, elicitations, stream watermark, and pending commands are response-time recovery state, not persisted session JSON.
-- UI telemetry and logs must respect volume and privacy; high-frequency stream details default to debug or aggregated telemetry.
+- Logs must respect volume and privacy; high-frequency stream details default to debug level.
 - UI code should go through hooks/services/platform injection, not direct Repo/Runtime/window bridge calls.
 
 ## Useful Codegraph And Text Seeds
@@ -99,6 +98,5 @@ rg -n "clientMode|deliveryKind|desktop-continuous|web-remote-replayable" docs
 rg -n "workspaceIdentity|workspaceKey|remoteSessionId" docs .agents
 rg -n "modelSwitch|defaultModelRef|providerRegistry" docs
 rg -n "pendingCommands|streamWatermark|owner command|enqueueTaskCommand" docs
-rg -n "reportAppTelemetryEvent|uiPerf|agent_step|message_completion" docs
 rg -n "anet-one-theme|localePreference|IntlProvider|useTheme" docs
 ```

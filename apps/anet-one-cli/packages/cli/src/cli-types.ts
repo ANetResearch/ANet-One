@@ -6,10 +6,8 @@ import type {
   ManagedCdpBrowserRuntimeOptions,
 } from "@anet-one/adapters/browser";
 import type {
-  createDefaultProviderEndpointRoutingPort,
   createModelAdapter,
   createANetOneApp,
-  CreateDefaultProviderEndpointRoutingPortOptions,
   CreateModelAdapterOptions,
   inspectANetOneSkill,
   inspectWorkspaceHookTrust,
@@ -28,9 +26,7 @@ import type {
   resolveLatestSession,
   ResolveLatestSessionOptions,
   RunANetOneProtocolAgentOptions,
-  prepareANetOneTelemetryEnv,
   startProcessProviderRegistryRuntime,
-  shutdownANetOneTelemetry,
   ANetOneAppOptions,
 } from "@anet-one/bootstrap";
 import type { CliEnv, DotenvLoadResult, LoadCliDotenvOptions } from "./env.js";
@@ -50,9 +46,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
   createModelAdapter?: (
     options?: CreateModelAdapterOptions,
   ) => ReturnType<typeof createModelAdapter>;
-  createProviderEndpointRoutingPort?: (
-    options: CreateDefaultProviderEndpointRoutingPortOptions,
-  ) => ReturnType<typeof createDefaultProviderEndpointRoutingPort>;
   createANetOneApp?: (
     options?: ANetOneAppOptions,
   ) => Awaited<ReturnType<typeof createANetOneApp>> | ReturnType<typeof createANetOneApp>;
@@ -73,7 +66,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
     options: InspectANetOneCustomCommandOptions,
   ) => ReturnType<typeof inspectANetOneCustomCommand>;
   loadDotenv?: (options?: LoadCliDotenvOptions) => DotenvLoadResult;
-  prepareANetOneTelemetryEnv?: typeof prepareANetOneTelemetryEnv;
   projectConfigPath?: string;
   listSessions?: (options: ListANetOneSessionsOptions) => ReturnType<typeof listANetOneSessions>;
   listCustomCommands?: (
@@ -101,7 +93,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
   shutdownCleanupTimeoutMs?: number;
   shutdownProcess?: CliShutdownProcess;
   startProcessProviderRegistryRuntime?: typeof startProcessProviderRegistryRuntime;
-  shutdownANetOneTelemetry?: typeof shutdownANetOneTelemetry;
 }
 
 export type CliPermissionMode = "build" | "plan" | "edit" | "yolo" | "guarded";

@@ -42,11 +42,8 @@ describe("official marketplace source", () => {
     ).toBe("");
   });
 
-  it("keeps the Claude marketplace as a catalogue name", () => {
-    const claude = DEFAULT_PLUGIN_MARKETPLACES.find(
-      (marketplace) => marketplace.id === "claude-plugins-official",
-    );
-    expect(claude?.source).toBe("anthropics/claude-plugins-official");
+  it("seeds only the official marketplace", () => {
+    expect(DEFAULT_PLUGIN_MARKETPLACES.map((marketplace) => marketplace.id)).toEqual([OFFICIAL_ID]);
   });
 
   it("registers the official marketplace as bundled and refreshes it without a request", async () => {

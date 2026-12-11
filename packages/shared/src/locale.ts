@@ -66,7 +66,7 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
 
 /**
  * 只有中英两套内容的场景（官网/文档链接、服务端只回中英内容的契约、机器人消息等）使用：
- * 中文走中文，其它语言一律走英文。注意 X-Client-Language 不用这个，header 必须是真实界面语言。
+ * 中文走中文，其它语言一律走英文。
  */
 export function toZhOrEnLocale(locale: Locale | null | undefined): "zh-CN" | "en-US" {
   return locale === "zh-CN" ? "zh-CN" : "en-US";
@@ -84,7 +84,7 @@ export function toZhOrEnLocale(locale: Locale | null | undefined): "zh-CN" | "en
  * - 旧字段 `locale` / `localePreference` 只写旧版本认识的值（中英或 system）；
  * - 新字段 `uiLocale` / `uiLocalePreference` 保存真实选择（旧版本 z.object 默认 strip，会忽略它们）。
  * 读取时新字段优先，缺失或与旧字段对不上时才回落旧字段。内存里的 AppSettings.locale /
- * localePreference 始终是真实语言，所以 X-Client-Language 等消费方不需要感知这层转换。
+ * localePreference 始终是真实语言，消费方不需要感知这层转换。
  * 详见 docs/i18n/ui-locales.md「setting.json 存储格式与降级兼容」。
  */
 
