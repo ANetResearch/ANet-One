@@ -253,8 +253,6 @@ export async function createCoreHttpServer(
       desktopContinuous: true,
       websocketRpc: true,
       virtualProjects: true,
-      processResourceTelemetry: true,
-      remoteConversationTelemetry: true,
       managedWorktrees: true,
     },
   });

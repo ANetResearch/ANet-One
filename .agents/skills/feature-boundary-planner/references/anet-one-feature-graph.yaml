@@ -747,9 +747,6 @@ nodes:
       - "docs/monitoring/performance-telemetry-catalog.md"
       - "docs/monitoring/business-monitoring.md"
       - "docs/monitoring/event-report-delivery-reliability.md"
-      - "docs/monitoring/anet-one-cli-resource-telemetry.md"
-      - "docs/monitoring/process-resource-telemetry.md"
-      - "docs/monitoring/process-resource-telemetry-fixes.md"
       - "docs/monitoring/remote-usage-telemetry-v1.md"
       - "docs/trace/model-attempt-error-diagnostics.md"
     codeSeeds:
@@ -757,13 +754,6 @@ nodes:
         file: "apps/anet-one-cli/packages/adapters/src/model/runner-retry.ts"
       - symbol: "createANetOneAgentService"
         file: "packages/services/src/anet-one-agent/anetOneAgentService.ts"
-      - symbol: "ingestCliResourceSample"
-        file: "packages/desktop/src/main/processResourceCliSource.ts"
-      - symbol: "registerHostServiceResourceTelemetry"
-        file: "packages/desktop/src/host/hostServiceResourceTelemetry.ts"
-    invariants:
-      - "Resource telemetry stays outside desktop continuous and mobile replayable task delivery."
-      - "Only a Server advertising processResourceTelemetry receives resource subscriptions; old Server connections remain usable."
 
   - id: "capability.renderer-user-action-trace"
     kind: "capability"
@@ -779,8 +769,6 @@ nodes:
         file: "packages/ui/src/lib/userActionTraceCatalog.ts"
       - symbol: "RendererUserActionTelemetry"
         file: "packages/ui/src/lib/userActionTelemetry.ts"
-      - symbol: "createRendererActionTraceBroker"
-        file: "packages/desktop/src/main/rendererActionTraceBroker.ts"
     invariants:
       - "Only Electron Desktop Renderer creates ui_action spans; Web/mobile remain no-op."
       - "Host, CLI, RPC and ANet One Protocol receive no trace changes."

@@ -28,7 +28,6 @@ import type { IntlInstance } from "@/i18n/IntlProvider.js";
 import type { ConversationTurnNavigatorHydrationResult } from "@/v4/conversationTurnNavigatorHelpers.js";
 import type { ConversationTransport } from "@/v4/transport.js";
 import { ConversationRowPool } from "@/v4/conversationRowSharing.js";
-import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
 
 /**
  * runtime 换代打断 subscribe 后的退避节奏。
@@ -435,16 +434,6 @@ function splitConversationRows(rows: readonly ConversationRow[]): ConversationRo
  * 外部 store（useSyncExternalStore 兼容：subscribe + getState 返回稳定引用）。
  * 生命周期由 SessionDataLayer 管（引用计数 + keep-warm），组件不直接 new。
  */
-// 内存诊断计数器：统计存活 store 数与其 rows.window 行数之和，
-// 用于观察窗口数据的内存增长。构造时加入、close() 时移除。
-const liveProjectionStores = new Set<ConversationProjectionStore>();
-uiMemoryDiagnosticsRegistry.register("projection", () => {
-  let rows = 0;
-  for (const store of liveProjectionStores) {
-    rows += store.countProjectionRows();
-  }
-  return { stores: liveProjectionStores.size, rows };
-});
 
 export class ConversationProjectionStore {
   private state: ConversationStoreState = INITIAL_STATE;
@@ -510,7 +499,6 @@ export class ConversationProjectionStore {
     // SessionDataLayer 注入跨 store 共享的池，独立构造时退化为 store 内共享。
     private readonly rowPool: ConversationRowPool = new ConversationRowPool(),
   ) {
-    liveProjectionStores.add(this);
     this.offSessionLifecycle = transport.onSessionLifecycle?.((snapshot) =>
       this.handleSessionLifecycle(snapshot),
     );
@@ -1725,15 +1713,9 @@ export class ConversationProjectionStore {
     }
   }
 
-  /** 内存诊断：当前 rows.window 行数；只读。 */
-  countProjectionRows(): number {
-    return this.state.snapshot?.rows.window.length ?? 0;
-  }
-
   /** 退订并终结本 store（仅 SessionDataLayer 调用）。 */
   async close(options?: { forget?: boolean }): Promise<void> {
     if (this.closed) return;
-    liveProjectionStores.delete(this);
     const closeStartedAt = monotonicNow();
     logger.lifecycle.info("v4 conversation store close started", {
       event: "v4.conversation.store.close.started",

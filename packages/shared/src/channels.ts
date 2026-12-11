@@ -26,7 +26,6 @@ import type {
   RendererActionTraceBatchV1,
   RendererActionTraceConfigV1,
 } from "./rendererActionTrace.js";
-import type { RendererHeapSample } from "./validation.js";
 import type {
   ExtensionNotificationClick,
   ExtensionNotificationPayload,
@@ -412,8 +411,6 @@ export const PlatformChannels = {
   RendererActionTraceConfigChanged: "anet-one:renderer-action-trace-config-changed",
   /** Renderer → Main：发送已结束的 ui_action batch。 */
   ReportRendererActionTraceBatch: "anet-one:report-renderer-action-trace-batch",
-  /** Renderer → Main：主窗口 renderer 每 60 秒的 heap 读数，单向 send，不需要回执。 */
-  ReportRendererHeapSample: "anet-one:report-renderer-heap-sample",
   ReportLocalTtftBatch: "anet-one:report-local-ttft-batch",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
   ShowTaskNotification: "anet-one:show-task-notification",
@@ -721,12 +718,6 @@ export const HostResponseTypes = {
   AgentProcessSpawned: "agent-process-spawned",
   /** host 内的 agent 子进程退出 */
   AgentProcessExited: "agent-process-exited",
-  /** host → main：CLI 进程内自采样的 CPU / RSS */
-  AgentResourceSample: "agent-resource-sample",
-  /** host → main：Host 进程自身每 60 秒自采的 CPU / RSS / heap（资源遥测 host 角色的 heap 来源） */
-  HostResourceSample: "host-resource-sample",
-  McpResourceSamples: "mcp-resource-samples",
-  ToolExecResource: "tool-exec-resource",
   /** host → main：资源管理器采样结果（按 requestId 关联） */
   ResourceUsageSnapshotResult: "resource-usage-snapshot-result",
   NetworkCaptureBatch: "network-capture-batch",
@@ -1130,11 +1121,6 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.ReportRendererActionTraceBatch]: {
     request: RendererActionTraceBatchV1;
-    response: void;
-  };
-  // 单向 send（不是 invoke）：60 秒一条的旁路遥测样本，renderer 不等 main 回执。
-  [PlatformChannels.ReportRendererHeapSample]: {
-    request: RendererHeapSample;
     response: void;
   };
   [PlatformChannels.ShowTaskNotification]: {

@@ -151,9 +151,6 @@ import {
   anetOneProtocolEmptyResultSchema,
   anetOneProtocolMethods,
   anetOneProtocolNotifications,
-  anetOneMcpResourceSamplesSchema,
-  anetOneToolExecResourceSchema,
-  anetOneProcessResourceSampleSchema,
   anetOneSessionCloseResultSchema,
   anetOneSessionReleaseUnderDirectoryResultSchema,
   anetOneSessionCompactResultSchema,
@@ -189,10 +186,6 @@ import {
   DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE,
   isDynamicWorkflowModeEnabled,
   normalizeDynamicWorkflowMode,
-  type AgentLaneResourceSample,
-  type ProcessResourceCliLane,
-  type ANetOneMcpResourceSample,
-  type ANetOneToolExecResource,
   type ANetOnePluginOperationProgressNotification,
   type ANetOneTaskMode,
 } from "@anet-one/shared";
@@ -430,7 +423,6 @@ import {
   type CuaOperationStateReporter,
 } from "./cuaOperationTurnTracker.js";
 import type { PipSessionEvent } from "@anet-one/anet-one-cua/pip-session";
-import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";
 
 import {
   anetOneMcpUiResourceSubscriptionResultSchema as mcpUiEmptyResultSchema,
@@ -1302,13 +1294,10 @@ export function createANetOneAgentService(
   }
   const sessionRuntimePreferencesRequestEmitter =
     new Emitter<ANetOneAgentSessionRuntimePreferencesRequest>();
-  const processResourceSampleEmitter = new Emitter<AgentLaneResourceSample>();
   const pluginStartupDegradedEmitter = new Emitter<{
     workspaceKey: string;
     client: ANetOneProtocolClient;
   }>();
-  const toolExecResourceEmitter = new Emitter<ANetOneToolExecResource>();
-  const mcpResourceSamplesEmitter = new Emitter<ANetOneMcpResourceSample[]>();
   const pluginOperationProgressEmitters = new Map<
     string,
     Emitter<ANetOnePluginOperationProgressNotification>
@@ -1493,13 +1482,6 @@ export function createANetOneAgentService(
   const clientDisposables = new WeakMap<ANetOneProtocolClient, IDisposable[]>();
   const pendingPermissions = new Map<string, PendingToolPermissionRequest>();
   const pendingUserInputs = new Map<string, PendingPermissionRequest>();
-  // 内存诊断计数器：只读各 per-session 镜像表的 size。
-  const memoryDiagnostics = registerMemoryDiagnosticsProvider("agent", () => ({
-    sessionEmitters: sessionEmitters.size,
-    seqStates: sessionEventSequenceStates.size,
-    pendingPermissions: pendingPermissions.size,
-    pendingUserInputs: pendingUserInputs.size,
-  }));
   const pendingProviderRuntimeHeaders = new Map<string, PendingProviderRuntimeHeadersRequest>();
   const pendingSessionRuntimePreferences = new Map<
     string,
@@ -2173,11 +2155,6 @@ export function createANetOneAgentService(
   function wireClient(
     client: ANetOneProtocolClient,
     initialWorkspace: ANetOneAgentWorkspaceTarget,
-    /**
-     * 该 client 所属的进程泳道。CLI 进程不知道自己被哪个进程管理器拉起，
-     * 因此资源样本的 lane 只能在这里按调用方补齐。
-     */
-    lane: ProcessResourceCliLane,
   ): void {
     rememberClientTarget(client, initialWorkspace);
     if (wiredClients.has(client)) {
@@ -2337,33 +2314,6 @@ export function createANetOneAgentService(
           if (pending?.client === client) cancelProviderRuntimeHeaders(key, pending);
           return;
         }
-        if (message.method === anetOneProtocolNotifications.processResourceSample) {
-          const parsed = anetOneProcessResourceSampleSchema.safeParse(message.params);
-          if (parsed.success) {
-            processResourceSampleEmitter.fire({ ...parsed.data, lane });
-          } else {
-            logger.debug(undefined, "丢弃无效 ANet One CLI 资源样本", {
-              issues: parsed.error.issues.map((issue) => ({
-                code: issue.code,
-                path: issue.path.join("."),
-              })),
-            });
-          }
-          return;
-        }
-
-        if (message.method === anetOneProtocolNotifications.toolExecResource) {
-          const parsed = anetOneToolExecResourceSchema.safeParse(message.params);
-          if (parsed.success) toolExecResourceEmitter.fire(parsed.data);
-          return;
-        }
-        if (message.method === anetOneProtocolNotifications.mcpResourceSamples) {
-          const parsed = anetOneMcpResourceSamplesSchema.safeParse(message.params);
-          if (parsed.success) mcpResourceSamplesEmitter.fire(parsed.data);
-          else logger.debug(undefined, "丢弃无效 MCP 资源样本");
-          return;
-        }
-
         if (message.method === anetOneProtocolNotifications.pluginOperationProgress) {
           const parsed = anetOnePluginOperationProgressNotificationSchema.safeParse(message.params);
           if (parsed.success) {
@@ -3396,7 +3346,7 @@ export function createANetOneAgentService(
     }
 
     const client = existingClient ?? (await processManager.getClient(params));
-    wireClient(client, params, "chat");
+    wireClient(client, params);
 
     // processManager 会按 workspaceKey 对并发启动 single-flight。await 期间若另一条
     // read/write 路径已登记同一 client，必须复用现有 entry，不能把已提升的写能力降回 false。
@@ -3628,7 +3578,7 @@ export function createANetOneAgentService(
   async function getPluginManagementClient(): Promise<ANetOneProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await pluginProcessManager.getClient(workspace);
-    wireClient(client, workspace, "plugin");
+    wireClient(client, workspace);
     return client;
   }
 
@@ -3693,14 +3643,13 @@ export function createANetOneAgentService(
   async function getMcpStatusClient(): Promise<ANetOneProtocolClient> {
     const workspace = { workspacePath: ensurePluginManagementWorkspacePath() };
     const client = await mcpStatusProcessManager.getClient(workspace);
-    wireClient(client, workspace, "mcp-status");
+    wireClient(client, workspace);
     return client;
   }
 
   function disposeLocalState(): void {
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
-    memoryDiagnostics.dispose();
     for (const emitter of sessionEmitters.values()) {
       emitter.dispose();
     }
@@ -3712,9 +3661,6 @@ export function createANetOneAgentService(
     for (const emitter of providerRuntimeHeadersCancelledEmitters.values()) emitter.dispose();
     providerRuntimeHeadersCancelledEmitters.clear();
     sessionRuntimePreferencesRequestEmitter.dispose();
-    processResourceSampleEmitter.dispose();
-    toolExecResourceEmitter.dispose();
-    mcpResourceSamplesEmitter.dispose();
     pluginStartupDegradedEmitter.dispose();
     for (const emitter of pluginOperationProgressEmitters.values()) {
       emitter.dispose();
@@ -3946,7 +3892,7 @@ export function createANetOneAgentService(
   const service: IANetOneAgentService & { disposeAllAndWait(): Promise<void> } = {
     async prepareStorage(params) {
       const client = await processManager.getClient(params);
-      wireClient(client, params, "chat");
+      wireClient(client, params);
       await client.storageStartup.wait();
     },
     async getStorageStartupState(params) {
@@ -7117,16 +7063,6 @@ export function createANetOneAgentService(
       return getWorkspaceConfigFrameEmitter(params).event;
     },
 
-    onDynamicProcessResourceSample() {
-      return processResourceSampleEmitter.event;
-    },
-
-    onDynamicToolExecResource() {
-      return toolExecResourceEmitter.event;
-    },
-    onDynamicMcpResourceSamples() {
-      return mcpResourceSamplesEmitter.event;
-    },
     onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget) {
       return (listener) => {
         const key = resolveWorkspaceKey(params);

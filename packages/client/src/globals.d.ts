@@ -52,7 +52,6 @@ import type {
   SSHConfigAliasOption,
   RendererActionTraceBatchV1,
   RendererActionTraceConfigV1,
-  RendererHeapSample,
   TaskNotificationPayload,
   WindowScreenshotResult,
   EmbeddedBrowserDataClearResult,
@@ -299,8 +298,6 @@ declare global {
       ): () => void;
       /** 发送已结束的 ui_action batch；Main 不返回业务结果。 */
       reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
-      /** 主窗口 renderer 的 60 秒 heap 读数；单向 send，Main 不回执。 */
-      reportRendererHeapSample?(sample: RendererHeapSample): void;
       /** 触发任务状态对应的系统通知 */
       showTaskNotification(payload: TaskNotificationPayload): void;
       /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */

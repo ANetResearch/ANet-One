@@ -342,3 +342,7 @@ Current patches
      - The command-line agent has no telemetry: the OpenTelemetry package and
        exporters, MCP process events and the device identifier are removed; the
        MCP process registry keeps only what the Resource Manager reads.
+   * - ``0076-no-desktop-telemetry.patch``
+     - The desktop has no telemetry exporters, resource sampling pipelines or
+       periodic metric log lines; the Resource Manager samples only while its
+       window is open.

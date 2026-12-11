@@ -252,10 +252,14 @@ named in each entry lists what it deletes.
        HTTP event report (``0015-no-telemetry-transports.patch``)
      - Code that records events still calls the same functions, which now end
        locally and send nothing. Crash dumps are written locally and never
-       uploaded. Process resource samples go to a debug log in development
-       builds only. The command-line agent has no OpenTelemetry exporter and
-       reports no MCP or process resource data; no build setting, project
-       ``.env`` file or environment variable enables agent telemetry.
+       uploaded. The desktop application has no OpenTelemetry exporter and
+       collects no process resource samples, heap samples, RPC timings or
+       periodic memory log lines; the resource manager reads process data
+       only while its window requests it. A remote server advertises no
+       telemetry capability. The command-line agent has no OpenTelemetry
+       exporter and reports no MCP or process resource data; no build
+       setting, project ``.env`` file or environment variable enables agent
+       telemetry.
        ``OTEL_*`` variables pass unchanged to the commands and MCP servers the
        agent starts.
    * - Marketing messages, published content bundles and the rewards website

@@ -42,9 +42,6 @@ import type {
   ModelSelection,
   ANetOneSessionImportHistory,
   ANetOnePermissionRequestParams,
-  AgentLaneResourceSample,
-  ANetOneMcpResourceSample,
-  ANetOneToolExecResource,
   ANetOneProcessChildProcess,
   ANetOneMcpListResult,
   WorkspaceMcpTrustDecision,
@@ -986,20 +983,10 @@ export interface IANetOneAgentService {
     params: ANetOneAgentWorkspaceTarget,
   ): Event<ANetOneProviderRuntimeHeadersCancelled>;
   onDynamicSessionRuntimePreferencesRequest(): Event<ANetOneAgentSessionRuntimePreferencesRequest>;
-  /**
-   * CLI 进程级资源样本，带 services 打的 lane 标签（CLI 自己不知道 lane）。
-   * 使用 dynamic event 避免 RPC 服务在无人订阅时缓冲周期事件；
-   * 该事件不属于 session/conversation continuous 或 replayable 状态。
-   */
-  onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;
   /** 仅 trusted Host relay 订阅；手机统计不依赖 renderer 生命周期。 */
   onDynamicRemoteConversationTelemetry(): Event<RemoteConversationTelemetryEvent>;
-  /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
-  onDynamicMcpResourceSamples(): Event<ANetOneMcpResourceSample[]>;
-  /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */
-  onDynamicToolExecResource(): Event<ANetOneToolExecResource>;
   /**
    * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
    * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；

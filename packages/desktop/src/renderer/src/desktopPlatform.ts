@@ -117,9 +117,6 @@ export function createDesktopPlatform(options: {
     reportRendererActionTraceBatch: window.anetone.reportRendererActionTraceBatch
       ? (batch) => window.anetone.reportRendererActionTraceBatch!(batch)
       : undefined,
-    reportRendererHeapSample: window.anetone.reportRendererHeapSample
-      ? (sample) => window.anetone.reportRendererHeapSample!(sample)
-      : undefined,
     showTaskNotification: (payload) => window.anetone.showTaskNotification(payload),
     // 扩展的系统通知（§18.1 H8）：只有桌面实现；Web 与手机远控没有这两个方法，Renderer 按 unsupported 处理。
     showExtensionNotification: (payload) => window.anetone.showExtensionNotification(payload),

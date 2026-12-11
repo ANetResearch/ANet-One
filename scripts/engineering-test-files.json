@@ -189,6 +189,7 @@
   "packages/shared/test/anetOneProduct.test.ts",
   "packages/shared/test/conversationShareEndpoints.test.ts",
   "packages/shared/test/removedAccountSettingsCompatibility.test.ts",
+  "packages/shared/test/retiredTelemetryCapabilities.test.ts",
   "packages/shared/test/themeIds.test.ts",
   "packages/shared/test/webRemoteControlEndpoints.test.ts",
   "packages/ui/test/anetComponents.test.ts",

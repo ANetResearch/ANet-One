@@ -182,7 +182,7 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [conversation-session/smoke](../../packages/desktop/test/e2e/conversation-session/smoke/)                               |         2 |         0 |          0 |
 | [conversation-session/subagents](../../packages/desktop/test/e2e/conversation-session/subagents/)                       |        19 |         2 |          0 |
 | [conversation-session/task-management](../../packages/desktop/test/e2e/conversation-session/task-management/)           |        20 |         4 |          0 |
-| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         4 |         2 |          0 |
+| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         1 |         0 |          0 |
 | [conversation-session/tools](../../packages/desktop/test/e2e/conversation-session/tools/)                               |        29 |         1 |          0 |
 | [conversation-session/workflows](../../packages/desktop/test/e2e/conversation-session/workflows/)                       |        25 |         0 |          9 |
 | [feedback/help](../../packages/desktop/test/e2e/feedback/help/)                                                         |         3 |         0 |          0 |
@@ -202,7 +202,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [resource-manager/network](../../packages/desktop/test/e2e/resource-manager/network/)                                   |         1 |         0 |          0 |
 | [resource-manager/processes](../../packages/desktop/test/e2e/resource-manager/processes/)                               |         1 |         0 |          0 |
 | [resource-manager/storage](../../packages/desktop/test/e2e/resource-manager/storage/)                                   |         1 |         0 |          0 |
-| [resource-manager/telemetry](../../packages/desktop/test/e2e/resource-manager/telemetry/)                               |         2 |         0 |          0 |
 | [settings/agent](../../packages/desktop/test/e2e/settings/agent/)                                                       |         2 |         1 |          1 |
 | [settings/general](../../packages/desktop/test/e2e/settings/general/)                                                   |         4 |         1 |          0 |
 | [settings/mcp](../../packages/desktop/test/e2e/settings/mcp/)                                                           |         1 |         3 |          0 |

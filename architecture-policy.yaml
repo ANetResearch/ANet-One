@@ -2468,10 +2468,6 @@ exceptions:
       - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
       - packages/shared/src/conversation-telemetry/messageTelemetry.ts
     reason: Preserve the two original file-length annotations while relocating the existing implementation.
-  - id: host-service-telemetry-existing-file
-    rule: unmanaged-new-file
-    paths: [packages/desktop/src/host/hostServiceResourceTelemetry.ts]
-    reason: Existing main-branch registration point gains a Host-only event and capability gate; adopting the whole Host runtime is outside this telemetry change.
   - id: browser-device-presets-export-unmanaged-new-files
     rule: unmanaged-new-file
     paths:
