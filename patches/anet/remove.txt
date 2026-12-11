@@ -932,3 +932,10 @@ third-party/upstream/e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8
 # 0082-telemetry-residue: Telemetry residue removed; network use documented
 third-party/upstream/8a1efa755d19446b51a18e1c15f6308728da0b36283c4d38050698ad6954b69a.txt
 third-party/upstream/cf81859d85e99ff2fad83d51d9dfd85ca5189b23c4442aacf1890c54665d92f4.txt
+
+# 0086-local-records-off: Records on this computer only when turned on
+apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/model-io-recording.ts
+apps/anet-one-cli/packages/bootstrap/src/startup-logging.ts
+apps/anet-one-cli/packages/bootstrap/tests/model-io-recording.test.ts
+packages/desktop/src/host/startupDiskSampler.ts
+packages/services/src/providers/api/requestIdHeaders.ts

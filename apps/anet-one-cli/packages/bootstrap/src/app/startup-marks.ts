@@ -3,7 +3,6 @@ import { discoverNodePlugins } from "@anet-one/adapters/plugins";
 import type { AgentRuntimeConfig } from "@anet-one/core";
 import type { Logger, McpServerConfig, PluginLoadOutcome } from "@anet-one/contracts";
 import { resolvePluginSecretsPath, withPluginSecrets } from "../plugin-secrets.js";
-import type { StartupTimer } from "../startup-logging.js";
 import { resolveOfficialPluginRoots } from "./bundled-plugins.js";
 import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "./official-plugin-definitions.js";
 import { getPluginStorageRoot } from "./paths.js";
@@ -25,7 +24,6 @@ export async function resolveStartupPlugins(input: {
     | "runtimeConfig"
     | "includeVisualize"
   >;
-  startupTimer: StartupTimer;
   workingDirectory: string;
 }): Promise<PluginLoadOutcome> {
   const pluginStorageRoot =
@@ -83,123 +81,7 @@ export async function resolveStartupPlugins(input: {
     pluginOutcome.skillRoots,
     input.options.includeVisualize,
   );
-  input.startupTimer.mark("ANet One plugins resolved", {
-    context: {
-      commandRootCount: pluginOutcome.commandRoots.length,
-      diagnosticCount: pluginOutcome.diagnostics.length,
-      enabledPluginCount: pluginOutcome.plugins.filter((plugin) => plugin.enabled).length,
-      hookCount: Object.values(pluginOutcome.hooks ?? {}).reduce(
-        (sum, matchers) =>
-          sum + (matchers ?? []).reduce((inner, matcher) => inner + matcher.hooks.length, 0),
-        0,
-      ),
-      mcpServerCount: Object.keys(pluginOutcome.mcpServers).length,
-      pluginCount: pluginOutcome.plugins.length,
-      pluginStorageRoot,
-      skillRootCount: pluginOutcome.skillRoots.length,
-    },
-    event: "bootstrap.app.startup.plugins.completed",
-    stage: "resolve_plugins",
-  });
   return pluginOutcome;
-}
-
-export function startAppStartup(input: {
-  hasInjectedModelAdapter: boolean;
-  resume: boolean;
-  startupTimer: StartupTimer;
-}): void {
-  input.startupTimer.start("ANet One app startup started", {
-    context: {
-      hasInjectedModelAdapter: input.hasInjectedModelAdapter,
-      resume: input.resume,
-    },
-    event: "bootstrap.app.startup.started",
-    stage: "start",
-  });
-}
-
-export function markConfigurationLoaded(input: {
-  configResult: ConfigResult;
-  startupTimer: StartupTimer;
-}): void {
-  input.startupTimer.mark("ANet One app configuration loaded", {
-    context: {
-      configSourceEnv: input.configResult.sources.env,
-      configSourceProject: input.configResult.sources.project.loaded,
-      configSourceUser: input.configResult.sources.user.loaded,
-    },
-    event: "bootstrap.app.startup.config.completed",
-    stage: "load_config",
-  });
-}
-
-export function markStorageAdaptersInitialized(input: {
-  cliStorageRoot: string;
-  hasInjectedArtifactStore: boolean;
-  hasInjectedSessionStore: boolean;
-  startupTimer: StartupTimer;
-  storageRoot: string;
-}): void {
-  input.startupTimer.mark("ANet One storage adapters initialized", {
-    context: {
-      hasInjectedArtifactStore: input.hasInjectedArtifactStore,
-      hasInjectedSessionStore: input.hasInjectedSessionStore,
-      cliStorageRoot: input.cliStorageRoot,
-      storageRoot: input.storageRoot,
-    },
-    event: "bootstrap.app.startup.storage.completed",
-    stage: "initialize_storage",
-  });
-}
-
-export function markMcpAdapterInitialized(input: {
-  configuredMcpServers: Record<string, McpServerConfig>;
-  hasInjectedMcpPort: boolean;
-  mcpEnabled: boolean;
-  startupTimer: StartupTimer;
-  trustedMcpServerCount: number;
-}): void {
-  input.startupTimer.mark("ANet One MCP adapter initialized", {
-    context: {
-      hasInjectedMcpPort: input.hasInjectedMcpPort,
-      mcpEnabled: input.mcpEnabled,
-      mcpServerCount: Object.keys(input.configuredMcpServers).length,
-      trustedMcpServerCount: input.trustedMcpServerCount,
-    },
-    event: "bootstrap.app.startup.mcp.completed",
-    stage: "initialize_mcp",
-  });
-}
-
-export function markRuntimeConstructed(input: {
-  hasInjectedModelAdapter: boolean;
-  sessionId: string;
-  startupTimer: StartupTimer;
-}): void {
-  input.startupTimer.mark("ANet One runtime constructed", {
-    context: {
-      hasInjectedModelAdapter: input.hasInjectedModelAdapter,
-      sessionId: input.sessionId,
-    },
-    event: "bootstrap.app.startup.runtime.completed",
-    stage: "create_runtime",
-  });
-}
-
-export function completeAppStartup(input: {
-  sessionId: string;
-  startupTimer: StartupTimer;
-  workingDirectory: string;
-}): void {
-  input.startupTimer.complete("ANet One app startup completed", {
-    context: {
-      sessionId: input.sessionId,
-      workingDirectory: input.workingDirectory,
-    },
-    event: "bootstrap.app.startup.completed",
-    stage: "total",
-  });
 }
 
 export function debugRuntimeConfigResolved(input: {

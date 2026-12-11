@@ -2489,7 +2489,7 @@ const esES: Record<string, string> = {
   "modelTrajectory.close": "Cerrar",
   "modelTrajectory.loading": "Cargando trayectoria…",
   "modelTrajectory.empty":
-    "No hay llamadas al modelo registradas para esta conversación. Las llamadas al modelo solo se registran mientras Registrar la E/S del modelo está activado en Configuración > Comportamiento y herramientas.",
+    "No hay llamadas al modelo registradas para esta conversación. Las llamadas al modelo solo se registran mientras Registro de entrada y salida del modelo está activado en Configuración > Seguridad y control.",
   "modelTrajectory.error": "No se pudo cargar la trayectoria",
   "modelTrajectory.truncatedNotice": "Demasiados registros; se muestran las llamadas más recientes",
   "modelTrajectory.summaryCalls": "{count} llamadas",
@@ -3021,6 +3021,8 @@ const esES: Record<string, string> = {
   "titleBar.menu.help.about": "Acerca de ANet One",
   "titleBar.menu.help.checkForUpdates": "Buscar actualizaciones",
   "titleBar.menu.help.exportLogs": "Exportar registros",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "Los archivos de registro están desactivados en Seguridad y control, por lo que no hay registros que exportar.",
   "titleBar.menu.help.toggleDevTools": "Alternar herramientas de desarrollo",
   "titleBar.menu.help.resourceManager": "Administrador de recursos",
   "titleBar.menu.help.toggleANetOneStdioTap": "Capturar tráfico stdio del agente",
@@ -4315,9 +4317,6 @@ const esES: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "Predeterminado",
   "settings.dynamicWorkflow.saveError":
     "No se pudo guardar la configuración de flujos de trabajo dinámicos",
-  "settings.modelIoRecording": "Registrar la E/S del modelo",
-  "settings.modelIoRecordingDescription":
-    "Guarda en este equipo las solicitudes y respuestas del modelo para la vista de trayectoria. Los registros más antiguos se eliminan automáticamente y las credenciales se ocultan.",
   "settings.performanceMode": "Modo de rendimiento",
   "settings.performanceModeDescription":
     "Simplifica la salida renderizada para mejorar el rendimiento.",

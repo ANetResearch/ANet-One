@@ -87,4 +87,50 @@ export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.executableOpenConfirmation.description":
     "打开会被系统作为程序或脚本运行的文件前，先请求确认。",
   "settings.securityControl.executableOpenConfirmation.off": "关闭后，此类文件不经确认直接打开。",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "本机记录",
+  "settings.securityControl.records.intro":
+    "下列每项记录仅在其开关开启时保留。这些开关作用于桌面应用、其服务、其启动的 Agent 以及本机核心。",
+  "settings.securityControl.records.notAffected": "这些开关不影响对话、设置、凭据与已配对设备。",
+  "settings.securityControl.records.logFiles.title": "应用与 Agent 日志文件",
+  "settings.securityControl.records.logFiles.description":
+    "桌面应用、其服务、其启动的 Agent 以及本机核心在本机写入诊断日志文件。「帮助 > 导出日志」将其收集用于问题报告。",
+  "settings.securityControl.records.logFiles.off":
+    "关闭后，不向日志文件写入任何内容，「导出日志」不可用。发生致命错误时，仍可能向标准错误输出写入一行简短信息。",
+  "settings.securityControl.records.logFiles.delete":
+    "删除将移除应用、Agent 与本机核心的日志文件、技能启用日志以及扩展活动日志。",
+  "settings.securityControl.records.usageRecords.title": "用量记录",
+  "settings.securityControl.records.usageRecords.description":
+    "记录每次模型请求、每轮对话与每次工具调用的 token 数与耗时。「用量」页面与任务的 token 合计均基于这些记录。",
+  "settings.securityControl.records.usageRecords.off":
+    "关闭后，不再记录任何内容，「用量」页面不显示数据。",
+  "settings.securityControl.records.usageRecords.delete":
+    "删除将移除模型、轮次与工具的用量记录。对话予以保留。",
+  "settings.securityControl.records.modelIo.title": "模型输入与输出记录",
+  "settings.securityControl.records.modelIo.description":
+    "在本机保存模型请求与响应，供模型调用轨迹查看。较早的记录会被自动删除；「敏感信息遮盖」开启时，敏感信息会被遮盖。",
+  "settings.securityControl.records.modelIo.off": "关闭后，不保存模型请求与响应。",
+  "settings.securityControl.records.modelIo.delete": "删除将移除已保存的模型请求与响应。",
+  "settings.securityControl.records.debugSnapshots.title": "会话调试快照",
+  "settings.securityControl.records.debugSnapshots.description":
+    "近期模型请求的网络状态、耗时与缓存数据保存在内存中，供对话的开发者工具查看，从不写入磁盘。",
+  "settings.securityControl.records.debugSnapshots.off":
+    "关闭后，不再保留任何内容，已保留的快照随即丢弃。",
+  "settings.securityControl.records.confirm.title": "关闭此项记录？",
+  "settings.securityControl.records.confirm.description":
+    "开关关闭后不再记录。此前已记录的内容可以保留，也可以删除。",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "开关关闭后不再记录。此前已记录的内容予以保留，可在桌面应用中删除。",
+  "settings.securityControl.records.confirm.cancel": "取消",
+  "settings.securityControl.records.confirm.keep": "关闭并保留",
+  "settings.securityControl.records.confirm.turnOff": "关闭",
+  "settings.securityControl.records.confirm.delete": "关闭并删除",
+  "settings.securityControl.records.deleted": "已删除记录的数据。",
+  "settings.securityControl.records.deleteFailed": "开关已关闭，但无法删除已记录的数据。",
+  "settings.securityControl.records.usageOff.title": "用量记录已关闭",
+  "settings.securityControl.records.usageOff.description":
+    "仅在用量记录开启期间，本页面才显示用量。开启后，将从此刻起记录用量。",
+  "settings.securityControl.records.debugOff":
+    "会话调试快照已关闭。如需在此查看请求详情，请在「设置 > 安全与控制」中开启。",
 };

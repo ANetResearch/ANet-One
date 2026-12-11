@@ -21,6 +21,7 @@ import type {
   WebRemoteControlRendererActionResult,
 } from "#src/web-remote-relay/index.js";
 import type { AppSettings, Locale } from "./protocol.js";
+import type { ClearLocalRecordsResponse, RecordId } from "./records.js";
 import type { StorageCleanRequest, StorageCleanResult, StorageUsageSnapshot } from "./storage.js";
 import type {
   ExtensionNotificationClick,
@@ -411,6 +412,11 @@ export const PlatformChannels = {
   ExtensionNotificationClick: "anet-one:extension-notification-click",
   /** Renderer → Main：导出日志（把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示） */
   ExportLogs: "anet-one:export-logs",
+  /**
+   * Renderer → Main：Records on this computer 关闭某个开关时删除它已记录的数据
+   * （docs/anet/control.rst）。只在桌面窗口可用，手机与 Web 没有这个通道。
+   */
+  ClearLocalRecords: "anet-one:clear-local-records",
 
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
@@ -669,6 +675,11 @@ export const HostMessageTypes = {
    * 提交设置的窗口之外的 Host 由此得知，再推给各自启动的 CLI。
    */
   ProtectionsChanged: "protections-changed",
+  /**
+   * main → host：Settings > Security and control > Records on this computer 的有效状态变化。
+   * Host 据此决定自己写不写记录，再推给它启动的 CLI。
+   */
+  RecordsChanged: "records-changed",
 } as const;
 
 /** host process → main process 的反馈消息类型 */
@@ -1137,6 +1148,10 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExportLogs]: {
     request: void;
     response: { success: boolean; path?: string; error?: string };
+  };
+  [PlatformChannels.ClearLocalRecords]: {
+    request: RecordId;
+    response: ClearLocalRecordsResponse;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

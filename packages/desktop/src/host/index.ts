@@ -114,6 +114,7 @@ import {
   isDataBaseDirForbiddenWindowsInstallDirError,
   HostMessageTypes,
   setProtectionState,
+  setRecordState,
   HostResponseTypes,
   formatLogPrefix,
   formatANetOneHostProcessName,
@@ -2733,6 +2734,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   if (msg.type === HostMessageTypes.ProtectionsChanged) {
     // Settings > Security and control 在其他窗口提交（docs/anet/control.rst）；Agent 服务随之推给 CLI。
     setProtectionState(msg.protections);
+    return;
+  }
+  if (msg.type === HostMessageTypes.RecordsChanged) {
+    // Records on this computer 在其他窗口提交；本 Host 的记录与它启动的 CLI 随之更新。
+    setRecordState(msg.records);
     return;
   }
   if (msg.type === HostMessageTypes.NetworkCapture) {

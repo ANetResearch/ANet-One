@@ -92,4 +92,54 @@ export const securityControlMessagesJaJP: Record<string, string> = {
     "システムがプログラムまたはスクリプトとして実行するファイルを開く前に、確認を求めます。",
   "settings.securityControl.executableOpenConfirmation.off":
     "オフにすると、これらのファイルは確認なしで開きます。",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "このコンピューター上の記録",
+  "settings.securityControl.records.intro":
+    "以下の各記録は、そのスイッチがオンの間だけ保持されます。これらのスイッチは、デスクトップアプリケーション、そのサービス、それが起動するエージェント、およびローカルコアに適用されます。",
+  "settings.securityControl.records.notAffected":
+    "これらのスイッチは、会話、設定、認証情報、ペアリング済みのデバイスには影響しません。",
+  "settings.securityControl.records.logFiles.title": "アプリケーションとエージェントのログファイル",
+  "settings.securityControl.records.logFiles.description":
+    "デスクトップアプリケーション、そのサービス、それが起動するエージェント、およびローカルコアは、このコンピューターに診断用のログファイルを書き込みます。［ヘルプ］>［ログをエクスポート］で、問題報告用に収集できます。",
+  "settings.securityControl.records.logFiles.off":
+    "オフの場合、ログファイルには何も書き込まれず、［ログをエクスポート］は使用できません。致命的なエラーの際は、標準エラー出力に短い 1 行が書き込まれることがあります。",
+  "settings.securityControl.records.logFiles.delete":
+    "削除すると、アプリケーション、エージェント、ローカルコアのログファイル、スキル有効化ログ、拡張機能のアクティビティログが削除されます。",
+  "settings.securityControl.records.usageRecords.title": "使用状況の記録",
+  "settings.securityControl.records.usageRecords.description":
+    "モデルへの各リクエスト、各ターン、各ツール呼び出しが、トークン数と所要時間とともに記録されます。［使用状況］ページとタスクのトークン合計は、これらの記録に基づきます。",
+  "settings.securityControl.records.usageRecords.off":
+    "オフの場合、何も記録されず、［使用状況］ページにはデータが表示されません。",
+  "settings.securityControl.records.usageRecords.delete":
+    "削除すると、モデル、ターン、ツールの使用状況の記録が削除されます。会話は保持されます。",
+  "settings.securityControl.records.modelIo.title": "モデルの入出力の記録",
+  "settings.securityControl.records.modelIo.description":
+    "モデルの軌跡の表示のため、モデルへのリクエストと応答をこのコンピューターに保存します。古い記録は自動的に削除され、機密情報の伏せ字化がオンの間は機密情報が伏せ字になります。",
+  "settings.securityControl.records.modelIo.off":
+    "オフの場合、モデルへのリクエストと応答は保存されません。",
+  "settings.securityControl.records.modelIo.delete":
+    "削除すると、保存済みのモデルへのリクエストと応答が削除されます。",
+  "settings.securityControl.records.debugSnapshots.title": "セッションのデバッグスナップショット",
+  "settings.securityControl.records.debugSnapshots.description":
+    "最近のモデルへのリクエストのネットワーク状態、所要時間、キャッシュの数値を、会話の開発者ツール用にメモリ上に保持します。ディスクには書き込まれません。",
+  "settings.securityControl.records.debugSnapshots.off":
+    "オフの場合、何も保持されず、それまでに保持したスナップショットは破棄されます。",
+  "settings.securityControl.records.confirm.title": "この記録をオフにしますか？",
+  "settings.securityControl.records.confirm.description":
+    "スイッチをオフにすると、以後は記録されません。これまでに記録された内容は、保持することも削除することもできます。",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "スイッチをオフにすると、以後は記録されません。これまでに記録された内容は保持され、デスクトップアプリケーションで削除できます。",
+  "settings.securityControl.records.confirm.cancel": "キャンセル",
+  "settings.securityControl.records.confirm.keep": "オフにして保持",
+  "settings.securityControl.records.confirm.turnOff": "オフにする",
+  "settings.securityControl.records.confirm.delete": "オフにして削除",
+  "settings.securityControl.records.deleted": "記録されたデータを削除しました。",
+  "settings.securityControl.records.deleteFailed":
+    "スイッチはオフになりましたが、記録されたデータを削除できませんでした。",
+  "settings.securityControl.records.usageOff.title": "使用状況の記録はオフです",
+  "settings.securityControl.records.usageOff.description":
+    "このページには、使用状況の記録がオンの間の使用状況だけが表示されます。オンにすると、その時点から記録されます。",
+  "settings.securityControl.records.debugOff":
+    "セッションのデバッグスナップショットはオフです。ここでリクエストの詳細を表示するには、［設定］>［セキュリティと制御］でオンにしてください。",
 };

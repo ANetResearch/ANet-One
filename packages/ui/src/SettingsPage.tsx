@@ -426,7 +426,6 @@ export function SettingsPage({
   const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
-  const modelIoRecordingEnabled = sharedSettings?.modelIoRecordingEnabled === true;
   const [dataBaseDir, setDataBaseDir] = useState("");
   const [terminalInheritSystemProfile, setTerminalInheritSystemProfile] = useState(true);
   const [terminalFontFamily, setTerminalFontFamily] = useState("");
@@ -607,12 +606,6 @@ export function SettingsPage({
   const handleAskUserQuestionAutoResolutionEnabledChange = useCallback(
     async (enabled: boolean) => {
       await updateSharedSettings({ askUserQuestionAutoResolutionEnabled: enabled });
-    },
-    [updateSharedSettings],
-  );
-  const handleModelIoRecordingEnabledChange = useCallback(
-    async (enabled: boolean) => {
-      await updateSharedSettings({ modelIoRecordingEnabled: enabled });
     },
     [updateSharedSettings],
   );
@@ -1158,6 +1151,13 @@ export function SettingsPage({
                               onChange={async (next) => {
                                 await updateSharedSettings({ protections: next });
                               }}
+                              records={sharedSettings?.records}
+                              onRecordsChange={async (next) => {
+                                await updateSharedSettings({ records: next });
+                              }}
+                              clearRecords={
+                                isDesktop ? platform.clearLocalRecords?.bind(platform) : undefined
+                              }
                             />
                           ) : activeSection === "agentBehavior" ? (
                             <AgentBehaviorSectionContent
@@ -1181,7 +1181,6 @@ export function SettingsPage({
                               askUserQuestionAutoResolutionEnabled={
                                 askUserQuestionAutoResolutionEnabled
                               }
-                              modelIoRecordingEnabled={modelIoRecordingEnabled}
                               onMessageStreamShowReasoningChange={
                                 handleMessageStreamShowReasoningChange
                               }
@@ -1192,7 +1191,6 @@ export function SettingsPage({
                               onAskUserQuestionAutoResolutionEnabledChange={
                                 handleAskUserQuestionAutoResolutionEnabledChange
                               }
-                              onModelIoRecordingEnabledChange={handleModelIoRecordingEnabledChange}
                               replyLanguage={sharedSettings?.replyLanguage}
                             />
                           ) : activeSection === "dataSync" ? (
@@ -1427,7 +1425,14 @@ export function SettingsPage({
                               {...(onOpenTask ? { onOpenTask } : {})}
                             />
                           ) : activeSection === "usage" ? (
-                            <UsageStatsSection />
+                            <UsageStatsSection
+                              records={sharedSettings?.records}
+                              loading={!sharedSettings}
+                              readOnly={!isDesktop}
+                              onRecordsChange={async (next) => {
+                                await updateSharedSettings({ records: next });
+                              }}
+                            />
                           ) : activeSection === "subagents" ? (
                             <SubagentsSection
                               onManageModels={handleOpenModelProviderSettings}

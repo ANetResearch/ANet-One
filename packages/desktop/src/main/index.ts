@@ -95,8 +95,12 @@ import {
   InternalChannels,
   ANET_ONE_AGENT_PROVIDER,
   getProtectionState,
+  getRecordState,
   resolveProtectionState,
+  resolveRecordState,
   setProtectionState,
+  setRecordState,
+  subscribeRecordState,
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -670,7 +674,6 @@ interface RuntimeProcessEnvPreparation {
 let runtimeProcessEnvPrewarmSequence = 0;
 function createRuntimeProcessEnvPreparation(): RuntimeProcessEnvPreparation {
   const prewarmId = ++runtimeProcessEnvPrewarmSequence;
-  const startedAt = Date.now();
   // Windows process.env 保留 Path 的原始大小写，展开到普通对象后不再大小写不敏感。
   // dotenv 先合并、真实进程环境后合并，再统一成唯一 PATH，保持旧 Host 继承的优先级语义。
   const baseEnv = normalizeRuntimeProcessEnv(
@@ -693,13 +696,9 @@ function createRuntimeProcessEnvPreparation(): RuntimeProcessEnvPreparation {
       });
       if (process.platform !== "win32" && !snapshot) {
         logger.warn(
-          `[startup] login shell env unavailable id=${prewarmId}; using shell-free fallback after ${Date.now() - startedAt}ms`,
+          `[startup] login shell env unavailable id=${prewarmId}; using shell-free fallback`,
         );
-        return patch;
       }
-      logger.info(
-        `[startup] runtime process env prepared asynchronously id=${prewarmId} in ${Date.now() - startedAt}ms`,
-      );
       return patch;
     },
     (error) => {
@@ -943,6 +942,38 @@ async function broadcastProtectionState(): Promise<void> {
     }
   }
 }
+/**
+ * Records on this computer（docs/anet/control.rst）：main 的记录开关在 logger 加载时已同步读取
+ * （desktopRecordsBootstrap）；设置服务读取后再确认一次，设置页提交 records 补丁后重新读取文件、
+ * 发给每个窗口的 Host（各自推给它启动的 CLI）、通知窗口刷新设置，并重建含「导出日志」的菜单。
+ */
+async function refreshMainRecordState(): Promise<boolean> {
+  try {
+    setRecordState(resolveRecordState((await mainSettingService.get()).records));
+    return true;
+  } catch (error) {
+    logger.warn("[records] failed to read settings", error);
+    return false;
+  }
+}
+void refreshMainRecordState();
+
+async function broadcastRecordState(): Promise<void> {
+  if (!(await refreshMainRecordState())) return;
+  const records = { ...getRecordState() };
+  for (const child of windowHostProcessMap.values()) {
+    child.postMessage({ type: HostMessageTypes.RecordsChanged, records });
+  }
+  for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send(PlatformChannels.SettingsChanged);
+    }
+  }
+}
+// 「Log files」决定导出日志菜单项是否可用；状态任何来源的变化都重建菜单。
+subscribeRecordState((state, previous) => {
+  if (state.logFiles !== previous.logFiles && app.isReady()) rebuildMenu();
+});
 const webRemoteControlCredentialService = createCredentialService();
 let desktopContextPromptRollout: ReturnType<typeof createDesktopContextPromptRollout> | undefined;
 function resolveDesktopContextPromptEnabledForHost(): boolean {
@@ -1238,6 +1269,9 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
 
   if (patch.protections !== undefined) {
     void broadcastProtectionState();
+  }
+  if (patch.records !== undefined) {
+    void broadcastRecordState();
   }
 
   if (typeof patch.keepAwakeWhileRunning === "boolean") {
@@ -2595,6 +2629,9 @@ app.whenReady().then(async () => {
   registerPlatformIpcHandlers({
     updateDataBaseDir: updateDataBaseDirForWindow,
     logger,
+    refreshRecordState: async () => {
+      await refreshMainRecordState();
+    },
     confirmExecutableFileOpen,
     // CDP-on-guest pivot：renderer `<webview>` dom-ready 上报 guest webContentsId → attach。
     attachBrowserGuest: (key, webContentsId, options) => {

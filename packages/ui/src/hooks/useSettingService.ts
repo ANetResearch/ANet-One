@@ -149,7 +149,6 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
       await refresh();
       if (
         typeof patch.askUserQuestionAutoResolutionEnabled === "boolean" ||
-        typeof patch.modelIoRecordingEnabled === "boolean" ||
         typeof patch.pluginAutoRecommendationEnabled === "boolean"
       ) {
         const currentSettings = getSettingsSnapshot(cacheKey).settings;
@@ -160,8 +159,6 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
           askUserQuestionAutoResolutionEnabled:
             patch.askUserQuestionAutoResolutionEnabled ??
             currentSettings?.askUserQuestionAutoResolutionEnabled !== false,
-          modelIoRecordingEnabled:
-            patch.modelIoRecordingEnabled ?? currentSettings?.modelIoRecordingEnabled === true,
         };
         const syncResults = await Promise.allSettled([
           anetOneAgentService.syncAppRuntimePreferences(preferences),

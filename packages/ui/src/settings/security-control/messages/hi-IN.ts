@@ -92,4 +92,54 @@ export const securityControlMessagesHiIN: Record<string, string> = {
     "ऐसी फ़ाइल खोलने से पहले, जिसे सिस्टम प्रोग्राम या स्क्रिप्ट के रूप में चलाएगा, पुष्टि माँगी जाती है।",
   "settings.securityControl.executableOpenConfirmation.off":
     "बंद होने पर ऐसी फ़ाइलें बिना पुष्टि के खुलती हैं।",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "इस कंप्यूटर पर रिकॉर्ड",
+  "settings.securityControl.records.intro":
+    "नीचे दिया गया प्रत्येक रिकॉर्ड केवल तब तक रखा जाता है जब तक उसका स्विच चालू हो। ये स्विच डेस्कटॉप एप्लिकेशन, उसकी सेवाओं, उसके द्वारा शुरू किए गए एजेंट और लोकल कोर पर लागू होते हैं।",
+  "settings.securityControl.records.notAffected":
+    "ये स्विच बातचीत, सेटिंग, क्रेडेंशियल या पेयर किए गए डिवाइस को प्रभावित नहीं करते।",
+  "settings.securityControl.records.logFiles.title": "एप्लिकेशन और एजेंट की लॉग फ़ाइलें",
+  "settings.securityControl.records.logFiles.description":
+    "डेस्कटॉप एप्लिकेशन, उसकी सेवाएँ, उसके द्वारा शुरू किए गए एजेंट और लोकल कोर इस कंप्यूटर पर निदान लॉग फ़ाइलें लिखते हैं। सहायता > लॉग एक्सपोर्ट करें इन्हें समस्या रिपोर्ट के लिए एकत्र करता है।",
+  "settings.securityControl.records.logFiles.off":
+    "बंद होने पर लॉग फ़ाइलों में कुछ नहीं लिखा जाता और लॉग एक्सपोर्ट करें उपलब्ध नहीं रहता। कोई गंभीर त्रुटि फिर भी मानक त्रुटि आउटपुट में एक छोटी पंक्ति लिख सकती है।",
+  "settings.securityControl.records.logFiles.delete":
+    "हटाने से एप्लिकेशन, एजेंट और लोकल कोर की लॉग फ़ाइलें, स्किल सक्रियण लॉग और एक्सटेंशन गतिविधि लॉग हट जाते हैं।",
+  "settings.securityControl.records.usageRecords.title": "उपयोग रिकॉर्ड",
+  "settings.securityControl.records.usageRecords.description":
+    "प्रत्येक मॉडल अनुरोध, टर्न और टूल कॉल को उसकी टोकन संख्या और अवधि के साथ रिकॉर्ड किया जाता है। उपयोग पेज और किसी कार्य के टोकन योग इन्हीं रिकॉर्ड पर आधारित होते हैं।",
+  "settings.securityControl.records.usageRecords.off":
+    "बंद होने पर कुछ भी रिकॉर्ड नहीं होता और उपयोग पेज कोई डेटा नहीं दिखाता।",
+  "settings.securityControl.records.usageRecords.delete":
+    "हटाने से मॉडल, टर्न और टूल का रिकॉर्ड किया गया उपयोग हट जाता है। बातचीत बनी रहती है।",
+  "settings.securityControl.records.modelIo.title": "मॉडल इनपुट और आउटपुट रिकॉर्ड",
+  "settings.securityControl.records.modelIo.description":
+    "मॉडल कॉल ट्रेस देखने के लिए मॉडल अनुरोध और प्रतिक्रियाएँ इस कंप्यूटर पर सहेजी जाती हैं। पुराने रिकॉर्ड अपने-आप हटा दिए जाते हैं, और गोपनीय जानकारी छिपाना चालू रहने पर गोपनीय जानकारी छिपाई जाती है।",
+  "settings.securityControl.records.modelIo.off":
+    "बंद होने पर मॉडल अनुरोध और प्रतिक्रियाएँ सहेजी नहीं जातीं।",
+  "settings.securityControl.records.modelIo.delete":
+    "हटाने से सहेजे गए मॉडल अनुरोध और प्रतिक्रियाएँ हट जाती हैं।",
+  "settings.securityControl.records.debugSnapshots.title": "सत्र डीबग स्नैपशॉट",
+  "settings.securityControl.records.debugSnapshots.description":
+    "हाल के मॉडल अनुरोधों की नेटवर्क स्थिति, समय और कैश आँकड़े किसी बातचीत के डेवलपर टूल के लिए मेमोरी में रखे जाते हैं। इन्हें कभी डिस्क पर नहीं लिखा जाता।",
+  "settings.securityControl.records.debugSnapshots.off":
+    "बंद होने पर कुछ नहीं रखा जाता और अब तक रखे गए स्नैपशॉट हटा दिए जाते हैं।",
+  "settings.securityControl.records.confirm.title": "यह रिकॉर्ड बंद करें?",
+  "settings.securityControl.records.confirm.description":
+    "स्विच बंद होने के बाद आगे कुछ रिकॉर्ड नहीं होता। अब तक रिकॉर्ड की गई जानकारी रखी या हटाई जा सकती है।",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "स्विच बंद होने के बाद आगे कुछ रिकॉर्ड नहीं होता। अब तक रिकॉर्ड की गई जानकारी रखी जाती है और डेस्कटॉप एप्लिकेशन में हटाई जा सकती है।",
+  "settings.securityControl.records.confirm.cancel": "रद्द करें",
+  "settings.securityControl.records.confirm.keep": "बंद करें और रखें",
+  "settings.securityControl.records.confirm.turnOff": "बंद करें",
+  "settings.securityControl.records.confirm.delete": "बंद करें और हटाएँ",
+  "settings.securityControl.records.deleted": "रिकॉर्ड किया गया डेटा हटा दिया गया।",
+  "settings.securityControl.records.deleteFailed":
+    "स्विच बंद है, लेकिन रिकॉर्ड किया गया डेटा हटाया नहीं जा सका।",
+  "settings.securityControl.records.usageOff.title": "उपयोग रिकॉर्ड बंद हैं",
+  "settings.securityControl.records.usageOff.description":
+    "यह पेज केवल तब का उपयोग दिखाता है जब उपयोग रिकॉर्ड चालू हों। चालू करने पर अभी से उपयोग रिकॉर्ड होने लगता है।",
+  "settings.securityControl.records.debugOff":
+    "सत्र डीबग स्नैपशॉट बंद हैं। यहाँ अनुरोध का विवरण देखने के लिए इन्हें सेटिंग > सुरक्षा और नियंत्रण में चालू करें।",
 };

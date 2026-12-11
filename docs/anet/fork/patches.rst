@@ -383,3 +383,8 @@ Current patches
    * - ``0085-configuration-protection.patch``
      - Agent writes to ANet One's own configuration and data directories always
        ask for confirmation while the configuration protection is on.
+   * - ``0086-local-records-off.patch``
+     - Log files, usage records, the model input and output record and session
+       debug snapshots are kept only when turned on (off for new installations
+       and after the upgrade); the ``x-request-id`` header, startup timing lines
+       and the startup disk sampler are removed.

@@ -91,4 +91,53 @@ export const securityControlMessagesKoKR: Record<string, string> = {
     "시스템이 프로그램이나 스크립트로 실행할 파일을 열기 전에 확인을 요청합니다.",
   "settings.securityControl.executableOpenConfirmation.off":
     "끄면 이러한 파일이 확인 없이 열립니다.",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "이 컴퓨터의 기록",
+  "settings.securityControl.records.intro":
+    "아래의 각 기록은 해당 스위치가 켜져 있는 동안에만 보관됩니다. 이 스위치는 데스크톱 애플리케이션, 그 서비스, 애플리케이션이 시작하는 에이전트 및 로컬 코어에 적용됩니다.",
+  "settings.securityControl.records.notAffected":
+    "이 스위치는 대화, 설정, 자격 증명 및 페어링된 기기에 영향을 주지 않습니다.",
+  "settings.securityControl.records.logFiles.title": "애플리케이션 및 에이전트 로그 파일",
+  "settings.securityControl.records.logFiles.description":
+    "데스크톱 애플리케이션, 그 서비스, 애플리케이션이 시작하는 에이전트 및 로컬 코어는 이 컴퓨터에 진단 로그 파일을 기록합니다. 도움말 > 로그 내보내기에서 문제 보고용으로 수집할 수 있습니다.",
+  "settings.securityControl.records.logFiles.off":
+    "끄면 로그 파일에 아무것도 기록되지 않으며 로그 내보내기를 사용할 수 없습니다. 치명적인 오류가 발생하면 표준 오류 출력에 짧은 한 줄이 기록될 수 있습니다.",
+  "settings.securityControl.records.logFiles.delete":
+    "삭제하면 애플리케이션, 에이전트 및 로컬 코어의 로그 파일, 스킬 활성화 로그, 확장 프로그램 활동 로그가 제거됩니다.",
+  "settings.securityControl.records.usageRecords.title": "사용량 기록",
+  "settings.securityControl.records.usageRecords.description":
+    "모델 요청, 턴 및 도구 호출마다 토큰 수와 소요 시간이 기록됩니다. 사용량 페이지와 작업의 토큰 합계는 이 기록을 기반으로 합니다.",
+  "settings.securityControl.records.usageRecords.off":
+    "끄면 아무것도 기록되지 않으며 사용량 페이지에 데이터가 표시되지 않습니다.",
+  "settings.securityControl.records.usageRecords.delete":
+    "삭제하면 모델, 턴 및 도구의 사용량 기록이 제거됩니다. 대화는 유지됩니다.",
+  "settings.securityControl.records.modelIo.title": "모델 입력 및 출력 기록",
+  "settings.securityControl.records.modelIo.description":
+    "모델 호출 기록 보기를 위해 모델 요청과 응답을 이 컴퓨터에 저장합니다. 오래된 기록은 자동으로 삭제되며, 비밀 정보 가리기가 켜져 있는 동안에는 비밀 정보가 가려집니다.",
+  "settings.securityControl.records.modelIo.off": "끄면 모델 요청과 응답이 저장되지 않습니다.",
+  "settings.securityControl.records.modelIo.delete":
+    "삭제하면 저장된 모델 요청과 응답이 제거됩니다.",
+  "settings.securityControl.records.debugSnapshots.title": "세션 디버그 스냅샷",
+  "settings.securityControl.records.debugSnapshots.description":
+    "최근 모델 요청의 네트워크 상태, 소요 시간 및 캐시 수치를 대화의 개발자 도구용으로 메모리에 보관합니다. 디스크에는 기록되지 않습니다.",
+  "settings.securityControl.records.debugSnapshots.off":
+    "끄면 아무것도 보관되지 않으며 지금까지 보관된 스냅샷은 삭제됩니다.",
+  "settings.securityControl.records.confirm.title": "이 기록을 끄시겠습니까?",
+  "settings.securityControl.records.confirm.description":
+    "스위치를 끄면 더 이상 기록되지 않습니다. 지금까지 기록된 내용은 보관하거나 삭제할 수 있습니다.",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "스위치를 끄면 더 이상 기록되지 않습니다. 지금까지 기록된 내용은 보관되며 데스크톱 애플리케이션에서 삭제할 수 있습니다.",
+  "settings.securityControl.records.confirm.cancel": "취소",
+  "settings.securityControl.records.confirm.keep": "끄고 보관",
+  "settings.securityControl.records.confirm.turnOff": "끄기",
+  "settings.securityControl.records.confirm.delete": "끄고 삭제",
+  "settings.securityControl.records.deleted": "기록된 데이터를 삭제했습니다.",
+  "settings.securityControl.records.deleteFailed":
+    "스위치는 꺼졌지만 기록된 데이터를 삭제할 수 없습니다.",
+  "settings.securityControl.records.usageOff.title": "사용량 기록이 꺼져 있습니다",
+  "settings.securityControl.records.usageOff.description":
+    "이 페이지는 사용량 기록이 켜져 있는 동안의 사용량만 표시합니다. 켜면 지금부터 사용량이 기록됩니다.",
+  "settings.securityControl.records.debugOff":
+    "세션 디버그 스냅샷이 꺼져 있습니다. 여기에서 요청 세부 정보를 보려면 설정 > 보안 및 제어에서 켜십시오.",
 };

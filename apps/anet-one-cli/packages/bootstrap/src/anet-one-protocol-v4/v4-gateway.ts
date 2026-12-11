@@ -3156,7 +3156,6 @@ export class ConversationV4Gateway {
     // 失败 app 已回收，旧 raw tail 不属于下一次 runtime 的事件水位。
     if (failed?.status === "failed") this.rawSequenceStates.delete(sessionId);
     const attemptId = randomUUID();
-    const initializationStartedAt = performance.now();
     let resolveReady!: (publisher: ConversationTopicPublisher) => void;
     let rejectReady!: (error: unknown) => void;
     const ready = new Promise<ConversationTopicPublisher>((resolve, reject) => {
@@ -3222,9 +3221,7 @@ export class ConversationV4Gateway {
               throw new Error("cold opening disposed");
             const result = await this.hydratePublisher(sessionId, restored ?? messages, true);
             this.setInitialization(sessionId, result, { status: "ready", attemptId });
-            this.host.onDebug?.(
-              `v4 runtime ready session=${sessionId} attempt=${attemptId} runtimeReadyMs=${Math.round(performance.now() - initializationStartedAt)}`,
-            );
+            this.host.onDebug?.(`v4 runtime ready session=${sessionId} attempt=${attemptId}`);
             resolveReady(result);
           })()
             .catch(async (error: unknown) => {

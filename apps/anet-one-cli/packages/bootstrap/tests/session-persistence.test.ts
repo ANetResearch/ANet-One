@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Readable, Writable } from "node:stream";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createNodeLoggerFactory } from "@anet-one/adapters/logging";
 import {
   createInMemorySessionEventStore,
@@ -28,7 +28,11 @@ import {
   serializeANetOneBuiltinRelease,
 } from "@anet-one/provider-node";
 import { ModelConfigRules, ProviderConfigMap, ProviderTemplateMap } from "@anet-one/provider";
-import { anetOneStorageStartupStateSchema } from "@anet-one/shared";
+import {
+  ALL_RECORDS_OFF,
+  anetOneStorageStartupStateSchema,
+  setRecordState,
+} from "@anet-one/shared";
 import {
   LogLevel,
   SESSION_ENTRY_MODEL_SELECTION,
@@ -53,6 +57,11 @@ import {
   createRegistryBackedTestApp as createANetOneApp,
   createTestProviderRegistry,
 } from "./helpers/registry-backed-test-app.js";
+
+// Records on this computer (docs/anet/control.rst): these tests read the agent log, which is
+// written only while "Log files" is on.
+beforeAll(() => setRecordState({ logFiles: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
 
 describe("session persistence", () => {
   // ZCT-2109847556412547072：deferred 会话首条消息前切模，真实 SQLite 外键拒绝 entry 写入；
@@ -1291,7 +1300,6 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoRecordingEnabled() {},
           async generateText(
             _request: unknown,
             execution: { model: { modelId: string; providerId: string } },
@@ -1383,7 +1391,6 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoRecordingEnabled() {},
           async generateText(request: { messages: Array<{ content: unknown }> }) {
             requestTexts.push(JSON.stringify(request.messages));
             return {
@@ -1472,7 +1479,6 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoRecordingEnabled() {},
           async generateText() {
             return {
               finishReason: "stop",

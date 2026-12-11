@@ -27,6 +27,8 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import type {
   AppSettings,
   ApplicationIconRequest,
+  ClearLocalRecordsResponse,
+  RecordId,
   BindRemoteWorkspaceSessionContextIpcResult,
   BrowserViewOperationPayload,
   BrowserGuestAttachResult,
@@ -792,6 +794,9 @@ contextBridge.exposeInMainWorld("anetone", {
     path?: string;
     error?: string;
   }> => ipcRenderer.invoke(PlatformChannels.ExportLogs),
+  /** Records on this computer：删除一个开关已记录的数据（docs/anet/control.rst）。 */
+  clearLocalRecords: (id: RecordId): Promise<ClearLocalRecordsResponse> =>
+    ipcRenderer.invoke(PlatformChannels.ClearLocalRecords, id),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),

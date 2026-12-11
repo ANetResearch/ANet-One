@@ -1,5 +1,4 @@
 import { ApiError, type ApiClient, type ApiRequestInit } from "@anet-one/shared";
-import { withRequestIdHeader } from "./requestIdHeaders.js";
 
 interface NodeApiClientOptions {
   fetchImpl?: typeof fetch;
@@ -43,12 +42,11 @@ export class NodeApiClient implements ApiClient {
         throw new DOMException("The operation was aborted.", "AbortError");
       }
       const fetchImpl = this.fetchImpl ?? globalThis.fetch;
-      const requestHeaders = withRequestIdHeader(init?.headers);
-      // authFailurePolicy 只对调用方有意义，不随请求发出。
+      // authFailurePolicy 只对调用方有意义，不随请求发出。请求不附加任何请求 ID 头
+      // （docs/anet/fork/services.rst「Configured services」）。
       const { authFailurePolicy: _authFailurePolicy, ...fetchInit } = init ?? {};
       const response = await fetchImpl(input, {
         ...fetchInit,
-        headers: requestHeaders,
         ...(signal ? { signal } : {}),
       });
       if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");

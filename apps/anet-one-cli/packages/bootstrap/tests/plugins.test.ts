@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { createConfig } from "@anet-one/adapters/config";
 import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
 import { ANET_ONE_PLUGIN_HOST_COMMAND } from "@anet-one/contracts";
-import type { Logger, PluginDiscoverRequest } from "@anet-one/contracts";
+import type { PluginDiscoverRequest } from "@anet-one/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { resolveStartupPlugins } from "../src/app/startup-marks.js";
 import {
@@ -42,7 +42,6 @@ import {
   validateANetOnePlugin,
   isWorkspacePluginConfigPath,
 } from "../src/plugins.js";
-import { StartupTimer } from "../src/startup-logging.js";
 
 const IOS_SIMULATOR_PLUGIN_ID = "ios-simulator@anet-one-plugins-official";
 
@@ -80,17 +79,6 @@ const DOCUMENTS_PLUGIN_ID = "documents@anet-one-plugins-official";
 const RESTORE_LEGACY_SESSIONS_PLUGIN_ID = "restore-legacy-sessions@anet-one-plugins-official";
 const SKILL_CREATOR_PLUGIN_ID = "skill-creator@anet-one-plugins-official";
 
-function createNoopStartupTimer(): StartupTimer {
-  const noop = () => {};
-  const logger: Logger = {
-    debug: noop,
-    info: noop,
-    warn: noop,
-    error: noop,
-    child: () => logger,
-  };
-  return new StartupTimer(logger, {});
-}
 const OFFICIAL_PLUGIN_CACHE_PATH = join(
   "cache",
   "anet-one-plugins-official",
@@ -157,7 +145,6 @@ describe("ANet One plugins", () => {
         cliStorageRoot: join(root, "cli"),
         configResult,
         options,
-        startupTimer: createNoopStartupTimer(),
         workingDirectory: root,
       });
       const facade = createPluginFacadeForApp({
@@ -2877,7 +2864,6 @@ describe("ANet One plugins", () => {
         configResult,
         env: {},
         options: { pluginStorageRoot } as ANetOneAppOptions,
-        startupTimer: createNoopStartupTimer(),
         workingDirectory: root,
       });
 

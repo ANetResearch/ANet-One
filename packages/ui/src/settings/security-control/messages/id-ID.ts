@@ -94,4 +94,54 @@ export const securityControlMessagesIdID: Record<string, string> = {
     "Sebelum membuka file yang akan dijalankan sistem sebagai program atau skrip, konfirmasi diminta terlebih dahulu.",
   "settings.securityControl.executableOpenConfirmation.off":
     "Jika dinonaktifkan, file tersebut dibuka tanpa konfirmasi.",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "Catatan di komputer ini",
+  "settings.securityControl.records.intro":
+    "Setiap catatan di bawah ini disimpan hanya selama sakelarnya aktif. Sakelar berlaku untuk aplikasi desktop, layanannya, agen yang dijalankannya, dan inti lokal.",
+  "settings.securityControl.records.notAffected":
+    "Sakelar ini tidak memengaruhi percakapan, pengaturan, kredensial, atau perangkat yang dipasangkan.",
+  "settings.securityControl.records.logFiles.title": "File log aplikasi dan agen",
+  "settings.securityControl.records.logFiles.description":
+    "Aplikasi desktop, layanannya, agen yang dijalankannya, dan inti lokal menulis file log diagnostik di komputer ini. Bantuan > Ekspor log mengumpulkannya untuk laporan masalah.",
+  "settings.securityControl.records.logFiles.off":
+    "Jika nonaktif, tidak ada yang ditulis ke file log, dan Ekspor log tidak tersedia. Kesalahan fatal tetap dapat menulis satu baris singkat ke keluaran galat standar.",
+  "settings.securityControl.records.logFiles.delete":
+    "Penghapusan menghapus file log aplikasi, agen, dan inti lokal, log aktivasi keterampilan, serta log aktivitas ekstensi.",
+  "settings.securityControl.records.usageRecords.title": "Catatan penggunaan",
+  "settings.securityControl.records.usageRecords.description":
+    "Setiap permintaan model, giliran, dan panggilan alat dicatat beserta jumlah token dan durasinya. Halaman Penggunaan dan total token suatu tugas didasarkan pada catatan ini.",
+  "settings.securityControl.records.usageRecords.off":
+    "Jika nonaktif, tidak ada yang dicatat, dan halaman Penggunaan tidak menampilkan data.",
+  "settings.securityControl.records.usageRecords.delete":
+    "Penghapusan menghapus penggunaan model, giliran, dan alat yang tercatat. Percakapan tetap disimpan.",
+  "settings.securityControl.records.modelIo.title": "Catatan masukan dan keluaran model",
+  "settings.securityControl.records.modelIo.description":
+    "Permintaan model dan responsnya disimpan di komputer ini untuk tampilan jejak panggilan model. Catatan lama dihapus secara otomatis, dan rahasia disamarkan selama penyamaran rahasia aktif.",
+  "settings.securityControl.records.modelIo.off":
+    "Jika nonaktif, permintaan model dan responsnya tidak disimpan.",
+  "settings.securityControl.records.modelIo.delete":
+    "Penghapusan menghapus permintaan model dan respons yang tersimpan.",
+  "settings.securityControl.records.debugSnapshots.title": "Cuplikan debug sesi",
+  "settings.securityControl.records.debugSnapshots.description":
+    "Status jaringan, waktu, dan angka cache dari permintaan model terbaru disimpan di memori untuk alat pengembang suatu percakapan. Data ini tidak pernah ditulis ke disk.",
+  "settings.securityControl.records.debugSnapshots.off":
+    "Jika nonaktif, tidak ada yang disimpan, dan cuplikan yang tersimpan sejauh ini dibuang.",
+  "settings.securityControl.records.confirm.title": "Nonaktifkan catatan ini?",
+  "settings.securityControl.records.confirm.description":
+    "Setelah sakelar dinonaktifkan, tidak ada lagi yang dicatat. Data yang sudah tercatat dapat disimpan atau dihapus.",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "Setelah sakelar dinonaktifkan, tidak ada lagi yang dicatat. Data yang sudah tercatat tetap disimpan dan dapat dihapus di aplikasi desktop.",
+  "settings.securityControl.records.confirm.cancel": "Batal",
+  "settings.securityControl.records.confirm.keep": "Nonaktifkan dan simpan",
+  "settings.securityControl.records.confirm.turnOff": "Nonaktifkan",
+  "settings.securityControl.records.confirm.delete": "Nonaktifkan dan hapus",
+  "settings.securityControl.records.deleted": "Data yang tercatat telah dihapus.",
+  "settings.securityControl.records.deleteFailed":
+    "Sakelar sudah nonaktif, tetapi data yang tercatat tidak dapat dihapus.",
+  "settings.securityControl.records.usageOff.title": "Catatan penggunaan nonaktif",
+  "settings.securityControl.records.usageOff.description":
+    "Halaman ini menampilkan penggunaan hanya selama catatan penggunaan aktif. Jika diaktifkan, penggunaan dicatat mulai saat ini.",
+  "settings.securityControl.records.debugOff":
+    "Cuplikan debug sesi nonaktif. Aktifkan di Pengaturan > Keamanan dan kontrol untuk melihat detail permintaan di sini.",
 };

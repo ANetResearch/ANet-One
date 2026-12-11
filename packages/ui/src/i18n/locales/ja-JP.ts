@@ -2029,7 +2029,7 @@ const jaJP: Record<string, string> = {
   "modelTrajectory.close": "閉じる",
   "modelTrajectory.loading": "軌跡を読み込み中…",
   "modelTrajectory.empty":
-    "この会話にはモデル呼び出しの記録がありません。モデル呼び出しは、「設定 > 動作とツール」の「モデルの入出力を記録」がオンの間のみ記録されます。",
+    "この会話にはモデル呼び出しの記録がありません。モデル呼び出しは、［設定］>［セキュリティと制御］の［モデルの入出力の記録］がオンの間だけ記録されます。",
   "modelTrajectory.error": "軌跡を読み込めませんでした",
   "modelTrajectory.truncatedNotice": "記録が多すぎるため、最新の呼び出しのみ表示しています",
   "modelTrajectory.summaryCalls": "{count} 回の呼び出し",
@@ -2557,6 +2557,8 @@ const jaJP: Record<string, string> = {
   "titleBar.menu.help.about": "ANet One について",
   "titleBar.menu.help.checkForUpdates": "アップデートを確認",
   "titleBar.menu.help.exportLogs": "ログをエクスポート",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "［セキュリティと制御］でログファイルがオフになっているため、エクスポートするログはありません。",
   "titleBar.menu.help.toggleDevTools": "開発者ツールの切り替え",
   "titleBar.menu.help.resourceManager": "リソースマネージャー",
   "titleBar.menu.help.toggleANetOneStdioTap": "エージェントの stdio 通信をキャプチャ",
@@ -3848,9 +3850,6 @@ const jaJP: Record<string, string> = {
     "/workflow と入力できるほか、リクエストに必要な場合はモデルが自らワークフローを開始することもできます。",
   "settings.dynamicWorkflow.defaultTag": "デフォルト",
   "settings.dynamicWorkflow.saveError": "動的ワークフローの設定を保存できませんでした",
-  "settings.modelIoRecording": "モデルの入出力を記録",
-  "settings.modelIoRecordingDescription":
-    "モデルのリクエストと応答をこのコンピューターに保存し、呼び出し履歴で表示できるようにします。古い記録は自動的に削除され、認証情報はマスクされます。",
   "settings.performanceMode": "パフォーマンスモード",
   "settings.performanceModeDescription": "描画する出力を簡素化してパフォーマンスを向上させます。",
   "settings.taskAutoArchive": "古いセッションを自動アーカイブ",

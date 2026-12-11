@@ -13,6 +13,8 @@ import {
   conversationShareContinuationRequestSchema,
   conversationShareErrorEnvelopeSchema,
   classifyConversationShareError,
+  createUuid,
+  isRecordEnabled,
   conversationSharePreparationDataSchema,
   conversationSharePreparationRequestSchema,
   conversationSharePreviewDataSchema,
@@ -38,8 +40,10 @@ import {
 } from "@anet-one/shared";
 import { z } from "zod";
 import { createServiceLogger } from "../logger/serviceLogger.js";
-import { REQUEST_ID_HEADER_NAME, withRequestIdHeader } from "../providers/api/requestIdHeaders.js";
 import { verifyConversationShareIntegrity } from "./conversationShareIntegrity.js";
+
+/** 服务端在响应里给出的请求 ID（只读取，用于本机诊断）。 */
+const RESPONSE_REQUEST_ID_HEADER = "x-request-id";
 
 const log = createServiceLogger("conversation-share-http");
 
@@ -451,16 +455,14 @@ export class ConversationShareHttpClient {
     dataSchema: z.ZodType<T>,
     timeoutMsOverride?: number,
   ): Promise<T> {
-    // ApiClient 会兜底注入 request id；在这里先生成并保留同一个值，确保非标准 ApiClient
-    //（例如远端 Host facade 或测试替身）也能把请求 ID 和服务端响应关联起来。
-    const headers = withRequestIdHeader(init.headers);
+    // 请求不携带任何请求 ID 头（docs/anet/control.rst「Records on this computer」）。只在本机日志
+    // 开启时生成一个本地 ID，把同一请求的日志行与错误详情关联起来；它从不随请求发出。
     const url = joinUrl(this.baseUrl, path);
-    const clientRequestId = normalizeRequestId(headers.get(REQUEST_ID_HEADER_NAME));
+    const clientRequestId = isRecordEnabled("logFiles") ? createUuid() : undefined;
     let response: Response;
     try {
       response = await this.apiClient.request(url, {
         ...init,
-        headers: Object.fromEntries(headers.entries()),
         timeoutMs: timeoutMsOverride ?? this.timeoutMs,
       });
     } catch (error) {
@@ -473,7 +475,7 @@ export class ConversationShareHttpClient {
       });
     }
 
-    const responseRequestId = normalizeRequestId(response.headers.get(REQUEST_ID_HEADER_NAME));
+    const responseRequestId = normalizeRequestId(response.headers.get(RESPONSE_REQUEST_ID_HEADER));
     let text: string;
     try {
       text = await response.text();

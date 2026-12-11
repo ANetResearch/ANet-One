@@ -26,6 +26,8 @@ import { CLI_COMMAND_NAME, CLI_PROCESS_NAME } from "./process-name.js";
 import { isPluginHostInvocation, runPluginHostCommand } from "./plugin-host-command.js";
 import { isDwfChildInvocation, runDwfChildCommand } from "./dwf-child-command.js";
 import { runPrompt } from "./prompt-command.js";
+import { setRecordState } from "@anet-one/shared";
+import { readStandaloneRecordState } from "./standalone-records.js";
 import { runPluginsCommand, type PluginsCommandFlags } from "./plugins-command.js";
 import { runSkillsCommand } from "./skills-command.js";
 import { runTuiCommand } from "./tui-command.js";
@@ -593,6 +595,13 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
     const message = error instanceof Error ? error.message : String(error);
     ctx.stderr.write(`${message}\n`);
     return 1;
+  }
+
+  // Records on this computer (docs/anet/control.rst): the protocol server waits for the switches of
+  // the desktop that started it (`workspace/updateRecords`); a terminal command reads them here.
+  const invokedCommand = commandName(parsed.positionals);
+  if (invokedCommand !== "agent-server" && invokedCommand !== "app-server") {
+    setRecordState(readStandaloneRecordState(env));
   }
 
   const commandDeps: RunDependencies = {

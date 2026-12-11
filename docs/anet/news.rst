@@ -2,6 +2,37 @@
 Release notes
 =============
 
+4.7.0 (unreleased)
+==================
+
+* Settings > Security and control lists each protection that ANet One
+  applies, with one switch, what it does and what changes when it is off.
+  Every protection is on by default. *Full control* turns all of them off
+  after a confirmation that lists them, and turning it off restores each
+  switch as it was. A phone in remote control shows the page read-only
+  (:doc:`control`).
+* *Configuration protection*, on by default: an agent asks before it
+  changes the settings, credentials, prompt overrides or agent configuration
+  of ANet One, in every permission mode, also in Full access. Reading these
+  files is not affected.
+* Records on this computer: application and agent log files, usage
+  records, the model input and output record and session debug snapshots
+  each have a switch on the same page. Every switch is off for new
+  installations, and **the upgrade to this version turns every switch off
+  once**; a switch turned on afterwards stays on. The earlier *Record model
+  I/O* switch in Behavior and tools moves to this section. Conversations,
+  settings, credentials and paired devices are not affected.
+* With log files off, nothing is written to log files by the desktop
+  application, its services, the agents it starts or the local core, whose
+  LaunchAgent then sends its output to ``/dev/null``. Help > Export logs is
+  available only while log files are on, and otherwise states why.
+* With usage records off, the Usage page shows an empty state with the
+  switch. Turning a switch off offers to delete what that switch recorded so
+  far.
+* Requests to model providers and configured services no longer carry an
+  ``x-request-id`` header. Start-up timing lines and the sampling of free
+  disk space during start-up are removed.
+
 4.6.0 (2026-12-11)
 ==================
 

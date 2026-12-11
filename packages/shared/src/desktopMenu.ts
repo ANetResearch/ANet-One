@@ -36,6 +36,7 @@ export const desktopMenuMessageIds = {
   helpToggleANetOneStdioTap: "titleBar.menu.help.toggleANetOneStdioTap",
   helpReportIssue: "titleBar.menu.help.reportIssue",
   helpExportLogs: "titleBar.menu.help.exportLogs",
+  helpExportLogsUnavailable: "titleBar.menu.help.exportLogsUnavailable",
   helpClearAllData: "titleBar.menu.help.clearAllData",
   helpCheckingForUpdates: "desktopMenu.help.checkingForUpdates",
   helpUpdateAvailableVersion: "desktopMenu.help.updateAvailableVersion",
@@ -95,6 +96,8 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.help.toggleANetOneStdioTap": "抓取 Agent stdio 通信",
     "titleBar.menu.help.reportIssue": "问题上报",
     "titleBar.menu.help.exportLogs": "导出日志",
+    "titleBar.menu.help.exportLogsUnavailable":
+      "“安全与控制”中的日志文件已关闭，因此没有可导出的日志。",
     "titleBar.menu.help.clearAllData": "清除所有数据",
     "desktopMenu.help.checkingForUpdates": "正在检查更新...",
     "desktopMenu.help.updateAvailableVersion": "发现新版本 {version}",
@@ -142,6 +145,8 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.help.toggleANetOneStdioTap": "Capture agent stdio traffic",
     "titleBar.menu.help.reportIssue": "Report an issue",
     "titleBar.menu.help.exportLogs": "Export logs",
+    "titleBar.menu.help.exportLogsUnavailable":
+      "Log files are off in Security and control, so there are no logs to export.",
     "titleBar.menu.help.clearAllData": "Clear all data",
     "desktopMenu.help.checkingForUpdates": "Checking for updates...",
     "desktopMenu.help.updateAvailableVersion": "Update available {version}",

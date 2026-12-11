@@ -15,7 +15,11 @@ import type {
   SkillsListResult,
   SkillsCapability,
 } from "@anet-one/shared";
-import { ANET_ONE_AGENT_PROVIDER, DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
+import {
+  ANET_ONE_AGENT_PROVIDER,
+  DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS,
+  isRecordEnabled,
+} from "@anet-one/shared";
 import type { ISkillsService } from "./skills.js";
 import { SKILL_FILE_NAME, walkSkillMarkdownPaths } from "./skillDiscoveryWalk.js";
 import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
@@ -279,14 +283,19 @@ function buildActivatedSkillsPromptBlock(skills: SkillSummary[]): string {
   ].join("\n");
 }
 
+/** `<home>/.anet-one/v2/skills-audit.log`：本机日志文件之一，只在「Log files」开启时写入。 */
+export const SKILLS_AUDIT_LOG_FILE_NAME = "skills-audit.log";
+
 async function appendSkillsAuditLog(params: {
   workspacePath: string;
   workspaceIdentity?: string;
   activatedSkillNames: string[];
 }): Promise<void> {
+  // docs/anet/control.rst「Records on this computer」：日志文件关闭时不写。
+  if (!isRecordEnabled("logFiles")) return;
   await mkdir(SKILL_SETTINGS_DIR, { recursive: true });
   await appendFile(
-    join(SKILL_SETTINGS_DIR, "skills-audit.log"),
+    join(SKILL_SETTINGS_DIR, SKILLS_AUDIT_LOG_FILE_NAME),
     `${JSON.stringify({
       createdAt: Date.now(),
       workspacePath: params.workspacePath,

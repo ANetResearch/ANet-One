@@ -91,6 +91,30 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
+    id: "settings.securityControl.records.logFiles.title",
+    section: "securityControl",
+    description: "settings.securityControl.records.logFiles.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.records.usageRecords.title",
+    section: "securityControl",
+    description: "settings.securityControl.records.usageRecords.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.records.modelIo.title",
+    section: "securityControl",
+    description: "settings.securityControl.records.modelIo.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.records.debugSnapshots.title",
+    section: "securityControl",
+    description: "settings.securityControl.records.debugSnapshots.description",
+    visibility: "all",
+  },
+  {
     id: "settings.taskAutoArchive",
     section: "archives",
     description: "settings.taskAutoArchiveDescription",
@@ -245,12 +269,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "settings.askUserQuestionAutoResolution",
     section: "agentBehavior",
     description: "settings.askUserQuestionAutoResolutionDescription",
-    visibility: "all",
-  },
-  {
-    id: "settings.modelIoRecording",
-    section: "agentBehavior",
-    description: "settings.modelIoRecordingDescription",
     visibility: "all",
   },
   {

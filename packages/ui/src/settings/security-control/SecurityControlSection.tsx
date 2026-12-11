@@ -1,6 +1,11 @@
 import { Lock, ShieldCheck, ShieldOff } from "lucide-react";
 import { useState } from "react";
-import type { ProtectionSettings } from "@anet-one/shared";
+import type {
+  ClearLocalRecordsResponse,
+  ProtectionSettings,
+  RecordId,
+  RecordSettings,
+} from "@anet-one/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert.js";
 import {
   AlertDialog,
@@ -25,6 +30,7 @@ import {
   withFullControl,
   withProtectionSwitch,
 } from "@/settings/security-control/protectionCatalog.js";
+import { RecordsSection } from "@/settings/security-control/RecordsSection.js";
 
 export interface SecurityControlSectionProps {
   /** The stored `protections` value from the settings of this computer. */
@@ -35,19 +41,29 @@ export interface SecurityControlSectionProps {
   readOnly: boolean;
   /** True until the stored settings have been read; the switches cannot be changed meanwhile. */
   loading?: boolean;
+  /** The stored `records` value (Records on this computer). */
+  records: unknown;
+  /** Saves the complete `records` object; refused by the Host for a phone attachment. */
+  onRecordsChange: (next: RecordSettings) => Promise<void>;
+  /** Deletes what one record switch recorded; only the desktop provides it. */
+  clearRecords?: (id: RecordId) => Promise<ClearLocalRecordsResponse>;
 }
 
 /**
  * Settings > Security and control (docs/anet/control.rst). The master switch "Full control" sits
  * above one switch per protection. Turning it on asks for confirmation and lists the protections it
  * turns off; turning it off restores the individual switches, which it never changes.
- * Later topics add further sections (records on this computer) below the protections.
+ * Below the protections, "Records on this computer" holds the switches for what ANet One keeps on
+ * this computer (RecordsSection); full control does not change them.
  */
 export function SecurityControlSection({
   protections,
   onChange,
   readOnly,
   loading = false,
+  records,
+  onRecordsChange,
+  clearRecords,
 }: SecurityControlSectionProps) {
   const { intl } = useANetOneIntl();
   const settings = readProtectionSettings(protections);
@@ -161,6 +177,13 @@ export function SecurityControlSection({
           })}
         </SettingsGroupCard>
       </section>
+      <RecordsSection
+        records={records}
+        onChange={onRecordsChange}
+        clearRecords={clearRecords}
+        readOnly={readOnly}
+        loading={loading}
+      />
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent data-testid="settings-security-control-confirm">
           <AlertDialogHeader>

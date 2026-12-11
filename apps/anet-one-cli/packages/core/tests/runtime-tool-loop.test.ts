@@ -2,7 +2,8 @@ import * as turnFileChanges from "../src/runtime/helpers/turn-file-changes.js";
 import { restoreWorkspaceCheckpointEntries } from "../src/runtime/methods/workspace-checkpoint-persistence.js";
 import { applyPatchToolEntry } from "../src/tool/handlers/apply-patch.js";
 import { withoutAgentListingMessages } from "./test-agent-listing.js";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { createTestRuntimeModel } from "./test-runtime-model.js";
 import {
@@ -134,6 +135,11 @@ function createProviderBusyError(providerId: string, providerCode = "3010"): Err
   };
   return error;
 }
+
+// Records on this computer (docs/anet/control.rst): these tests check the usage ledger, which is
+// written only while "Usage records" is on.
+beforeAll(() => setRecordState({ usageRecords: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
 
 describe("AgentRuntime tool loop", () => {
   it("tracks Bash background completion through direct execution wait", async () => {

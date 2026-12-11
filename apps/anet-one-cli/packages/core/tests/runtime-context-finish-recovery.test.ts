@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import {
   SessionEventType,
   getCurrentModelInvocationContext,
@@ -143,6 +144,11 @@ function createContextRecovery(input: {
     },
   };
 }
+
+// Records on this computer (docs/anet/control.rst): these tests check the usage ledger, which is
+// written only while "Usage records" is on.
+beforeAll(() => setRecordState({ usageRecords: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
 
 describe("context-limit failure recovery", () => {
   it.each([{}, { inputTokens: 0, outputTokens: 0, totalTokens: 0 }, EMPTY_CONTEXT_RESULT.usage])(

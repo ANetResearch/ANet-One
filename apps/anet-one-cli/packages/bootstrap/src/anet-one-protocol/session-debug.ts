@@ -8,6 +8,7 @@ import {
   calculateOutputTps,
   sessionDebugParamsSchema,
   anetOneTaskNetworkDebugStatusFromPayload,
+  isRecordEnabled,
   type SessionDebugSnapshot,
 } from "@anet-one/shared";
 import { requireSession, type ANetOneProtocolAgentServerContext } from "./server-types.js";
@@ -49,8 +50,13 @@ function token(value: number | undefined): number | undefined {
   return value !== undefined && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
+/**
+ * Records on this computer (docs/anet/control.rst): snapshots are kept only while "Session debug
+ * snapshots" is on. They stay in this process's memory and are never written to disk.
+ */
 export function observeSessionDebug(record: SessionRecord, event: SessionEvent): void {
   if (
+    !isRecordEnabled("debugSnapshots") ||
     event.type !== SessionEventType.ModelNetworkStatus ||
     String(event.sessionId) !== record.app.sessionId
   )
@@ -145,6 +151,11 @@ export function observeSessionDebug(record: SessionRecord, event: SessionEvent):
       tokensPerSecond: calculateOutputTps(outputTokens, generationDurationMs),
     },
   ].slice(-SESSION_DEBUG_LIMITS.rounds);
+}
+
+/** Drops what was observed for a session (the switch was turned off). */
+export function clearSessionDebug(record: SessionRecord): void {
+  observations.delete(record);
 }
 
 export function readSessionDebug(record: SessionRecord): SessionDebugSnapshot {

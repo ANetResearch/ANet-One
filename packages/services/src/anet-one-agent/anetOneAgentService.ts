@@ -142,10 +142,12 @@ import {
   anetOneWorkspaceGenerateTextResultSchema,
   anetOneWorkspaceHookTrustGrantResultSchema,
   anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
-  anetOneWorkspaceUpdateModelIoRecordingResultSchema,
   anetOneWorkspaceUpdateProtectionsResultSchema,
+  anetOneWorkspaceUpdateRecordsResultSchema,
   getProtectionState,
+  getRecordState,
   subscribeProtectionState,
+  subscribeRecordState,
   type ANetOneSessionStateSnapshot,
   type ANetOneAutomation,
   type ANetOneAutomationRun,
@@ -1532,6 +1534,20 @@ export function createANetOneAgentService(
         } catch (error) {
           if (!isProtocolMethodNotFoundError(error)) throw error;
         }
+        // Records on this computer：同一条串行链，发送时读取本 Host 的最新状态；旧 CLI 不认识该方法时
+        // 不降级为记录（新 CLI 在收到之前什么都不记录）。
+        try {
+          await params.client.request(
+            anetOneProtocolMethods.workspaceUpdateRecords,
+            {
+              workspace: buildWorkspaceRef(params.workspace),
+              records: { ...getRecordState() },
+            },
+            anetOneWorkspaceUpdateRecordsResultSchema,
+          );
+        } catch (error) {
+          if (!isProtocolMethodNotFoundError(error)) throw error;
+        }
       });
     protectionSyncByClient.set(params.client, current);
     void current.then(
@@ -1549,7 +1565,7 @@ export function createANetOneAgentService(
     return current;
   }
 
-  const unsubscribeProtectionState = subscribeProtectionState(() => {
+  const resendProtectionsAndRecords = () => {
     for (const entry of activeClientsByWorkspaceKey.values()) {
       enqueueProtectionSync({ client: entry.client, workspace: entry.workspace }).catch(
         (error: unknown) => {
@@ -1560,7 +1576,9 @@ export function createANetOneAgentService(
         },
       );
     }
-  });
+  };
+  const unsubscribeProtectionState = subscribeProtectionState(resendProtectionsAndRecords);
+  const unsubscribeRecordState = subscribeRecordState(resendProtectionsAndRecords);
 
   function enqueueInteractionPreferenceSync(params: {
     client: ANetOneProtocolClient;
@@ -1585,19 +1603,6 @@ export function createANetOneAgentService(
           },
           anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
         );
-        try {
-          await params.client.request(
-            anetOneProtocolMethods.workspaceUpdateModelIoRecording,
-            {
-              workspace: buildWorkspaceRef(params.workspace),
-              recordingEnabled: params.preferences.modelIoRecordingEnabled === true,
-            },
-            anetOneWorkspaceUpdateModelIoRecordingResultSchema,
-          );
-        } catch (error) {
-          // 新 Host 兼容尚未升级的 CLI：只有 method-not-found 可降级，其他同步失败仍需上抛。
-          if (!isProtocolMethodNotFoundError(error)) throw error;
-        }
       });
     interactionPreferenceSyncByClient.set(params.client, current);
     void current.then(
@@ -3365,6 +3370,7 @@ export function createANetOneAgentService(
 
   function disposeLocalState(): void {
     unsubscribeProtectionState();
+    unsubscribeRecordState();
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
     for (const emitter of sessionEmitters.values()) {
@@ -3685,7 +3691,6 @@ export function createANetOneAgentService(
     async syncAppRuntimePreferences(preferences: ANetOneAgentAppRuntimePreferences): Promise<void> {
       const normalizedPreferences: ANetOneAgentAppRuntimePreferences = {
         ...preferences,
-        modelIoRecordingEnabled: preferences.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: preferences.pluginAutoRecommendationEnabled === true,
       };
       latestAppRuntimePreferences = normalizedPreferences;

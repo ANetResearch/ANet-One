@@ -41,7 +41,6 @@ import { resolveMcpNodeFallbackProvider } from "./app/mcp-node-fallback.js";
 import { getCliStorageRoot, getPluginStorageRoot, getProjectMemoryRoot } from "./app/paths.js";
 import { startProcessProviderRegistryRuntime } from "./app/process-provider-registry-runtime.js";
 import { scheduleStartupLogRetentionCleanup } from "./log-retention.js";
-import { StartupTimer, startupNow } from "./startup-logging.js";
 import { installANetOneProtocolAiSdkWarningLogger } from "./anet-one-protocol/ai-sdk-warning-logger.js";
 import { disableAiSdkDefaultProvider } from "@anet-one/adapters/model";
 import type { ProtocolRequestClientContext } from "./anet-one-protocol/server-types.js";
@@ -113,7 +112,6 @@ export async function runANetOneProtocolAgent(
     });
     return;
   }
-  const startupStartedAt = startupNow();
   const presentationSurface = options.presentationSurface ?? "terminal";
   const input = options.input ?? process.stdin;
   const output = options.output ?? process.stdout;
@@ -129,20 +127,6 @@ export async function runANetOneProtocolAgent(
   });
   installANetOneProtocolAiSdkWarningLogger(logger);
   disableAiSdkDefaultProvider();
-  const startupTimer = new StartupTimer(
-    logger,
-    {
-      ...traceContextToLogContext(traceContext),
-      module: "bootstrap.anet_one_protocol",
-      startupKind: "anet_one_protocol_agent",
-    },
-    startupStartedAt,
-  );
-  startupTimer.start("ANet One Protocol agent startup started", {
-    context: { version: options.version },
-    event: "anet_one_protocol.startup.started",
-    stage: "start",
-  });
 
   // 修复原因：原先给 seed+discovery 共 3 秒预算，超时后整个进程到重启前都不加载插件。
   // Windows 实测冷启动 seed 官方插件约 3.0~3.1 秒，插件版本升级后的首次启动必然超时。
@@ -356,9 +340,9 @@ export async function runANetOneProtocolAgent(
     server.setNotificationSink((notification) => connection.send(notification));
     connection.start();
     protocolHousekeeping = startProtocolHousekeeping(server);
-    startupTimer.complete("ANet One Protocol agent startup completed", {
+    logger.info("ANet One Protocol agent started", {
       event: "anet_one_protocol.startup.completed",
-      stage: "total",
+      version: options.version,
     });
     scheduleStartupLogRetentionCleanup(loggerFactory, logger);
     await connection.waitForClose();
@@ -366,10 +350,11 @@ export async function runANetOneProtocolAgent(
     options.lifecycle?.requestShutdown(
       error instanceof Error ? error : new Error("Protocol runtime failed", { cause: error }),
     );
-    startupTimer.fail("ANet One Protocol agent startup failed", error, {
-      event: "anet_one_protocol.startup.failed",
-      stage: "total",
-    });
+    logger.error(
+      "ANet One Protocol agent startup failed",
+      error instanceof Error ? error : new Error(String(error)),
+      { event: "anet_one_protocol.startup.failed" },
+    );
     throw error;
   } finally {
     credentialCipherBridge?.dispose();

@@ -187,7 +187,6 @@ function createRegistryBackedTestModelAdapter(
         },
       });
     },
-    setModelIoRecordingEnabled: () => {},
   } as unknown as AiSdkModelAdapter;
 }
 

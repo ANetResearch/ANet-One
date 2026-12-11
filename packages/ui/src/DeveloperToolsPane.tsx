@@ -2,6 +2,7 @@
 import { ActivityIcon, BugIcon, NetworkIcon } from "lucide-react";
 import type { SessionDebugNetworkEntry } from "@anet-one/shared";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useRecordEnabled } from "@/hooks/useRecordEnabled.js";
 import { useSessionDebug } from "@/hooks/useSessionDebug.js";
 import {
   LedgerBody,
@@ -106,7 +107,15 @@ export function DeveloperToolsPane({
   enabled = true,
 }: DeveloperToolsPaneProps) {
   const { intl, locale } = useANetOneIntl();
-  const debugState = useSessionDebug({ workspacePath, workspaceIdentity, taskId, enabled });
+  // Records on this computer（docs/anet/control.rst）：「Session debug snapshots」关闭时 Agent 不保留
+  // 快照，这里也不轮询，只说明原因。
+  const snapshotsOn = useRecordEnabled("debugSnapshots");
+  const debugState = useSessionDebug({
+    workspacePath,
+    workspaceIdentity,
+    taskId,
+    enabled: enabled && snapshotsOn,
+  });
   const networkEntries = [...debugState.networkEntries].reverse();
 
   return (
@@ -118,6 +127,15 @@ export function DeveloperToolsPane({
         </h2>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-auto px-4 py-4">
+        {snapshotsOn ? null : (
+          <p
+            role="status"
+            data-testid="developer-tools-snapshots-off"
+            className="rounded-md border border-dashed border-border px-3 py-2 text-ui-base text-foreground-subtle"
+          >
+            {intl.formatMessage({ id: "settings.securityControl.records.debugOff" })}
+          </p>
+        )}
         {debugState.error ? (
           <div role="alert" className="text-ui-base text-foreground-subtle">
             {intl.formatMessage({ id: "developerTools.loadError" })}

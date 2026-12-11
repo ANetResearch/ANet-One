@@ -1963,7 +1963,7 @@ const koKR: Record<string, string> = {
   "modelTrajectory.close": "닫기",
   "modelTrajectory.loading": "호출 기록 로드 중…",
   "modelTrajectory.empty":
-    "이 대화에는 기록된 모델 호출이 없습니다. 모델 호출은 설정 > 동작 및 도구에서 모델 I/O 기록이 켜져 있는 동안에만 기록됩니다.",
+    "이 대화에 기록된 모델 호출이 없습니다. 모델 호출은 설정 > 보안 및 제어에서 모델 입력 및 출력 기록이 켜져 있는 동안에만 기록됩니다.",
   "modelTrajectory.error": "호출 기록을 불러오지 못했습니다",
   "modelTrajectory.truncatedNotice": "기록이 너무 많아 최근 호출만 표시합니다",
   "modelTrajectory.summaryCalls": "호출 {count}회",
@@ -2478,6 +2478,8 @@ const koKR: Record<string, string> = {
   "titleBar.menu.help.about": "ANet One 정보",
   "titleBar.menu.help.checkForUpdates": "업데이트 확인",
   "titleBar.menu.help.exportLogs": "로그 내보내기",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "보안 및 제어에서 로그 파일이 꺼져 있으므로 내보낼 로그가 없습니다.",
   "titleBar.menu.help.toggleDevTools": "개발자 도구 전환",
   "titleBar.menu.help.resourceManager": "리소스 관리자",
   "titleBar.menu.help.toggleANetOneStdioTap": "에이전트 stdio 트래픽 캡처",
@@ -3740,9 +3742,6 @@ const koKR: Record<string, string> = {
     "/workflow를 입력할 수 있으며, 요청에 필요하면 모델이 스스로 워크플로를 시작할 수도 있습니다.",
   "settings.dynamicWorkflow.defaultTag": "기본값",
   "settings.dynamicWorkflow.saveError": "동적 워크플로 설정을 저장할 수 없습니다",
-  "settings.modelIoRecording": "모델 I/O 기록",
-  "settings.modelIoRecordingDescription":
-    "모델 요청과 응답을 이 컴퓨터에 저장하여 호출 기록 보기에 사용합니다. 오래된 기록은 자동으로 삭제되며 자격 증명은 가려집니다.",
   "settings.performanceMode": "성능 모드",
   "settings.performanceModeDescription": "렌더링 출력을 단순화하여 성능을 향상합니다.",
   "settings.taskAutoArchive": "오래된 세션 자동 보관",

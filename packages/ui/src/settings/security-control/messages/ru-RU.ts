@@ -94,4 +94,54 @@ export const securityControlMessagesRuRU: Record<string, string> = {
     "Перед открытием файла, который система запустит как программу или скрипт, запрашивается подтверждение.",
   "settings.securityControl.executableOpenConfirmation.off":
     "Если отключено, такие файлы открываются без подтверждения.",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "Записи на этом компьютере",
+  "settings.securityControl.records.intro":
+    "Каждая запись ниже сохраняется только при включённом переключателе. Переключатели действуют для настольного приложения, его служб, запускаемых им агентов и локального ядра.",
+  "settings.securityControl.records.notAffected":
+    "Эти переключатели не влияют на беседы, настройки, учетные данные и сопряжённые устройства.",
+  "settings.securityControl.records.logFiles.title": "Файлы журналов приложения и агентов",
+  "settings.securityControl.records.logFiles.description":
+    "Настольное приложение, его службы, запускаемые им агенты и локальное ядро записывают диагностические файлы журналов на этом компьютере. Команда «Справка > Экспорт логов» собирает их для отчета о проблеме.",
+  "settings.securityControl.records.logFiles.off":
+    "Если параметр выключен, в файлы журналов ничего не записывается, а экспорт логов недоступен. При критической ошибке в стандартный поток ошибок по-прежнему может быть записана одна короткая строка.",
+  "settings.securityControl.records.logFiles.delete":
+    "При удалении удаляются файлы журналов приложения, агентов и локального ядра, журнал активации навыков и журнал действий расширений.",
+  "settings.securityControl.records.usageRecords.title": "Записи об использовании",
+  "settings.securityControl.records.usageRecords.description":
+    "Для каждого запроса к модели, каждого хода и каждого вызова инструмента записываются число токенов и длительность. Страница «Использование» и суммы токенов задачи основаны на этих записях.",
+  "settings.securityControl.records.usageRecords.off":
+    "Если параметр выключен, ничего не записывается, а страница «Использование» не показывает данных.",
+  "settings.securityControl.records.usageRecords.delete":
+    "При удалении удаляются записи об использовании моделей, ходов и инструментов. Беседы сохраняются.",
+  "settings.securityControl.records.modelIo.title": "Запись ввода и вывода модели",
+  "settings.securityControl.records.modelIo.description":
+    "Запросы к модели и ответы сохраняются на этом компьютере для просмотра траектории модели. Старые записи удаляются автоматически, а секреты скрываются, пока включено скрытие секретов.",
+  "settings.securityControl.records.modelIo.off":
+    "Если параметр выключен, запросы к модели и ответы не сохраняются.",
+  "settings.securityControl.records.modelIo.delete":
+    "При удалении удаляются сохранённые запросы к модели и ответы.",
+  "settings.securityControl.records.debugSnapshots.title": "Отладочные снимки сеанса",
+  "settings.securityControl.records.debugSnapshots.description":
+    "Состояние сети, время и показатели кэша последних запросов к модели хранятся в памяти для инструментов разработчика беседы. Они никогда не записываются на диск.",
+  "settings.securityControl.records.debugSnapshots.off":
+    "Если параметр выключен, ничего не хранится, а сохранённые к этому моменту снимки удаляются.",
+  "settings.securityControl.records.confirm.title": "Выключить эту запись?",
+  "settings.securityControl.records.confirm.description":
+    "После выключения переключателя ничего больше не записывается. Записанное ранее можно сохранить или удалить.",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "После выключения переключателя ничего больше не записывается. Записанное ранее сохраняется, его можно удалить в настольном приложении.",
+  "settings.securityControl.records.confirm.cancel": "Отмена",
+  "settings.securityControl.records.confirm.keep": "Выключить и сохранить",
+  "settings.securityControl.records.confirm.turnOff": "Выключить",
+  "settings.securityControl.records.confirm.delete": "Выключить и удалить",
+  "settings.securityControl.records.deleted": "Записанные данные удалены.",
+  "settings.securityControl.records.deleteFailed":
+    "Переключатель выключен, но записанные данные удалить не удалось.",
+  "settings.securityControl.records.usageOff.title": "Записи об использовании выключены",
+  "settings.securityControl.records.usageOff.description":
+    "Эта страница показывает использование только за время, пока включены записи об использовании. После включения использование записывается начиная с этого момента.",
+  "settings.securityControl.records.debugOff":
+    "Отладочные снимки сеанса выключены. Чтобы видеть здесь сведения о запросах, включите их в разделе «Настройки > Безопасность и управление».",
 };

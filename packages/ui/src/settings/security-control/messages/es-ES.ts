@@ -95,4 +95,56 @@ export const securityControlMessagesEsES: Record<string, string> = {
     "Antes de abrir un archivo que el sistema ejecutaría como programa o script, se solicita confirmación.",
   "settings.securityControl.executableOpenConfirmation.off":
     "Si se desactiva, estos archivos se abren sin confirmación.",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "Registros en este equipo",
+  "settings.securityControl.records.intro":
+    "Cada registro siguiente se conserva solo mientras su interruptor está activado. Los interruptores se aplican a la aplicación de escritorio, sus servicios, los agentes que inicia y el núcleo local.",
+  "settings.securityControl.records.notAffected":
+    "Estos interruptores no afectan a las conversaciones, la configuración, las credenciales ni los dispositivos vinculados.",
+  "settings.securityControl.records.logFiles.title":
+    "Archivos de registro de la aplicación y de los agentes",
+  "settings.securityControl.records.logFiles.description":
+    "La aplicación de escritorio, sus servicios, los agentes que inicia y el núcleo local escriben archivos de registro de diagnóstico en este equipo. Ayuda > Exportar registros los recopila para un informe de problemas.",
+  "settings.securityControl.records.logFiles.off":
+    "Si está desactivado, no se escribe nada en los archivos de registro y Exportar registros no está disponible. Un error grave aún puede escribir una línea breve en la salida de error estándar.",
+  "settings.securityControl.records.logFiles.delete":
+    "Al eliminar, se quitan los archivos de registro de la aplicación, de los agentes y del núcleo local, el registro de activación de habilidades y el registro de actividad de las extensiones.",
+  "settings.securityControl.records.usageRecords.title": "Registros de uso",
+  "settings.securityControl.records.usageRecords.description":
+    "Cada solicitud al modelo, cada turno y cada llamada a herramientas se registran con su número de tokens y su duración. La página Uso y los totales de tokens de una tarea se basan en estos registros.",
+  "settings.securityControl.records.usageRecords.off":
+    "Si está desactivado, no se registra nada y la página Uso no muestra datos.",
+  "settings.securityControl.records.usageRecords.delete":
+    "Al eliminar, se quita el uso registrado de modelos, turnos y herramientas. Las conversaciones se conservan.",
+  "settings.securityControl.records.modelIo.title": "Registro de entrada y salida del modelo",
+  "settings.securityControl.records.modelIo.description":
+    "Las solicitudes al modelo y sus respuestas se guardan en este equipo para la vista de trayectoria del modelo. Los registros más antiguos se eliminan automáticamente y los secretos se ocultan mientras la ocultación de secretos está activada.",
+  "settings.securityControl.records.modelIo.off":
+    "Si está desactivado, no se guardan las solicitudes al modelo ni sus respuestas.",
+  "settings.securityControl.records.modelIo.delete":
+    "Al eliminar, se quitan las solicitudes al modelo y las respuestas guardadas.",
+  "settings.securityControl.records.debugSnapshots.title":
+    "Instantáneas de depuración de la sesión",
+  "settings.securityControl.records.debugSnapshots.description":
+    "El estado de red, los tiempos y las cifras de caché de las solicitudes recientes al modelo se conservan en memoria para las herramientas para desarrolladores de una conversación. Nunca se escriben en el disco.",
+  "settings.securityControl.records.debugSnapshots.off":
+    "Si está desactivado, no se conserva nada y se descartan las instantáneas conservadas hasta el momento.",
+  "settings.securityControl.records.confirm.title": "¿Desactivar este registro?",
+  "settings.securityControl.records.confirm.description":
+    "Una vez desactivado el interruptor, no se registra nada más. Lo registrado hasta ahora se puede conservar o eliminar.",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "Una vez desactivado el interruptor, no se registra nada más. Lo registrado hasta ahora se conserva y se puede eliminar en la aplicación de escritorio.",
+  "settings.securityControl.records.confirm.cancel": "Cancelar",
+  "settings.securityControl.records.confirm.keep": "Desactivar y conservar",
+  "settings.securityControl.records.confirm.turnOff": "Desactivar",
+  "settings.securityControl.records.confirm.delete": "Desactivar y eliminar",
+  "settings.securityControl.records.deleted": "Se han eliminado los datos registrados.",
+  "settings.securityControl.records.deleteFailed":
+    "El interruptor está desactivado, pero no se han podido eliminar los datos registrados.",
+  "settings.securityControl.records.usageOff.title": "Los registros de uso están desactivados",
+  "settings.securityControl.records.usageOff.description":
+    "Esta página muestra el uso solo mientras los registros de uso están activados. Al activarlos, el uso se registra a partir de ese momento.",
+  "settings.securityControl.records.debugOff":
+    "Las instantáneas de depuración de la sesión están desactivadas. Actívelas en Configuración > Seguridad y control para ver aquí los detalles de las solicitudes.",
 };

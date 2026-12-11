@@ -61,6 +61,7 @@ import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { modelSelectionSchema } from "./model-selection.js";
 import { localeSchema, replyLanguageSchema } from "./validationAppSettings.js";
 import { protectionStateSchema } from "./protections.js";
+import { recordStateSchema } from "./records.js";
 import {
   providerProvisioningErrorCodeSchema,
   providerProvisioningLaneStatusSchema,
@@ -1014,6 +1015,13 @@ export const hostProtectionsChangedMessageSchema = z
   })
   .strict();
 
+export const hostRecordsChangedMessageSchema = z
+  .object({
+    type: z.literal("records-changed"),
+    records: recordStateSchema,
+  })
+  .strict();
+
 export const hostProviderProvisioningExecuteMessageSchema = z
   .object({
     type: z.literal("provider-provisioning-execute"),
@@ -1140,6 +1148,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostCuaPipFocusChangedMessageSchema,
   hostReplyLanguageChangedMessageSchema,
   hostProtectionsChangedMessageSchema,
+  hostRecordsChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
   hostProviderProvisioningLaneResultMessageSchema,
 ]);

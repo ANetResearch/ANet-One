@@ -10,6 +10,7 @@ import {
   DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
   formatLogPrefix,
   formatZodError,
+  RECORDS_OFF_MIGRATION_VERSION,
   hasLegacyIncompatiblePersistedLocale,
   toPersistedSettingsLocaleFields,
   USER_INSTRUCTIONS_MAX_BYTES,
@@ -122,7 +123,10 @@ function shouldPersistSettingsMigrations(rawValue: unknown): boolean {
     hasLegacyIncompatiblePersistedLocale(raw) ||
     raw.closeToTrayOnWindowsMigrationInitialized !== true ||
     raw.messageStreamShowReasoningMigrationInitialized !== true ||
-    raw.taskAutoArchiveResetVersion !== 1
+    raw.taskAutoArchiveResetVersion !== 1 ||
+    // docs/anet/control.rst「Records on this computer」：升级时关闭一次全部记录，标记必须落盘，
+    // 否则下次读取仍会重置用户之后打开的开关。
+    raw.recordsOffMigrationVersion !== RECORDS_OFF_MIGRATION_VERSION
   );
 }
 

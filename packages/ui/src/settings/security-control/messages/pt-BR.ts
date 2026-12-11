@@ -94,4 +94,54 @@ export const securityControlMessagesPtBR: Record<string, string> = {
     "Antes de abrir um arquivo que o sistema executaria como programa ou script, é solicitada uma confirmação.",
   "settings.securityControl.executableOpenConfirmation.off":
     "Quando desativada, esses arquivos são abertos sem confirmação.",
+
+  // Records on this computer (docs/anet/control.rst).
+  "settings.securityControl.records.title": "Registros neste computador",
+  "settings.securityControl.records.intro":
+    "Cada registro abaixo é mantido somente enquanto sua chave está ativada. As chaves se aplicam ao aplicativo para desktop, aos seus serviços, aos agentes que ele inicia e ao núcleo local.",
+  "settings.securityControl.records.notAffected":
+    "Estas chaves não afetam conversas, configurações, credenciais nem dispositivos pareados.",
+  "settings.securityControl.records.logFiles.title": "Arquivos de log do aplicativo e dos agentes",
+  "settings.securityControl.records.logFiles.description":
+    "O aplicativo para desktop, seus serviços, os agentes que ele inicia e o núcleo local gravam arquivos de log de diagnóstico neste computador. Ajuda > Exportar logs os reúne para um relatório de problema.",
+  "settings.securityControl.records.logFiles.off":
+    "Quando desativada, nada é gravado em arquivos de log e Exportar logs fica indisponível. Um erro fatal ainda pode gravar uma linha curta na saída de erro padrão.",
+  "settings.securityControl.records.logFiles.delete":
+    "A exclusão remove os arquivos de log do aplicativo, dos agentes e do núcleo local, o log de ativação de habilidades e o log de atividade das extensões.",
+  "settings.securityControl.records.usageRecords.title": "Registros de uso",
+  "settings.securityControl.records.usageRecords.description":
+    "Cada solicitação ao modelo, turno e chamada de ferramenta é registrado com a contagem de tokens e a duração. A página Uso e os totais de tokens de uma tarefa se baseiam nesses registros.",
+  "settings.securityControl.records.usageRecords.off":
+    "Quando desativada, nada é registrado e a página Uso não mostra dados.",
+  "settings.securityControl.records.usageRecords.delete":
+    "A exclusão remove o uso registrado de modelos, turnos e ferramentas. As conversas são mantidas.",
+  "settings.securityControl.records.modelIo.title": "Registro de entrada e saída do modelo",
+  "settings.securityControl.records.modelIo.description":
+    "As solicitações ao modelo e as respostas são salvas neste computador para a visualização da trajetória do modelo. Registros mais antigos são excluídos automaticamente, e segredos são ocultados enquanto a ocultação de segredos está ativada.",
+  "settings.securityControl.records.modelIo.off":
+    "Quando desativada, as solicitações ao modelo e as respostas não são salvas.",
+  "settings.securityControl.records.modelIo.delete":
+    "A exclusão remove as solicitações ao modelo e as respostas salvas.",
+  "settings.securityControl.records.debugSnapshots.title": "Instantâneos de depuração da sessão",
+  "settings.securityControl.records.debugSnapshots.description":
+    "O status de rede, os tempos e os números de cache das solicitações recentes ao modelo são mantidos na memória para as ferramentas de desenvolvedor de uma conversa. Eles nunca são gravados em disco.",
+  "settings.securityControl.records.debugSnapshots.off":
+    "Quando desativada, nada é mantido, e os instantâneos mantidos até então são descartados.",
+  "settings.securityControl.records.confirm.title": "Desativar este registro?",
+  "settings.securityControl.records.confirm.description":
+    "Depois que a chave for desativada, nada mais será registrado. O que foi registrado até agora pode ser mantido ou excluído.",
+  "settings.securityControl.records.confirm.descriptionKeepOnly":
+    "Depois que a chave for desativada, nada mais será registrado. O que foi registrado até agora é mantido e pode ser excluído no aplicativo para desktop.",
+  "settings.securityControl.records.confirm.cancel": "Cancelar",
+  "settings.securityControl.records.confirm.keep": "Desativar e manter",
+  "settings.securityControl.records.confirm.turnOff": "Desativar",
+  "settings.securityControl.records.confirm.delete": "Desativar e excluir",
+  "settings.securityControl.records.deleted": "Os dados registrados foram excluídos.",
+  "settings.securityControl.records.deleteFailed":
+    "A chave está desativada, mas não foi possível excluir os dados registrados.",
+  "settings.securityControl.records.usageOff.title": "Os registros de uso estão desativados",
+  "settings.securityControl.records.usageOff.description":
+    "Esta página mostra o uso somente enquanto os registros de uso estão ativados. Ao ativá-los, o uso passa a ser registrado a partir de agora.",
+  "settings.securityControl.records.debugOff":
+    "Os instantâneos de depuração da sessão estão desativados. Ative-os em Configurações > Segurança e controle para ver aqui os detalhes das solicitações.",
 };

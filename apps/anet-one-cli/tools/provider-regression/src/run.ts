@@ -212,7 +212,6 @@ export async function runRegression(options: RegressionOptions): Promise<Regress
           const adapter = new AiSdkModelAdapter({
             ...executionConfig,
             // 1 pass 只限制用例重复；保留产品内部重试和空回答恢复。
-            modelIoRecordingEnabled: false,
             transport: options.transport,
             observeTransport: (transport) => async (url, init) => {
               const body = await readModelRequestBody(url, init);

@@ -21,7 +21,12 @@ import { dirname, join, posix } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { ZipFile } from "yazl";
-import { isProtectionEnabled, sanitizeSensitiveLogChunk } from "@anet-one/shared";
+import {
+  EXPORT_LOGS_LOG_FILES_OFF_ERROR,
+  isProtectionEnabled,
+  isRecordEnabled,
+  sanitizeSensitiveLogChunk,
+} from "@anet-one/shared";
 
 import {
   getAppConfigDir,
@@ -922,6 +927,11 @@ export async function writeLogArchiveDirectory(
 export async function exportLogs(
   dependencies: ExportLogsDependencies = {},
 ): Promise<{ success: boolean; path?: string; error?: string }> {
+  // docs/anet/control.rst「Records on this computer」：只有「Log files」开启时才导出；关闭时
+  // 菜单项不可用并说明原因，这里同样拒绝（启动错误页与命令入口不经菜单）。
+  if (!isRecordEnabled("logFiles")) {
+    return { success: false, error: EXPORT_LOGS_LOG_FILES_OFF_ERROR };
+  }
   try {
     const now = dependencies.now ?? (() => new Date());
     const getSourceDir = dependencies.getANetOneDataDir ?? getANetOneDataDir;

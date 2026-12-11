@@ -126,7 +126,7 @@ import {
 import { listPluginUiSurfaces } from "./plugin-ui-surfaces.js";
 import { updateInteractionPreferences } from "./interaction-preferences.js";
 import { refreshProviderRegistry } from "./provider-registry-refresh.js";
-import { updateModelIoRecording } from "./model-io-recording.js";
+import { updateRecords } from "./records.js";
 import { updateProtections } from "./protections.js";
 import { updateDynamicWorkflowPolicy } from "./dynamic-workflow-policy.js";
 import { grantWorkspaceHookTrustForProtocol } from "./workspace-hook-trust.js";
@@ -353,7 +353,6 @@ export class ANetOneProtocolAgentServer {
       logger: this.logger,
       appRuntimePreferences: {
         askUserQuestionAutoResolutionEnabled: true,
-        modelIoRecordingEnabled: false,
         // 动态工作流灰度门 fail-closed：Host 必须显式 workspace/updateDynamicWorkflowPolicy
         // 才开启。
         dynamicWorkflowEnabled: false,
@@ -821,8 +820,8 @@ export class ANetOneProtocolAgentServer {
         return await refreshProviderRegistry(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateInteractionPreferences:
         return await updateInteractionPreferences(this.context, request.params);
-      case anetOneProtocolMethods.workspaceUpdateModelIoRecording:
-        return await updateModelIoRecording(this.context, request.params);
+      case anetOneProtocolMethods.workspaceUpdateRecords:
+        return updateRecords(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateProtections:
         return updateProtections(request.params);
       case anetOneProtocolMethods.workspaceUpdateDynamicWorkflowPolicy:

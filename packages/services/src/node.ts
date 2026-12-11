@@ -309,6 +309,12 @@ export {
   type ANetLocalServiceOptions,
 } from "./anet-local/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
+export {
+  clearLocalRecords,
+  resolveLocalRecordLocations,
+  type ClearLocalRecordsResult,
+  type LocalRecordLocations,
+} from "./local-records/clearLocalRecords.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
 export { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
 export { createPluginsService } from "./plugins/pluginsService.js";
@@ -490,7 +496,12 @@ import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
 import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
 import { resolveConfigServiceUrl } from "@anet-one/shared";
-import { resolveProtectionState, setProtectionState } from "@anet-one/shared";
+import {
+  resolveProtectionState,
+  resolveRecordState,
+  setProtectionState,
+  setRecordState,
+} from "@anet-one/shared";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
 import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
@@ -1299,6 +1310,18 @@ export function createLocalServices(options: {
   void refreshProtectionState();
   settingService.onDidUpdate((event) => {
     if (event.keys.includes("protections")) void refreshProtectionState();
+  });
+  // Records on this computer（docs/anet/control.rst）：同一来源；读取完成前与读取失败时什么都不记录。
+  const refreshRecordState = async (): Promise<void> => {
+    try {
+      setRecordState(resolveRecordState((await settingService.get()).records));
+    } catch (error) {
+      console.warn(formatLogPrefix("records", process.pid), "read failed:", error);
+    }
+  };
+  void refreshRecordState();
+  settingService.onDidUpdate((event) => {
+    if (event.keys.includes("records")) void refreshRecordState();
   });
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
@@ -2512,7 +2535,6 @@ export function createLocalServices(options: {
           return {
             askUserQuestionAutoResolutionEnabled:
               settings.askUserQuestionAutoResolutionEnabled !== false,
-            modelIoRecordingEnabled: settings.modelIoRecordingEnabled === true,
             pluginAutoRecommendationEnabled: settings.pluginAutoRecommendationEnabled === true,
           };
         },

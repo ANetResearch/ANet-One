@@ -7,6 +7,7 @@ import type { EmbeddedBrowserViewportPreference } from "./browser-use/command-me
 import type { BrowserUseDefaultBrowser } from "./browser-use/backend.js";
 import type { AppToolSearchMode } from "./app-runtime-preferences.js";
 import type { ProtectionSettings } from "./protections.js";
+import type { RecordSettings } from "./records.js";
 
 // ── Domain types ──
 
@@ -362,14 +363,20 @@ export interface AppSettings {
   askUserQuestionAutoResolutionEnabled?: boolean;
   /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */
   pluginAutoRecommendationEnabled?: boolean;
-  /** 是否在本机记录模型请求与响应（供调用轨迹查看）；默认关闭，记录时鉴权信息仍会脱敏。 */
-  modelIoRecordingEnabled?: boolean;
   /**
    * Settings > Security and control (docs/anet/control.rst): one switch per protection, all on by
    * default, and `fullControl`, which turns them all off without changing the individual switches.
    * Only the desktop application may change it; a phone attachment's patch with this key is refused.
    */
   protections?: ProtectionSettings;
+  /**
+   * Settings > Security and control > Records on this computer (docs/anet/control.rst): the records
+   * ANet One keeps on this computer, all off by default. Only the desktop application may change it;
+   * a phone attachment's patch with this key is refused.
+   */
+  records?: RecordSettings;
+  /** One-time upgrade step that turned every record off has run (see migrateRecordsOffOnUpgrade). */
+  recordsOffMigrationVersion?: 1;
   /**
    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。

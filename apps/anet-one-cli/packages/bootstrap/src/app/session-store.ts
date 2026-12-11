@@ -9,11 +9,11 @@ import {
   type CollaborationMode,
   type InputHistoryStorePort,
   type LocalSettingStorePort,
+  type Logger,
   type ProjectId,
 } from "@anet-one/contracts";
 import type { ModelSelection } from "@anet-one/provider";
 import { isLegacyHighspeedProviderId } from "@anet-one/shared";
-import { StartupTimer } from "../startup-logging.js";
 
 export function isClosableSessionStore(
   store: SessionStorePort,
@@ -87,51 +87,20 @@ export function closeSessionStore(store: SqliteSessionStore): void {
 
 export async function openStartupSessionStore(
   configResult: ConfigResult,
-  startupTimer: StartupTimer,
+  logger?: Logger,
 ): Promise<SqliteSessionStore> {
   const dbPath = getSessionDbPath(configResult);
-  startupTimer.start("ANet One SQLite migration started", {
-    context: { dbPath },
-    event: "bootstrap.app.startup.sqlite_migration.started",
-    stage: "migrate_session_db",
-  });
-  const store = await SqliteSessionStore.openStartup(
+  return SqliteSessionStore.openStartup(
     { dbPath },
     {
       onProgress: async (progress) => {
-        startupTimer.mark("SQLite startup state", {
+        logger?.info("SQLite startup state", {
           event: "bootstrap.app.startup.storage_state",
-          stage: "migrate_session_db",
-          context: { ...progress },
+          ...progress,
         });
       },
     },
   );
-  startupTimer.mark("ANet One SQLite migration completed", {
-    context: { dbPath },
-    event: "bootstrap.app.startup.sqlite_migration.completed",
-    stage: "migrate_session_db",
-  });
-  return store;
-}
-
-export async function openStartupANetOneProtocolSessionStore(
-  configResult: ConfigResult,
-  startupTimer: StartupTimer,
-): Promise<SqliteSessionStore> {
-  const dbPath = getSessionDbPath(configResult);
-  startupTimer.start("ANet One Protocol SQLite migration started", {
-    context: { dbPath },
-    event: "anet_one_protocol.startup.sqlite_migration.started",
-    stage: "migrate_session_db",
-  });
-  const store = await SqliteSessionStore.openStartup({ dbPath });
-  startupTimer.mark("ANet One Protocol SQLite migration completed", {
-    context: { dbPath },
-    event: "anet_one_protocol.startup.sqlite_migration.completed",
-    stage: "migrate_session_db",
-  });
-  return store;
 }
 
 export function getSessionDbPath(configResult: ConfigResult, workingDirectory?: string): string {

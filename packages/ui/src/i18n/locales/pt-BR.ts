@@ -2466,7 +2466,7 @@ const ptBR: Record<string, string> = {
   "modelTrajectory.close": "Fechar",
   "modelTrajectory.loading": "Carregando trajetória…",
   "modelTrajectory.empty":
-    "Nenhuma chamada de modelo foi registrada nesta conversa. As chamadas de modelo são registradas somente enquanto Registrar E/S do modelo estiver ativado em Configurações > Comportamento e ferramentas.",
+    "Nenhuma chamada ao modelo foi registrada nesta conversa. As chamadas ao modelo são registradas somente enquanto Registro de entrada e saída do modelo estiver ativado em Configurações > Segurança e controle.",
   "modelTrajectory.error": "Falha ao carregar a trajetória",
   "modelTrajectory.truncatedNotice": "Registros demais; exibindo as chamadas mais recentes",
   "modelTrajectory.summaryCalls": "{count} chamadas",
@@ -2994,6 +2994,8 @@ const ptBR: Record<string, string> = {
   "titleBar.menu.help.about": "Sobre o ANet One",
   "titleBar.menu.help.checkForUpdates": "Verificar atualizações",
   "titleBar.menu.help.exportLogs": "Exportar logs",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "Os arquivos de log estão desativados em Segurança e controle, portanto não há logs para exportar.",
   "titleBar.menu.help.toggleDevTools": "Alternar ferramentas do desenvolvedor",
   "titleBar.menu.help.resourceManager": "Gerenciador de recursos",
   "titleBar.menu.help.toggleANetOneStdioTap": "Capturar tráfego stdio do agente",
@@ -4277,9 +4279,6 @@ const ptBR: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "Padrão",
   "settings.dynamicWorkflow.saveError":
     "Não foi possível salvar a configuração de fluxo de trabalho dinâmico",
-  "settings.modelIoRecording": "Registrar E/S do modelo",
-  "settings.modelIoRecordingDescription":
-    "Salva neste computador as solicitações e respostas do modelo para a visualização da trajetória. Os registros mais antigos são excluídos automaticamente, e as credenciais são ocultadas.",
   "settings.performanceMode": "Modo de desempenho",
   "settings.performanceModeDescription":
     "Simplifica a saída renderizada para melhorar o desempenho.",

@@ -31,6 +31,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
+import { ExportLogsMenuItem } from "@/ExportLogsMenuItem.js";
 
 export function WorkspaceHelpMenuButton({
   className,
@@ -114,10 +115,10 @@ export function WorkspaceHelpMenuButton({
             <>
               <DropdownMenuSeparator />
               {/* 独立导出入口曾被移除；复用原菜单动作，保持打包、系统定位与提示一致。 */}
-              <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
-                <DownloadIcon className="size-4" />
-                {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
-              </DropdownMenuItem>
+              <ExportLogsMenuItem
+                icon={<DownloadIcon className="size-4" />}
+                onSelect={helpMenuActions.exportLogs}
+              />
               <DropdownMenuItem
                 data-testid={TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER}
                 onSelect={handleOpenResourceManager}

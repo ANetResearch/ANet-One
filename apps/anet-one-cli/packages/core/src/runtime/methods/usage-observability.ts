@@ -17,6 +17,7 @@ import type {
 } from "@anet-one/contracts";
 import type { RuntimeModelTextResult } from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import { isRecordEnabled } from "@anet-one/shared";
 import { isModelContextExceededError } from "../helpers/index.js";
 
 type ModelUsageQuerySource =
@@ -301,7 +302,12 @@ export async function recordToolUsageFromEvent(
   }
 }
 
+/**
+ * Settings > Security and control > Records on this computer (docs/anet/control.rst): the usage
+ * ledger is written only while "Usage records" is on; off, no fact is recorded.
+ */
 function usageStoreFor(runtime: AgentRuntimeInternal): UsageStorePort | undefined {
+  if (!isRecordEnabled("usageRecords")) return undefined;
   const candidate = runtime.sessionStore as Partial<UsageStorePort> | undefined;
   return candidate?.recordModelUsage && candidate.upsertTurnUsage && candidate.upsertToolUsage
     ? (candidate as UsageStorePort)

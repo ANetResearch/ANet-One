@@ -1,13 +1,19 @@
 import {
   ALL_PROTECTIONS_ON,
+  ALL_RECORDS_OFF,
   DEFAULT_PROTECTION_SETTINGS,
+  DEFAULT_RECORD_SETTINGS,
   PROTECTION_IDS,
+  RECORD_IDS,
   isProtectionEnabled,
+  isRecordEnabled,
   setProtectionState,
+  setRecordState,
 } from "@anet-one/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { canSurfaceAllowHighRisk } from "@/anet-link/domain/asks.js";
 import { applyRendererProtectionSettings } from "@/hooks/useProtectionEnabled.js";
+import { applyRendererRecordSettings } from "@/hooks/useRecordEnabled.js";
 import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
@@ -25,6 +31,12 @@ import {
   withFullControl,
   withProtectionSwitch,
 } from "@/settings/security-control/protectionCatalog.js";
+import {
+  RECORD_CATALOG,
+  asksBeforeTurningOff,
+  readRecordSettings,
+  withRecordSwitch,
+} from "@/settings/security-control/recordCatalog.js";
 import { createSettingsPageConfig } from "@/settings/settingsPageConfig.js";
 import { SETTINGS_SEARCH_ITEMS } from "@/settings-search/settingsSearchIndex.js";
 import { isShareDisclosureSatisfied } from "@/v4/conversationShareDisclosure.js";
@@ -32,7 +44,10 @@ import { isShareDisclosureSatisfied } from "@/v4/conversationShareDisclosure.js"
 /* Settings > Security and control (docs/anet/control.rst): the page model, its copy in ten
    languages, and the renderer-side protections. */
 
-afterEach(() => setProtectionState(ALL_PROTECTIONS_ON));
+afterEach(() => {
+  setProtectionState(ALL_PROTECTIONS_ON);
+  setRecordState(ALL_RECORDS_OFF);
+});
 
 describe("page model", () => {
   it("lists one switch per protection, in order, each with its copy", () => {
@@ -75,11 +90,57 @@ describe("page model", () => {
     expect(searchable.map((item) => item.id)).toEqual([
       "settings.securityControl.fullControl.title",
       ...PROTECTION_CATALOG.map((entry) => entry.titleId),
+      ...RECORD_CATALOG.map((entry) => entry.titleId),
     ]);
     for (const item of searchable) {
       expect(securityControlMessagesEnUS[item.id]).toBeTruthy();
       expect(securityControlMessagesEnUS[item.description]).toBeTruthy();
     }
+  });
+});
+
+describe("records on this computer", () => {
+  it("lists one switch per record, in order, each with its copy", () => {
+    expect(RECORD_CATALOG.map((entry) => entry.id)).toEqual([...RECORD_IDS]);
+    for (const entry of RECORD_CATALOG) {
+      for (const id of [entry.titleId, entry.descriptionId, entry.offId, entry.deleteId]) {
+        if (id !== null) expect(securityControlMessagesEnUS[id], id).toBeTruthy();
+      }
+    }
+    for (const id of ["title", "intro", "notAffected", "usageOff.title", "debugOff"]) {
+      expect(
+        securityControlMessagesEnUS[`settings.securityControl.records.${id}`],
+        id,
+      ).toBeTruthy();
+    }
+  });
+
+  it("reads a missing or malformed stored value as every record off", () => {
+    expect(readRecordSettings(undefined)).toEqual(DEFAULT_RECORD_SETTINGS);
+    expect(readRecordSettings({ logFiles: "yes" })).toEqual(DEFAULT_RECORD_SETTINGS);
+    expect(readRecordSettings({ usageRecords: true }).usageRecords).toBe(true);
+  });
+
+  it("changes one switch and keeps the others in the saved object", () => {
+    const on = withRecordSwitch(DEFAULT_RECORD_SETTINGS, "logFiles", true);
+    expect(withRecordSwitch(on, "modelIo", true)).toEqual({
+      ...DEFAULT_RECORD_SETTINGS,
+      logFiles: true,
+      modelIo: true,
+    });
+  });
+
+  it("asks before turning off a record kept on disk, not one kept only in memory", () => {
+    const asks = RECORD_CATALOG.filter(asksBeforeTurningOff).map((entry) => entry.id);
+    expect(asks).toEqual(["logFiles", "usageRecords", "modelIo"]);
+  });
+
+  it("applies the stored switches in the renderer, every record off until read", () => {
+    expect(RECORD_IDS.some((id) => isRecordEnabled(id))).toBe(false);
+    applyRendererRecordSettings({ ...DEFAULT_RECORD_SETTINGS, logFiles: true });
+    expect(isRecordEnabled("logFiles")).toBe(true);
+    applyRendererRecordSettings(undefined);
+    expect(isRecordEnabled("logFiles")).toBe(false);
   });
 });
 

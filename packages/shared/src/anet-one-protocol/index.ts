@@ -21,6 +21,7 @@ import {
 import { mcpAppsSamplingParamsSchema, mcpAppsSamplingResultSchema } from "../mcp-apps/sampling.js";
 import { mcpAppInstanceSchema } from "../mcp-apps/instance.js";
 import { protectionStateSchema } from "../protections.js";
+import { recordStateSchema } from "../records.js";
 export { conversationQuoteSchema, conversationQuotesSchema } from "../conversationSelection.js";
 /* oxlint-disable eslint(max-lines) -- ANet One Protocol schema 需要单文件导出，方便 app 与 agent 共享同一份协议契约。 */
 // ── 旧协议删除边界──────────────────────
@@ -2464,30 +2465,6 @@ export type ANetOneWorkspaceUpdateInteractionPreferencesResult = z.infer<
   typeof anetOneWorkspaceUpdateInteractionPreferencesResultSchema
 >;
 
-// 模型 I/O 记录开关（App 设置，默认关闭）；旧版 workspace/updateModelIoPreferences 已退役，
-// 新旧两端互不认识对方方法时按 method-not-found 降级。
-export const anetOneWorkspaceUpdateModelIoRecordingParamsSchema = z
-  .object({
-    workspace: anetOneWorkspaceRefSchema,
-    recordingEnabled: z.boolean(),
-  })
-  .strict();
-
-export type ANetOneWorkspaceUpdateModelIoRecordingParams = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoRecordingParamsSchema
->;
-
-export const anetOneWorkspaceUpdateModelIoRecordingResultSchema = z
-  .object({
-    workspace: anetOneWorkspaceRefSchema,
-    recordingEnabled: z.boolean(),
-    updatedSessionCount: z.number().int().nonnegative(),
-  })
-  .strict();
-export type ANetOneWorkspaceUpdateModelIoRecordingResult = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoRecordingResultSchema
->;
-
 // Settings > Security and control (docs/anet/control.rst): the effective state of the protections
 // the agent enforces, sent by the Host that started the agent when it is ready and on every change.
 // An agent that has not received it keeps every protection on; an old agent answers method-not-found.
@@ -2509,6 +2486,30 @@ export const anetOneWorkspaceUpdateProtectionsResultSchema = z
   .strict();
 export type ANetOneWorkspaceUpdateProtectionsResult = z.infer<
   typeof anetOneWorkspaceUpdateProtectionsResultSchema
+>;
+
+// Settings > Security and control > Records on this computer (docs/anet/control.rst): the effective
+// state of the records the agent writes, sent by the Host that started the agent when it is ready
+// and on every change. An agent that has not received it records nothing; an old agent answers
+// method-not-found. Turning session debug snapshots off also drops the snapshots the agent holds.
+export const anetOneWorkspaceUpdateRecordsParamsSchema = z
+  .object({
+    workspace: anetOneWorkspaceRefSchema,
+    records: recordStateSchema,
+  })
+  .strict();
+export type ANetOneWorkspaceUpdateRecordsParams = z.infer<
+  typeof anetOneWorkspaceUpdateRecordsParamsSchema
+>;
+
+export const anetOneWorkspaceUpdateRecordsResultSchema = z
+  .object({
+    workspace: anetOneWorkspaceRefSchema,
+    records: recordStateSchema,
+  })
+  .strict();
+export type ANetOneWorkspaceUpdateRecordsResult = z.infer<
+  typeof anetOneWorkspaceUpdateRecordsResultSchema
 >;
 
 // 动态工作流灰度门禁：workspace 级事实，由 host→CLI 同步；旧 CLI method-not-found → host 降级忽略。
@@ -3992,8 +3993,8 @@ export const anetOneProtocolMethods = {
   workspaceHookTrustGrant: "workspace/hooks/trustGrant",
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
-  workspaceUpdateModelIoRecording: "workspace/updateModelIoRecording",
   workspaceUpdateProtections: "workspace/updateProtections",
+  workspaceUpdateRecords: "workspace/updateRecords",
   // 动态工作流灰度门禁是 workspace 级事实，由 host 在 agent 就绪时同步；
   // CLI 对 legacy create/resume 与 v4 冷恢复统一读取。旧 CLI method-not-found → host 降级忽略。
   workspaceUpdateDynamicWorkflowPolicy: "workspace/updateDynamicWorkflowPolicy",

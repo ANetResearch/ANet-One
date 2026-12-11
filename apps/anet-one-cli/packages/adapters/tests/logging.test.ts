@@ -1,8 +1,9 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LogLevel } from "@anet-one/contracts";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import {
   LOG_CLEANUP_STARTUP_DELAY_MS,
   cleanupLogRetention,
@@ -16,8 +17,40 @@ import {
 } from "../src/storage/fs-fault-injection.js";
 
 describe("Node logging adapter", () => {
+  // Records on this computer: the log file is written only while "Log files" is on.
+  beforeEach(() => setRecordState({ logFiles: true }));
   afterEach(() => {
     resetStorageFsFaultInjectorForTests();
+    setRecordState(ALL_RECORDS_OFF);
+  });
+
+  it("writes nothing to disk while Log files is off and keeps the console sink", async () => {
+    const logDir = await mkdtemp(join(tmpdir(), "anet-one-log-off-"));
+    const lines: string[] = [];
+    const stream = {
+      write: (chunk: string) => {
+        lines.push(chunk);
+        return true;
+      },
+    } as unknown as NodeJS.WritableStream;
+    try {
+      setRecordState(ALL_RECORDS_OFF);
+      const quiet = createNodeLoggerFactory({ logDir: join(logDir, "quiet") }).createLogger("t");
+      quiet.error("not written", new Error("boom"));
+      const withConsole = createNodeLoggerFactory({
+        console: { stream },
+        logDir: join(logDir, "console"),
+      }).createLogger("t");
+      withConsole.warn("console only");
+      expect(await readdir(logDir)).toEqual([]);
+      expect(lines.join("")).toContain("console only");
+
+      setRecordState({ logFiles: true });
+      quiet.info("written");
+      expect(await readdir(join(logDir, "quiet"))).toHaveLength(1);
+    } finally {
+      await rm(logDir, { recursive: true, force: true });
+    }
   });
 
   it("formats log file dates from the local calendar day", () => {
