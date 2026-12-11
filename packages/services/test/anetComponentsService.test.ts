@@ -1,4 +1,3 @@
-import { createServer, type Server } from "node:http";
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +6,7 @@ import {
   createANetComponentsHost,
   type ANetComponentsHost,
 } from "../src/anet-components/anetComponentsService.js";
-import type { ANetComponentId } from "../src/anet-components/contract.js";
+import type { ANetInstallableComponentId } from "../src/anet-components/contract.js";
 import {
   fileDigest,
   parseANetComponentsManifest,
@@ -20,17 +19,15 @@ import {
 import { compareComponentVersions, versionFromOutput } from "../src/anet-components/version.js";
 import type { ServiceLogger } from "../src/logger/serviceLogger.js";
 
-/* 随包 ANet 组件的安装器（specs/anet-components.md）。所有安装都在临时 home 目录中进行，
-   组件是记录参数的假脚本与带 Info.plist 的假应用程序包；从不运行真实的 open、osascript 或 ps，
-   也不碰本机真实的 ~/.local/bin、/Applications、~/.anet 或 ~/.anet-inbox。 */
+/* 随包 ANet 组件的安装器（specs/anet-components.md）：anet 与 ANet Inbox。所有安装都在临时 home 目录中
+   进行，组件是记录参数的假脚本；从不运行真实的 open、osascript、launchctl 或 ps，也不碰本机真实的
+   ~/.local/bin、/Applications、~/.anet 或 ~/.anet-inbox。本机核心的生命周期见 anetLocalCoreLifecycle.test.ts。 */
 
 const isWindows = process.platform === "win32";
 const isRoot = typeof process.getuid === "function" && process.getuid() === 0;
 const roots: string[] = [];
-const servers: Server[] = [];
 
 afterEach(async () => {
-  for (const server of servers.splice(0)) await new Promise((done) => server.close(done));
   for (const root of roots.splice(0)) {
     await chmod(join(root, "home", ".local", "bin"), 0o755).catch(() => undefined);
     await rm(root, { recursive: true, force: true });
@@ -111,7 +108,6 @@ interface World {
 async function makeWorld(
   platform: "linux" | "darwin",
   carried: { anet?: string; inbox?: string; local?: string },
-  options: { quitStops?: boolean } = {},
 ): Promise<World> {
   const root = await mkdtemp(join(tmpdir(), "anet-components-"));
   roots.push(root);
@@ -175,17 +171,14 @@ async function makeWorld(
     run: async (file, args, runOptions) => {
       if (file === "/usr/bin/open" || file === "/usr/bin/osascript" || file === "/usr/bin/plutil") {
         systemCalls.push([file, ...args].join(" "));
-        if (file === "/usr/bin/osascript" && options.quitStops !== false) {
-          running.delete(join(apps, "ANet Local.app", "Contents", "MacOS", "ANetLocal"));
-        }
         return { code: 0, stdout: "", stderr: "", timedOut: false, error: null };
       }
       return real.run(file, args, runOptions);
     },
     listExecutables: async () => new Set(running),
-    requestLocalApi: real.requestLocalApi,
     sleep: (ms) => new Promise((done) => setTimeout(done, Math.min(ms, 5))),
     now: () => Date.now(),
+    userId: () => 501,
   };
   const world: World = {
     root,
@@ -232,34 +225,11 @@ function stepOf(result: { steps: readonly { step: string }[] }, step: string) {
   return result.steps.find((item) => item.step === step);
 }
 
-async function statusOf(world: World, id: ANetComponentId) {
+async function statusOf(world: World, id: ANetInstallableComponentId) {
   const status = await world.host.service.getStatus();
   const component = status.components.find((item) => item.id === id);
   if (!component) throw new Error(`no status for ${id}`);
   return component;
-}
-
-/** 一个应答 ANet Local 本机接口的 Unix 套接字服务器；记录请求。 */
-async function fakeLocalApi(
-  world: World,
-  handle: (method: string, path: string, body: unknown) => unknown,
-): Promise<string[]> {
-  const requests: string[] = [];
-  const dir = join(world.home, ".anet-local", "run");
-  await mkdir(dir, { recursive: true });
-  const server = createServer((req, res) => {
-    let text = "";
-    req.on("data", (chunk: Buffer) => (text += chunk.toString("utf8")));
-    req.on("end", () => {
-      const body = text ? (JSON.parse(text) as unknown) : null;
-      requests.push(`${req.method} ${req.url} ${text}`);
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(handle(req.method ?? "", req.url ?? "", body)));
-    });
-  });
-  await new Promise<void>((done) => server.listen(join(dir, "api.sock"), done));
-  servers.push(server);
-  return requests;
 }
 
 describe("component versions", () => {
@@ -311,7 +281,7 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
     });
     const status = await host.service.getStatus();
     expect(status.availability).toBe("not-included");
-    expect(status.components.map((item) => item.carriedVersion)).toEqual([null, null, null]);
+    expect(status.components.map((item) => item.carriedVersion)).toEqual([null, null]);
     expect(await host.runAutomatic()).toBeNull();
     expect((await host.service.install({ id: "anet" })).outcome).toBe("unavailable");
     // 空 manifest（构建未设置 ANET_ONE_COMPONENTS_DIR）同样是「不携带」。
@@ -462,6 +432,7 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
       version: 1,
       automatic: true,
       uninstalledByOwner: ["anet-inbox"],
+      coreKeepRunning: true,
     });
     expect(await statusOf(world, "anet-inbox")).toMatchObject({ installed: false, heldBack: true });
     // 下一次启动：不再自动安装。
@@ -508,9 +479,9 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
     await expect(
       world.host.service.setAutomatic({ enabled: "yes" as unknown as boolean }),
     ).rejects.toThrow(/invalid-request/);
-    await expect(world.host.service.install({ id: "other" as ANetComponentId })).rejects.toThrow(
-      /invalid-request/,
-    );
+    await expect(
+      world.host.service.install({ id: "other" as ANetInstallableComponentId }),
+    ).rejects.toThrow(/invalid-request/);
   });
 
   it("refuses a second operation while one is running", async () => {
@@ -524,114 +495,21 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
     expect(await exists(join(world.state, "anet-components.lock"))).toBe(false);
   });
 
-  it("installs ANet Local on macOS, starts it and asks it to start at login", async () => {
-    const world = await makeWorld("darwin", { local: "0.5.0" });
-    const target = join(world.apps, "ANet Local.app");
-    const requests = await fakeLocalApi(world, (_method, path, body) =>
-      path === "/api/settings"
-        ? { launchAtLogin: (body as { launchAtLogin: boolean }).launchAtLogin }
-        : {},
-    );
-    const result = await world.host.service.install({ id: "anet-local" });
-    expect(result.outcome).toBe("done");
-    expect(result.steps.map((step) => [step.step, step.outcome])).toEqual([
-      ["check", "done"],
-      ["verify-source", "done"],
-      ["prepare-target", "done"],
-      ["copy", "done"],
-      ["verify-copy", "done"],
-      ["quit-app", "skipped"],
-      ["backup", "skipped"],
-      ["replace", "done"],
-      ["open-app", "done"],
-      ["login-item", "done"],
-    ]);
-    expect(await treeDigest(target)).toBe(await treeDigest(join(world.bundle, "ANet Local.app")));
-    expect(world.systemCalls).toEqual([`/usr/bin/open ${target}`]);
-    expect(requests).toEqual(['POST /api/settings {"launchAtLogin":true}']);
-    expect(await readdir(world.apps)).toEqual(["ANet Local.app"]);
-    expect(await statusOf(world, "anet-local")).toMatchObject({
-      installedVersion: "0.5.0",
-      comparison: "same",
-      matchesCarried: true,
-      location: target,
-    });
-  });
-
-  it("replaces an older running ANet Local through its own quit path and keeps a backup", async () => {
-    const world = await makeWorld("darwin", { local: "0.5.0" });
-    const target = join(world.apps, "ANet Local.app");
-    await writeApp(target, "0.4.0");
-    const executable = join(target, "Contents", "MacOS", "ANetLocal");
-    world.running.add(executable);
-    const requests = await fakeLocalApi(world, (_method, path) => {
-      if (path === "/api/app/quit") world.running.delete(executable);
-      return { ok: true };
-    });
-    expect(await statusOf(world, "anet-local")).toMatchObject({
-      comparison: "older",
-      running: true,
-    });
-    const activity = await world.host.runAutomatic();
-    expect(activity?.items[0]).toMatchObject({
-      id: "anet-local",
-      fromVersion: "0.4.0",
-      state: "done",
-    });
-    expect(requests).toEqual(["POST /api/app/quit {}"]);
-    const backup = join(
-      world.home,
-      "Library",
-      "Application Support",
-      "ANet One",
-      "component-backups",
-      "ANet Local.app",
-    );
-    expect(await readFile(join(backup, "Contents", "Info.plist"), "utf8")).toContain("0.4.0");
-    expect(await readFile(join(target, "Contents", "Info.plist"), "utf8")).toContain("0.5.0");
-    // 替换前在运行：启动新版本；升级不改登录项。
-    expect(world.systemCalls).toEqual([`/usr/bin/open ${target}`]);
-  });
-
-  it("keeps the running ANet Local when it does not quit", async () => {
-    const world = await makeWorld("darwin", { local: "0.5.0" }, { quitStops: false });
-    const target = join(world.apps, "ANet Local.app");
-    await writeApp(target, "0.4.0");
-    world.running.add(join(target, "Contents", "MacOS", "ANetLocal"));
-    const result = await world.host.service.install({ id: "anet-local" });
-    expect(result.outcome).toBe("failed");
-    expect(stepOf(result, "quit-app")).toMatchObject({ outcome: "failed", code: "still-running" });
-    expect(world.systemCalls).toEqual([
-      '/usr/bin/osascript -e tell application id "cn.org.agentnetwork.anetlocal" to quit',
-    ]);
-    expect(await readFile(join(target, "Contents", "Info.plist"), "utf8")).toContain("0.4.0");
-    expect(await readdir(world.apps)).toEqual(["ANet Local.app"]);
-  });
-
-  it("uninstalls ANet Local into the backup folder and leaves its data", async () => {
-    const world = await makeWorld("darwin", { local: "0.5.0" });
-    const target = join(world.apps, "ANet Local.app");
-    await writeApp(target, "0.5.0");
-    const data = join(world.home, "Library", "Application Support", "ANetLocal");
-    await mkdir(data, { recursive: true });
-    await writeFile(join(data, "anetlocal.sqlite"), "data");
-    const result = await world.host.service.uninstall({ id: "anet-local" });
-    expect(result.outcome).toBe("done");
-    expect(stepOf(result, "login-item")).toMatchObject({
-      outcome: "skipped",
-      code: "no-interface",
-    });
-    expect(stepOf(result, "remove")).toMatchObject({ outcome: "done", code: "data-kept" });
-    expect(await exists(target)).toBe(false);
-    expect(await readFile(join(data, "anetlocal.sqlite"), "utf8")).toBe("data");
-    expect(await world.host.runAutomatic()).toBeNull();
-    expect(await exists(target)).toBe(false);
-  });
-
-  it("does not offer ANet Local outside macOS", async () => {
+  it("has no local core outside macOS and never installs it as a component", async () => {
     const world = await makeWorld("linux", { anet: "0.3.9", local: "0.5.0" });
-    const local = await statusOf(world, "anet-local");
-    expect(local).toMatchObject({ supported: false, carriedVersion: null, location: null });
-    expect((await world.host.service.install({ id: "anet-local" })).outcome).toBe("unavailable");
+    const status = await world.host.service.getStatus();
+    expect(status.components.map((item) => item.id)).toEqual(["anet", "anet-inbox"]);
+    expect(status.core).toMatchObject({
+      state: "unsupported",
+      carriedVersion: null,
+      location: null,
+    });
+    await expect(
+      world.host.service.install({ id: "anet-local" as ANetInstallableComponentId }),
+    ).rejects.toThrow(/invalid-request/);
+    expect(await world.host.service.controlCore({ action: "start" })).toMatchObject({
+      outcome: "unavailable",
+    });
+    expect(world.systemCalls).toEqual([]);
   });
 });

@@ -52,7 +52,6 @@ import {
   setupMarkOf,
   setupReasonTextId,
   setupStepTextId,
-  startsAtLogin,
 } from "@/anet-services/domain/inference.js";
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
 import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
@@ -189,6 +188,11 @@ describe("reading plan", () => {
       inference: null,
       node: null,
       providers: null,
+      engines: null,
+      devices: null,
+      storage: null,
+      diagnostics: null,
+      usageReport: null,
     });
     const none = pollingPlanOf({ pollingClass: "none", section: "models", inferenceBusy: true });
     expect(Object.values(none).every((value) => value === null)).toBe(true);
@@ -446,14 +450,6 @@ describe("inference and node", () => {
     expect(inferenceViewOf(inference({ state: "starting" })).phaseId).toBe(
       "anetServices.inference.phase.loading",
     );
-  });
-
-  it("treats start at login as both model autostart and opening ANet Local at login", () => {
-    expect(startsAtLogin(inference({ autostart: true, launchAtLogin: true }))).toBe(true);
-    expect(startsAtLogin(inference({ autostart: true, launchAtLogin: false }))).toBe(false);
-    // 无界面运行的核心没有登录项：只看模型随核心载入。
-    expect(startsAtLogin(inference({ autostart: true, launchAtLogin: null }))).toBe(true);
-    expect(startsAtLogin(inference({ autostart: false, launchAtLogin: true }))).toBe(false);
   });
 
   it("locks the catalogue while a model installs and confirms switching a running model", () => {

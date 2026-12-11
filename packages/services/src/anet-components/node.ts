@@ -6,3 +6,4 @@ export {
   type ANetComponentsServiceOptions,
 } from "./anetComponentsService.js";
 export { ANET_ONE_COMPONENTS_BUNDLE_DIR_ENV } from "./layout.js";
+export { quitLocalCoreOnAppQuit } from "./anetComponentsService.js";

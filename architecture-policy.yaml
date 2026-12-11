@@ -1333,7 +1333,8 @@ modules:
       ui: .
     layerOrder: [contract, domain, app, ui]
     owner: anet
-  # anet-components：随包 ANet 组件的 Host 服务——状态、安装、修复、卸载（specs/anet-components.md）
+  # anet-components：随包 ANet 组件与本机核心的 Host 服务——状态、安装、修复、卸载，本机核心的
+  # LaunchAgent、启动与停止、从独立应用的迁移（specs/anet-components.md）
   - id: anet-components
     roots:
       - packages/services/src/anet-components
@@ -1341,6 +1342,7 @@ modules:
     requires:
       - services
       - shared
+      - anet-local
     publicEntrypoints:
       - packages/services/src/anet-components/index.ts
       - packages/services/src/anet-components/contract.ts

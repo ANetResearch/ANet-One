@@ -2,17 +2,28 @@
 
 ## Product rules
 
-- The desktop package of ANet One carries the three programs that connect a computer to the
-  ANet network: the anet daemon (`anet`), ANet Inbox (`anet-inbox`) and, on macOS, the
-  application ANet Local. Installing ANet One therefore makes them available without a separate
-  download. Nothing is downloaded, neither by the build nor by the application.
+- The desktop package of ANet One carries what connects a computer to the ANet network: the anet
+  daemon (`anet`) and ANet Inbox (`anet-inbox`), which are installed for the user, and, on macOS,
+  the local core, which is not installed anywhere. Nothing is downloaded, neither by the build nor
+  by the application.
+- The local core is an internal background part of ANet One, not a second application. Its
+  bundle stays inside ANet One at `Contents/Resources/anet-components/ANet Local.app` and is never
+  copied to `/Applications`. launchd runs it as a per-user LaunchAgent (`chat.anet.one.core`);
+  ANet One writes that agent, loads and unloads it, and asks the core to quit through its local
+  interface. ANet One never sends a signal to the core. The interface calls it "the local core"
+  and its functions "the local services" (本机核心, 本机服务); it never presents ANet Local as a
+  separate application. See "Local core (macOS)".
 - On first launch, and after an update of ANet One that carries newer versions, the Host
-  installs each carried component that is absent or older than the carried copy. The run
+  installs each carried component that is absent or older than the carried copy, and sets up the
+  local core (first setup, migration from the standalone application, or a newer core). The run
   starts in the background a few seconds after the Host is ready; the window is never delayed.
   A notice shows the progress and links to the Components section of the ANet page.
-- In the Components section the owner sees, per component, the installed version, the carried
-  version, the state and the location, and can install, update, repair or uninstall it. A switch
-  "Install and update ANet components automatically" (on by default) turns the automatic run off.
+- In the Components section the owner sees the local core (state, version, Start, Stop,
+  Restart, the keep-running switch, permissions, and Restore while a migration backup is kept)
+  and, per installable component, the installed version, the carried version, the state and the
+  location, with install, update, repair and uninstall. A switch "Install and update ANet
+  components automatically" (on by default) turns the automatic installation off; it does not
+  affect the local core, which ANet One checks at every start.
 - A component uninstalled through ANet One is not installed again automatically. Installing it
   again through the section lifts that hold.
 - An installed version that is equal to or newer than the carried one is never replaced by the
@@ -24,19 +35,22 @@
   write `~/.anet/config.json`. It does not talk to the daemon; it only runs `anet --version`.
 - A build made without components (`ANET_ONE_COMPONENTS_DIR` unset) reports that they are not
   included in this build. Components installed earlier are still listed and can be uninstalled.
-- Supported: macOS (all three) and Linux (`anet` and `anet-inbox`). Windows reports
-  `unsupported`.
+- Supported: macOS (`anet`, `anet-inbox` and the local core) and Linux (`anet` and
+  `anet-inbox`). Linux has no local core; its status is `unsupported` and the Components section
+  shows no local core card. Windows reports `unsupported` for everything.
 
 ## Ownership and boundaries
 
-| State                                                 | Owner                                                     | ANet One keeps                                                        |
-| ----------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| Carried files, versions, digests                      | `manifest.json` inside the package                        | Nothing; read on every status call.                                   |
-| Installed programs and their versions                 | The file system                                           | Nothing; every status call probes again.                              |
-| Inbox registration (login service, capability claim)  | The `install --service` and `uninstall` commands of Inbox | Nothing.                                                              |
-| ANet Local start at login, its data and settings      | ANet Local (its own settings)                             | Nothing.                                                              |
-| Automatic switch, components uninstalled by the owner | `<app config dir>/anet-components.json`                   | These two values only (`version`, `automatic`, `uninstalledByOwner`). |
-| Progress of the current run                           | Host memory                                               | Until the Host exits.                                                 |
+| State                                                            | Owner                                                                | ANet One keeps                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Carried files, versions, digests                                 | `manifest.json` inside the package                                   | Nothing; read on every status call.                                              |
+| Installed programs and their versions                            | The file system                                                      | Nothing; every status call probes again.                                         |
+| Inbox registration (login service, capability claim)             | The `install --service` and `uninstall` commands of Inbox            | Nothing.                                                                         |
+| Local core data, settings, devices, keys                         | The local core (`~/Library/Application Support/ANetLocal`, keychain) | Nothing.                                                                         |
+| Local core LaunchAgent                                           | ANet One (`~/Library/LaunchAgents/chat.anet.one.core.plist`)         | The file; launchd keeps the loaded job.                                          |
+| Migration backup and record                                      | ANet One (`component-backups/`)                                      | `ANet Local.app`, `secrets.json`, `migration.json` (see below).                  |
+| Automatic switch, uninstalled components, keep-running, restored | `<app config dir>/anet-components.json`                              | `version`, `automatic`, `uninstalledByOwner`, `coreKeepRunning`, `coreRestored`. |
+| Progress of the current run, last core run and failure           | Host memory                                                          | Until the Host exits.                                                            |
 
 - The Host service `anet-components` (`packages/services/src/anet-components`) is registered by
   `createLocalServices` only in the `desktop-local` authority mode. Remote Hosts, the web server
@@ -62,7 +76,7 @@ anet-components/
   manifest.json
   anet
   anet-inbox
-  ANet Local.app/        (macOS only)
+  ANet Local.app/        (macOS only: the local core, run in place, display name "ANet One Core")
 ```
 
 `manifest.json` (schema 1, at most 64 KiB):
@@ -85,7 +99,7 @@ anet-components/
     {
       "id": "anet-local",
       "kind": "app",
-      "version": "0.5.0",
+      "version": "0.3.0",
       "platform": "darwin",
       "arch": "arm64",
       "path": "ANet Local.app",
@@ -105,10 +119,12 @@ anet-components/
 ```
 
 - `id` is one of `anet`, `anet-inbox`, `anet-local`, each at most once; `kind` is fixed per id
-  (`binary` for the two executables, `app` for ANet Local). `path` is a single name inside the
+  (`binary` for the two executables, `app` for the local core). `path` is a single name inside the
   directory: no separator, no `..`, no control character. `version` is a semantic version.
 - A manifest without components is valid and means "not included in this build". The Host
-  ignores entries for another platform or architecture, and ANet Local outside macOS.
+  ignores entries for another platform or architecture, and the local core outside macOS. A
+  local core older than 0.3.0 (the first version with background mode, single instance and
+  `POST /api/app/quit`) is reported as `core-too-old` and not started.
 - `sha256` of a binary is the SHA-256 of its bytes. `sha256` of an application bundle is the
   SHA-256 of a listing of the bundle: the header line `anet-components-tree/1`, then one line per
   entry, sorted by the UTF-8 bytes of its relative path, `d<TAB>path` for a folder,
@@ -123,7 +139,7 @@ anet-components/
    `$ANET_ONE_COMPONENTS_DIR/versions.json` (`{"anet": "0.3.9", "anet-inbox": "0.1.0"}`). It
    checks that each binary is an executable for the target (Mach-O CPU type or ELF machine),
    takes binary versions from `--version` / `version` when the build computer can run them and
-   otherwise from `versions.json` (both must agree when both exist), takes the ANet Local version
+   otherwise from `versions.json` (both must agree when both exist), takes the local core version
    from `CFBundleShortVersionString`, copies everything to
    `packages/desktop/bundled-components/<os>-<arch>/anet-components/` and writes the manifest.
    Without the variable it writes an empty manifest. Missing files, a wrong format or an unknown
@@ -136,8 +152,10 @@ anet-components/
    `scripts/mac-presign.sh` signs it before electron-builder runs, with the identity, hardened
    runtime and timestamp of the ANet One build:
    - each binary with the identifier `cn.org.agentnetwork.<name>`;
-   - ANet Local inside-out: every Mach-O file and nested bundle, deepest first, then the
-     application, each keeping its own entitlements (`--preserve-metadata=entitlements`);
+   - the local core inside-out: every Mach-O file and nested bundle, deepest first, then the
+     bundle, each keeping its own entitlements (`--preserve-metadata=entitlements`). The core
+     must be signed by the same Developer ID team as ANet One: after a migration the Host
+     accepts only a running core whose `signature` is `team` (`adhoc` only in development runs);
    - then `components-bundle.mjs refresh` records the digests of the signed files in the
      manifest, and the signatures are checked with `codesign --verify --strict` (`--deep` for
      the application).
@@ -164,7 +182,7 @@ Common rules for every action:
 - Target `~/.local/bin/anet`, mode 755; the folder is created when absent.
 - The installed version is read with `anet --version` (first semantic version in the output).
 - An upgrade keeps the previous file as `~/.local/bin/anet.anet-one-prev`. A running daemon keeps
-  running the previous program until it is restarted by its owner (ANet Local or the owner).
+  running the previous program until it is restarted by its owner (the local core or the owner).
 
 ### ANet Inbox
 
@@ -172,31 +190,13 @@ Common rules for every action:
 - The installed version is read with `anet-inbox version`.
 - After the copy the Host runs `anet-inbox install --service --yes`, adding
   `--anet ~/.local/bin/anet` when that file exists. Inbox's own installer then claims its
-  capabilities and registers its login service. When ANet Local has just been installed, the
-  Host first waits up to 15 s for ANet Local's data folder or socket to appear.
+  capabilities and registers its login service. When the build carries the local core, the Host
+  first waits up to 15 s for the core's data folder or capability socket to appear.
 - When that command fails on a first installation, the Host runs `anet-inbox uninstall --yes`
   and removes the program; on an upgrade it puts the previous program back.
-- The automatic run installs Inbox only when it can register: on macOS when ANet Local is present
-  or part of the same run, otherwise when an `anet` process is running. Otherwise Inbox stays in
-  the section for the owner to install.
-
-### ANet Local (macOS)
-
-- Target `/Applications/ANet Local.app`. `/Applications` is not created; when it is not
-  writable for the user the action stops at `prepare-target`.
-- The installed version is `CFBundleShortVersionString` of its `Info.plist` (binary plists are
-  converted with `/usr/bin/plutil -convert xml1 -o -`).
-- A running older copy is asked to quit through its normal quit path: `POST /api/app/quit` on
-  its local socket `~/.anet-local/run/api.sock` when present, otherwise the Apple event
-  `tell application id "<bundle id>" to quit`. The Host waits up to 20 s; if it still runs, the
-  action stops at `quit-app` and nothing is replaced. No signal is ever sent.
-- The previous copy is moved to `~/Library/Application Support/ANet One/component-backups/ANet
-Local.app` (one backup is kept).
-- After the replacement the new copy is started with `/usr/bin/open` on a first installation and
-  when the previous copy was running before.
-- Start at login is requested only on a first installation and only through ANet Local's own
-  setting: `POST /api/settings {"launchAtLogin": true}`. Without its local interface the step is
-  skipped. An upgrade keeps the owner's choice.
+- The automatic run installs Inbox only when it can register: on macOS when the local core is
+  carried or its data folder exists, otherwise when an `anet` process is running. Otherwise Inbox
+  stays in the section for the owner to install.
 
 ### Uninstall
 
@@ -205,11 +205,175 @@ Local.app` (one backup is kept).
 - ANet Inbox: `anet-inbox uninstall --yes [--anet ~/.local/bin/anet]` first (it withdraws its
   claim and its login service), then the program is moved to `anet-inbox.anet-one-prev`; its data
   in `~/.anet-inbox` is kept.
-- ANet Local: start at login is turned off through its own setting when its interface answers,
-  the application is asked to quit as above, then it is moved to the backup folder. Its data and
-  settings are kept; the section says so before and after.
 - Uninstall needs no carried copy and works in builds without components. The component is added
   to `uninstalledByOwner`.
+
+## Local core (macOS)
+
+The local core serves the owner's cards and phones, the local models, the personal data stores
+and the anet node of this computer (`specs/anet-local-core-link.md`). It is the carried
+`ANet Local.app` (display name "ANet One Core", version 0.3.0 or later), run in place by launchd.
+The implementation is `coreLifecycle.ts`, `coreSupport.ts`, `coreAgent.ts` and `standaloneApp.ts` in
+`packages/services/src/anet-components`.
+
+### Launch agent
+
+`~/Library/LaunchAgents/chat.anet.one.core.plist`, mode 644, written atomically (temporary file
+in the same folder, then rename). `<executable>` is
+`<ANet One.app>/Contents/Resources/anet-components/ANet Local.app/Contents/MacOS/<CFBundleExecutable>`.
+`RunAtLoad` follows the keep-running choice. `AssociatedBundleIdentifiers` is present only when
+ANet One runs from an application bundle (not in a development run), so that System Settings
+lists the login item under ANet One.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>chat.anet.one.core</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string><executable></string>
+		<string>--background</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/<user>/Library/Logs/ANet One/local-core.log</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>chat.anet.one</string>
+	</array>
+</dict>
+</plist>
+```
+
+- `KeepAlive {SuccessfulExit: false}`: launchd restarts the core after a crash, never after it
+  quit normally through its interface. The core is started only through this agent, in the GUI
+  domain `gui/<uid>`.
+- External commands, all with fixed paths and short time limits:
+  `/bin/launchctl print gui/<uid>/chat.anet.one.core` (state: pid, last exit code, program),
+  `/bin/launchctl bootstrap gui/<uid> <plist>`, `/bin/launchctl bootout gui/<uid>/chat.anet.one.core`,
+  `/bin/launchctl kickstart gui/<uid>/chat.anet.one.core` (without `-k`, so a running core is never
+  ended), `<executable> --version`, `/bin/ps -p <pid> -o pid=` and `/bin/ps -Ax -o comm=` (read the
+  process table only). Every request to the core is a complete HTTP request on its socket; the Host
+  never connects and closes without a request.
+- Only one core runs. The core holds `~/.anet-local/run/anet-local.lock`; a second start exits 0.
+  Before an update, a move of ANet One or a migration, the Host asks the running core to quit
+  (`POST /api/app/quit`) and waits until its process has ended before it loads the agent again.
+  When the core does not answer, the Host unloads the agent with `bootout`; it never signals.
+- An agent written by another copy of ANet One that points at a newer core which still exists is
+  left alone (`newer-elsewhere`): two copies of ANet One never replace each other's core or
+  downgrade it. ANet One running from a disk image or a translocated path does not register the
+  core (`temporary-location`).
+
+### States
+
+| State              | Meaning                                                                                | Actions       |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------- |
+| `not-included`     | The build carries no core.                                                             | None          |
+| `stopped`          | The core does not answer and launchd has no process for it.                            | Start         |
+| `starting`         | launchd has a process; the interface does not answer yet.                              | None          |
+| `running`          | The interface answers (with its version).                                              | Stop, Restart |
+| `failed`           | The last setup or action failed (step code and detail), or the core exited abnormally. | Start         |
+| `needs-permission` | Running, but a permission the core needs is denied (local network, keychain locked).   | Stop, Restart |
+| `unsupported`      | Not macOS.                                                                             | None          |
+
+- Permissions come from the core's `GET /api/permissions`. Only items the core marks as needed
+  and that are denied or restricted are listed. Speech recognition is never needed and never
+  requested. A denied local network permission offers "Open System Settings", which runs
+  `/usr/bin/open x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork`
+  (the only permission with a pane; other identifiers are refused).
+- Start verifies the carried core (`--version`), writes the agent when it differs, bootstraps it
+  when not loaded and kickstarts it when the core does not answer, then waits up to 15 s for the
+  interface. Stop asks the core to quit through its interface and waits; Restart is Stop, then
+  Start. Each action returns its steps and is serialised with the installations.
+
+### Keep running
+
+"Keep the local services running when ANet One is closed" (`coreKeepRunning`, default on):
+
+- On: `RunAtLoad` is true, so the core starts at login and keeps serving cards and phones while
+  ANet One is closed.
+- Off: `RunAtLoad` is false, and when ANet One quits the main process asks the core to quit
+  (`POST /api/app/quit`, at most 2 s; only a core whose `mode` is `background` is asked). The core
+  starts again when ANet One starts.
+- Changing the switch rewrites the agent file only; launchd reads `RunAtLoad` at the next login.
+  On macOS closing the last window keeps ANet One running, so "closed" means that ANet One quits.
+
+### Setup at every start
+
+The automatic run checks the core at every Host start, independent of the automatic switch. It
+does nothing when the agent file matches, the core answers, the core is not older than the
+carried one and `/Applications/ANet Local.app` is absent. Otherwise it runs, in order:
+`verify-core`, the migration when the standalone application is present, `stop-core` when the
+running core is older (update path: quit through the interface, wait for the socket to go, then
+load again), `write-agent`, `load-agent`, `start-core`, and `verify-running` after a migration or
+a fresh start (the interface answers with `mode` `background`, `app.path` equal to the carried
+bundle, `signature` `team`). The notice announces only a first setup, a migration, a newer core or
+a failure; a plain start of a stopped core is silent.
+
+### Migration from the standalone application
+
+When `/Applications/ANet Local.app` exists, the setup moves the owner from the standalone
+application to the embedded core. Every step is reported; running it again gives the same state.
+Nothing is moved unless the carried core passed `verify-core` first.
+
+1. `find-standalone`: read its version. A standalone application newer than the carried core is
+   not migrated (`newer-standalone`) and the carried core is not started on its data.
+2. `read-standalone`: when it is not running, ANet One first stops its own background core if one
+   answers, then opens the application hidden (`/usr/bin/open -g -j`) to read it. With complete
+   requests it reads `GET /api/core`, the login item (`GET /api/app/login-item`, else
+   `GET /api/settings`) and the comparison baseline: paired devices, services
+   (`key:on|off:scope:engine`) and the node AID.
+3. `backup-secrets`: copy `~/Library/Application Support/ANetLocal/secrets.json` to
+   `component-backups/secrets.json`, mode 600.
+4. `login-item`: when the login item is on, turn it off through the application's own interface
+   (`POST /api/app/login-item {"enabled":false}`, else `POST /api/settings {"launchAtLogin":false}`).
+5. `quit-app`: `POST /api/app/quit`, then wait up to 10 s until the process (`app.pid`) has ended,
+   both sockets are gone and `127.0.0.1:47300/healthz` no longer answers. Otherwise the Apple event
+   `tell application id "<bundle id>" to quit` (`/usr/bin/osascript`), then the same wait. If it
+   still runs, the login item is turned on again and the migration stops (`still-running`).
+6. `backup`: move the bundle to `~/Library/Application Support/ANet One/component-backups/ANet Local.app`.
+   Its data folder is not moved; the core uses the same data.
+7. `write-agent`, `load-agent`, `start-core`: as in the setup.
+8. `verify-running`: as above. When the core does not start or the check fails, the bundle is put
+   back in `/Applications`, the agent is unloaded and the application is reopened when it was
+   running before.
+9. `keychain`: read from `GET /api/permissions`: keychain `ok` with `fileItems` 0 means the keys
+   moved into the keychain (`moved`); `file-store`, `pending`, `locked` or `error` are reported.
+10. `compare`: read devices, services and the node again. When they match (`matched`), the backup
+    is kept for 30 days and then removed at a later start; when they differ (`mismatch`, the
+    setup is reported as failed while the core keeps running), the backup is kept until the owner
+    restores or removes it.
+
+`component-backups/migration.json` records `{version: 1, movedAt, fromVersion, matched, secrets,
+loginItem}`.
+
+### Restore the earlier version
+
+While a migration backup exists, the local core card offers "Restore the earlier version" with a
+confirmation. The dialog states that the core stops and the earlier version is put back and
+opened, and that cards paired and keys entered since the move are unknown to it; when no copy of
+`secrets.json` was kept, that the earlier version needs cards paired again and provider keys
+entered again. The steps: `stop-core`, `unload-agent` (`bootout`), `remove-agent`,
+`restore-secrets` (an existing `secrets.json` is renamed to `secrets.json.before-restore-<time>`),
+`restore` (the bundle back to `/Applications`), `open-app`, and `login-item` turned on again when
+it was on before. `migration.json` is removed; the `secrets.json` copy is kept. The choice
+`coreRestored` stops the setup at later starts until the owner chooses "Use the local core again",
+which migrates again.
 
 ## First launch
 
@@ -217,61 +381,94 @@ Local.app` (one backup is kept).
 sequenceDiagram
   participant Main as Main process
   participant Host as Host (anet-components)
-  participant Disk as Home and /Applications
+  participant Disk as Home, /Applications, launchd
   participant UI as Window (notice)
   Main->>Host: start with ANET_ONE_COMPONENTS_BUNDLE_DIR
   Host->>Host: schedule automatic run in 5 s (pending)
   UI->>Host: getActivity (every 1.5 s while pending or running)
-  Host->>Disk: read manifest, choices, installed versions
-  Host->>Disk: install absent or older components, one by one
+  Host->>Disk: read manifest, choices, installed versions, local core state
+  Host->>Disk: anet, then the local core setup, then ANet Inbox
   Host-->>UI: activity: items with pending, running, done, failed
   UI->>UI: notice with progress, then the result with a link to Components
 ```
 
-- The run is skipped when the switch is off, when nothing is carried, when another operation is
-  in progress, or when every carried component is installed at an equal or newer version or was
-  uninstalled by the owner. In those cases no notice appears.
+- Installation is skipped when the switch is off, when nothing is carried, when another
+  operation is in progress, or when every carried component is installed at an equal or newer
+  version or was uninstalled by the owner. The local core setup is skipped only when nothing is
+  needed, or after the owner restored the earlier version. In those cases no notice appears.
 - Each window has its own Host; the lock file makes the first one do the work, the others find
   nothing to do or report `busy`.
 - A run that finished less than a minute before a window opens is still announced once.
+- The notice never names a separate application for the core. It says "ANet One is setting up
+  its local services", then "ANet One set up its local services" or "ANet One could not set up its
+  local services", beside the list of installed components (`noticeMessagesOf` in
+  `packages/ui/src/anet-components/domain/notice.ts`). The activity item for the core has the id
+  `anet-local` and the action `setup`.
 
 ## Components section
 
-`ANetComponentsSection` renders the list (name, state in words with a shape, version, location,
-whether it is running, a short description) with Install or Update, Repair and Uninstall, and
-the automatic switch. Uninstall asks for confirmation and states where the program goes and
-which data stays. After each action the section shows the result and, on request, the steps.
+`ANetComponentsSection` shows two cards:
+
+- Local core (macOS only; absent where the status is `unsupported`). One sentence states that the
+  local services run in the background as part of ANet One, also while no window is open; this is
+  the only place where the page says so. The card shows the state in words with a shape, the
+  running and the carried version, the location, Start, Stop or Restart according to the state,
+  the keep-running switch, the permissions that need the owner (with "Open System Settings" for
+  the local network), the failure reason, the steps of the last action or setup, and, while a
+  migration backup exists, how long it is kept and "Restore the earlier version" with its
+  confirmation. After a restore the card says which version is in use and offers "Use the local
+  core again".
+- ANet components: the rows for `anet` and ANet Inbox (name, state in words with a shape, version,
+  location, whether it is running, a short description) with Install or Update, Repair and
+  Uninstall, and the automatic switch. Uninstall asks for confirmation and states where the
+  program goes and which data stays. After each action the section shows the result and, on
+  request, the steps.
+
 `ANetComponentsNotice` shows the first-launch notice and opens the section through
-`onOpenComponents`. Both take the service from `useANetComponentsService()`.
+`onOpenComponents`. Both take the service from `useANetComponentsService()`. The section reads
+the status when it becomes visible and every 2 s while a run is in progress or the core is
+starting.
 
 Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
 
-- The section is the fourth tab of the ANet page, "Components", after Models, added through the
-  `sections` extension point of `anet-link` (`specs/anet-local-core-link.md`). It is added only
-  when the window's base attachment offers the components service (the desktop's local Host)
-  and never in mobile remote control; elsewhere the tab is absent, not empty.
+- The section is the last tab of the ANet page, "Components", after Diagnostics, added through
+  the `sections` extension point of `anet-link` (`specs/anet-local-core-link.md`). It is added
+  only when the window's base attachment offers the components service (the desktop's local
+  Host) and never in mobile remote control; elsewhere the tab is absent, not empty.
 - The notice is mounted once per window, beside the workspace shell, when the window offers
   both the components service and the ANet page (the ANet Inbox service). Its action calls
   `requestANetPageOpen("components")`, which selects the Components tab and opens the ANet page.
-  The selected tab is kept for the window session.
+  The selected tab is kept for the window session. The offline notice of the core sections links
+  to the same tab.
 
 ## Acceptance
 
 1. Installer tests against a temporary home directory, fake `anet` and `anet-inbox` scripts that
-   print a version and record their arguments, a fake application bundle with `Info.plist`, a fake
-   process list and a fake ANet Local interface on a Unix socket: fresh installation, equal
+   print a version and record their arguments, a fake process list: fresh installation, equal
    version, newer version present, older version with backup, checksum mismatch, unwritable
    target, uninstall followed by no automatic reinstallation, build without components, Inbox
-   rollback, ANet Local replacement with quit and backup, ANet Local that does not quit,
-   concurrent requests, invalid requests.
-2. Packaging tests: staging with and without `ANET_ONE_COMPONENTS_DIR`, format and version
+   rollback, concurrent requests, invalid requests; the local core is `unsupported` on Linux.
+2. Local core tests (`packages/services/test/anetLocalCoreLifecycle.test.ts`) on a simulated Mac:
+   a temporary home, a fake `launchctl` (print, bootstrap, bootout, kickstart), fake `ps`, `open`
+   and `osascript`, a fake `--version`, and the fake core on a Unix socket. No real `launchctl`
+   runs and nothing is installed. They cover the exact plist, first setup and idempotence,
+   keep-running off and the quit on app exit, a moved ANet One, a newer carried core, Start, Stop,
+   Restart, busy and invalid requests, a crash, a needed permission and its settings pane, a build
+   without the core, a newer core registered elsewhere, and the migration: the full order of steps
+   with the exact requests, a standalone application that is not running, the Apple event
+   fallback, a failing `--version` (nothing moved), a core older than 0.3.0, a newer standalone
+   application, one that does not quit, a start failure (put back), a mismatch (backup kept), the
+   30-day removal, an ad-hoc signature (put back), a gateway that keeps answering, and Restore
+   followed by Start.
+3. Packaging tests: staging with and without `ANET_ONE_COMPONENTS_DIR`, format and version
    checks, refresh and verify, the same tree digest in the build script and the Host, the
    pre-sign root derived from the electron-builder configuration and the inside-out order.
-3. Interface tests: row states and actions, result summaries, notice polling and announcement,
-   the strings in all ten languages with the same placeholders.
-4. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
+4. Interface tests: row states and actions, the local core states and actions, restore
+   availability, result summaries, notice polling, announcement and wording, the strings in all
+   ten languages with the same placeholders.
+5. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
    files; `node scripts/anet-checks.mjs` does not exceed its baseline.
-5. Not covered by automation, and checked only with a signed macOS build on a test account:
-   signatures and notarisation of the carried programs, installation into `/Applications`, the
-   quit, start and start-at-login steps of ANet Local, Gatekeeper on first start of the installed
-   copies, and Inbox registration with a real node.
+6. Not covered by automation, and checked only with a signed macOS build on a test account:
+   signatures and notarisation of the carried programs, the launch agent under a real launchd,
+   start at login, the migration from an installed standalone application with paired cards and
+   keys, the keychain move, Restore, the local network prompt and Gatekeeper on first start.

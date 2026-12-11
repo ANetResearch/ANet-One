@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ANetLocalController } from "@/anet-services/app/useANetLocal.js";
-import { inferenceViewOf, startsAtLogin } from "@/anet-services/domain/inference.js";
+import { inferenceViewOf } from "@/anet-services/domain/inference.js";
 import {
   CHAT_SERVICE_KEY,
   chatEngineFor,
@@ -192,17 +192,12 @@ export function ANetLocalInferenceCard({
           </p>
         ) : null}
         <SwitchRow
-          id="anet-local-start-at-login"
-          label={intl.formatMessage({ id: "anetServices.inference.startAtLogin" })}
-          description={intl.formatMessage({
-            id:
-              inference.launchAtLogin === null
-                ? "anetServices.inference.startAtLogin.headless"
-                : "anetServices.inference.startAtLogin.description",
-          })}
-          checked={startsAtLogin(inference)}
+          id="anet-local-autostart"
+          label={intl.formatMessage({ id: "anetServices.inference.autostart" })}
+          description={intl.formatMessage({ id: "anetServices.inference.autostart.description" })}
+          checked={inference.autostart}
           disabled={busy}
-          onChange={(enabled) => void run({ kind: "start-at-login", enabled })}
+          onChange={(enabled) => void run({ kind: "autostart", enabled })}
         />
         <SwitchRow
           id="anet-local-chat-uses-local"

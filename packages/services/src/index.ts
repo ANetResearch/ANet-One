@@ -269,9 +269,21 @@ export {
   scopeANetInboxServiceForRemoteControl,
 } from "./anet-inbox/index.js";
 // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
-export { ANET_COMPONENT_IDS, IANetComponentsService } from "./anet-components/index.js";
+export {
+  ANET_COMPONENT_IDS,
+  ANET_INSTALLABLE_COMPONENT_IDS,
+  IANetComponentsService,
+} from "./anet-components/index.js";
 export type {
   ANetComponentAction,
+  ANetCoreAction,
+  ANetCoreActionResult,
+  ANetCoreBackup,
+  ANetCoreRun,
+  ANetCorePermission,
+  ANetCoreState,
+  ANetCoreStatus,
+  ANetInstallableComponentId,
   ANetComponentActionResult,
   ANetComponentComparison,
   ANetComponentId,
@@ -286,7 +298,7 @@ export type {
   ANetComponentsAvailability,
   ANetComponentsStatus,
 } from "./anet-components/index.js";
-// ANet Local（specs/anet-local-core-link.md）：浏览器安全的合同、数据类型与手机只读包装。
+// 本机核心（specs/anet-local-core-link.md）：浏览器安全的合同、数据类型与手机只读包装。
 export {
   ANET_LOCAL_READ_METHODS,
   ANET_LOCAL_READ_ONLY,
@@ -296,9 +308,15 @@ export {
 } from "./anet-local/index.js";
 export type * from "./anet-local/types.js";
 export type {
-  ANetLocalCorePage,
+  ANetLocalCardSettingsChange,
+  ANetLocalCheckResult,
+  ANetLocalDeviceChange,
+  ANetLocalEngineChange,
   ANetLocalInferenceChange,
+  ANetLocalNodeAction,
+  ANetLocalProviderChange,
   ANetLocalServiceChange,
+  ANetLocalStorageChange,
   ANetLocalTryRequest,
 } from "./anet-local/index.js";
 export type {

@@ -1,17 +1,24 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Settings2 } from "lucide-react";
+import { requestANetPageOpen } from "@/anet-link/index.js";
 import type { ANetLocalCore, ANetLocalOffline } from "@/anet-services/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { StatusDot } from "@/settings/StatusDot.js";
 
-/** ANet Local 未安装、不支持或不应答时的说明。只给出能用的操作：再次检查。 */
+/**
+ * 本机核心没有运行、本系统没有本机核心或核心不应答时的说明。只给出能用的操作：再次检查，以及在
+ * 电脑上打开「组件」分区（本机核心的状态与启动在那里）。
+ */
 export function ANetLocalOfflineNotice({
   offline,
   onRecheck,
+  showComponents = false,
 }: {
   offline: ANetLocalOffline;
   onRecheck: () => void;
+  /** 显示「打开组件」：本机核心的状态与启动在组件分区（手机远控没有该分区）。 */
+  showComponents?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const prefix = `anetServices.offline.${offline.state === "not-installed" ? "notInstalled" : offline.state}`;
@@ -39,24 +46,36 @@ export function ANetLocalOfflineNotice({
               )}
             </p>
           ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-fit"
-            data-testid="anet-local-recheck"
-            onClick={onRecheck}
-          >
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            {intl.formatMessage({ id: "anetServices.offline.recheck" })}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {showComponents ? (
+              <Button
+                type="button"
+                size="sm"
+                data-testid="anet-local-open-components"
+                onClick={() => requestANetPageOpen("components")}
+              >
+                <Settings2 className="size-3.5" aria-hidden="true" />
+                {intl.formatMessage({ id: "anetServices.offline.openComponents" })}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="anet-local-recheck"
+              onClick={onRecheck}
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              {intl.formatMessage({ id: "anetServices.offline.recheck" })}
+            </Button>
+          </div>
         </CardContent>
       )}
     </Card>
   );
 }
 
-/** 已安装的 ANet Local 早于本机核心接口 1.0：说明哪些功能暂不可用。 */
+/** 应答的本机核心早于本机核心接口 1.0：说明哪些功能暂不可用。 */
 export function ANetLocalOlderNotice({ core }: { core: ANetLocalCore }) {
   const { intl } = useANetOneIntl();
   if (core.api !== null) return null;
@@ -75,7 +94,7 @@ export function ANetLocalOlderNotice({ core }: { core: ANetLocalCore }) {
   );
 }
 
-/** 手机远控只读：一句话说明 ANet Local 的设置只能在电脑上更改。 */
+/** 手机远控只读：一句话说明本机服务的设置只能在电脑上更改。 */
 export function ANetLocalReadOnlyNotice() {
   const { intl } = useANetOneIntl();
   return (

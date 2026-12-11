@@ -1,9 +1,10 @@
-import { Download, ExternalLink, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { Download, ShieldCheck } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type {
+  ANetLocalEngineChange,
+  ANetLocalEngines,
   ANetLocalInference,
   ANetLocalModel,
-  ANetLocalProvider,
   ANetLocalSectionProps,
 } from "@/anet-services/contract.js";
 import { Button } from "@/components/ui/button.js";
@@ -18,7 +19,6 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { Spinner } from "@/components/ui/spinner.js";
-import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { StatusDot } from "@/settings/StatusDot.js";
 import { useANetLocal, type ANetLocalController } from "@/anet-services/app/useANetLocal.js";
@@ -27,13 +27,13 @@ import {
   modelRowsOf,
   selectNeedsConfirmation,
 } from "@/anet-services/domain/inference.js";
-import { engineTextId } from "@/anet-services/domain/services.js";
 import { ANetLocalConfirmDialog } from "@/anet-services/ui/ANetLocalConfirmDialog.js";
 import {
   ANetLocalOfflineNotice,
   ANetLocalOlderNotice,
   ANetLocalReadOnlyNotice,
 } from "@/anet-services/ui/ANetLocalNotices.js";
+import { ANetLocalProvidersCard } from "@/anet-services/ui/ANetLocalProvidersCard.js";
 import { ANetLocalStatus } from "@/anet-services/ui/ANetLocalStatus.js";
 import { useOutcomeFeedback } from "@/anet-services/ui/feedback.js";
 
@@ -267,76 +267,163 @@ function LocalModelCard({
   );
 }
 
-function ProvidersCard({
-  providers,
+function EngineRow({
+  label,
+  detail,
+  shape,
+  stateText,
+  action,
+}: {
+  label: string;
+  detail: string | null;
+  shape: "solid" | "secondary" | "hollow" | "spinner";
+  stateText: string;
+  action: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-ui-base text-foreground">{label}</span>
+        {detail ? <span className="text-ui-sm text-foreground-subtle">{detail}</span> : null}
+      </div>
+      <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
+        <ANetLocalStatus shape={shape}>{stateText}</ANetLocalStatus>
+        {action}
+      </div>
+    </li>
+  );
+}
+
+/** 大模型之外的本机引擎：意图识别、文本向量、本机语音识别与语音合成。 */
+function EnginesCard({
+  engines,
   controller,
 }: {
-  providers: readonly ANetLocalProvider[] | null;
-  controller: Pick<ANetLocalController, "openCorePage" | "pending" | "readOnly">;
+  engines: ANetLocalEngines | null;
+  controller: Pick<ANetLocalController, "changeEngine" | "pending" | "readOnly">;
 }) {
   const { intl } = useANetOneIntl();
-  const open = async () => {
-    const reply = await controller.openCorePage("models");
-    if (reply.kind === "failed") toast(intl.formatMessage({ id: "anetServices.change.failed" }));
-    if (reply.kind === "done" && reply.result.outcome !== "applied") {
-      toast(intl.formatMessage({ id: "anetServices.providers.openUnavailable" }));
-    }
-  };
+  const feedback = useOutcomeFeedback();
+  const run = async (change: ANetLocalEngineChange) =>
+    feedback(await controller.changeEngine(change));
+  const button = (change: ANetLocalEngineChange, labelId: string) =>
+    controller.readOnly ? null : (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={controller.pending.has(`engine:${change.engine}`)}
+        data-testid={`anet-local-engine-${change.engine}-${change.action}`}
+        onClick={() => void run(change)}
+      >
+        {intl.formatMessage({ id: labelId })}
+      </Button>
+    );
+  const loaded = (value: boolean) =>
+    intl.formatMessage({
+      id: value ? "anetServices.engines.loaded" : "anetServices.engines.notLoaded",
+    });
   return (
-    <Card data-testid="anet-local-providers">
+    <Card data-testid="anet-local-engines">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.providers.title" })}</CardTitle>
+        <CardTitle>{intl.formatMessage({ id: "anetServices.engines.title" })}</CardTitle>
         <CardDescription>
-          {intl.formatMessage({ id: "anetServices.providers.description" })}
+          {intl.formatMessage({ id: "anetServices.engines.description" })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {providers === null ? (
+      <CardContent>
+        {engines === null ? (
           <Loading />
-        ) : providers.length === 0 ? (
-          <p className="text-ui-sm text-foreground-subtle">
-            {intl.formatMessage({ id: "anetServices.providers.empty" })}
-          </p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">
-            {providers.map((provider) => {
-              const nameId = engineTextId(provider.id);
-              return (
-                <li
-                  key={provider.id}
-                  className="flex items-center justify-between gap-3 py-2"
-                  data-testid={`anet-local-provider-${provider.id}`}
-                  data-configured={provider.configured}
-                >
-                  <span className="text-ui-base text-foreground">
-                    {nameId ? intl.formatMessage({ id: nameId }) : provider.id}
-                  </span>
-                  <span className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
-                    <StatusDot tone={provider.configured ? "green" : "red"} />
-                    {intl.formatMessage({
-                      id: provider.configured
-                        ? "anetServices.providers.configured"
-                        : "anetServices.providers.notConfigured",
-                    })}
-                  </span>
-                </li>
-              );
-            })}
+            {engines.intent ? (
+              <EngineRow
+                label={intl.formatMessage({ id: "anetServices.service.intent.title" })}
+                detail={
+                  engines.intent.installed
+                    ? null
+                    : intl.formatMessage({ id: "anetServices.engines.notInstalled" })
+                }
+                shape={engines.intent.loaded ? "solid" : "hollow"}
+                stateText={loaded(engines.intent.loaded)}
+                action={
+                  engines.intent.installed
+                    ? button(
+                        {
+                          engine: "intent",
+                          action: engines.intent.loaded ? "stop" : "start",
+                        },
+                        engines.intent.loaded
+                          ? "anetServices.engines.unload"
+                          : "anetServices.engines.load",
+                      )
+                    : null
+                }
+              />
+            ) : null}
+            {engines.embedding ? (
+              <EngineRow
+                label={intl.formatMessage({ id: "anetServices.service.embed.title" })}
+                detail={
+                  engines.embedding.dimension > 0
+                    ? intl.formatMessage(
+                        { id: "anetServices.engines.dimension" },
+                        { dimension: engines.embedding.dimension },
+                      )
+                    : null
+                }
+                shape={engines.embedding.loaded ? "solid" : "hollow"}
+                stateText={loaded(engines.embedding.loaded)}
+                action={button(
+                  {
+                    engine: "embedding",
+                    action: engines.embedding.loaded ? "stop" : "start",
+                  },
+                  engines.embedding.loaded
+                    ? "anetServices.engines.unload"
+                    : "anetServices.engines.load",
+                )}
+              />
+            ) : null}
+            {engines.asr ? (
+              <EngineRow
+                label={intl.formatMessage({ id: "anetServices.engines.asr" })}
+                detail={
+                  engines.asr.supported === false
+                    ? intl.formatMessage({ id: "anetServices.engines.asrUnsupported" })
+                    : engines.asr.locale || null
+                }
+                shape={engines.asr.installed ? "solid" : "hollow"}
+                stateText={intl.formatMessage({
+                  id: engines.asr.installed
+                    ? "anetServices.engines.installed"
+                    : "anetServices.engines.notInstalled",
+                })}
+                action={
+                  !engines.asr.installed && engines.asr.supported !== false
+                    ? button({ engine: "asr", action: "install" }, "anetServices.engines.install")
+                    : null
+                }
+              />
+            ) : null}
+            {engines.tts ? (
+              <EngineRow
+                label={intl.formatMessage({ id: "anetServices.service.tts.title" })}
+                detail={intl.formatMessage(
+                  { id: "anetServices.engines.voices" },
+                  { count: engines.tts.voices },
+                )}
+                shape={engines.tts.voices > 0 ? "solid" : "hollow"}
+                stateText={intl.formatMessage({
+                  id:
+                    engines.tts.voices > 0
+                      ? "anetServices.engines.installed"
+                      : "anetServices.engines.notInstalled",
+                })}
+                action={null}
+              />
+            ) : null}
           </ul>
-        )}
-        {controller.readOnly ? null : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-fit"
-            disabled={controller.pending.has("page")}
-            data-testid="anet-local-open-models"
-            onClick={() => void open()}
-          >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
-            {intl.formatMessage({ id: "anetServices.providers.open" })}
-          </Button>
         )}
       </CardContent>
     </Card>
@@ -344,8 +431,9 @@ function ProvidersCard({
 }
 
 /**
- * 「模型」分区（specs/anet-local-core-link.md「Models section」）：本机大模型的选择与下载，
- * 以及 ANet Local 知道的模型服务商（只显示是否已配置）。readOnly（手机远控）时只显示核心的值。
+ * 「模型」分区（specs/anet-local-core-link.md「Models section」）：本机大模型的选择与下载，模型服务商的
+ * 密钥（只写）与设置、检测到的本机 OpenAI 兼容服务，以及其他本机引擎。readOnly（手机远控）时只显示
+ * 核心的值，不提供密钥。
  */
 export function ANetModelsSection({ service, active, readOnly = false }: ANetLocalSectionProps) {
   const { intl } = useANetOneIntl();
@@ -367,13 +455,22 @@ export function ANetModelsSection({ service, active, readOnly = false }: ANetLoc
           </CardHeader>
         </Card>
       ) : state.offline ? (
-        <ANetLocalOfflineNotice offline={state.offline} onRecheck={controller.recheck} />
+        <ANetLocalOfflineNotice
+          offline={state.offline}
+          onRecheck={controller.recheck}
+          showComponents={!readOnly}
+        />
       ) : (
         <>
           {readOnly ? <ANetLocalReadOnlyNotice /> : null}
           {state.core ? <ANetLocalOlderNotice core={state.core} /> : null}
           <LocalModelCard inference={state.inference} controller={controller} />
-          <ProvidersCard providers={state.providers} controller={controller} />
+          <ANetLocalProvidersCard
+            providers={state.providers}
+            engines={state.engines}
+            controller={controller}
+          />
+          <EnginesCard engines={state.engines} controller={controller} />
         </>
       )}
     </div>

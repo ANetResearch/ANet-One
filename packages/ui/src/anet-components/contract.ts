@@ -8,15 +8,25 @@ export type {
   ANetComponentStatus,
   ANetComponentStep,
   ANetComponentsActivity,
+  ANetComponentsActivityItem,
   ANetComponentsActivityReply,
   ANetComponentsAvailability,
   ANetComponentsStatus,
+  ANetCoreAction,
+  ANetCoreActionResult,
+  ANetCoreBackup,
+  ANetCorePermission,
+  ANetCoreRun,
+  ANetCoreState,
+  ANetCoreStatus,
+  ANetInstallableComponentId,
   IANetComponentsService,
 } from "@anet-one/services";
 
 /**
- * anet-components 界面模块合同（specs/anet-components.md）：ANet 页的「组件」分区与首次启动提示。
- * 组件的事实由 Host 服务唯一持有；分区只保存打开期间的最近一次读取与操作结果。
+ * anet-components 界面模块合同（specs/anet-components.md）：ANet 页的「组件」分区——本机核心（ANet One
+ * 的内置部分：状态、启动、停止、重新启动、「继续运行」开关、权限与恢复之前的版本）与可安装的 anet、
+ * ANet Inbox——以及首次启动提示。事实由 Host 服务唯一持有；分区只保存打开期间的最近一次读取与操作结果。
  */
 export interface ANetComponentsSectionProps {
   /** 本机 Host 的组件服务（useANetComponentsService 的返回值）。 */

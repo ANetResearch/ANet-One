@@ -5,9 +5,15 @@ export {
   IANetLocalService,
 } from "./contract.js";
 export type {
-  ANetLocalCorePage,
+  ANetLocalCardSettingsChange,
+  ANetLocalCheckResult,
+  ANetLocalDeviceChange,
+  ANetLocalEngineChange,
   ANetLocalInferenceChange,
+  ANetLocalNodeAction,
+  ANetLocalProviderChange,
   ANetLocalServiceChange,
+  ANetLocalStorageChange,
   ANetLocalTryRequest,
 } from "./contract.js";
 export type * from "./types.js";

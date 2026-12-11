@@ -646,3 +646,6 @@ packages/ui/src/settings/usage-stats/appUsageChartPalette.ts
 
 # 0065-no-recharts: Recharts dependency removed
 third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4.txt
+
+# 0070-local-core-fused: The local core is part of ANet One
+packages/services/src/anet-components/appInstaller.ts

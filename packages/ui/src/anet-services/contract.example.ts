@@ -1,6 +1,6 @@
 /**
  * anet-services 标准用法：Shell 取「服务」与「模型」分区，交给 ANet 页的 sections。
- * 本机 Host 没有 ANet Local 服务时分区为空，页面只有概览。
+ * 本机 Host 没有本机核心服务时分区为空，页面只有概览。
  */
 import { createElement, type ReactElement } from "react";
 import { ANetPage, useANetInboxService } from "@/anet-link/index.js";

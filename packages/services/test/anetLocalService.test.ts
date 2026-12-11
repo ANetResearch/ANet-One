@@ -11,11 +11,14 @@ import {
   scopeANetLocalServiceForMobile,
 } from "../src/anet-local/readOnly.js";
 import type { ServiceLogger } from "../src/logger/serviceLogger.js";
+import { isSafeQrSvg, mapPermissions } from "../src/anet-local/coreWire.js";
 import {
   ADMISSION_HUB,
   AID_A,
   AID_B,
   NODE_AID,
+  OFFER_SECRET,
+  QR_SVG,
   SUGGESTED_HUB,
   createFakeCore,
   type FakeCore,
@@ -122,7 +125,16 @@ describe("reads", () => {
         build: "202612110341",
         api: "1.0",
         platform: "macos",
-        features: { limits: true, grants: true, usage: true, nodeSetup: true },
+        mode: null,
+        features: {
+          limits: true,
+          grants: true,
+          usage: true,
+          nodeSetup: true,
+          devices: true,
+          pairOffers: true,
+          changes: false,
+        },
       },
     });
   });
@@ -136,7 +148,16 @@ describe("reads", () => {
         build: "",
         api: null,
         platform: null,
-        features: { limits: false, grants: false, usage: false, nodeSetup: false },
+        mode: null,
+        features: {
+          limits: false,
+          grants: false,
+          usage: false,
+          nodeSetup: false,
+          devices: false,
+          pairOffers: false,
+          changes: false,
+        },
       },
     });
   });
@@ -251,7 +272,7 @@ describe("reads", () => {
     });
   });
 
-  it("maps the local model with its catalogue and start-at-login settings", async () => {
+  it("maps the local model with its catalogue and autostart setting", async () => {
     const { service } = await connected();
     const reply = await service.getInference();
     if (reply.state !== "connected") throw new Error(reply.state);
@@ -263,8 +284,8 @@ describe("reads", () => {
       startedAt: null,
       source: "modelscope",
       autostart: false,
-      launchAtLogin: false,
     });
+    expect(reply.inference).not.toHaveProperty("launchAtLogin");
     expect(reply.inference.catalog.map((model) => [model.id, model.installed])).toEqual([
       ["qwen3-4b", true],
       ["qwen3-1.7b", false],
@@ -289,17 +310,29 @@ describe("reads", () => {
     });
   });
 
-  it("reads only whether each provider is configured", async () => {
-    const { service } = await connected();
+  it("reads the providers' settings without any key", async () => {
+    const { core: fake, service } = await connected();
+    fake.secrets.minimax = "sk-minimax-secret";
     const reply = await service.getProviders();
     expect(reply).toEqual({
       state: "connected",
-      providers: [
-        { id: "minimax", configured: true },
-        { id: "openai", configured: false },
-      ],
+      providers: {
+        minimax: { configured: true, chatModel: "MiniMax-M3.1-Flash", voice: "female-tianmei" },
+        openai: {
+          configured: true,
+          hasKey: false,
+          baseURL: "http://127.0.0.1:11434/v1",
+          model: "local-model",
+        },
+        apple: {
+          voice: "",
+          voices: [
+            { id: "com.apple.voice.compact.zh-CN.Tingting", name: "Tingting", language: "zh-CN" },
+          ],
+        },
+      },
     });
-    expect(JSON.stringify(reply)).not.toMatch(/baseURL|hasKey|127\.0\.0\.1|local-model/);
+    expect(JSON.stringify(reply)).not.toContain("sk-minimax-secret");
   });
 });
 
@@ -509,20 +542,14 @@ describe("local model", () => {
     ]);
   });
 
-  it("turns on ANet Local at login only when enabling start at login", async () => {
+  it("sets only the model autostart and never the core's login item", async () => {
     const { core: fake, service } = await connected();
-    await service.changeInference({ kind: "start-at-login", enabled: true });
-    await service.changeInference({ kind: "start-at-login", enabled: false });
+    await service.changeInference({ kind: "autostart", enabled: true });
+    await service.changeInference({ kind: "autostart", enabled: false });
     expect(bodiesOf(fake, "POST", "/api/settings")).toEqual([
-      { "llm.autostart": true, launchAtLogin: true },
+      { "llm.autostart": true },
       { "llm.autostart": false },
     ]);
-  });
-
-  it("does not send launchAtLogin to a headless core", async () => {
-    const { core: fake, service } = await connected({ headless: true });
-    await service.changeInference({ kind: "start-at-login", enabled: true });
-    expect(bodiesOf(fake, "POST", "/api/settings")).toEqual([{ "llm.autostart": true }]);
   });
 
   it("returns a refusal of the core as a result", async () => {
@@ -672,21 +699,6 @@ describe("node setup, try-out and ANet Local pages", () => {
       code: "anet-local.invalid-request",
     });
   });
-
-  it("opens an ANet Local page, and reports a headless core's refusal", async () => {
-    const current = await connected();
-    expect(await current.service.openCorePage({ page: "models" })).toEqual({
-      state: "connected",
-      result: { outcome: "applied" },
-    });
-    await current.core.close();
-    await rm(socketPath, { force: true });
-    core = createFakeCore({ headless: true });
-    await core.listen(socketPath);
-    expect(await current.service.openCorePage({ page: "models" })).toMatchObject({
-      result: { outcome: "refused", refusal: { code: "no_such_action" } },
-    });
-  });
 });
 
 describe("mobile remote control", () => {
@@ -700,7 +712,17 @@ describe("mobile remote control", () => {
       () => mobile.changeInference({ kind: "stop" }),
       () => mobile.setupNode(),
       () => mobile.tryService({ capability: "llm.chat/1", text: "hi" }),
-      () => mobile.openCorePage({ page: "models" }),
+      () => mobile.changeDevices({ kind: "offer-create", name: "Phone" }),
+      () => mobile.changeDevices({ kind: "pairing-open", seconds: 120 }),
+      () => mobile.changeDevices({ kind: "pairing-answer", session: "s1", accept: true }),
+      () => mobile.changeDevices({ kind: "revoke", id: "CARD01" }),
+      () => mobile.changeCardSettings({ id: "CARD01", settings: { volume: 3 } }),
+      () => mobile.changeProvider({ provider: "minimax", key: "sk-phone" }),
+      () => mobile.testProvider({ provider: "minimax" }),
+      () => mobile.changeEngine({ engine: "intent", action: "start" }),
+      () => mobile.changeStorage({ kind: "memory-delete", id: 3 }),
+      () => mobile.searchMemory({ query: "tea" }),
+      () => mobile.changeNode({ action: "stop" }),
       () => (mobile as unknown as { futureWrite: () => Promise<unknown> }).futureWrite(),
     ];
     for (const write of writes) {
@@ -711,5 +733,424 @@ describe("mobile remote control", () => {
     }
     expect(core!.requests.filter((req) => req.method === "POST")).toEqual([]);
     expect((mobile as unknown as { then?: unknown }).then).toBeUndefined();
+  });
+
+  it("reads every core section but never the pairing window or its codes", async () => {
+    const { service } = await connected();
+    const mobile = scopeANetLocalServiceForMobile(service);
+    const devices = await mobile.getDevices();
+    if (devices.state !== "connected") throw new Error(devices.state);
+    expect(devices.devices.pairing).toBeNull();
+    expect(JSON.stringify(devices)).not.toContain("482913");
+    expect(devices.devices.devices.map((device) => device.id)).toEqual(["CARD01", "P1A2B3C4"]);
+    for (const read of [
+      () => mobile.getCardSettings({ id: "CARD01" }),
+      () => mobile.getStorage(),
+      () => mobile.getDiagnostics(),
+      () => mobile.getUsage({ hours: 24 }),
+      () => mobile.getEngines(),
+      () => mobile.getProviders(),
+    ]) {
+      expect((await read()).state).toBe("connected");
+    }
+    const desktop = await service.getDevices();
+    if (desktop.state !== "connected") throw new Error(desktop.state);
+    expect(desktop.devices.pairing?.sessions.map((session) => session.code)).toEqual(["482913"]);
+  });
+});
+
+describe("devices and pairing", () => {
+  it("maps both device kinds, the pairing window and the gateway", async () => {
+    const { service } = await connected();
+    const reply = await service.getDevices();
+    if (reply.state !== "connected") throw new Error(reply.state);
+    expect(reply.devices.devices).toEqual([
+      {
+        id: "CARD01",
+        kind: "card",
+        name: "Desk card",
+        displayName: "Lin",
+        enrolledAt: 1_796_000_000,
+        lastSeen: 1_796_931_000,
+        online: true,
+        address: "192.168.1.31",
+        calls24h: 7,
+        aid: AID_B,
+        contacts: 2,
+        pendingSync: false,
+      },
+      {
+        id: "P1A2B3C4",
+        kind: "phone",
+        name: "Phone",
+        displayName: "",
+        enrolledAt: 1_796_500_000,
+        lastSeen: null,
+        online: false,
+        address: "",
+        calls24h: 0,
+        aid: "",
+        contacts: 0,
+        pendingSync: false,
+      },
+    ]);
+    expect(reply.devices).toMatchObject({
+      pairing: {
+        open: true,
+        sessions: [{ id: "s1", card: "CARD02", code: "482913", confirmed: false }],
+      },
+      localNetwork: "allowed",
+      gateway: { url: "http://192.168.1.20:47300", addresses: ["192.168.1.20"], port: 47300 },
+      wakeCards: true,
+      phones: true,
+    });
+  });
+
+  it("opens the card pairing window, confirms a code and reads the list back", async () => {
+    const { core: fake, service } = await connected();
+    const opened = await service.changeDevices({ kind: "pairing-open", seconds: 120 });
+    expect(opened).toMatchObject({ result: { outcome: "applied" }, offer: null });
+    const answered = await service.changeDevices({
+      kind: "pairing-answer",
+      session: "s1",
+      accept: true,
+    });
+    expect(answered).toMatchObject({
+      devices: { pairing: { sessions: [{ id: "s1", confirmed: true }] } },
+    });
+    const missing = await service.changeDevices({
+      kind: "pairing-answer",
+      session: "nope",
+      accept: false,
+    });
+    expect(missing).toMatchObject({
+      result: { outcome: "refused", refusal: { code: "no_such_session" } },
+    });
+    expect(bodiesOf(fake, "POST", "/api/cards/pair")).toEqual([{ seconds: 120 }]);
+    expect(bodiesOf(fake, "POST", "/api/cards/pair/s1")).toEqual([{ accept: true }]);
+    await expect(service.changeDevices({ kind: "pairing-open", seconds: 5 })).rejects.toMatchObject(
+      { code: "anet-local.invalid-request" },
+    );
+  });
+
+  it("creates a phone pairing offer with a plain SVG QR code and no secret", async () => {
+    const { core: fake, service } = await connected();
+    const reply = await service.changeDevices({ kind: "offer-create", name: "Work phone" });
+    if (reply.state !== "connected") throw new Error(reply.state);
+    expect(reply.result).toEqual({ outcome: "applied" });
+    expect(reply.offer).toMatchObject({ name: "Work phone", qrSvg: QR_SVG });
+    expect(JSON.stringify(reply)).not.toContain(OFFER_SECRET);
+    expect(reply.devices.offers[0]).toMatchObject({ state: "open", name: "Work phone" });
+    const withdrawn = await service.changeDevices({
+      kind: "offer-withdraw",
+      id: reply.offer!.id,
+    });
+    expect(withdrawn).toMatchObject({ devices: { offers: [{ state: "withdrawn" }] } });
+    expect(bodiesOf(fake, "POST", "/api/devices/pair-offer")).toEqual([
+      { kind: "phone", name: "Work phone" },
+    ]);
+  });
+
+  it("refuses a QR code that is not a plain SVG and withdraws its offer", async () => {
+    for (const qr of [
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><rect/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.org/x.png"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
+      '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg"/>',
+      '<div><svg xmlns="http://www.w3.org/2000/svg"></svg></div>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(#a)"/></svg>',
+    ]) {
+      await core?.close();
+      core = createFakeCore({ qr });
+      await core.listen(socketPath);
+      const { service } = serviceFor();
+      const reply = await service.changeDevices({ kind: "offer-create", name: "" });
+      expect(reply).toMatchObject({
+        result: { outcome: "refused", refusal: { code: "unsafe_qr" } },
+        offer: null,
+        devices: { offers: [{ state: "withdrawn" }] },
+      });
+    }
+    expect(isSafeQrSvg(QR_SVG)).toBe(true);
+  });
+
+  it("renames and revokes through the device routes, or the card routes of older cores", async () => {
+    const { core: fake, service } = await connected();
+    await service.changeDevices({ kind: "rename", id: "P1A2B3C4", name: "  Work phone " });
+    await service.changeDevices({ kind: "revoke", id: "CARD01" });
+    expect(fake.requests.filter((req) => req.method === "POST").map((req) => req.url)).toEqual([
+      "/api/devices/P1A2B3C4/rename",
+      "/api/devices/CARD01/revoke",
+    ]);
+    expect(bodiesOf(fake, "POST", "/api/devices/P1A2B3C4/rename")).toEqual([
+      { name: "Work phone" },
+    ]);
+    await fake.close();
+    core = createFakeCore({ legacy: true });
+    await core.listen(socketPath);
+    await service.changeDevices({ kind: "rename", id: "CARD01", name: "Desk" });
+    expect(core.requests.filter((req) => req.method === "POST").map((req) => req.url)).toEqual([
+      "/api/cards/CARD01/rename",
+    ]);
+    expect(await service.changeDevices({ kind: "offer-create", name: "" })).toMatchObject({
+      result: { outcome: "unsupported" },
+    });
+  });
+
+  it("reads and changes card settings with the core's values", async () => {
+    const { core: fake, service } = await connected();
+    expect(await service.getCardSettings({ id: "CARD01" })).toEqual({
+      state: "connected",
+      card: {
+        card: "CARD01",
+        name: "Lin",
+        settings: {
+          readout: "never",
+          screenOffBattery: 30,
+          screenOffPower: 60,
+          autoLock: 300,
+          volume: 8,
+          network: "ask",
+        },
+        syncedAt: 1_796_931_000,
+        pending: false,
+      },
+    });
+    const changed = await service.changeCardSettings({
+      id: "CARD01",
+      settings: { volume: 4, screenOffPower: 0 },
+    });
+    expect(changed).toMatchObject({
+      result: { outcome: "applied" },
+      card: { settings: { volume: 4, screenOffPower: 0 }, pending: true },
+    });
+    expect(bodiesOf(fake, "POST", "/api/cards/CARD01/state")).toEqual([
+      { settings: { volume: 4, screen_off_ac_s: 0 } },
+    ]);
+    expect(await service.getCardSettings({ id: "P1A2B3C4" })).toEqual({
+      state: "connected",
+      card: null,
+    });
+    await expect(
+      service.changeCardSettings({ id: "CARD01", settings: { volume: 11 } }),
+    ).rejects.toMatchObject({ code: "anet-local.invalid-request" });
+    await expect(
+      service.changeCardSettings({ id: "CARD01", name: "A name that is far too long" }),
+    ).rejects.toMatchObject({ code: "anet-local.invalid-request" });
+  });
+});
+
+describe("provider keys", () => {
+  it("sends a key once, never returns or logs it, and clears it with null", async () => {
+    const logger = quietLogger();
+    core = createFakeCore();
+    await core.listen(socketPath);
+    const { service } = serviceFor("darwin", logger);
+    const key = "sk-test-0123456789abcdef";
+    const set = await service.changeProvider({ provider: "minimax", key: `  ${key} ` });
+    expect(set).toMatchObject({
+      result: { outcome: "applied" },
+      providers: { minimax: { configured: true } },
+    });
+    expect(core.secrets.minimax).toBe(key);
+    expect(JSON.stringify(set)).not.toContain(key);
+    const read = await service.getProviders();
+    expect(JSON.stringify(read)).not.toContain(key);
+    const cleared = await service.changeProvider({ provider: "minimax", key: null });
+    expect(cleared).toMatchObject({ providers: { minimax: { configured: false } } });
+    expect(core.secrets.minimax).toBeUndefined();
+    expect(bodiesOf(core, "POST", "/api/providers/minimax")).toEqual([{ key }, { key: "" }]);
+    const calls = JSON.stringify([
+      logger.debug.mock.calls,
+      logger.info.mock.calls,
+      logger.warn.mock.calls,
+      logger.error.mock.calls,
+    ]);
+    expect(calls).not.toContain(key);
+    // 不合规的密钥在 Host 内拒绝，错误中不含密钥。
+    const bad = `${key}\nsecond line`;
+    const error = await service
+      .changeProvider({ provider: "openai", key: bad })
+      .catch((caught: unknown) => caught as Error);
+    expect(error).toMatchObject({ code: "anet-local.invalid-request" });
+    expect((error as Error).message).not.toContain(key);
+  });
+
+  it("sets non-secret provider settings, tests a provider and reports refusals", async () => {
+    const { core: fake, service } = await connected();
+    expect(
+      await service
+        .changeProvider({ provider: "openai", baseURL: "ftp://example.org", model: "x" })
+        .catch((caught: unknown) => caught),
+    ).toMatchObject({ code: "anet-local.invalid-request" });
+    const reply = await service.changeProvider({
+      provider: "openai",
+      baseURL: "http://127.0.0.1:8080/v1",
+      model: "qwen3",
+    });
+    expect(reply).toMatchObject({
+      providers: { openai: { baseURL: "http://127.0.0.1:8080/v1", model: "qwen3" } },
+    });
+    expect(await service.testProvider({ provider: "minimax" })).toMatchObject({
+      result: { outcome: "refused", refusal: { code: "provider_not_configured" } },
+    });
+    fake.secrets.minimax = "configured";
+    expect(await service.testProvider({ provider: "minimax" })).toMatchObject({
+      result: { outcome: "done", reply: "Two.", ms: 640 },
+    });
+    const engines = await service.getEngines();
+    expect(engines).toMatchObject({
+      engines: {
+        servers: [{ name: "Ollama", baseURL: "http://127.0.0.1:11434/v1", models: ["qwen3:4b"] }],
+        intent: { installed: true, loaded: false },
+        asr: { installed: false, supported: false },
+      },
+    });
+    expect(await service.changeEngine({ engine: "intent", action: "start" })).toMatchObject({
+      result: { outcome: "applied" },
+      engines: { intent: { loaded: true } },
+    });
+    expect(await service.changeEngine({ engine: "asr", action: "install" })).toMatchObject({
+      result: { outcome: "refused", refusal: { code: "engine_unavailable" } },
+    });
+  });
+});
+
+describe("change notifications", () => {
+  it("long-polls a 0.3.0 core and maps its attention items without the core's texts", async () => {
+    core = createFakeCore({ version: "0.3.0", mode: "background" });
+    await core.listen(socketPath);
+    const { service } = serviceFor();
+    expect(await service.waitForChanges()).toEqual({
+      state: "connected",
+      changes: {
+        seq: 5,
+        changed: false,
+        attention: [
+          { code: "pairing_request", severity: "decision", service: null, session: "s1" },
+          { code: "service_not_ready", severity: "problem", service: "chat", session: null },
+        ],
+      },
+    });
+    const next = await service.waitForChanges({ since: 5 });
+    expect(next).toMatchObject({ changes: { seq: 6, changed: true } });
+    expect(JSON.stringify(next)).not.toContain("482913");
+    expect(core.requests.map((req) => req.url)).toEqual([
+      "/api/changes",
+      "/api/changes?since=5&wait=20",
+    ]);
+    await expect(service.waitForChanges({ since: -1 })).rejects.toMatchObject({
+      code: "anet-local.invalid-request",
+    });
+  });
+
+  it("reports no change notifications for an older core", async () => {
+    const { service } = await connected();
+    expect(await service.waitForChanges({ since: 3 })).toEqual({
+      state: "connected",
+      changes: null,
+    });
+  });
+});
+
+describe("data and diagnostics", () => {
+  it("reads storage, adds and deletes memory, searches and deletes a recording", async () => {
+    const { core: fake, service } = await connected();
+    const storage = await service.getStorage();
+    expect(storage).toMatchObject({
+      storage: {
+        memory: { count: 1 },
+        files: { count: 1, bytes: 32000 },
+        databaseBytes: 409600,
+        memories: [{ id: 3, text: "Prefers tea" }],
+        recordings: [{ cid: "bafkreiabc123def456", name: "memo.wav", size: 32000 }],
+      },
+    });
+    const added = await service.changeStorage({ kind: "memory-add", text: " Likes jasmine tea " });
+    expect(added).toMatchObject({
+      result: { outcome: "applied" },
+      storage: { memory: { count: 2 } },
+    });
+    expect(bodiesOf(fake, "POST", "/api/storage/memory")).toEqual([{ text: "Likes jasmine tea" }]);
+    expect(await service.searchMemory({ query: "likes" })).toMatchObject({
+      result: { outcome: "done", items: [{ text: "Likes jasmine tea", score: 0.82 }] },
+    });
+    expect(await service.changeStorage({ kind: "memory-delete", id: 3 })).toMatchObject({
+      storage: { memories: [{ text: "Likes jasmine tea" }] },
+    });
+    expect(
+      await service.changeStorage({ kind: "recording-delete", cid: "bafkreiabc123def456" }),
+    ).toMatchObject({ storage: { recordings: [] } });
+    await expect(service.changeStorage({ kind: "memory-add", text: "   " })).rejects.toMatchObject({
+      code: "anet-local.invalid-request",
+    });
+  });
+
+  it("reads the run state, policy, files and permissions, and controls the node", async () => {
+    const { core: fake, service } = await connected();
+    const reply = await service.getDiagnostics();
+    if (reply.state !== "connected") throw new Error(reply.state);
+    expect(reply.diagnostics).toMatchObject({
+      uptime: 3600,
+      gateway: { listening: true, port: 47300, addresses: ["192.168.1.20"], error: null },
+      capabilityInterface: { ok: true, error: null },
+      files: {
+        dataDir: "/Users/owner/Library/Application Support/ANetLocal",
+        log: "/Users/owner/Library/Logs/ANetLocal.log",
+        apiSocket: "/Users/owner/.anet-local/run/api.sock",
+      },
+      secretsBackend: "keychain",
+      // 0.2.x 只有本地网络的判断（GET /api/status 的 pairing.localNetwork）。
+      permissions: [{ id: "local-network", state: "denied", detail: null, needed: true }],
+    });
+    expect(await service.changeNode({ action: "restart" })).toMatchObject({
+      result: { outcome: "applied" },
+      node: { running: true },
+    });
+    expect(
+      fake.requests.some((req) => req.method === "POST" && req.url === "/api/node/restart"),
+    ).toBe(true);
+    const usage = await service.getUsage({ hours: 168 });
+    expect(usage).toMatchObject({
+      usage: {
+        hours: 168,
+        totals: { calls: 11, failures: 1 },
+        byCapability: [{ capability: "llm.chat/1", calls: 9 }, { capability: "speech.asr/1" }],
+        recent: [{ ok: true }, { ok: false, error: "rate_limited" }],
+      },
+    });
+  });
+
+  it("takes permissions from a 0.3.0 core, in either shape", async () => {
+    core = createFakeCore({
+      version: "0.3.0",
+      mode: "background",
+      permissions: {
+        localNetwork: { state: "allowed", detail: "", needed: true },
+        speechRecognition: { state: "denied", needed: false, instruction: "" },
+        keychain: { backend: "keychain", state: "locked", instruction: "Log in again." },
+      },
+    });
+    await core.listen(socketPath);
+    const { service } = serviceFor();
+    expect(await service.getDiagnostics()).toMatchObject({
+      diagnostics: {
+        permissions: [
+          { id: "local-network", state: "granted", detail: null, needed: true },
+          { id: "speech-recognition", state: "denied", detail: null, needed: false },
+          { id: "keychain", state: "restricted", detail: "Log in again.", needed: true },
+        ],
+      },
+    });
+    expect(await service.getCore()).toMatchObject({
+      core: { version: "0.3.0", mode: "background" },
+    });
+    expect(
+      mapPermissions({
+        permissions: [{ id: "speechRecognition", state: "denied" }, { state: "x" }, "bad"],
+      }),
+    ).toEqual([{ id: "speech-recognition", state: "denied", detail: null, needed: true }]);
+    expect(mapPermissions({ keychain: { state: "not used" } })).toBeNull();
   });
 });

@@ -1,4 +1,14 @@
 import { z } from "zod";
+import {
+  count,
+  listOf,
+  nullableText,
+  optionalText,
+  textOrNull,
+  wireNodeStatusSchema,
+  wireSettingsSchema,
+  type WireSettings,
+} from "./coreWireShared.js";
 import type {
   ANetLocalCallerClass,
   ANetLocalCallerUsage,
@@ -13,7 +23,6 @@ import type {
   ANetLocalModelSource,
   ANetLocalModelState,
   ANetLocalNode,
-  ANetLocalProvider,
   ANetLocalScope,
   ANetLocalServiceEntry,
   ANetLocalServiceUsage,
@@ -23,12 +32,17 @@ import type {
   ANetLocalUsageCounts,
 } from "./types.js";
 
+export { wireNodeStatusSchema, wireSettingsSchema, type WireSettings } from "./coreWireShared.js";
+export * from "./coreWireSections.js";
+
 /**
- * ANet Local 本机接口的线上形状：路由、应答结构、请求正文，以及它们与服务合同之间的映射。
- * 与核心核对接口时只需看本文件（specs/anet-local-core-link.md「Interface to ANet Local」）。
+ * 本机核心本机接口的线上形状：路由、应答结构、请求正文，以及它们与服务合同之间的映射。
+ * 与核心核对接口时只需看本文件与 coreWireSections.ts（设备、服务商、引擎、存储、诊断），公共校验在
+ * coreWireShared.ts；三者都经本文件导出（specs/anet-local-core-link.md「Interface to the local core」）。
  *
- * 依据 ANet Local 0.2.0 的源码（ANetLocalCore/API.swift、Services.swift、Limits.swift、Setup.swift、
- * Node.swift、LocalLLM.swift）与其接口文档「本机核心接口 1.0」。标注「1.0」的部分是该版接口新增的；
+ * 依据本机核心 0.2.1 的源码（ANetLocalCore/API.swift、Services.swift、Limits.swift、Setup.swift、
+ * Node.swift、LocalLLM.swift、Pairing.swift、CardState.swift）与其接口文档「本机核心接口 1.0」，以及
+ * 0.3.0（后台核心）新增的 mode、登录项与权限。标注「1.0」的部分是该版接口新增的；
  * GET /api/core 未声明对应功能时不调用、不显示。
  *
  * 只声明 ANet One 读取的字段：未知字段被丢弃，列表中格式不对的条目被跳过。
@@ -56,46 +70,79 @@ export const CORE_ROUTES = {
   /** 1.0：节点初始化与注册，逐步返回结果。 */
   nodeSetup: "/api/node/setup",
   tryCapability: "/api/try",
-  openSettings: "/api/app/open-settings",
+  /** 概览：网关、能力接口、同步、运行时长（诊断读取）。 */
+  status: "/api/status",
+  /**
+   * 已配对的设备、卡片的配对窗口与手机配对码。GET /api/cards 与 1.0（0.2.1）的 GET /api/devices 相同，
+   * 较早的核心只有前者，因此读取用 /api/cards。
+   */
+  devices: "/api/cards",
+  pairingOpen: "/api/cards/pair",
+  pairingClose: "/api/cards/pair/close",
+  pairingAnswer: (session: string) => `/api/cards/pair/${encodeURIComponent(session)}`,
+  /** 1.0（0.2.1，功能 devices.pair-offer）：手机的一次性配对码。 */
+  pairOffer: "/api/devices/pair-offer",
+  pairOfferWithdraw: (id: string) => `/api/devices/pair-offer/${encodeURIComponent(id)}/withdraw`,
+  /** 1.0（0.2.1，功能 devices）的设备路由两类设备通用；较早的核心用 /api/cards/{id}/…。 */
+  deviceAction: (id: string, action: "rename" | "revoke", devices: boolean) =>
+    `/api/${devices ? "devices" : "cards"}/${encodeURIComponent(id)}/${action}`,
+  cardState: (id: string) => `/api/cards/${encodeURIComponent(id)}/state`,
+  provider: (id: string) => `/api/providers/${encodeURIComponent(id)}`,
+  providerTest: (id: string) => `/api/providers/${encodeURIComponent(id)}/test`,
+  engineAction: (id: string, action: string) =>
+    `/api/engines/${encodeURIComponent(id)}/${encodeURIComponent(action)}`,
+  storage: "/api/storage",
+  memoryAdd: "/api/storage/memory",
+  memoryDelete: (id: number) => `/api/storage/memory/${id}/delete`,
+  blobDelete: (cid: string) => `/api/storage/blobs/${encodeURIComponent(cid)}/delete`,
+  recall: "/api/storage/recall",
+  usage: (hours: number) => `/api/usage?hours=${hours}`,
+  nodeAction: (action: "start" | "stop" | "restart" | "sync") => `/api/node/${action}`,
+  /** 从外部结束核心的正常途径（ANet One 的停止、更新与迁移）。 */
+  quit: "/api/app/quit",
+  /**
+   * 登录项：0.3.0 起 GET 读取、POST `{enabled}` 修改（菜单栏应用；后台核心从不登记自己）。
+   * 较早的核心只有 POST，状态在 GET /api/settings 的 launchAtLogin 中。
+   */
+  loginItem: "/api/app/login-item",
+  /**
+   * 0.3.0：系统权限的状态（本地网络、语音识别）与须由本人处理的事项。路由为与核心约定的形状；
+   * 较早的核心回答 404，此时本地网络的状态取自 GET /api/cards 的 pairing.localNetwork。
+   */
+  permissions: "/api/permissions",
+  attention: "/api/attention",
+  changes: (since: number | null, waitSeconds: number) =>
+    since === null ? "/api/changes" : `/api/changes?since=${since}&wait=${waitSeconds}`,
 } as const;
-
-/** 列表：null 或缺省为空列表；逐项校验，跳过格式不对的条目。 */
-function listOf<T extends z.ZodType>(item: T) {
-  return z
-    .array(z.unknown())
-    .nullish()
-    .transform((entries) =>
-      (entries ?? []).flatMap((entry) => {
-        const parsed = item.safeParse(entry);
-        return parsed.success ? [parsed.data as z.output<T>] : [];
-      }),
-    );
-}
-
-const optionalText = z.string().optional();
-const nullableText = z.string().nullish();
-const count = z.number().int().nonnegative();
 
 // ---- 应答 ----
 
-/** 1.0：`{api, app: {name, version, build}, platform, os, features}`（API.swift core）。 */
+/**
+ * 1.0：`{api, app: {name, version, build}, platform, os, features}`（API.swift core）。0.3.0 另有
+ * `mode`（background：ANet One 的后台核心；menubar：开发用的菜单栏应用）与 app 的 path、executable、
+ * pid、signature 等。较早的核心没有这些项。
+ */
 export const wireCoreSchema = z.object({
   api: z.string(),
-  app: z.object({ name: optionalText, version: optionalText, build: optionalText }).nullish(),
+  app: z
+    .object({
+      name: optionalText,
+      version: optionalText,
+      build: optionalText,
+      // 0.3.0：应用包路径、可执行文件、进程号与签名（team、adhoc、unsigned）。
+      path: optionalText,
+      executable: optionalText,
+      pid: z.number().int().nullish(),
+      signature: optionalText,
+    })
+    .nullish(),
   platform: nullableText,
   os: nullableText,
+  mode: nullableText,
   features: z.array(z.unknown()).nullish(),
+  permissions: z.unknown().optional(),
 });
 export type WireCore = z.output<typeof wireCoreSchema>;
-
-/** API.swift settings()：只读取 ANet One 用到的项。 */
-export const wireSettingsSchema = z.object({
-  "llm.autostart": z.boolean().optional(),
-  "llm.source": optionalText,
-  launchAtLogin: z.boolean().optional(),
-  version: optionalText,
-});
-export type WireSettings = z.output<typeof wireSettingsSchema>;
 
 /** 1.0：一类调用方的限频（Limits.swift LimitSet），0 表示不限。 */
 export const wireLimitsSchema = z.object({
@@ -203,16 +250,6 @@ export const wireLocalModelSchema = z.object({
 export const wireEnginesSchema = z.object({ mlx: wireLocalModelSchema });
 export type WireEngines = z.output<typeof wireEnginesSchema>;
 
-/** Node.swift Status.json()。 */
-export const wireNodeStatusSchema = z.object({
-  running: z.boolean(),
-  aid: optionalText,
-  name: optionalText,
-  hub: optionalText,
-  hubState: optionalText,
-  version: optionalText,
-  message: optionalText,
-});
 /** API.swift nodeInfo()：节点状态与入站策略的公开能力。 */
 export const wireNodeInfoSchema = z.object({
   status: wireNodeStatusSchema,
@@ -242,10 +279,6 @@ export const wireNodeSetupSchema = z.object({
 });
 export type WireNodeSetup = z.output<typeof wireNodeSetupSchema>;
 
-/** API.swift providers()：只读取每个服务商的 configured，其余字段一律不读。 */
-export const wireProvidersSchema = z.record(z.string(), z.unknown());
-export type WireProviders = z.output<typeof wireProvidersSchema>;
-
 /** API.swift POST /api/try：`{result, ms}`。 */
 export const wireTrySchema = z.object({
   result: z.record(z.string(), z.unknown()),
@@ -253,7 +286,7 @@ export const wireTrySchema = z.object({
 });
 export type WireTry = z.output<typeof wireTrySchema>;
 
-/** 任何应答都接受（打开设置页只看状态码）。 */
+/** 任何应答都接受（只看状态码的请求）。 */
 export const wireAnySchema = z.unknown();
 
 /**
@@ -268,14 +301,15 @@ export const wireErrorSchema = z.object({
 
 // ---- 应答到合同 ----
 
-const textOrNull = (value: string | null | undefined): string | null => (value ? value : null);
-
 /** 1.0 功能名（API.swift features）。 */
 const FEATURE_NAMES: Readonly<Record<keyof ANetLocalFeatures, string>> = {
   limits: "services.limits",
   grants: "services.grants",
   usage: "services.usage",
   nodeSetup: "node.setup",
+  devices: "devices",
+  pairOffers: "devices.pair-offer",
+  changes: "changes",
 };
 
 const NO_FEATURES: ANetLocalFeatures = {
@@ -283,7 +317,14 @@ const NO_FEATURES: ANetLocalFeatures = {
   grants: false,
   usage: false,
   nodeSetup: false,
+  devices: false,
+  pairOffers: false,
+  changes: false,
 };
+
+function mapMode(value: string | null | undefined): "background" | "menubar" | null {
+  return value === "background" || value === "menubar" ? value : null;
+}
 
 /** core 为 null：较早的核心没有 GET /api/core，版本取自 GET /api/settings。 */
 export function mapCore(core: WireCore | null, settings: WireSettings | null): ANetLocalCore {
@@ -293,6 +334,7 @@ export function mapCore(core: WireCore | null, settings: WireSettings | null): A
       build: "",
       api: null,
       platform: null,
+      mode: null,
       features: NO_FEATURES,
     };
   }
@@ -305,12 +347,57 @@ export function mapCore(core: WireCore | null, settings: WireSettings | null): A
     build: core.app?.build ?? "",
     api: core.api,
     platform: textOrNull(core.platform),
+    mode: mapMode(core.mode),
     features: {
       limits: has("limits"),
       grants: has("grants"),
       usage: has("usage"),
       nodeSetup: has("nodeSetup"),
+      devices: has("devices"),
+      pairOffers: has("pairOffers"),
+      changes: has("changes"),
     },
+  };
+}
+
+/** 0.3.0 的核心身份（GET /api/core 的 app）：较早的核心各项为 null。 */
+export interface CoreIdentity {
+  readonly path: string | null;
+  readonly executable: string | null;
+  readonly pid: number | null;
+  readonly signature: "team" | "adhoc" | "unsigned" | null;
+}
+
+export function mapCoreIdentity(core: WireCore | null): CoreIdentity {
+  const signature = core?.app?.signature;
+  const pid = core?.app?.pid;
+  return {
+    path: textOrNull(core?.app?.path),
+    executable: textOrNull(core?.app?.executable),
+    pid: typeof pid === "number" && pid > 0 ? pid : null,
+    signature:
+      signature === "team" || signature === "adhoc" || signature === "unsigned" ? signature : null,
+  };
+}
+
+/** GET /api/permissions 的 keychain（0.3.0）：后端、状态与仍在 secrets.json 中的密钥数。 */
+export interface CoreKeychain {
+  readonly backend: string | null;
+  readonly state: string | null;
+  readonly fileItems: number | null;
+}
+
+export function mapKeychain(raw: unknown): CoreKeychain | null {
+  const record = (raw as { keychain?: unknown } | null)?.keychain;
+  if (!record || typeof record !== "object") return null;
+  const { backend, state, fileItems } = record as Record<string, unknown>;
+  return {
+    backend: typeof backend === "string" ? backend : null,
+    state: typeof state === "string" ? state : null,
+    fileItems:
+      typeof fileItems === "number" && Number.isInteger(fileItems) && fileItems >= 0
+        ? fileItems
+        : null,
   };
 }
 
@@ -487,7 +574,6 @@ export function mapInference(engines: WireEngines, settings: WireSettings): ANet
     startedAt: llm.startedAt && llm.startedAt > 0 ? llm.startedAt : null,
     source: mapSource(llm.source ?? settings["llm.source"]),
     autostart: settings["llm.autostart"] ?? false,
-    launchAtLogin: settings.launchAtLogin ?? null,
   };
 }
 
@@ -542,15 +628,6 @@ export function mapSetupSteps(setup: WireNodeSetup): ANetLocalSetupStep[] {
 export function mapSetupNode(setup: WireNodeSetup): ANetLocalNode | null {
   const parsed = wireNodeInfoSchema.safeParse(setup.node);
   return parsed.success ? mapNode(parsed.data) : null;
-}
-
-/** 服务商只取 configured；值不是对象或没有布尔 configured 的条目跳过。 */
-export function mapProviders(providers: WireProviders): ANetLocalProvider[] {
-  return Object.entries(providers).flatMap(([id, value]) => {
-    if (!value || typeof value !== "object") return [];
-    const configured = (value as { configured?: unknown }).configured;
-    return typeof configured === "boolean" ? [{ id, configured }] : [];
-  });
 }
 
 const stringOf = (value: unknown): string | null =>
@@ -665,17 +742,11 @@ export function wireModelBody(model: string | null): Record<string, unknown> {
 }
 
 /**
- * POST /api/settings：登录时启动。开启时写 llm.autostart，ANet Local 尚未登录时打开的再写
- * launchAtLogin；关闭时只关闭 llm.autostart（ANet Local 的其他功能仍可能需要它登录时打开）。
+ * POST /api/settings：核心启动时载入所选模型（llm.autostart）。核心的登录项不经这里：后台核心由
+ * ANet One 的 LaunchAgent 启动，从不登记自己。
  */
-export function wireStartAtLoginBody(
-  enabled: boolean,
-  launchAtLogin: boolean | null,
-): Record<string, unknown> {
-  if (!enabled) return { "llm.autostart": false };
-  return launchAtLogin === false
-    ? { "llm.autostart": true, launchAtLogin: true }
-    : { "llm.autostart": true };
+export function wireAutostartBody(enabled: boolean): Record<string, unknown> {
+  return { "llm.autostart": enabled };
 }
 
 export function wireSourceBody(source: ANetLocalModelSource): Record<string, unknown> {
@@ -691,9 +762,4 @@ export function wireTryBody(capability: string, text: string): Record<string, un
     };
   }
   return { capability, args: { text } };
-}
-
-/** POST /api/app/open-settings 的 `{page}`（ANet Local 设置窗口的页面标识）。 */
-export function wireOpenSettingsBody(page: string): Record<string, unknown> {
-  return { page };
 }

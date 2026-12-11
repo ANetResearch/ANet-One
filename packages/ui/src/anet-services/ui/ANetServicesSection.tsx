@@ -131,7 +131,7 @@ function ServiceList({
 
 /**
  * 「服务」分区（specs/anet-local-core-link.md「Services section」）：本机推理、在 ANet 上提供、
- * 服务列表。ANet Local 不可用时只显示说明与「再次检查」。readOnly（手机远控）时只显示核心的值。
+ * 服务列表。本机核心不可用时只显示说明与「再次检查」。readOnly（手机远控）时只显示核心的值。
  */
 export function ANetServicesSection({ service, active, readOnly = false }: ANetLocalSectionProps) {
   const { intl } = useANetOneIntl();
@@ -169,7 +169,11 @@ export function ANetServicesSection({ service, active, readOnly = false }: ANetL
           </CardHeader>
         </Card>
       ) : state.offline ? (
-        <ANetLocalOfflineNotice offline={state.offline} onRecheck={controller.recheck} />
+        <ANetLocalOfflineNotice
+          offline={state.offline}
+          onRecheck={controller.recheck}
+          showComponents={!readOnly}
+        />
       ) : (
         <>
           {readOnly ? <ANetLocalReadOnlyNotice /> : null}

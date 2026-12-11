@@ -35,16 +35,48 @@ export interface ANetLocalFeatures {
   readonly usage: boolean;
   /** 节点自助初始化与注册。 */
   readonly nodeSetup: boolean;
+  /** 设备类别（卡片与手机）与两类设备通用的改名、撤销路由。 */
+  readonly devices: boolean;
+  /** 手机的一次性配对码。 */
+  readonly pairOffers: boolean;
+  /** 0.3.0：变化通知的长轮询（GET /api/changes）与待处理事项。 */
+  readonly changes: boolean;
+}
+
+/**
+ * 核心报告的待处理事项（0.3.0）：pairing_request、local_network_denied、node_not_running、sync_failed、
+ * gateway_not_listening、capability_socket_failed、service_not_ready；未知的 code 原样保留。
+ */
+export interface ANetLocalAttention {
+  readonly code: string;
+  /** decision：需要本人决定；problem：需要处理。 */
+  readonly severity: "decision" | "problem";
+  /** service_not_ready 的服务键。 */
+  readonly service: string | null;
+  /** pairing_request 的配对会话编号。 */
+  readonly session: string | null;
+}
+
+/** 一次变化通知：计数、是否有变化与当前的待处理事项。 */
+export interface ANetLocalChanges {
+  readonly seq: number;
+  readonly changed: boolean;
+  readonly attention: readonly ANetLocalAttention[];
 }
 
 export interface ANetLocalCore {
-  /** ANet Local 的版本（如 "0.2.0"）。 */
+  /** 本机核心的版本（如 "0.3.0"）。 */
   readonly version: string;
   /** 应用包的构建号；无界面运行或较早的核心为 ""。 */
   readonly build: string;
   /** 本机核心接口版本（如 "1.0"）；较早的核心为 null。 */
   readonly api: string | null;
   readonly platform: string | null;
+  /**
+   * 运行方式：background 为 ANet One 的后台核心，menubar 为独立的菜单栏应用；
+   * 较早的核心不报告，为 null。
+   */
+  readonly mode: "background" | "menubar" | null;
   readonly features: ANetLocalFeatures;
 }
 
@@ -194,13 +226,11 @@ export interface ANetLocalInference {
   /** 开始运行的时间，Unix 秒；未运行为 null。 */
   readonly startedAt: number | null;
   readonly source: ANetLocalModelSource | null;
-  /** ANet Local 启动时载入所选模型。 */
+  /** 本机核心启动时载入所选模型。 */
   readonly autostart: boolean;
-  /** ANet Local 登录时打开；无界面运行的核心没有该项，为 null。 */
-  readonly launchAtLogin: boolean | null;
 }
 
-/** anet 节点（经 ANet Local 读取）。 */
+/** anet 节点（经本机核心读取）。 */
 export interface ANetLocalNode {
   readonly running: boolean;
   readonly aid: string;
@@ -248,10 +278,294 @@ export interface ANetLocalSetupRequest {
   readonly name?: string;
 }
 
-/** 核心知道的模型服务商：只有是否已配置。ANet One 不读取、不显示、不发送其密钥。 */
-export interface ANetLocalProvider {
+/**
+ * 核心的引擎使用的模型服务商（Models 分区）。密钥只写：核心从不返回密钥，ANet One 也不读取、
+ * 不记录、不保存；这里只有是否已配置与非机密的设置。核心未给出某个服务商时为 null。
+ */
+export interface ANetLocalProviders {
+  readonly minimax: {
+    readonly configured: boolean;
+    readonly chatModel: string;
+    readonly voice: string;
+  } | null;
+  readonly openai: {
+    /** 接口地址与模型都已设置（密钥可省略，例如本机服务）。 */
+    readonly configured: boolean;
+    readonly hasKey: boolean;
+    readonly baseURL: string;
+    readonly model: string;
+  } | null;
+  readonly apple: {
+    readonly voice: string;
+    readonly voices: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly language: string;
+    }[];
+  } | null;
+}
+
+/** 可修改的服务商。 */
+export type ANetLocalProviderId = "minimax" | "openai" | "apple";
+
+/** 本机检测到的 OpenAI 兼容服务。 */
+export interface ANetLocalDetectedServer {
+  readonly name: string;
+  readonly baseURL: string;
+  readonly models: readonly string[];
+}
+
+/** 核心的本机引擎（大模型之外）与检测到的本机服务。核心未给出某项时为 null。 */
+export interface ANetLocalEngines {
+  readonly servers: readonly ANetLocalDetectedServer[];
+  readonly intent: { readonly installed: boolean; readonly loaded: boolean } | null;
+  readonly embedding: { readonly loaded: boolean; readonly dimension: number } | null;
+  readonly asr: {
+    readonly installed: boolean;
+    /** 本系统能否安装本机语音识别（macOS 26 起）；核心未给出为 null。 */
+    readonly supported: boolean | null;
+    readonly locale: string;
+  } | null;
+  readonly tts: { readonly voices: number } | null;
+}
+
+/** 已配对的设备的类别：ANet Card 与以配对码配对的手机；未知类别原样保留。 */
+export type ANetLocalDeviceKind = "card" | "phone" | (string & {});
+
+export interface ANetLocalDevice {
   readonly id: string;
-  readonly configured: boolean;
+  readonly kind: ANetLocalDeviceKind;
+  /** 在这台 Mac 上的名称。 */
+  readonly name: string;
+  /** 卡片自己显示的名称（卡片状态文档）；没有时为 ""。 */
+  readonly displayName: string;
+  /** 配对时间，Unix 秒；未知为 null。 */
+  readonly enrolledAt: number | null;
+  /** 最后一次联系，Unix 秒；从未为 null。 */
+  readonly lastSeen: number | null;
+  readonly online: boolean;
+  readonly address: string;
+  readonly calls24h: number;
+  readonly aid: string;
+  /** 卡片上的联系人数。 */
+  readonly contacts: number;
+  /** 这台 Mac 有卡片尚未取走的修改。 */
+  readonly pendingSync: boolean;
+}
+
+/** 卡片配对窗口中的一次配对请求：本人核对卡片上的配对码后确认或拒绝。 */
+export interface ANetLocalPairingSession {
+  readonly id: string;
+  readonly card: string;
+  readonly code: string;
+  /** 这台 Mac 已确认，等待卡片确认。 */
+  readonly confirmed: boolean;
+  readonly done: boolean;
+  readonly rejected: boolean;
+  readonly createdAt: number | null;
+}
+
+export type ANetLocalPairOfferState = "open" | "used" | "expired" | "withdrawn";
+
+/** 手机配对码（列表中不含口令）。 */
+export interface ANetLocalPairOfferItem {
+  readonly id: string;
+  readonly name: string;
+  readonly createdAt: number | null;
+  readonly expiresAt: number | null;
+  readonly state: ANetLocalPairOfferState;
+  readonly usedAt: number | null;
+  /** 用这个配对码配对的设备编号。 */
+  readonly device: string | null;
+}
+
+/**
+ * 刚创建的手机配对码：二维码只在创建的应答中出现一次（其中含一次性口令），界面显示期间保留，
+ * 关闭即丢弃。二维码是核心给出的 SVG 文档，已在 Host 内检查为不含脚本与外部引用的纯图形。
+ */
+export interface ANetLocalPairOffer {
+  readonly id: string;
+  readonly name: string;
+  readonly createdAt: number | null;
+  readonly expiresAt: number | null;
+  readonly qrSvg: string;
+}
+
+/** 本地网络权限的状态（卡片的发现与配对需要它）。 */
+export type ANetLocalLocalNetwork = "allowed" | "denied" | "unknown";
+
+export interface ANetLocalDevices {
+  readonly devices: readonly ANetLocalDevice[];
+  /**
+   * 卡片的配对窗口与其中的配对请求。手机远程控制读不到（null）：配对只能在电脑上进行。
+   */
+  readonly pairing: {
+    readonly open: boolean;
+    readonly until: number | null;
+    readonly sessions: readonly ANetLocalPairingSession[];
+  } | null;
+  readonly offers: readonly ANetLocalPairOfferItem[];
+  readonly localNetwork: ANetLocalLocalNetwork | null;
+  readonly gateway: {
+    readonly url: string;
+    readonly addresses: readonly string[];
+    readonly port: number | null;
+  };
+  /** 「局域网唤醒卡片」（inbox.wakeCards）；核心未给出为 null。 */
+  readonly wakeCards: boolean | null;
+  /** 核心支持手机（设备类别与配对码）。 */
+  readonly phones: boolean;
+}
+
+/** 卡片设置（卡片状态文档的 settings），取值与核心的校验一致。 */
+export interface ANetLocalCardSettingsValues {
+  readonly readout: "always" | "screen_off" | "never";
+  /** 使用电池时熄屏的秒数；0 为不熄屏。 */
+  readonly screenOffBattery: number;
+  /** 外接电源时熄屏的秒数；0 为不熄屏。 */
+  readonly screenOffPower: number;
+  readonly autoLock: number;
+  /** 1–10。 */
+  readonly volume: number;
+  readonly network: "ask" | "allow" | "deny";
+}
+
+export interface ANetLocalCardSettings {
+  readonly card: string;
+  /** 卡片显示的名称（至多 16 个字符）。 */
+  readonly name: string;
+  readonly settings: ANetLocalCardSettingsValues;
+  /** 卡片最近一次取走或送来状态的时间；从未为 null。 */
+  readonly syncedAt: number | null;
+  /** 这台 Mac 有卡片尚未取走的修改。 */
+  readonly pending: boolean;
+}
+
+/** 个人记忆的一条。 */
+export interface ANetLocalMemoryItem {
+  readonly id: number;
+  readonly at: number | null;
+  readonly text: string;
+  readonly kind: string;
+  readonly source: string;
+}
+
+/** 录音与附件（核心的文件存储）。 */
+export interface ANetLocalRecording {
+  readonly cid: string;
+  readonly at: number | null;
+  readonly name: string;
+  readonly mime: string;
+  readonly size: number;
+  readonly source: string;
+  readonly kind: string;
+}
+
+export interface ANetLocalStorage {
+  readonly memory: { readonly count: number; readonly chars: number };
+  readonly files: { readonly count: number; readonly bytes: number };
+  readonly databaseBytes: number;
+  readonly modelsBytes: number;
+  /** 数据目录。 */
+  readonly path: string;
+  /** 最近 50 条记忆。 */
+  readonly memories: readonly ANetLocalMemoryItem[];
+  /** 最近 50 个文件。 */
+  readonly recordings: readonly ANetLocalRecording[];
+}
+
+export interface ANetLocalMemoryMatch {
+  readonly id: number;
+  readonly text: string;
+  readonly kind: string;
+  readonly at: number | null;
+  readonly score: number;
+}
+
+/** 系统权限的状态（核心在后台运行，不能自己弹出说明；由 ANet One 显示并说明处理方法）。 */
+export interface ANetLocalPermission {
+  /** local-network、speech-recognition、keychain；未知标识原样保留。 */
+  readonly id: string;
+  /** keychain 的「锁定」（核心不在登录后的图形会话中）记为 restricted。 */
+  readonly state: "granted" | "denied" | "not-determined" | "restricted" | "unknown";
+  /** 核心给出的说明（原文）；没有时为 null。 */
+  readonly detail: string | null;
+  /** 核心是否需要这项权限（核心说明不需要时为 false，例如 macOS 26 上的语音识别授权）。 */
+  readonly needed: boolean;
+}
+
+/** 运行状态、访问策略、文件位置与权限（Diagnostics 分区）。 */
+export interface ANetLocalDiagnostics {
+  /** 核心运行的秒数；未知为 null。 */
+  readonly uptime: number | null;
+  readonly gateway: {
+    readonly listening: boolean;
+    readonly port: number | null;
+    readonly url: string;
+    readonly addresses: readonly string[];
+    readonly error: string | null;
+  };
+  readonly capabilityInterface: { readonly ok: boolean; readonly error: string | null };
+  /** 服务设置向节点配置的最近一次同步。 */
+  readonly sync: { readonly at: number | null; readonly error: string | null };
+  /** 节点的入站策略（只读）。 */
+  readonly policy: {
+    readonly mode: string;
+    readonly allow: readonly string[];
+    readonly trust: readonly string[];
+    readonly publicCapabilities: readonly {
+      readonly id: string;
+      /** 只对这些 AID 开放；null 为不限。 */
+      readonly allowOnly: readonly string[] | null;
+    }[];
+    /** 核心加入允许名单的 AID。 */
+    readonly managedPeers: readonly string[];
+  };
+  readonly files: {
+    readonly dataDir: string;
+    readonly log: string;
+    readonly apiSocket: string;
+    readonly capabilitySocket: string;
+    readonly nodeBinary: string;
+    readonly nodeDataDir: string;
+  };
+  /** 密钥的存放处：keychain（钥匙串）或 file（数据目录中的文件）；未知为 null。 */
+  readonly secretsBackend: "keychain" | "file" | null;
+  readonly permissions: readonly ANetLocalPermission[];
+}
+
+/** 全部用量（Diagnostics 分区）。 */
+export interface ANetLocalUsageReport {
+  readonly hours: number;
+  readonly totals: {
+    readonly calls: number;
+    readonly failures: number;
+    readonly avgMs: number | null;
+  };
+  readonly byCapability: readonly {
+    readonly capability: string;
+    readonly calls: number;
+    readonly failures: number;
+    readonly avgMs: number | null;
+    readonly maxMs: number | null;
+  }[];
+  readonly byCaller: readonly {
+    readonly caller: string;
+    readonly kind: string;
+    readonly calls: number;
+    readonly failures: number;
+    readonly lastCall: number | null;
+  }[];
+  readonly recent: readonly {
+    readonly at: number | null;
+    readonly capability: string;
+    readonly caller: string;
+    readonly kind: string;
+    readonly engine: string;
+    readonly ms: number;
+    readonly ok: boolean;
+    readonly error: string | null;
+  }[];
 }
 
 /** 核心拒绝一次修改（HTTP 4xx 与 {error, detail}）。 */

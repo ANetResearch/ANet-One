@@ -1266,9 +1266,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const anetInboxService = useANetInboxService();
   // 权限桥：设备经 Inbox 回答了本机的权限请求时，用一行提示说明由哪台设备决定。
   useANetPermissionAnswerNotices(anetInboxService);
-  // ANet 页概览之后的分区（specs/anet-local-core-link.md）：服务与模型，手机远控时只读。
+  // ANet 页概览之后的本机核心分区（specs/anet-local-core-link.md）：设备、服务、模型、数据、诊断；
+  // 没有本机核心的系统只有服务。手机远控时只读。
   const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });
-  // 组件分区（specs/anet-components.md）排在模型之后，只在提供组件服务的本机桌面 Host 出现；
+  // 组件分区（specs/anet-components.md）排在最后，只在提供组件服务的本机桌面 Host 出现；
   // 其他 Host 与手机远控没有这个分区，而不是显示空分区。
   const anetComponentsService = useANetComponentsService();
   const anetComponentsLabel = intl.formatMessage({ id: "anetComponents.title" });

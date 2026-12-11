@@ -1,30 +1,44 @@
 import { stat } from "node:fs/promises";
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
 import type {
+  ANetLocalDeviceChange,
   ANetLocalInferenceChange,
   ANetLocalServiceChange,
   IANetLocalService,
 } from "./contract.js";
 import {
+  CORE_ROUTES,
+  localNetworkPermission,
+  mapCardState,
   mapCore,
+  mapCreatedOffer,
+  mapDevices,
+  mapDiagnostics,
+  mapEngines,
   mapInference,
+  mapMemoryMatches,
   mapNode,
-  mapProviders,
+  mapPermissions,
+  mapProviderSettings,
   mapService,
   mapServiceUsage,
   mapSetupNode,
   mapSetupSteps,
+  mapStorage,
   mapTryOutput,
+  mapUsageReport,
   tryModelOf,
+  wireAutostartBody,
+  wireCardStateBody,
   wireGrantBody,
   wireLimitsBody,
   wireModelBody,
-  wireOpenSettingsBody,
+  wireProviderBody,
   wireServiceSettingsBody,
   wireSetupBody,
   wireSourceBody,
-  wireStartAtLoginBody,
   wireTryBody,
+  mapAttention,
 } from "./coreWire.js";
 import {
   ANetLocalApiError,
@@ -34,18 +48,29 @@ import {
 } from "./localClient.js";
 import { resolveANetLocalSocket, type ANetLocalSocketLocation } from "./localPaths.js";
 import {
-  checkCorePage,
+  checkCardSettingsChange,
+  checkDeviceChange,
+  checkDeviceId,
+  checkEngineChange,
   checkInferenceChange,
+  checkNodeAction,
+  checkProviderChange,
+  checkProviderId,
+  checkSearchQuery,
   checkServiceChange,
   checkServiceKey,
   checkSetupRequest,
+  checkStorageChange,
   checkTryRequest,
   checkUsageHours,
+  checkChangesSince,
 } from "./localRequests.js";
 import type {
   ANetLocalFailure,
   ANetLocalOffline,
   ANetLocalOutcome,
+  ANetLocalPairOffer,
+  ANetLocalPermission,
   ANetLocalRefusal,
   ANetLocalReply,
   ANetLocalServiceEntry,
@@ -74,6 +99,8 @@ async function defaultSocketExists(socketPath: string): Promise<boolean> {
 
 const APPLIED: ANetLocalOutcome = { outcome: "applied" };
 const UNSUPPORTED: ANetLocalOutcome = { outcome: "unsupported" };
+/** 变化通知每次至多等待的秒数（核心的上限为 30）。 */
+const ANET_LOCAL_CHANGES_WAIT_SECONDS = 20;
 
 function refusalOf(error: ANetLocalApiError): ANetLocalRefusal {
   return { code: error.code, detail: error.detail, retryAfter: error.retryAfter };
@@ -92,7 +119,7 @@ async function asOutcome(run: () => Promise<unknown>): Promise<ANetLocalOutcome>
 }
 
 /**
- * Host 侧 ANet Local 服务（specs/anet-local-core-link.md）。
+ * Host 侧本机核心服务（specs/anet-local-core-link.md）。
  *
  * 每次调用先检查套接字：不存在时报告 not-installed（macOS）或 unsupported（其他平台），
  * 不连接、不记日志，也不自行重试。连接失败、超时、应答异常、核心对读取的错误应答报告
@@ -109,7 +136,7 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
 
   const noteConnected = () => {
     if (lastReported !== null && lastReported !== "connected") {
-      logger.info(undefined, "ANet Local answers again");
+      logger.info(undefined, "Local core answers again");
     }
     lastReported = "connected";
   };
@@ -120,7 +147,7 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
       return;
     }
     if (lastReported !== offline.reason) {
-      logger.warn(undefined, `ANet Local unavailable (${offline.reason}): ${offline.detail}`);
+      logger.warn(undefined, `Local core unavailable (${offline.reason}): ${offline.detail}`);
     }
     lastReported = offline.reason;
   };
@@ -242,11 +269,8 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
       case "install":
       case "select":
         return asOutcome(() => client.localModel(change.kind, wireModelBody(change.model)));
-      case "start-at-login": {
-        const settings = await client.settings();
-        const body = wireStartAtLoginBody(change.enabled, settings.launchAtLogin ?? null);
-        return asOutcome(() => client.updateSettings(body));
-      }
+      case "autostart":
+        return asOutcome(() => client.updateSettings(wireAutostartBody(change.enabled)));
       case "source":
         return asOutcome(() => client.updateSettings(wireSourceBody(change.source)));
     }
@@ -256,6 +280,133 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
     const [engines, settings] = await Promise.all([client.engines(), client.settings()]);
     return mapInference(engines, settings);
   };
+
+  const readDevices = async (client: ANetLocalClient) => {
+    const [core, devices, settings] = await Promise.all([
+      client.core(),
+      client.devices(),
+      client.settings(),
+    ]);
+    return mapDevices(devices, settings, mapCore(core, settings).features);
+  };
+
+  const readProviders = async (client: ANetLocalClient) =>
+    mapProviderSettings(await client.providers());
+
+  /**
+   * 系统权限：0.3.0 的核心在 GET /api/core 或 GET /api/permissions 中报告；较早的核心只有本地网络
+   * （配对窗口中的判断，取自 GET /api/status 的 pairing.localNetwork）。
+   */
+  async function readPermissions(
+    client: ANetLocalClient,
+    localNetworkState: string | null | undefined,
+  ): Promise<ANetLocalPermission[]> {
+    const core = await client.core();
+    const fromCore = core ? mapPermissions(core.permissions) : null;
+    if (fromCore) return fromCore;
+    const reply = await client.permissions();
+    const fromRoute = reply ? mapPermissions(reply) : null;
+    return fromRoute ?? localNetworkPermission(localNetworkState);
+  }
+
+  /** 设备与配对的修改。创建配对码时返回新配对码；二维码不安全时撤销该配对码并报告拒绝。 */
+  async function changeDevicesWith(
+    client: ANetLocalClient,
+    change: ANetLocalDeviceChange,
+  ): Promise<{ result: ANetLocalOutcome; offer: ANetLocalPairOffer | null }> {
+    const features = mapCore(await client.core(), null).features;
+    switch (change.kind) {
+      case "pairing-open":
+        return {
+          result: await asOutcome(() =>
+            client.devicePost(CORE_ROUTES.pairingOpen, { seconds: change.seconds }),
+          ),
+          offer: null,
+        };
+      case "pairing-close":
+        return {
+          result: await asOutcome(() => client.devicePost(CORE_ROUTES.pairingClose, {})),
+          offer: null,
+        };
+      case "pairing-answer":
+        return {
+          result: await asOutcome(() =>
+            client.devicePost(CORE_ROUTES.pairingAnswer(change.session), {
+              accept: change.accept,
+            }),
+          ),
+          offer: null,
+        };
+      case "offer-create": {
+        if (!features.pairOffers) return { result: UNSUPPORTED, offer: null };
+        try {
+          const created = await client.createPairOffer({
+            kind: "phone",
+            ...(change.name ? { name: change.name } : {}),
+            ...(change.seconds === undefined ? {} : { seconds: change.seconds }),
+          });
+          const offer = mapCreatedOffer(created);
+          if (offer) return { result: APPLIED, offer };
+          // 二维码不是纯图形的 SVG：不显示，撤销这个配对码，免得留下无法使用的有效配对码。
+          logger.warn(undefined, "Local core returned a pairing QR code that is not a plain SVG");
+          await client
+            .devicePost(CORE_ROUTES.pairOfferWithdraw(created.offer.id), {})
+            .catch(() => undefined);
+          return {
+            result: {
+              outcome: "refused",
+              refusal: { code: "unsafe_qr", detail: null, retryAfter: null },
+            },
+            offer: null,
+          };
+        } catch (error) {
+          if (!(error instanceof ANetLocalApiError)) throw error;
+          return { result: { outcome: "refused", refusal: refusalOf(error) }, offer: null };
+        }
+      }
+      case "offer-withdraw":
+        if (!features.pairOffers) return { result: UNSUPPORTED, offer: null };
+        return {
+          result: await asOutcome(() =>
+            client.devicePost(CORE_ROUTES.pairOfferWithdraw(change.id), {}),
+          ),
+          offer: null,
+        };
+      case "rename":
+        return {
+          result: await asOutcome(() =>
+            client.devicePost(CORE_ROUTES.deviceAction(change.id, "rename", features.devices), {
+              name: change.name,
+            }),
+          ),
+          offer: null,
+        };
+      case "revoke":
+        return {
+          result: await asOutcome(() =>
+            client.devicePost(CORE_ROUTES.deviceAction(change.id, "revoke", features.devices), {}),
+          ),
+          offer: null,
+        };
+      case "wake-cards":
+        return {
+          result: await asOutcome(() =>
+            client.updateSettings({ "inbox.wakeCards": change.enabled }),
+          ),
+          offer: null,
+        };
+    }
+  }
+
+  /** 读取一张卡片的设置；设备不存在（404）时为 null。 */
+  async function readCard(client: ANetLocalClient, id: string) {
+    try {
+      return mapCardState(await client.cardState(id), id);
+    } catch (error) {
+      if (error instanceof ANetLocalApiError && error.httpStatus === 404) return null;
+      throw error;
+    }
+  }
 
   return {
     getCore: () =>
@@ -281,8 +432,7 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
     },
     getInference: () => withCore(async (client) => ({ inference: await readInference(client) })),
     getNode: () => withCore(async (client) => ({ node: mapNode(await client.node()) })),
-    getProviders: () =>
-      withCore(async (client) => ({ providers: mapProviders(await client.providers()) })),
+    getProviders: () => withCore(async (client) => ({ providers: await readProviders(client) })),
     changeService: async (change) => {
       const checked = checkServiceChange(change);
       return withCore((client) => changeServiceWith(client, checked));
@@ -336,11 +486,150 @@ export function createANetLocalService(options: ANetLocalServiceOptions = {}): I
         return { result };
       });
     },
-    openCorePage: async (request) => {
-      const page = checkCorePage(request);
+    getEngines: () =>
+      withCore(async (client) => ({ engines: mapEngines(await client.engineExtras()) })),
+    getDevices: () => withCore(async (client) => ({ devices: await readDevices(client) })),
+    getCardSettings: async (request) => {
+      const id = checkDeviceId(request?.id);
+      return withCore(async (client) => ({ card: await readCard(client, id) }));
+    },
+    getStorage: () => withCore(async (client) => ({ storage: mapStorage(await client.storage()) })),
+    getDiagnostics: () =>
+      withCore(async (client) => {
+        const [status, node, settings] = await Promise.all([
+          client.status(),
+          client.nodeDetails(),
+          client.settings(),
+        ]);
+        const permissions = await readPermissions(client, status.pairing?.localNetwork?.state);
+        return { diagnostics: mapDiagnostics(status, node, settings, permissions) };
+      }),
+    getUsage: async (request) => {
+      const hours = checkUsageHours(request?.hours);
       return withCore(async (client) => ({
-        result: await asOutcome(() => client.openSettings(wireOpenSettingsBody(page))),
+        usage: mapUsageReport(await client.usage(hours), hours),
       }));
+    },
+    waitForChanges: async (request) => {
+      const since = checkChangesSince(request?.since);
+      return withCore(async (client) => {
+        const reply = await client.changes(since, ANET_LOCAL_CHANGES_WAIT_SECONDS);
+        return {
+          changes: reply
+            ? {
+                seq: reply.seq,
+                changed: reply.changed === true,
+                attention: mapAttention(reply.attention),
+              }
+            : null,
+        };
+      });
+    },
+    changeDevices: async (change) => {
+      const checked = checkDeviceChange(change);
+      return withCore(async (client) => {
+        const { result, offer } = await changeDevicesWith(client, checked);
+        return { result, offer, devices: await readDevices(client) };
+      });
+    },
+    changeCardSettings: async (change) => {
+      const checked = checkCardSettingsChange(change);
+      return withCore(async (client) => {
+        try {
+          const card = mapCardState(
+            await client.updateCardState(checked.id, wireCardStateBody(checked)),
+            checked.id,
+          );
+          return { result: APPLIED, card };
+        } catch (error) {
+          if (!(error instanceof ANetLocalApiError)) throw error;
+          return {
+            result: { outcome: "refused", refusal: refusalOf(error) },
+            card: await readCard(client, checked.id),
+          };
+        }
+      });
+    },
+    changeProvider: async (change) => {
+      // 密钥只在这里经过：校验后发往核心，不记录、不保存；应答与错误中都没有它。
+      const checked = checkProviderChange(change);
+      const { provider, ...fields } = checked;
+      return withCore(async (client) => {
+        try {
+          const providers = mapProviderSettings(
+            await client.updateProvider(provider, wireProviderBody(fields)),
+          );
+          return { result: APPLIED, providers };
+        } catch (error) {
+          if (!(error instanceof ANetLocalApiError)) throw error;
+          return {
+            result: { outcome: "refused", refusal: refusalOf(error) },
+            providers: await readProviders(client),
+          };
+        }
+      });
+    },
+    testProvider: async (request) => {
+      const provider = checkProviderId(request);
+      return withCore(async (client) => {
+        try {
+          const reply = await client.testProvider(provider);
+          return {
+            result: {
+              outcome: "done" as const,
+              reply: reply.reply ?? "",
+              ms: Math.max(0, Math.trunc(reply.ms ?? 0)),
+            },
+          };
+        } catch (error) {
+          if (!(error instanceof ANetLocalApiError)) throw error;
+          return { result: { outcome: "refused" as const, refusal: refusalOf(error) } };
+        }
+      });
+    },
+    changeEngine: async (change) => {
+      const checked = checkEngineChange(change);
+      return withCore(async (client) => {
+        const result = await asOutcome(() => client.engineAction(checked.engine, checked.action));
+        return { result, engines: mapEngines(await client.engineExtras()) };
+      });
+    },
+    changeStorage: async (change) => {
+      const checked = checkStorageChange(change);
+      return withCore(async (client) => {
+        const path =
+          checked.kind === "memory-add"
+            ? CORE_ROUTES.memoryAdd
+            : checked.kind === "memory-delete"
+              ? CORE_ROUTES.memoryDelete(checked.id)
+              : CORE_ROUTES.blobDelete(checked.cid);
+        const body = checked.kind === "memory-add" ? { text: checked.text } : {};
+        const result = await asOutcome(() => client.storagePost(path, body));
+        return { result, storage: mapStorage(await client.storage()) };
+      });
+    },
+    searchMemory: async (request) => {
+      const query = checkSearchQuery(request);
+      return withCore(async (client) => {
+        try {
+          return {
+            result: {
+              outcome: "done" as const,
+              items: mapMemoryMatches(await client.recall(query)),
+            },
+          };
+        } catch (error) {
+          if (!(error instanceof ANetLocalApiError)) throw error;
+          return { result: { outcome: "refused" as const, refusal: refusalOf(error) } };
+        }
+      });
+    },
+    changeNode: async (request) => {
+      const action = checkNodeAction(request);
+      return withCore(async (client) => {
+        const result = await asOutcome(() => client.nodeAction(action));
+        return { result, node: mapNode(await client.node()) };
+      });
     },
   };
 }
