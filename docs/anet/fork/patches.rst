@@ -325,3 +325,5 @@ Current patches
        launchd agent; the standalone application is migrated away; the ANet
        page gains Devices, Data and Diagnostics (``specs/anet-components.md``,
        ``specs/anet-local-core-link.md``).
+   * - ``0071-release-4.5.0.patch``
+     - Version 4.5.0, README news entries, third-party notices.

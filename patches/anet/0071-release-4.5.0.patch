@@ -1,0 +1,75 @@
+Subject: Version 4.5.0
+
+Version 4.5.0 in package.json and package-lock.json; README news entries in English and Chinese; third-party notices regenerated for the new version.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index d7b9d14d..54385349 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.5.0: one application. The local core runs in the background inside ANet One, and its devices, models, data and diagnostics are sections of the ANet page.
+ - **2026-12** ANet One 4.4.0: services. ANet One installs the anet daemon, ANet Inbox and ANet Local, starts local inference on the computer, registers the node with a hub and offers the services to the owner's devices, to named users or to everyone, with limits and usage per caller. Permission requests of the agent reach the owner's ANet Card and phone.
+ - **2026-12** ANet One 4.3.0: the ANet page. With ANet Inbox on the same computer, ANet One shows the owner's devices (ANet Card, phones, computers), the approvals that agents such as Claude Code are waiting for, and the conversations with those agents.
+ - **2026-12** ANet One 4.2.0: the first release of the new line. No account is required, models come from the provider you configure (with a gravitex preset), every online service is off unless you configure it, and the macOS build for Apple silicon is signed and notarised.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index c1d49212..1a2756fd 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.5.0：合为一个应用。本机核心在 ANet One 内部后台运行，其设备、模型、数据与诊断成为 ANet 页面的分区。
+ - **2026-12** ANet One 4.4.0：接入服务。ANet One 安装 anet 守护进程、ANet Inbox 与 ANet Local，在本机启动推理服务，向 hub 注册节点，并将服务提供给本人设备、指定对象或所有人，按调用方限频并统计用量。智能体的权限请求可送达本人的 ANet Card 与手机。
+ - **2026-12** ANet One 4.3.0：新增 ANet 页面。本机装有 ANet Inbox 时，ANet One 显示本人设备（ANet Card、手机、电脑）、Claude Code 等智能体等待处理的审批请求，以及与这些智能体的对话。
+ - **2026-12** ANet One 4.2.0：新版本线的首个发布。无需注册账号；模型来自您配置的服务商（内置 gravitex 预设）；所有在线服务在配置之前均不启用；面向 Apple 芯片的 macOS 安装包已签名并经 Apple 公证。
+diff --git a/package-lock.json b/package-lock.json
+index d6da17fd..46b2e5a4 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.4.0",
++  "version": "4.5.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.4.0",
++      "version": "4.5.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 12539c47..154e9f64 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.4.0",
++  "version": "4.5.0",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 0d4ef171..6793a84c 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -621,7 +621,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "8b7cad746dab34a374e47371f125ca58b220ada21092d6202281bd754914913c",
++    "package.json": "d86c33380431a9289fac8a99134764e737e41cf4729d8275e59a888e4d99f86b",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

@@ -2,7 +2,7 @@
 Release notes
 =============
 
-4.5.0 (unreleased)
+4.5.0 (2026-12-11)
 ==================
 
 * The local core is part of ANet One. On macOS it runs in the background as a
