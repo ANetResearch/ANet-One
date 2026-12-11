@@ -1,3 +1,4 @@
+import { isProtectionEnabled } from "@anet-one/shared";
 import { redactAgentDiagnosticSecrets } from "#src/anet-one-agent/agentProcessExit.js";
 import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
@@ -59,7 +60,10 @@ export function createAgentStderrTail(): {
   return {
     append(line) {
       lineCount += 1;
-      const redacted = redactAgentDiagnosticSecrets(line);
+      // Security and control「Secret redaction」关闭时，stderr 诊断按原样写入本地日志。
+      const redacted = isProtectionEnabled("secretRedaction")
+        ? redactAgentDiagnosticSecrets(line)
+        : line;
       const bounded =
         redacted.length > AGENT_STDERR_LINE_MAX_CHARS
           ? `${redacted.slice(0, AGENT_STDERR_LINE_MAX_CHARS)}…[truncated]`

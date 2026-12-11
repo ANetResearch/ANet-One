@@ -14,6 +14,7 @@ import {
   STORED_AGENT_PROVIDER_VALUES,
 } from "./anet-one-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
+import { protectionSettingsPatchSchema, storedProtectionSettingsSchema } from "./protections.js";
 import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
@@ -531,6 +532,8 @@ const appSettingsObjectSchema = z.object({
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
   pluginAutoRecommendationEnabled: z.boolean().default(false),
   modelIoRecordingEnabled: z.boolean().default(false),
+  // docs/anet/control.rst：缺省（新装与升级）全部开启；损坏的值按全部开启读取，不让整份设置失效。
+  protections: storedProtectionSettingsSchema,
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
     ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
@@ -627,6 +630,8 @@ export const appSettingsPatchSchema = z.object({
   askUserQuestionAutoResolutionEnabled: z.boolean().optional(),
   pluginAutoRecommendationEnabled: z.boolean().optional(),
   modelIoRecordingEnabled: z.boolean().optional(),
+  // 整体替换：设置页每次提交完整对象（含 fullControl）；缺字段的补丁被拒绝，不会把未列出的开关重置。
+  protections: protectionSettingsPatchSchema.optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),

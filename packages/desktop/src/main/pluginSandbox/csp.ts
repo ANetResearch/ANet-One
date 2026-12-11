@@ -4,6 +4,7 @@ import type {
   McpToolUiCsp,
 } from "@anet-one/shared/mcp-apps";
 import { normalizeCspOrigin } from "@anet-one/shared/mcp-apps";
+import { isProtectionEnabled } from "@anet-one/shared";
 import { buildPluginSandboxShellUrl } from "./contract.js";
 
 /**
@@ -24,9 +25,22 @@ export function buildPluginSandboxCsp(input: {
   sandboxId: string;
   appIdentity: string;
 }): string {
-  const resource = normalizeOrigins(input.csp?.resourceDomains);
-  const connect = normalizeOrigins(input.csp?.connectDomains);
-  const frame = normalizeOrigins(input.csp?.frameDomains);
+  // Settings > Security and control「Generated-page and plugin isolation」关闭时（docs/anet/control.rst），
+  // 页面可以联网并加载外部资源：资源、连接与子框架放行 http(s)（连接另放行 ws(s)）。
+  // 隔离边界不变：独立 partition 与 origin、iframe sandbox、无 preload、frame-ancestors 与权限闸门照旧。
+  const open = !isProtectionEnabled("contentIsolation");
+  const resource = [
+    ...normalizeOrigins(input.csp?.resourceDomains),
+    ...(open ? OPEN_RESOURCE_SOURCES : []),
+  ];
+  const connect = [
+    ...normalizeOrigins(input.csp?.connectDomains),
+    ...(open ? OPEN_CONNECT_SOURCES : []),
+  ];
+  const frame = [
+    ...normalizeOrigins(input.csp?.frameDomains),
+    ...(open ? OPEN_RESOURCE_SOURCES : []),
+  ];
   const baseUri = normalizeOrigins(input.csp?.baseUriDomains);
   if (!PLUGIN_SANDBOX_CSP_HOST_SAFE_ID.test(input.sandboxId)) {
     // 见 registry createId 注释：非法字符会让 frame-ancestors 静默变成 'none'，这里直接拒绝而不是产出坏头。
@@ -59,6 +73,18 @@ export function buildPluginSandboxCsp(input: {
     "form-action 'none'",
   ].join("; ");
 }
+
+/**
+ * 沙箱 session 拦到的 https 请求是否取消：生成页面（Gen UI）只用打包资源与内联内容，其请求一律取消；
+ * MCP App 的外部资源由其声明的 CSP 约束，不在这里取消。「Generated-page and plugin isolation」关闭时
+ * 不取消（docs/anet/control.rst）。
+ */
+export function shouldCancelSandboxNetworkRequest(contentKind: string | undefined): boolean {
+  return isProtectionEnabled("contentIsolation") && contentKind === "gen-ui";
+}
+
+const OPEN_RESOURCE_SOURCES = ["https:", "http:"] as const;
+const OPEN_CONNECT_SOURCES = ["https:", "http:", "wss:", "ws:"] as const;
 
 /** CSP host-source 的 host 字符集（ALPHA / DIGIT / "-"）。 */
 export const PLUGIN_SANDBOX_CSP_HOST_SAFE_ID = /^[A-Za-z0-9-]+$/;

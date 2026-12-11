@@ -1,4 +1,5 @@
 import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
+import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
 /** Japanese translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const jaJP: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -7907,6 +7908,7 @@ const jaJP: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
   ...anetServicesMessagesJaJP,
+  ...securityControlMessagesJaJP,
 };
 
 export default jaJP;

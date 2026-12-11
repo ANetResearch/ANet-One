@@ -60,6 +60,7 @@ import { browserCommandResultSchema } from "./browser-use/result.js";
 import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { modelSelectionSchema } from "./model-selection.js";
 import { localeSchema, replyLanguageSchema } from "./validationAppSettings.js";
+import { protectionStateSchema } from "./protections.js";
 import {
   providerProvisioningErrorCodeSchema,
   providerProvisioningLaneStatusSchema,
@@ -1006,6 +1007,13 @@ export const hostReplyLanguageChangedMessageSchema = z
   })
   .strict();
 
+export const hostProtectionsChangedMessageSchema = z
+  .object({
+    type: z.literal("protections-changed"),
+    protections: protectionStateSchema,
+  })
+  .strict();
+
 export const hostProviderProvisioningExecuteMessageSchema = z
   .object({
     type: z.literal("provider-provisioning-execute"),
@@ -1131,6 +1139,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostPluginSandboxRegisterResultMessageSchema,
   hostCuaPipFocusChangedMessageSchema,
   hostReplyLanguageChangedMessageSchema,
+  hostProtectionsChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
   hostProviderProvisioningLaneResultMessageSchema,
 ]);

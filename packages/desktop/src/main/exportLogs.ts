@@ -21,7 +21,7 @@ import { dirname, join, posix } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { ZipFile } from "yazl";
-import { sanitizeSensitiveLogChunk } from "@anet-one/shared";
+import { isProtectionEnabled, sanitizeSensitiveLogChunk } from "@anet-one/shared";
 
 import {
   getAppConfigDir,
@@ -452,6 +452,14 @@ function splitByCompleteLine(content: string): {
   return { completeChunk: "", pendingChunk: content };
 }
 
+/**
+ * Settings > Security and control「Secret redaction」关闭时（docs/anet/control.rst），导出的日志
+ * 按原样写入归档。凭据存储文件始终不进归档：它不是日志。
+ */
+export function redactExportedLogChunk(chunk: string): string {
+  return isProtectionEnabled("secretRedaction") ? sanitizeSensitiveLogChunk(chunk) : chunk;
+}
+
 function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncoding): Transform {
   const decoder = new TextDecoder(encoding);
   let pendingChunk = "";
@@ -469,7 +477,7 @@ function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncodin
           callback();
           return;
         }
-        const sanitizedChunk = sanitizeSensitiveLogChunk(completeChunk);
+        const sanitizedChunk = redactExportedLogChunk(completeChunk);
         callback(null, encodeTextWithEncoding(sanitizedChunk, encoding));
       } catch (error) {
         callback(error as Error);
@@ -482,7 +490,7 @@ function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncodin
           callback();
           return;
         }
-        const sanitizedChunk = sanitizeSensitiveLogChunk(remainingContent);
+        const sanitizedChunk = redactExportedLogChunk(remainingContent);
         callback(null, encodeTextWithEncoding(sanitizedChunk, encoding));
       } catch (error) {
         callback(error as Error);

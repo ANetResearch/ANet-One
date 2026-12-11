@@ -3,6 +3,7 @@ import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
   | "general"
+  | "securityControl"
   | "agentBehavior"
   | "appearance"
   | "migration"
@@ -79,6 +80,7 @@ export interface SettingsSectionIntentEventDetail {
 function isSettingsSectionId(value: string): value is SettingsSectionId {
   return (
     value === "general" ||
+    value === "securityControl" ||
     value === "agentBehavior" ||
     value === "appearance" ||
     value === "migration" ||

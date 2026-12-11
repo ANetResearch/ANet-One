@@ -1,4 +1,5 @@
 import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
+import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 /** Spanish translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const esES: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8415,6 +8416,7 @@ const esES: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
   ...anetServicesMessagesEsES,
+  ...securityControlMessagesEsES,
 };
 
 export default esES;

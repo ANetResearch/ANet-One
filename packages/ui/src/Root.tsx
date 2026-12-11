@@ -99,6 +99,7 @@ import { RootStartupLoading } from "@/root/RootStartupLoading.js";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { useFirstRunProviderSetup } from "@/root/useFirstRunProviderSetup.js";
 import { useSettings } from "@/hooks/useSettingService.js";
+import { applyRendererProtectionSettings } from "@/hooks/useProtectionEnabled.js";
 import { CLOSE_ACTIVE_CONTEXT_REQUEST_EVENT } from "@/lib/closeActiveContext.js";
 import { AssistantCodeCommentFeatureProvider } from "@/AssistantCodeCommentFeatureProvider.js";
 import { useSourceServerUpdateNotifications } from "@/root/sourceServerUpdateNotifications.js";
@@ -316,6 +317,11 @@ function RootInner({
     services.broadcastService,
     services.anetOneAgentService,
   ]);
+
+  // Settings > Security and control：本窗口的保护状态来自本机设置（docs/anet/control.rst）。
+  useEffect(() => {
+    if (appSettings) applyRendererProtectionSettings(appSettings.protections);
+  }, [appSettings]);
 
   useEffect(() => {
     if (!appSettings) {

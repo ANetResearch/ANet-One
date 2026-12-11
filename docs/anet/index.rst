@@ -61,6 +61,19 @@ The fork
 :doc:`fork/sync`
     Taking over a new upstream release.
 
+Using ANet One
+==============
+
+.. toctree::
+   :caption: Using ANet One
+   :hidden:
+
+   control
+
+:doc:`control`
+    The protections in Settings > Security and control, the master switch
+    Full control, and how the switches reach the agent.
+
 All the rest
 ============
 

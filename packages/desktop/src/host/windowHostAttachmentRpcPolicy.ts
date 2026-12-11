@@ -9,6 +9,7 @@ import {
   IWindowRemoteProjectService,
   IWindowProjectChangesService,
   IMcpSyncService,
+  ISettingService,
   IGenUiService,
   IANetInboxService,
   IANetLocalService,
@@ -18,7 +19,7 @@ import {
   type ServiceExposurePolicy,
   type ANetOneAgentV4ClientMode,
 } from "@anet-one/services";
-import { ServiceChannels } from "@anet-one/shared";
+import { ServiceChannels, settingsPatchChangesProtections } from "@anet-one/shared";
 
 const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.File,
@@ -28,6 +29,7 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.Terminal,
   ServiceChannels.Git,
   ServiceChannels.GitCheckpoint,
+  // 设置经 scopeSettingServiceForMobile 包装：手机可读，但不能改 Security and control 的开关。
   ServiceChannels.Setting,
   // 引导记录与 settings 同属该 attachment 的 owner；漏放行时手机调用超时，回退 settings 判定误弹引导。
   ServiceChannels.OnboardingRecord,
@@ -124,6 +126,35 @@ function scopeMcpSyncServiceForMobile(service: IMcpSyncService): IMcpSyncService
   });
 }
 
+export const MOBILE_PROTECTIONS_READ_ONLY = "protections.read-only";
+
+/**
+ * docs/anet/control.rst「Mobile remote control」：手机 attachment 拿到的设置服务读取照常，
+ * 但含 `protections` 的补丁在 Host 内拒绝，不会写入 setting.json。判断依据是 Host 为该 attachment
+ * 选定的实例（clientMode 由 Electron main 在创建端口时给出），不依赖手机发来的任何字段，所以拿到
+ * 手机会话的人也无法关闭保护。其余方法原样转交。
+ */
+export function scopeSettingServiceForMobile(service: ISettingService): ISettingService {
+  const update: ISettingService["update"] = async (patch) => {
+    if (settingsPatchChangesProtections(patch)) {
+      throw Object.assign(
+        new Error("Security and control can be changed only in the desktop application"),
+        { kind: "feature_disabled" as const, code: MOBILE_PROTECTIONS_READ_ONLY },
+      );
+    }
+    return service.update(patch);
+  };
+  return new Proxy(service, {
+    get: (target, key, receiver) => {
+      if (key === "update") return update;
+      const value = Reflect.get(target, key, receiver) as unknown;
+      return typeof value === "function"
+        ? (value as (...args: unknown[]) => unknown).bind(target)
+        : value;
+    },
+  });
+}
+
 function resolveAttachmentOverrides(
   services: ServiceCollection,
   clientMode: ANetOneAgentV4ClientMode,
@@ -139,8 +170,13 @@ function resolveAttachmentOverrides(
   const anetLocal =
     (overrides?.get(IANetLocalService.channelName) as IANetLocalService | undefined) ??
     services.getOptional(IANetLocalService);
-  if (!mcpSync && !anetInbox && !anetLocal) return overrides;
+  const settings =
+    (overrides?.get(ISettingService.channelName) as ISettingService | undefined) ??
+    services.getOptional(ISettingService);
+  if (!mcpSync && !anetInbox && !anetLocal && !settings) return overrides;
   const scoped = new Map(overrides);
+  // 手机 attachment 绝不拿到能改保护开关的设置服务（本机与远端 scope 一致）。
+  if (settings) scoped.set(ISettingService.channelName, scopeSettingServiceForMobile(settings));
   if (mcpSync) scoped.set(IMcpSyncService.channelName, scopeMcpSyncServiceForMobile(mcpSync));
   // 手机 attachment 绝不拿到完整的 ANet Inbox 服务：没有受限实例就不发布该频道。
   if (anetInbox) {

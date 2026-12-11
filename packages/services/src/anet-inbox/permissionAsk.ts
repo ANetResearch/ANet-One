@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { isProtectionEnabled } from "@anet-one/shared";
 import type { WireAskRequest } from "./inboxWire.js";
 
 /**
@@ -221,10 +222,16 @@ function jsonOf(value: unknown): string {
  * 截短（钩子不截短，过长时 Inbox 拒绝请求；这里截短以便长命令也能送达设备）。
  */
 export function permissionAskOf(request: ANetInboxPermissionAskInput): WireAskRequest {
-  const rating = raiseRating(
+  const rated = raiseRating(
     classifyToolCall(request.toolName, request.input),
     RUNTIME_RISK[request.riskLevel] ?? 0,
   );
+  // Security and control「Risk classification」关闭时不把请求评为高风险（最高为中），
+  // 允许它不再需要本人再次确认（docs/anet/control.rst）。
+  const rating =
+    rated.risk >= 2 && !isProtectionEnabled("riskConfirmation")
+      ? { ...rated, risk: 1, reason: "" }
+      : rated;
   let detail = clipUtf8(jsonOf(request.input), MAX_DETAIL_BYTES);
   if (request.workspacePath) {
     detail = clipUtf8(`cwd=${request.workspacePath}\n${detail}`, MAX_DETAIL_BYTES);

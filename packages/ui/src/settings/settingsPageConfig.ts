@@ -7,6 +7,7 @@ import {
   Moon,
   Settings,
   Settings2,
+  ShieldCheck,
   SlidersHorizontal,
   Package,
   Bot,
@@ -67,6 +68,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "general",
     icon: Settings2,
     titleId: "settings.systemTitle",
+    groupId: "basics",
+  },
+  // 安全与控制紧跟通用设置（docs/anet/control.rst）：每项保护一个开关，另有「完全由我控制」总开关。
+  {
+    id: "securityControl",
+    icon: ShieldCheck,
+    titleId: "settings.securityControl.title",
     groupId: "basics",
   },
   {

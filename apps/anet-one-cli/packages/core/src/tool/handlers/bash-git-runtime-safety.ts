@@ -8,6 +8,7 @@ import {
   statSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { isProtectionEnabled } from "@anet-one/shared";
 
 export interface BashReadonlyRuntimeContext {
   workingDirectory?: string;
@@ -81,6 +82,8 @@ const MAX_GITDIR_FILE_BYTES = 32 * 1024;
 export function isGitRuntimeContextUnsafe(
   context: BashReadonlyRuntimeContext | undefined,
 ): boolean {
+  // Security and control「Risk classification」关闭时，不可信仓库目录里的 git 命令按普通只读判定。
+  if (!isProtectionEnabled("riskConfirmation")) return false;
   const cwd = context?.workingDirectory;
   if (!cwd) return false;
 

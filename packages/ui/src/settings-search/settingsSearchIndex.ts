@@ -13,6 +13,78 @@ export interface SettingsSearchAvailability {
 // 翻译 key 同时作为稳定定位 id；索引只描述入口，不持有任何配置值。
 export const SETTINGS_SEARCH_ITEMS = [
   {
+    id: "settings.securityControl.fullControl.title",
+    section: "securityControl",
+    description: "settings.securityControl.fullControl.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.permissionPrompts.title",
+    section: "securityControl",
+    description: "settings.securityControl.permissionPrompts.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.riskConfirmation.title",
+    section: "securityControl",
+    description: "settings.securityControl.riskConfirmation.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.remoteHighRiskApproval.title",
+    section: "securityControl",
+    description: "settings.securityControl.remoteHighRiskApproval.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.privateNetworkGuard.title",
+    section: "securityControl",
+    description: "settings.securityControl.privateNetworkGuard.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.promptInjectionFraming.title",
+    section: "securityControl",
+    description: "settings.securityControl.promptInjectionFraming.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.contentIsolation.title",
+    section: "securityControl",
+    description: "settings.securityControl.contentIsolation.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.secretRedaction.title",
+    section: "securityControl",
+    description: "settings.securityControl.secretRedaction.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.shareConfirmation.title",
+    section: "securityControl",
+    description: "settings.securityControl.shareConfirmation.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.updateVerification.title",
+    section: "securityControl",
+    description: "settings.securityControl.updateVerification.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.repetitionGuard.title",
+    section: "securityControl",
+    description: "settings.securityControl.repetitionGuard.description",
+    visibility: "all",
+  },
+  {
+    id: "settings.securityControl.executableOpenConfirmation.title",
+    section: "securityControl",
+    description: "settings.securityControl.executableOpenConfirmation.description",
+    visibility: "all",
+  },
+  {
     id: "settings.taskAutoArchive",
     section: "archives",
     description: "settings.taskAutoArchiveDescription",

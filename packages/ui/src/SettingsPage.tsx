@@ -70,6 +70,7 @@ import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { MemorySettingsPage } from "@/settings/MemorySettingsSection.js";
 import { PersonalizationSection } from "@/settings/PersonalizationSection.js";
+import { SecurityControlSection } from "@/settings/security-control/SecurityControlSection.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
 import { ShortcutSettingsSection } from "@/settings/ShortcutSettingsSection.js";
@@ -1147,6 +1148,16 @@ export function SettingsPage({
                                 handleAutoDownloadAndInstallUpdatesChange
                               }
                               onOpenOnboardingDialog={() => openOccupationOnboarding()}
+                            />
+                          ) : activeSection === "securityControl" ? (
+                            <SecurityControlSection
+                              protections={sharedSettings?.protections}
+                              // 手机与 Web 只读：Host 也会拒绝手机提交的 protections 补丁。
+                              readOnly={!isDesktop}
+                              loading={!sharedSettings}
+                              onChange={async (next) => {
+                                await updateSharedSettings({ protections: next });
+                              }}
                             />
                           ) : activeSection === "agentBehavior" ? (
                             <AgentBehaviorSectionContent

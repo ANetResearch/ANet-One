@@ -3,8 +3,9 @@ import {
   getPublicEgressIpBlockReason,
   normalizeIpAddressLiteral,
 } from "@anet-one/contracts";
+import { isProtectionEnabled } from "@anet-one/shared";
 import { MAX_WEBFETCH_URL_CHARS } from "./webfetch-constants.js";
-import { isWebFetchIpLiteral } from "./webfetch-egress-guard.js";
+import { isPublicWebFetchIpLiteral, isWebFetchIpLiteral } from "./webfetch-egress-guard.js";
 import { webFetchError } from "./webfetch-errors.js";
 
 export function normalizeWebFetchUrl(value: string): URL {
@@ -36,7 +37,8 @@ export function normalizeWebFetchUrl(value: string): URL {
   }
 
   // provider-visible WebFetch 约定会把模型传入的 HTTP URL 升级成 HTTPS 后再出站请求。
-  if (url.protocol === "http:") {
+  // Private-network protection 关闭时，本地与私网主机的 http 地址按原样请求（本机开发服务多为 http）。
+  if (url.protocol === "http:" && (isProtectionEnabled("privateNetworkGuard") || isPublicHost(url))) {
     url.protocol = "https:";
   }
 
@@ -65,7 +67,7 @@ export function isPermittedRedirect(from: URL, to: URL): boolean {
     return false;
   }
 
-  if (!isPublicHost(to)) {
+  if (getBlockedHostReason(to)) {
     return false;
   }
 
@@ -96,11 +98,26 @@ function assertPublicHost(url: URL): void {
   });
 }
 
+/** 主机是否为公网主机（含字面量 IP 的地址段判定）；不看开关。 */
 function isPublicHost(url: URL): boolean {
-  return getBlockedHostReason(url) === undefined;
+  if (getNonPublicHostReason(url) !== undefined) return false;
+  const hostname = normalizeHostname(url.hostname);
+  return !isWebFetchIpLiteral(hostname) || isPublicWebFetchIpLiteral(hostname);
 }
 
 function getBlockedHostReason(
+  url: URL,
+): { hostname: string; message: string } | undefined {
+  const hostname = normalizeHostname(url.hostname);
+  if (hostname.length === 0) {
+    return { hostname, message: "URL must include a hostname" };
+  }
+  // Security and control「Private-network protection」关闭时，本地、私网与单段主机名照常请求。
+  if (!isProtectionEnabled("privateNetworkGuard")) return undefined;
+  return getNonPublicHostReason(url);
+}
+
+function getNonPublicHostReason(
   url: URL,
 ): { hostname: string; message: string } | undefined {
   const hostname = normalizeHostname(url.hostname);

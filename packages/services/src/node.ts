@@ -490,6 +490,7 @@ import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
 import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
 import { resolveConfigServiceUrl } from "@anet-one/shared";
+import { resolveProtectionState, setProtectionState } from "@anet-one/shared";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
 import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
@@ -1285,6 +1286,20 @@ export function createLocalServices(options: {
   const settingService = createObservableSettingService(
     options?.settingService ?? localSettings!.service,
   );
+  // Settings > Security and control（docs/anet/control.rst）：本 Host 进程的保护状态只来自本 Host 的
+  // 设置权威，启动时读取一次，之后随 protections 的提交更新；Agent 服务据此推给它启动的 CLI。
+  // 读取完成前与读取失败时保持缺省（全部开启）。
+  const refreshProtectionState = async (): Promise<void> => {
+    try {
+      setProtectionState(resolveProtectionState((await settingService.get()).protections));
+    } catch (error) {
+      console.warn(formatLogPrefix("protections", process.pid), "read failed:", error);
+    }
+  };
+  void refreshProtectionState();
+  settingService.onDidUpdate((event) => {
+    if (event.keys.includes("protections")) void refreshProtectionState();
+  });
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const credentialCipherProvider =

@@ -1,5 +1,5 @@
 import type { LogContext, LogEntry, LogRedactor } from "@anet-one/contracts";
-import { isTokenCountKeyName } from "@anet-one/shared";
+import { isProtectionEnabled, isTokenCountKeyName } from "@anet-one/shared";
 
 export interface SerializedLogError {
   name: string;
@@ -18,6 +18,8 @@ export class DefaultLogRedactor implements LogRedactor {
     /(?:api[-_]?key|authorization|cookie|credential|password|secret|token)/i;
 
   redact(value: unknown): unknown {
+    // Security and control「Secret redaction」关闭时，日志按原样写入（含凭据字段）。
+    if (!isProtectionEnabled("secretRedaction")) return value;
     return this.redactValue(value, new WeakSet(), 0);
   }
 

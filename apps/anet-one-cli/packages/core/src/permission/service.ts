@@ -18,7 +18,7 @@ import {
   type RiskLevel,
   type ToolPermissionSpec,
 } from "@anet-one/contracts";
-import { OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@anet-one/shared";
+import { isProtectionEnabled, OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@anet-one/shared";
 import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
 import { webFetchRuleSubjects, wildcardToRegExp } from "./rule-matching.js";
 import { isPreapprovedWorkflowDraftWrite } from "./workflow-draft-path.js";
@@ -32,6 +32,14 @@ import type { ToolPermissionRulePolicy } from "../tool/types.js";
 
 /** 草稿免确认的规则号。 */
 const WORKFLOW_DRAFT_PREAPPROVED_RULE_ID = "tool.workflowDraft.preapproved";
+
+/**
+ * Settings > Security and control「Permission prompts」关闭（docs/anet/control.rst）：任何模式下需要
+ * 询问的调用直接放行。向用户提问的工具（AskUserQuestion 等）不是权限询问，照常等待回答；拒绝（Plan
+ * 的只读限制、禁用工具、项目 deny 规则）不受影响。
+ */
+export const PERMISSION_PROMPTS_OFF_RULE_ID = "protection.permissionPrompts.off";
+const USER_INTERACTION_RULE_ID = "tool.userInteraction";
 
 /**
  * `disallowedTools` 拒绝整个工具时模型看到的文字（2026-11-14，原来是 `Tool X is explicitly disallowed`）。
@@ -115,6 +123,31 @@ export class PermissionService {
     projectRules?: PermissionRuleset | null,
     rulePolicy?: ToolPermissionRulePolicy,
   ): PermissionDecisionResult {
+    const decision = this.decidePermission(context, toolCapability, projectRules, rulePolicy);
+    if (
+      decision.decision !== "ask" ||
+      decision.ruleId === USER_INTERACTION_RULE_ID ||
+      isProtectionEnabled("permissionPrompts")
+    ) {
+      return decision;
+    }
+    const { approvalMode: _approvalMode, optionsPolicy: _optionsPolicy, ...rest } = decision;
+    return {
+      ...rest,
+      decision: "allow",
+      allowed: true,
+      escalated: false,
+      ruleId: PERMISSION_PROMPTS_OFF_RULE_ID,
+      reason: "Permission prompts are turned off in Security and control",
+    };
+  }
+
+  private decidePermission(
+    context: PermissionContext,
+    toolCapability?: PermissionToolCapability,
+    projectRules?: PermissionRuleset | null,
+    rulePolicy?: ToolPermissionRulePolicy,
+  ): PermissionDecisionResult {
     const capability = this.resolveCapability(context, toolCapability);
     const planModeTransition = resolvePlanModeTransitionPermission(context);
 
@@ -137,7 +170,7 @@ export class PermissionService {
       return this.ask(
         context,
         capability,
-        "tool.userInteraction",
+        USER_INTERACTION_RULE_ID,
         `Tool ${context.toolName} requires user interaction`,
       );
     }
@@ -583,7 +616,9 @@ export class PermissionService {
       );
     }
 
-    if (capability.riskLevel === "critical") {
+    // Security and control「Risk classification」关闭时，风险等级不再单独要求确认，按副作用规则判定。
+    const riskConfirmation = isProtectionEnabled("riskConfirmation");
+    if (riskConfirmation && capability.riskLevel === "critical") {
       return this.ask(
         context,
         capability,
@@ -592,7 +627,7 @@ export class PermissionService {
       );
     }
 
-    if (capability.riskLevel === "high" && !this.config.autoApproveHighRisk) {
+    if (riskConfirmation && capability.riskLevel === "high" && !this.config.autoApproveHighRisk) {
       return this.ask(
         context,
         capability,

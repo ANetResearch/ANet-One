@@ -1,4 +1,5 @@
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
+import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 /** English translations */
 const enUS: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8290,6 +8291,7 @@ const enUS: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...anetServicesMessagesEnUS,
+  ...securityControlMessagesEnUS,
 };
 
 export default enUS;

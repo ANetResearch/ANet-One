@@ -94,6 +94,9 @@ import {
   HostMessageTypes,
   InternalChannels,
   ANET_ONE_AGENT_PROVIDER,
+  getProtectionState,
+  resolveProtectionState,
+  setProtectionState,
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -908,6 +911,38 @@ const UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT = 224;
 const UPDATE_STATUS_WINDOW_READY_HEIGHT = UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT - 54;
 const UPDATE_STATUS_WINDOW_TRAFFIC_LIGHT_POSITION = { x: 10, y: 10 } as const;
 const mainSettingService = createSettingService();
+/**
+ * Settings > Security and control（docs/anet/control.rst）：main 进程的保护状态只来自本机
+ * setting.json。启动时读取一次；设置页提交后经 syncAppSettings 收到 protections 补丁时重新读取文件，
+ * 不采用补丁内容本身。读取完成前与读取失败时保持缺省（全部开启）。
+ */
+async function refreshMainProtectionState(): Promise<boolean> {
+  try {
+    setProtectionState(resolveProtectionState((await mainSettingService.get()).protections));
+    return true;
+  } catch (error) {
+    logger.warn("[protections] failed to read settings", error);
+    return false;
+  }
+}
+void refreshMainProtectionState();
+
+/**
+ * 设置页提交 protections 后：main 重新读取本机设置，再把有效状态发给每个窗口的 Host（各自推给
+ * 它启动的 CLI），并通知所有窗口刷新设置快照。提交所在窗口的 Host 已在进程内更新，重复送达无副作用。
+ */
+async function broadcastProtectionState(): Promise<void> {
+  if (!(await refreshMainProtectionState())) return;
+  const protections = { ...getProtectionState() };
+  for (const child of windowHostProcessMap.values()) {
+    child.postMessage({ type: HostMessageTypes.ProtectionsChanged, protections });
+  }
+  for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send(PlatformChannels.SettingsChanged);
+    }
+  }
+}
 const webRemoteControlCredentialService = createCredentialService();
 let desktopContextPromptRollout: ReturnType<typeof createDesktopContextPromptRollout> | undefined;
 function resolveDesktopContextPromptEnabledForHost(): boolean {
@@ -1200,6 +1235,10 @@ function syncCloseToTrayOnWindows(value: unknown) {
 
 function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchema.parse>) {
   syncCloseToTrayOnWindows(patch.closeToTrayOnWindows);
+
+  if (patch.protections !== undefined) {
+    void broadcastProtectionState();
+  }
 
   if (typeof patch.keepAwakeWhileRunning === "boolean") {
     keepAwakeWhileRunning = patch.keepAwakeWhileRunning;

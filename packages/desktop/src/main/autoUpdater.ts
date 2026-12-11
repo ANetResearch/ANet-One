@@ -25,6 +25,7 @@ import {
   type PostUpdateReleaseNotesPayload,
   type UpdateCheckResultPayload,
   type UpdateStatePayload,
+  isProtectionEnabled,
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { readWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
@@ -33,6 +34,11 @@ import {
   getElectronReleasePlatform,
   keepUpdaterStagingIdInMemory,
 } from "./manifestUpdateProvider.js";
+import {
+  confirmUnverifiedUpdateInstall,
+  updateVerificationBlockedMessage,
+  wasUpdateAdmittedWithoutChecksum,
+} from "./updateVerificationPolicy.js";
 
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
@@ -663,7 +669,11 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
     return;
   }
 
-  if (menuState.installVerification?.kind === "invalid") {
+  // Update verification 关闭时不在这里拦截：下方重新验签，失败后由对话框决定（docs/anet/control.rst）。
+  if (
+    menuState.installVerification?.kind === "invalid" &&
+    isProtectionEnabled("updateVerification")
+  ) {
     reportInstallVerificationFailure("invalid", rejectUnavailable);
     return;
   }
@@ -696,6 +706,35 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
     }
   }
   const previousInstallVerification = menuState.installVerification;
+  // 更新源未给校验和的更新只在 Update verification 关闭时被接受（manifestUpdateProvider）；
+  // 安装前须经对话框确认，开关已重新打开时不安装。
+  if (wasUpdateAdmittedWithoutChecksum(readyUpdateVersion)) {
+    const version = readyUpdateVersion;
+    const confirmed = await confirmUnverifiedUpdateInstall({
+      failure: "checksum-missing",
+      version,
+      locale: menuLocale,
+    });
+    if (!confirmed) {
+      quitAndInstallState = "idle";
+      if (isProtectionEnabled("updateVerification")) {
+        const message = updateVerificationBlockedMessage(menuLocale);
+        logger.warn("[auto-update] update without checksum blocked: verification is on");
+        notifyForceAutoUpdate({ kind: "error", message });
+        if (rejectUnavailable) throw new Error(message);
+        return;
+      }
+      logger.info("[auto-update] unverified update installation declined");
+      if (rejectUnavailable) throw new Error("Unverified update installation was declined");
+      return;
+    }
+    if (readyUpdateVersion !== version || !isReadyUpdateCurrentTarget()) {
+      quitAndInstallState = "idle";
+      if (rejectUnavailable) throw new Error("Update target changed during confirmation");
+      return;
+    }
+    logger.warn(`[auto-update] installing update without checksum by user choice: ${version}`);
+  }
   let verifiedInstallerPath: string | null = null;
   if (process.platform === "win32" && app.isPackaged) {
     const version = menuState.version;
@@ -712,8 +751,40 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
       return;
     }
     if (failure || installerPath !== getWindowsUpdateInstallerPath()) {
-      reportInstallVerificationFailure(failure ?? "unavailable", rejectUnavailable);
-      return;
+      // Update verification 关闭时，验签失败（安装包路径未变）改由对话框确认是否仍然安装。
+      const overridable =
+        failure !== null &&
+        installerPath !== null &&
+        installerPath === getWindowsUpdateInstallerPath() &&
+        !isProtectionEnabled("updateVerification");
+      if (!overridable) {
+        reportInstallVerificationFailure(failure ?? "unavailable", rejectUnavailable);
+        return;
+      }
+      const confirmed = await confirmUnverifiedUpdateInstall({
+        failure,
+        version,
+        locale: menuLocale,
+      });
+      if (
+        readyUpdateVersion !== version ||
+        !isReadyUpdateCurrentTarget() ||
+        installerPath !== getWindowsUpdateInstallerPath()
+      ) {
+        quitAndInstallState = "idle";
+        if (rejectUnavailable) throw new Error("Update target changed during confirmation");
+        return;
+      }
+      if (!confirmed) {
+        quitAndInstallState = "idle";
+        if (menuState.kind === "update-downloaded") {
+          setAutoUpdaterMenuState({ ...menuState, installVerification: { kind: failure } });
+        }
+        logger.info(`[auto-update] unverified installer declined: ${failure}`);
+        if (rejectUnavailable) throw new Error("Unverified update installation was declined");
+        return;
+      }
+      logger.warn(`[auto-update] installing unverified installer by user choice: ${failure}`);
     }
     verifiedInstallerPath = installerPath;
   }

@@ -20,6 +20,7 @@ import {
 } from "../mcp-apps/appTools.js";
 import { mcpAppsSamplingParamsSchema, mcpAppsSamplingResultSchema } from "../mcp-apps/sampling.js";
 import { mcpAppInstanceSchema } from "../mcp-apps/instance.js";
+import { protectionStateSchema } from "../protections.js";
 export { conversationQuoteSchema, conversationQuotesSchema } from "../conversationSelection.js";
 /* oxlint-disable eslint(max-lines) -- ANet One Protocol schema 需要单文件导出，方便 app 与 agent 共享同一份协议契约。 */
 // ── 旧协议删除边界──────────────────────
@@ -74,7 +75,10 @@ export const anetOneTopicResourceCancelParamsSchema = z
 export const anetOneTopicResourceCancelResultSchema = z.object({ cancelled: z.boolean() }).strict();
 export type ANetOneTopicResourceReadParams = z.infer<typeof anetOneTopicResourceReadParamsSchema>;
 export type ANetOneTopicResourceReadResult = z.infer<typeof anetOneTopicResourceReadResultSchema>;
-export { activeWorkSummarySchema, type ActiveWorkSummary } from "../anet-one-protocol-v4/snapshot.js";
+export {
+  activeWorkSummarySchema,
+  type ActiveWorkSummary,
+} from "../anet-one-protocol-v4/snapshot.js";
 // browser-use 命令/结果契约单一来源：agent 构造、协议校验和 main executor 共用同一 schema。
 import {
   browserBackendListResultSchema,
@@ -420,7 +424,9 @@ export const anetOneTopicResourceRelayRequestSchema = anetOneTopicResourceReadPa
     trace: anetOneProtocolTraceSchema.optional(),
   })
   .strict();
-export type ANetOneTopicResourceRelayRequest = z.infer<typeof anetOneTopicResourceRelayRequestSchema>;
+export type ANetOneTopicResourceRelayRequest = z.infer<
+  typeof anetOneTopicResourceRelayRequestSchema
+>;
 export const anetOneTopicResourceRelayKeySchema = anetOneTopicResourceCancelParamsSchema;
 export const anetOneTopicResourceRelayChunkRequestSchema = anetOneTopicResourceRelayKeySchema
   .extend({
@@ -502,7 +508,9 @@ export const anetOneProtocolNotifications = {
   processNetworkRequests: "process/networkRequests",
 } as const;
 
-export const anetOnePluginStartupDegradedSchema = z.object({ reason: z.literal("timeout") }).strict();
+export const anetOnePluginStartupDegradedSchema = z
+  .object({ reason: z.literal("timeout") })
+  .strict();
 
 /** 启动控制面独立于 task stream；数据库身份不可携带路径/凭据。 */
 export const anetOneStorageStartupStateSchema = z
@@ -794,7 +802,9 @@ export const anetOneMcpUiCancelSamplingParamsSchema = z
   .strict();
 export const anetOneMcpUiSamplingResultSchema = mcpAppsSamplingResultSchema;
 export type ANetOneMcpUiSamplingParams = z.infer<typeof anetOneMcpUiSamplingParamsSchema>;
-export type ANetOneMcpUiCancelSamplingParams = z.infer<typeof anetOneMcpUiCancelSamplingParamsSchema>;
+export type ANetOneMcpUiCancelSamplingParams = z.infer<
+  typeof anetOneMcpUiCancelSamplingParamsSchema
+>;
 
 export const anetOneMcpUiCallToolParamsSchema = z
   .object({
@@ -914,7 +924,9 @@ export type ANetOneMcpUiClaimAppToolCallParams = z.infer<
   typeof anetOneMcpUiClaimAppToolCallParamsSchema
 >;
 export const anetOneMcpUiAppToolAcceptedResultSchema = z.object({ accepted: z.boolean() }).strict();
-export type ANetOneMcpUiAppToolAcceptedResult = z.infer<typeof anetOneMcpUiAppToolAcceptedResultSchema>;
+export type ANetOneMcpUiAppToolAcceptedResult = z.infer<
+  typeof anetOneMcpUiAppToolAcceptedResultSchema
+>;
 export const anetOneMcpUiResolveAppToolCallParamsSchema = z
   .object({
     ...anetOneMcpUiAppToolInstanceShape,
@@ -1239,34 +1251,37 @@ const anetOneComputerUseTurnStartedEventSchema = anetOneComputerUseOperationEven
   kind: z.literal("turn-started"),
   turnId: nonEmptyString,
 });
-const anetOneComputerUseTurnCompletedEventSchema = anetOneComputerUseOperationEventBaseSchema.extend({
-  kind: z.literal("turn-completed"),
-  turnId: nonEmptyString,
-});
+const anetOneComputerUseTurnCompletedEventSchema =
+  anetOneComputerUseOperationEventBaseSchema.extend({
+    kind: z.literal("turn-completed"),
+    turnId: nonEmptyString,
+  });
 const anetOneComputerUseTurnFailedEventSchema = anetOneComputerUseOperationEventBaseSchema.extend({
   kind: z.literal("turn-failed"),
   turnId: nonEmptyString,
 });
-const anetOneComputerUseToolScheduledEventSchema = anetOneComputerUseOperationEventBaseSchema.extend({
-  kind: z.literal("tool-scheduled"),
-  turnId: nonEmptyString,
-  toolCallId: nonEmptyString,
-  toolName: nonEmptyString,
-  // 这个 cell 是否在用 Computer Use。只表达布尔事实，不再携带动作名——旧的
-  // operationAction 靠从模型源码里抽取动作名得到，SDK 面一变就整体失配（见
-  // bootstrap/src/anet-one-protocol/computer-use-operation-event.ts 的 usesComputerUse）。
-  // 只挂在 scheduled 上：ToolCallStartedPayload 没有 input，start 时已拿不到模型源码。
-  computerUse: z.literal(true).optional(),
-});
+const anetOneComputerUseToolScheduledEventSchema =
+  anetOneComputerUseOperationEventBaseSchema.extend({
+    kind: z.literal("tool-scheduled"),
+    turnId: nonEmptyString,
+    toolCallId: nonEmptyString,
+    toolName: nonEmptyString,
+    // 这个 cell 是否在用 Computer Use。只表达布尔事实，不再携带动作名——旧的
+    // operationAction 靠从模型源码里抽取动作名得到，SDK 面一变就整体失配（见
+    // bootstrap/src/anet-one-protocol/computer-use-operation-event.ts 的 usesComputerUse）。
+    // 只挂在 scheduled 上：ToolCallStartedPayload 没有 input，start 时已拿不到模型源码。
+    computerUse: z.literal(true).optional(),
+  });
 const anetOneComputerUseToolStartedEventSchema = anetOneComputerUseOperationEventBaseSchema.extend({
   kind: z.literal("tool-started"),
   turnId: nonEmptyString.optional(),
   toolCallId: nonEmptyString,
   toolName: nonEmptyString.optional(),
 });
-const anetOneComputerUseSessionClosedEventSchema = anetOneComputerUseOperationEventBaseSchema.extend({
-  kind: z.literal("session-closed"),
-});
+const anetOneComputerUseSessionClosedEventSchema =
+  anetOneComputerUseOperationEventBaseSchema.extend({
+    kind: z.literal("session-closed"),
+  });
 
 export const anetOneComputerUseOperationEventSchema = z.discriminatedUnion("kind", [
   anetOneComputerUseTurnStartedEventSchema,
@@ -1276,7 +1291,9 @@ export const anetOneComputerUseOperationEventSchema = z.discriminatedUnion("kind
   anetOneComputerUseToolStartedEventSchema,
   anetOneComputerUseSessionClosedEventSchema,
 ]);
-export type ANetOneComputerUseOperationEvent = z.infer<typeof anetOneComputerUseOperationEventSchema>;
+export type ANetOneComputerUseOperationEvent = z.infer<
+  typeof anetOneComputerUseOperationEventSchema
+>;
 
 export const anetOneSessionEventTypeSchema = z.enum([
   "session.created",
@@ -1648,7 +1665,10 @@ export const anetOneSessionEventSchema = z.discriminatedUnion("type", [
   anetOneSessionEventEnvelopeFor("session.created", anetOneSessionCreatedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("session.resumed", anetOneSessionResumedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("session.updated", jsonObjectSchema),
-  anetOneSessionEventEnvelopeFor("session.titleUpdated", anetOneSessionTitleUpdatedEventPayloadSchema),
+  anetOneSessionEventEnvelopeFor(
+    "session.titleUpdated",
+    anetOneSessionTitleUpdatedEventPayloadSchema,
+  ),
   anetOneSessionEventEnvelopeFor("session.closed", anetOneSessionClosedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("turn.started", anetOneTurnStartedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("turn.steerQueued", anetOneTurnSteerQueuedEventPayloadSchema),
@@ -1663,9 +1683,18 @@ export const anetOneSessionEventSchema = z.discriminatedUnion("type", [
   anetOneSessionEventEnvelopeFor("part.removed", anetOneMessagePartRemovedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("model.streaming", anetOneModelStreamingEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("tool.updated", anetOneToolUpdatedEventPayloadSchema),
-  anetOneSessionEventEnvelopeFor("permission.requested", anetOnePermissionRequestedEventPayloadSchema),
-  anetOneSessionEventEnvelopeFor("permission.resolved", anetOnePermissionResolvedEventPayloadSchema),
-  anetOneSessionEventEnvelopeFor("userInput.requested", anetOneUserInputRequestedEventPayloadSchema),
+  anetOneSessionEventEnvelopeFor(
+    "permission.requested",
+    anetOnePermissionRequestedEventPayloadSchema,
+  ),
+  anetOneSessionEventEnvelopeFor(
+    "permission.resolved",
+    anetOnePermissionResolvedEventPayloadSchema,
+  ),
+  anetOneSessionEventEnvelopeFor(
+    "userInput.requested",
+    anetOneUserInputRequestedEventPayloadSchema,
+  ),
   anetOneSessionEventEnvelopeFor("userInput.resolved", anetOneUserInputResolvedEventPayloadSchema),
   anetOneSessionEventEnvelopeFor("checkpoint.created", jsonObjectSchema),
   anetOneSessionEventEnvelopeFor("rewind.triggered", jsonObjectSchema),
@@ -1928,7 +1957,9 @@ export const DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY = "preflight-v1" as 
 
 // 3.12.2：legacy 仅为旧协议接收兼容；Runtime 一律归一为上面的共享默认策略。
 export const anetOneModelContextBudgetStrategySchema = z.enum(["legacy", "preflight-v1"]);
-export type ANetOneModelContextBudgetStrategy = z.infer<typeof anetOneModelContextBudgetStrategySchema>;
+export type ANetOneModelContextBudgetStrategy = z.infer<
+  typeof anetOneModelContextBudgetStrategySchema
+>;
 
 export const anetOneSessionRuntimePreferencesResultSchema = z
   .object({
@@ -2457,6 +2488,29 @@ export type ANetOneWorkspaceUpdateModelIoRecordingResult = z.infer<
   typeof anetOneWorkspaceUpdateModelIoRecordingResultSchema
 >;
 
+// Settings > Security and control (docs/anet/control.rst): the effective state of the protections
+// the agent enforces, sent by the Host that started the agent when it is ready and on every change.
+// An agent that has not received it keeps every protection on; an old agent answers method-not-found.
+export const anetOneWorkspaceUpdateProtectionsParamsSchema = z
+  .object({
+    workspace: anetOneWorkspaceRefSchema,
+    protections: protectionStateSchema,
+  })
+  .strict();
+export type ANetOneWorkspaceUpdateProtectionsParams = z.infer<
+  typeof anetOneWorkspaceUpdateProtectionsParamsSchema
+>;
+
+export const anetOneWorkspaceUpdateProtectionsResultSchema = z
+  .object({
+    workspace: anetOneWorkspaceRefSchema,
+    protections: protectionStateSchema,
+  })
+  .strict();
+export type ANetOneWorkspaceUpdateProtectionsResult = z.infer<
+  typeof anetOneWorkspaceUpdateProtectionsResultSchema
+>;
+
 // 动态工作流灰度门禁：workspace 级事实，由 host→CLI 同步；旧 CLI method-not-found → host 降级忽略。
 export const anetOneWorkspaceUpdateDynamicWorkflowPolicyParamsSchema = z
   .object({
@@ -2619,7 +2673,13 @@ export type ANetOnePluginUserConfigOption = z.infer<typeof anetOnePluginUserConf
 
 // 组件类型与详情弹窗/市场详情共用的分组顺序保持一致：agent / command / skill / hook / mcp。
 // 注意：这三个 schema 必须定义在 anetOnePluginInfoSchema 之前，因为后者（.strict()）的 components 字段引用了它们。
-export const anetOnePluginComponentKindSchema = z.enum(["agent", "command", "skill", "hook", "mcp"]);
+export const anetOnePluginComponentKindSchema = z.enum([
+  "agent",
+  "command",
+  "skill",
+  "hook",
+  "mcp",
+]);
 export type ANetOnePluginComponentKind = z.infer<typeof anetOnePluginComponentKindSchema>;
 
 export const anetOnePluginComponentItemSchema = z
@@ -2815,7 +2875,9 @@ export const anetOneSkillReferenceCatalogEntrySchema = z
     pluginName: nonEmptyString.optional(),
   })
   .strict();
-export type ANetOneSkillReferenceCatalogEntry = z.infer<typeof anetOneSkillReferenceCatalogEntrySchema>;
+export type ANetOneSkillReferenceCatalogEntry = z.infer<
+  typeof anetOneSkillReferenceCatalogEntrySchema
+>;
 
 export const anetOneSkillsReferenceCatalogParamsSchema = z
   .object({
@@ -2888,7 +2950,9 @@ export type ANetOneSavedWorkflowEntry = z.infer<typeof anetOneSavedWorkflowEntry
 export const anetOneSavedWorkflowInvalidEntrySchema = z
   .object({ path: nonEmptyString, reason: nonEmptyString })
   .strict();
-export type ANetOneSavedWorkflowInvalidEntry = z.infer<typeof anetOneSavedWorkflowInvalidEntrySchema>;
+export type ANetOneSavedWorkflowInvalidEntry = z.infer<
+  typeof anetOneSavedWorkflowInvalidEntrySchema
+>;
 /** 名字非法 / 未找到 / frontmatter 坏 / 读错——与 core store 的 resolve 失败四态逐字对应。 */
 export const anetOneSavedWorkflowFailureReasonSchema = z.enum([
   "invalid_name",
@@ -2896,7 +2960,9 @@ export const anetOneSavedWorkflowFailureReasonSchema = z.enum([
   "parse_error",
   "read_error",
 ]);
-export type ANetOneSavedWorkflowFailureReason = z.infer<typeof anetOneSavedWorkflowFailureReasonSchema>;
+export type ANetOneSavedWorkflowFailureReason = z.infer<
+  typeof anetOneSavedWorkflowFailureReasonSchema
+>;
 const anetOneSavedWorkflowFailureSchema = z
   .object({
     ok: z.literal(false),
@@ -2958,12 +3024,16 @@ export const anetOneWorkflowsUpdateMetaParamsSchema = z
     scope: anetOneSavedWorkflowScopeSchema.optional(),
   })
   .strict();
-export type ANetOneWorkflowsUpdateMetaParams = z.infer<typeof anetOneWorkflowsUpdateMetaParamsSchema>;
+export type ANetOneWorkflowsUpdateMetaParams = z.infer<
+  typeof anetOneWorkflowsUpdateMetaParamsSchema
+>;
 export const anetOneWorkflowsUpdateMetaResultSchema = z.union([
   z.object({ ok: z.literal(true), path: nonEmptyString }).strict(),
   anetOneSavedWorkflowFailureSchema,
 ]);
-export type ANetOneWorkflowsUpdateMetaResult = z.infer<typeof anetOneWorkflowsUpdateMetaResultSchema>;
+export type ANetOneWorkflowsUpdateMetaResult = z.infer<
+  typeof anetOneWorkflowsUpdateMetaResultSchema
+>;
 
 export const anetOneWorkflowsDeleteParamsSchema = z
   .object({
@@ -3632,7 +3702,9 @@ export const anetOneAutomationScheduleRuleSchema = z
     monthlyMode: z.enum(["date", "weekday"]).optional(),
   })
   .strict();
-export type ANetOneAutomationScheduleRuleProtocol = z.infer<typeof anetOneAutomationScheduleRuleSchema>;
+export type ANetOneAutomationScheduleRuleProtocol = z.infer<
+  typeof anetOneAutomationScheduleRuleSchema
+>;
 
 /** 会话侧长间隔周期 carrier 的 unit 枚举（与 scheduleRule.unit 同集）。 */
 export const anetOneAutomationIntervalUnitSchema = z.enum([
@@ -3704,12 +3776,16 @@ export const anetOneAutomationCreateParamsSchema = z
     message: "intervalUnit is a recurring carrier and cannot combine with maxRuns",
     path: ["maxRuns"],
   });
-export type ANetOneAutomationCreateProtocolParams = z.infer<typeof anetOneAutomationCreateParamsSchema>;
+export type ANetOneAutomationCreateProtocolParams = z.infer<
+  typeof anetOneAutomationCreateParamsSchema
+>;
 
 export const anetOneAutomationCreateResultSchema = z
   .object({ automation: anetOneAutomationProtocolSchema })
   .strict();
-export type ANetOneAutomationCreateProtocolResult = z.infer<typeof anetOneAutomationCreateResultSchema>;
+export type ANetOneAutomationCreateProtocolResult = z.infer<
+  typeof anetOneAutomationCreateResultSchema
+>;
 
 export const anetOneAutomationUpdateParamsSchema = z
   .object({
@@ -3763,11 +3839,15 @@ export const anetOneAutomationUpdateParamsSchema = z
       path: ["maxRuns"],
     },
   );
-export type ANetOneAutomationUpdateProtocolParams = z.infer<typeof anetOneAutomationUpdateParamsSchema>;
+export type ANetOneAutomationUpdateProtocolParams = z.infer<
+  typeof anetOneAutomationUpdateParamsSchema
+>;
 export const anetOneAutomationUpdateResultSchema = z
   .object({ automation: anetOneAutomationProtocolSchema })
   .strict();
-export type ANetOneAutomationUpdateProtocolResult = z.infer<typeof anetOneAutomationUpdateResultSchema>;
+export type ANetOneAutomationUpdateProtocolResult = z.infer<
+  typeof anetOneAutomationUpdateResultSchema
+>;
 
 export const anetOneAutomationListParamsSchema = z
   .object({ workspace: anetOneWorkspaceRefSchema.optional() })
@@ -3794,18 +3874,26 @@ export type ANetOneAutomationCheckTaskBindingProtocolResult = z.infer<
 export const anetOneAutomationDeleteParamsSchema = z
   .object({ workspace: anetOneWorkspaceRefSchema.optional(), automationId: nonEmptyString })
   .strict();
-export type ANetOneAutomationDeleteProtocolParams = z.infer<typeof anetOneAutomationDeleteParamsSchema>;
+export type ANetOneAutomationDeleteProtocolParams = z.infer<
+  typeof anetOneAutomationDeleteParamsSchema
+>;
 export const anetOneAutomationDeleteResultSchema = z.object({ deleted: z.boolean() }).strict();
-export type ANetOneAutomationDeleteProtocolResult = z.infer<typeof anetOneAutomationDeleteResultSchema>;
+export type ANetOneAutomationDeleteProtocolResult = z.infer<
+  typeof anetOneAutomationDeleteResultSchema
+>;
 
 // 执行轮自暂停（CronPauseSelf）：automationId 来自 CLI loop state，Host 只在当前 workspace
 // 内做条件暂停（active 且 enabled 才转 paused）并回报是否生效。
 export const anetOneAutomationPauseParamsSchema = z
   .object({ workspace: anetOneWorkspaceRefSchema.optional(), automationId: nonEmptyString })
   .strict();
-export type ANetOneAutomationPauseProtocolParams = z.infer<typeof anetOneAutomationPauseParamsSchema>;
+export type ANetOneAutomationPauseProtocolParams = z.infer<
+  typeof anetOneAutomationPauseParamsSchema
+>;
 export const anetOneAutomationPauseResultSchema = z.object({ paused: z.boolean() }).strict();
-export type ANetOneAutomationPauseProtocolResult = z.infer<typeof anetOneAutomationPauseResultSchema>;
+export type ANetOneAutomationPauseProtocolResult = z.infer<
+  typeof anetOneAutomationPauseResultSchema
+>;
 
 // Session 运行实例生命周期；不同于 session/stop（停止生成）。
 export const sessionLifecycleParamsSchema = z.object({ sessionId: z.string().min(1) }).strict();
@@ -3905,6 +3993,7 @@ export const anetOneProtocolMethods = {
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
   workspaceUpdateModelIoRecording: "workspace/updateModelIoRecording",
+  workspaceUpdateProtections: "workspace/updateProtections",
   // 动态工作流灰度门禁是 workspace 级事实，由 host 在 agent 就绪时同步；
   // CLI 对 legacy create/resume 与 v4 冷恢复统一读取。旧 CLI method-not-found → host 降级忽略。
   workspaceUpdateDynamicWorkflowPolicy: "workspace/updateDynamicWorkflowPolicy",
@@ -3996,7 +4085,8 @@ export const anetOneProtocolMethods = {
   interactionBrowserExecute: "interaction/browserExecute",
 } as const;
 
-export type ANetOneProtocolMethod = (typeof anetOneProtocolMethods)[keyof typeof anetOneProtocolMethods];
+export type ANetOneProtocolMethod =
+  (typeof anetOneProtocolMethods)[keyof typeof anetOneProtocolMethods];
 
 export const anetOneProtocolEmptyResultSchema = z.object({}).strict();
 

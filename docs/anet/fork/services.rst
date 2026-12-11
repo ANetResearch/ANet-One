@@ -477,6 +477,9 @@ Everything in this section stays on the computer. The data directory is
      - Process figures are read only while the resource manager window is
        open and asks for them.
 
+The redaction described in this section applies while Settings > Security
+and control > Secret redaction is on, which is the default (:doc:`../control`).
+
 Model I/O recording is opt-in. In release builds, model requests and
 responses are recorded only while Settings > Behavior and tools > Record model
 I/O is turned on; it is off by default, and turning it off stops the
@@ -506,7 +509,8 @@ instead. Nothing is uploaded. The archive contains:
   Chromium and Node.js versions, the operating system and the host name.
 
 Credential files are skipped, and secrets in the text files are redacted
-before they are copied. The model I/O record, usage records, conversations and attachments
+before they are copied while Secret redaction is on
+(:doc:`../control`). The model I/O record, usage records, conversations and attachments
 are never part of the archive.
 
 Data left by earlier versions

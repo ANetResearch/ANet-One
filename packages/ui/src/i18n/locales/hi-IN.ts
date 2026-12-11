@@ -1,4 +1,5 @@
 import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
+import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
 /** Hindi translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const hiIN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8010,6 +8011,7 @@ const hiIN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
   ...anetServicesMessagesHiIN,
+  ...securityControlMessagesHiIN,
 };
 
 export default hiIN;

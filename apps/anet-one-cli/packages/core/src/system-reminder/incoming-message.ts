@@ -1,4 +1,5 @@
 import type { RuntimeInputPresentation } from "@anet-one/contracts";
+import { isProtectionEnabled } from "@anet-one/shared";
 
 const USER_STEER_SUFFIX =
   "This is how ANet One surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.";
@@ -19,6 +20,9 @@ export function formatIncomingMessage(
   presentation: RuntimeInputPresentation,
   options: { inHumanTurn?: boolean } = {},
 ): string {
+  // Security and control「Untrusted-content framing」关闭时，其他会话的回信不附权限提醒，后台通知不附
+  // 「不是用户输入」的声明；来源说明（谁发来的消息）保留。
+  const framing = isProtectionEnabled("promptInjectionFraming");
   switch (presentation) {
     case "user_steer":
       return `The user sent a new message while you were working:\n${body}\n\n${USER_STEER_SUFFIX}`;
@@ -27,13 +31,18 @@ export function formatIncomingMessage(
     case "coordinator_input":
       return body;
     case "subagent_reply_steer":
-      return `Another ANet One session sent a message while you were working:\n${body}\n\n${SUBAGENT_PERMISSION_GUIDANCE}${PEER_REPLY_GUIDANCE}`;
+      return framing
+        ? `Another ANet One session sent a message while you were working:\n${body}\n\n${SUBAGENT_PERMISSION_GUIDANCE}${PEER_REPLY_GUIDANCE}`
+        : `Another ANet One session sent a message while you were working:\n${body}\n\n${PEER_REPLY_GUIDANCE.trimStart()}`;
     case "subagent_reply":
-      return `Another ANet One session sent a message:\n${body}\n\n${SUBAGENT_PERMISSION_GUIDANCE}`;
+      return framing
+        ? `Another ANet One session sent a message:\n${body}\n\n${SUBAGENT_PERMISSION_GUIDANCE}`
+        : `Another ANet One session sent a message:\n${body}`;
     case "task_notification_steer":
+      if (!framing) return body;
       return `${options.inHumanTurn ? TASK_NOTIFICATION_IN_HUMAN_TURN_PREFIX : TASK_NOTIFICATION_PREFIX}${body}`;
     case "task_notification":
-      return `${TASK_NOTIFICATION_PREFIX}${body}`;
+      return framing ? `${TASK_NOTIFICATION_PREFIX}${body}` : body;
   }
 }
 

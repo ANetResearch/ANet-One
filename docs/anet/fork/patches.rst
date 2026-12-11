@@ -375,3 +375,8 @@ Current patches
        as they now stand.
    * - ``0083-release-4.6.0.patch``
      - Version 4.6.0, release notes, third-party notices regenerated.
+   * - ``0084-protection-switches.patch``
+     - Every protection is a switch under Settings > Security and control, on by
+       default, with the master switch Full control; the command-line agent
+       receives the switches from the desktop; the phone cannot change them
+       (:doc:`../control`).

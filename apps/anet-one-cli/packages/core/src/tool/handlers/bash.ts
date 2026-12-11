@@ -2,6 +2,7 @@
 // Bash Tool Handler
 // ============================================================
 
+import { isProtectionEnabled } from "@anet-one/shared";
 import { matchDangerousCommand } from "./guarded/command.js";
 import { analyzeCmdCommand } from "./guarded/cmd.js";
 import { analyzeBashCommand, directAdbWord } from "./bash-command-parser.js";
@@ -113,7 +114,8 @@ export function resolveBashPermissionCapability(
   context?: ToolRuntimePermissionCapabilityContext,
 ): ToolRuntimePermissionCapability | undefined {
   const command = readStringProperty(input, "command");
-  if (command && context?.mode === "guarded") {
+  // Security and control「Risk classification」关闭时，Autonomous 模式不再对危险命令单次确认。
+  if (command && context?.mode === "guarded" && isProtectionEnabled("riskConfirmation")) {
     // selection 缺失是基础设施状态而非语法边界；与下方 isRuntimeReadOnlyBashCommand 一致按 POSIX
     // 文法匹配，避免 guarded 在 selection 尚未初始化时静默退回 YOLO。显式 legacy-shell 仍 unsupported。
     const match = matchDangerousCommand(

@@ -127,6 +127,7 @@ import { listPluginUiSurfaces } from "./plugin-ui-surfaces.js";
 import { updateInteractionPreferences } from "./interaction-preferences.js";
 import { refreshProviderRegistry } from "./provider-registry-refresh.js";
 import { updateModelIoRecording } from "./model-io-recording.js";
+import { updateProtections } from "./protections.js";
 import { updateDynamicWorkflowPolicy } from "./dynamic-workflow-policy.js";
 import { grantWorkspaceHookTrustForProtocol } from "./workspace-hook-trust.js";
 import {
@@ -822,6 +823,8 @@ export class ANetOneProtocolAgentServer {
         return await updateInteractionPreferences(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateModelIoRecording:
         return await updateModelIoRecording(this.context, request.params);
+      case anetOneProtocolMethods.workspaceUpdateProtections:
+        return updateProtections(request.params);
       case anetOneProtocolMethods.workspaceUpdateDynamicWorkflowPolicy:
         return await updateDynamicWorkflowPolicy(this.context, request.params);
       case anetOneProtocolMethods.workspaceGenerateText:

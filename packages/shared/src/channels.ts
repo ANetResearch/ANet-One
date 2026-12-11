@@ -664,6 +664,11 @@ export const HostMessageTypes = {
   NetworkCapture: "network-capture",
   /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
   ReplyLanguageChanged: "reply-language-changed",
+  /**
+   * main → host：Settings > Security and control 的有效状态变化（docs/anet/control.rst）。
+   * 提交设置的窗口之外的 Host 由此得知，再推给各自启动的 CLI。
+   */
+  ProtectionsChanged: "protections-changed",
 } as const;
 
 /** host process → main process 的反馈消息类型 */

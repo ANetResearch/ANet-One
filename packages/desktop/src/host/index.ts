@@ -113,6 +113,7 @@ import {
   dataBaseDirRecoveryReplySchema,
   isDataBaseDirForbiddenWindowsInstallDirError,
   HostMessageTypes,
+  setProtectionState,
   HostResponseTypes,
   formatLogPrefix,
   formatANetOneHostProcessName,
@@ -2082,7 +2083,8 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
             workspaceIdentity: scope.workspaceIdentity,
           },
           taskService:
-            connection?.services.anetOneTaskService ?? registered!.services.get(IANetOneTaskService),
+            connection?.services.anetOneTaskService ??
+            registered!.services.get(IANetOneTaskService),
           agentService:
             connection?.services.anetOneAgentService ??
             registered!.services.getOptional(IANetOneAgentService),
@@ -2728,6 +2730,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     replyLanguage = msg.replyLanguage;
     return;
   }
+  if (msg.type === HostMessageTypes.ProtectionsChanged) {
+    // Settings > Security and control 在其他窗口提交（docs/anet/control.rst）；Agent 服务随之推给 CLI。
+    setProtectionState(msg.protections);
+    return;
+  }
   if (msg.type === HostMessageTypes.NetworkCapture) {
     hostNetworkCapture.setCaptureId(msg.control.captureId);
     return;
@@ -3054,7 +3061,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   if (msg.type === HostMessageTypes.SessionMessageDeliveryResult) {
     const anetOneTaskService = activeServices?.getOptional(IANetOneTaskService);
     if (!anetOneTaskService) {
-      logger.warn("session message delivery result received before ANet One task service initialized");
+      logger.warn(
+        "session message delivery result received before ANet One task service initialized",
+      );
       return;
     }
     void anetOneTaskService.sendSessionMessageDeliveryResult(msg.result).catch((error) => {
