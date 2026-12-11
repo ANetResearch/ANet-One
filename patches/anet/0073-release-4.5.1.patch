@@ -1,0 +1,51 @@
+Subject: Version 4.5.1
+
+Version 4.5.1. It carries local core 0.3.1, whose node setup reports why anet doctor gave no report and continues with the node status; release notes; third-party notices regenerated for the new version.
+
+Files: 3 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/package-lock.json b/package-lock.json
+index 46b2e5a4..907a1478 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.5.0",
++  "version": "4.5.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.5.0",
++      "version": "4.5.1",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 154e9f64..fe029767 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.5.0",
++  "version": "4.5.1",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 6793a84c..b21db732 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -621,7 +621,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "d86c33380431a9289fac8a99134764e737e41cf4729d8275e59a888e4d99f86b",
++    "package.json": "84f656c31888a6256dda428df1bd21af650688a3e866368ea4110d75bc2787fd",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

@@ -330,3 +330,6 @@ Current patches
    * - ``0072-anet-page-subtitle.patch``
      - The ANet page subtitle names the local services and devices, not only
        ANet Inbox (all locales).
+   * - ``0073-release-4.5.1.patch``
+     - Version 4.5.1 (carries local core 0.3.1), release notes, third-party
+       notices.

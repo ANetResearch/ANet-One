@@ -2,6 +2,20 @@
 Release notes
 =============
 
+4.5.1 (2026-12-11)
+==================
+
+* The local core is version 0.3.1. Its node setup no longer stops with
+  "anet doctor --json gave no answer": the doctor report is used whatever
+  its exit status, standard error is read apart from the JSON report, and
+  the time limit is 60 seconds and holds when the command prints nothing.
+  When doctor gives no report, the identity and hub state reported by
+  ``anet status`` are used and the setup continues; the step names the
+  reason doctor gave (for example its exit status and first line), so that
+  it can be looked into.
+* The ANet page subtitle names the local services and devices of this
+  computer, not only ANet Inbox.
+
 4.5.0 (2026-12-11)
 ==================
 
