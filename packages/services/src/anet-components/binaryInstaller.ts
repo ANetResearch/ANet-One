@@ -155,10 +155,12 @@ async function anetArgs(context: InstallerContext): Promise<string[]> {
   return (await exists(anet)) ? ["--anet", anet] : [];
 }
 
-/** 等待 ANet Local 的数据目录或套接字出现（刚安装并启动时）。 */
+/**
+ * 等待本机核心的数据目录或套接字出现（同一次运行中刚启动核心时）。只在随包携带本机核心的 macOS 上等待。
+ */
 async function waitForANetLocal(context: InstallerContext): Promise<void> {
   if (context.layout.platform !== "darwin") return;
-  if (!(await exists(componentTarget(context.layout, "anet-local")))) return;
+  if (!context.coreCarried) return;
   const deadline = context.system.now() + context.timing.appStartWaitMs;
   while (!(await anetLocalPresent(context.layout))) {
     if (context.system.now() >= deadline) return;

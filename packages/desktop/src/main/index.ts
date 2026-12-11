@@ -75,6 +75,7 @@ import {
   setDataBaseDir,
   migrateApplicationStorage,
   resolveDefaultANetOneAgentCommand,
+  quitLocalCoreOnAppQuit,
   startupStorage,
 } from "@anet-one/services/node";
 import {
@@ -1436,6 +1437,20 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
         await extensionHostToDispose?.dispose();
       } catch (error) {
         logger.warn(`[app-quit] extension host dispose failed (${reason}):`, error);
+      }
+    })(),
+    // 本机核心（specs/anet-components.md「Local core」）：本人关闭了「关闭 ANet One 后本机服务继续运行」时，
+    // 经核心的本机接口请后台核心退出；开启时什么都不做。只发出请求，不等待核心退出，最多占用 2 秒。
+    (async () => {
+      if (process.platform !== "darwin") return;
+      try {
+        const outcome = await Promise.race([
+          quitLocalCoreOnAppQuit(),
+          new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 2_000).unref()),
+        ]);
+        logger.info(`[app-quit] local core on quit (${reason}): ${outcome}`);
+      } catch (error) {
+        logger.warn(`[app-quit] local core quit request failed (${reason}):`, error);
       }
     })(),
     // remote session、attachment 和 transport 都由窗口 Host 持有；这里先清理

@@ -65,9 +65,10 @@ file.
 ANet components
 ===============
 
-From 4.4.0 the desktop package carries the anet daemon, ANet Inbox and ANet
-Local, which ANet One installs for the owner on first launch (see
-``specs/anet-components.md``). The build downloads nothing: the release
+From 4.4.0 the desktop package carries the anet daemon and ANet Inbox, which
+ANet One installs for the owner on first launch, and from 4.5.0, on macOS, the
+local core, which runs in place inside the application as a launchd agent and
+is never installed elsewhere (see ``specs/anet-components.md``). The build downloads nothing: the release
 manager prepares the inputs on the build Mac and points
 ``ANET_ONE_COMPONENTS_DIR`` at them. Without the variable the build carries no
 components and the application reports that they are not included.
@@ -100,10 +101,19 @@ Preparing the inputs:
    ``CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath
    -ldflags "-X main.version=<version>" -o anet-inbox ./cmd/anet-inbox``.
    Without ``-ldflags`` the binary reports ``0.1.0-dev``.
-3. **ANet Local**: built on the build Mac from ``apps/anet-local`` of the ANet
-   Card repository with ``scripts/build_app.sh`` (ad hoc or Developer ID; the
-   application must be signed so that its entitlements can be kept). Copy
-   ``build/ANet Local.app`` with ``ditto``.
+3. **Local core** (``ANet Local.app``, version 0.3.0 or later, display name
+   "ANet One Core"): built on the build Mac from ``apps/anet-local`` of the
+   ANet Card repository with ``scripts/build_app.sh`` and signed with the same
+   Developer ID team as ANet One, with its entitlements. The release copy is
+   staged on the build Mac at
+   ``~/anet-one-build/components/darwin-arm64/ANet Local.app``; copy it with
+   ``ditto``. Check it before the build:
+   ``codesign --verify --strict --deep "ANet Local.app"``,
+   ``codesign -dvv "ANet Local.app"`` (the ``TeamIdentifier`` must be ANet
+   One's) and ``"ANet Local.app/Contents/MacOS/ANetLocal" --version``. After a
+   migration ANet One accepts only a running core whose signature is ``team``;
+   an ad-hoc core is accepted only in a development run, so an ad-hoc release
+   build would put the standalone application back.
 4. Write ``versions.json`` when the binaries cannot report their version on the
    build computer; when they can, both values must agree.
 
@@ -117,9 +127,9 @@ The build then runs as described under *Steps*:
   runs the step alone.
 * ``scripts/mac-presign.sh`` signs the two binaries with the Developer ID
   identity, hardened runtime and a secure timestamp (identifier
-  ``cn.org.agentnetwork.<name>``), signs ANet Local inside-out (nested code
-  first, then the application, keeping its entitlements), checks the
-  signatures and refreshes the manifest so that it records the signed files.
+  ``cn.org.agentnetwork.<name>``), signs the local core inside-out (nested code
+  first, then the bundle, keeping its entitlements), checks the signatures and
+  refreshes the manifest so that it records the signed files.
 * electron-builder copies the directory to
   ``Contents/Resources/anet-components`` without re-signing it, and its
   ``afterPack`` step verifies the copy against the manifest.
@@ -129,6 +139,23 @@ The build then runs as described under *Steps*:
 
 ``node scripts/components-bundle.mjs verify --dir <directory> --codesign``
 repeats the check on any staged or packaged directory.
+
+Release check of the local core (on a test account of the build Mac, with the
+notarised build installed in ``/Applications``):
+
+* After the first start, ``launchctl print gui/$(id -u)/chat.anet.one.core``
+  shows the program
+  ``/Applications/ANet One.app/Contents/Resources/anet-components/ANet Local.app/Contents/MacOS/ANetLocal``
+  with the argument ``--background``, and
+  ``~/Library/LaunchAgents/chat.anet.one.core.plist`` exists.
+* No copy of the core is in ``/Applications``; when the account had the
+  standalone application, it is in
+  ``~/Library/Application Support/ANet One/component-backups`` and the
+  Components section lists the steps of the migration.
+* Components shows the local core as running with its version, and Stop,
+  Start and Restart work. With the keep-running switch off, quitting ANet One
+  stops the core; with it on, the core keeps answering and starts at the next
+  login.
 
 Entitlements
 ============

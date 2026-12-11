@@ -1,16 +1,18 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, open, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ANetComponentId } from "./contract.js";
-import { ANET_COMPONENT_IDS } from "./contract.js";
+import type { ANetInstallableComponentId } from "./contract.js";
+import { ANET_INSTALLABLE_COMPONENT_IDS } from "./contract.js";
 
 /**
  * 本人选择的唯一持久化：`<应用配置目录>/anet-components.json`。
  *
- * { "version": 1, "automatic": true, "uninstalledByOwner": ["anet-inbox"] }
+ * { "version": 1, "automatic": true, "uninstalledByOwner": ["anet-inbox"], "coreKeepRunning": true }
  *
- * 只记录这两项（specs/anet-components.md）：自动安装开关（缺省开启）与本人经 ANet One 卸载过的组件。
- * 已安装的版本、位置与运行状态每次从磁盘和进程表读取，不在这里保存。
+ * 只记录这几项（specs/anet-components.md）：自动安装开关（缺省开启）、本人经 ANet One 卸载过的组件、
+ * 关闭 ANet One 后本机服务是否继续运行（缺省开启），以及本人恢复了之前的独立版本（coreRestored，
+ * 只在为真时写入）。已安装的版本、位置与运行状态每次从磁盘、进程表与 launchd 读取，不在这里保存。
+ * 没有 coreKeepRunning 的文件（4.4.0）按开启读取，不迁移。
  */
 
 export const ANET_COMPONENTS_CHOICES_FILE = "anet-components.json";
@@ -20,21 +22,35 @@ export const ANET_COMPONENTS_LOCK_STALE_MS = 10 * 60 * 1000;
 
 export interface ANetComponentsChoices {
   readonly automatic: boolean;
-  readonly uninstalledByOwner: readonly ANetComponentId[];
+  readonly uninstalledByOwner: readonly ANetInstallableComponentId[];
+  /** 关闭 ANet One 后本机服务继续运行（LaunchAgent 的 RunAtLoad）。 */
+  readonly coreKeepRunning: boolean;
+  /** 本人恢复了迁移之前的独立版本：启动时不再设置本机核心，直到本人选择再次使用。 */
+  readonly coreRestored: boolean;
 }
 
 export const DEFAULT_ANET_COMPONENTS_CHOICES: ANetComponentsChoices = {
   automatic: true,
   uninstalledByOwner: [],
+  coreKeepRunning: true,
+  coreRestored: false,
 };
 
 function normalize(value: unknown): ANetComponentsChoices {
   if (typeof value !== "object" || value === null) return DEFAULT_ANET_COMPONENTS_CHOICES;
   const record = value as Record<string, unknown>;
+  // 4.4.0 可能记下了 anet-local（当时可卸载）：本机核心现在是内置部分，这一项不再有意义，读取时忽略。
   const held = Array.isArray(record.uninstalledByOwner)
-    ? ANET_COMPONENT_IDS.filter((id) => (record.uninstalledByOwner as unknown[]).includes(id))
+    ? ANET_INSTALLABLE_COMPONENT_IDS.filter((id) =>
+        (record.uninstalledByOwner as unknown[]).includes(id),
+      )
     : [];
-  return { automatic: record.automatic !== false, uninstalledByOwner: held };
+  return {
+    automatic: record.automatic !== false,
+    uninstalledByOwner: held,
+    coreKeepRunning: record.coreKeepRunning !== false,
+    coreRestored: record.coreRestored === true,
+  };
 }
 
 export async function readANetComponentsChoices(stateDir: string): Promise<ANetComponentsChoices> {
@@ -58,7 +74,11 @@ export async function writeANetComponentsChoices(
   const body = {
     version: 1,
     automatic: choices.automatic,
-    uninstalledByOwner: ANET_COMPONENT_IDS.filter((id) => choices.uninstalledByOwner.includes(id)),
+    uninstalledByOwner: ANET_INSTALLABLE_COMPONENT_IDS.filter((id) =>
+      choices.uninstalledByOwner.includes(id),
+    ),
+    coreKeepRunning: choices.coreKeepRunning,
+    ...(choices.coreRestored ? { coreRestored: true } : {}),
   };
   await writeFile(temporary, `${JSON.stringify(body, null, 2)}\n`, { mode: 0o600 });
   try {

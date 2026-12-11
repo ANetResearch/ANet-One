@@ -2,33 +2,42 @@
 export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetLink.section.overview": "Genel bakış",
   "anetServices.section.services": "Hizmetler",
+  "anetServices.section.devices": "Cihazlar",
   "anetServices.section.models": "Modeller",
-  "anetServices.checking": "ANet Local'a bağlanılıyor",
-  "anetServices.loading": "Yükleniyor",
-  "anetServices.change.failed": "Değişiklik ANet Local'a gönderilemedi. Lütfen yeniden deneyin.",
+  "anetServices.section.data": "Veriler",
+  "anetServices.section.diagnostics": "Tanılama",
 
-  "anetServices.offline.notInstalled.title": "ANet Local kullanılamıyor",
+  "anetServices.checking": "Yerel çekirdeğe bağlanılıyor",
+  "anetServices.loading": "Yükleniyor",
+
+  "anetServices.change.failed": "Değişiklik yerel çekirdeğe gönderilemedi. Lütfen yeniden deneyin.",
+
+  "anetServices.offline.notInstalled.title": "Yerel hizmetler çalışmıyor",
   "anetServices.offline.notInstalled.description":
-    "Bu bilgisayarda ANet Local bulunamadı veya yerel arayüzü kapalı. Burada gösterilen hizmetleri ve yerel modelleri ANet Local sağlar; 0.2.0 sürümünden itibaren yerel arayüz varsayılan olarak açıktır.",
-  "anetServices.offline.unsupported.title": "ANet Local bu sistemde kullanılamıyor",
+    "ANet One'ın yerel çekirdeği bu bilgisayarda çalışmıyor. Çekirdeğin durumu ve başlatma işlemleri Bileşenler bölümündedir.",
+  "anetServices.offline.unsupported.title": "Yerel hizmetler bu sistemde kullanılamıyor",
   "anetServices.offline.unsupported.description":
-    "ANet Local macOS üzerinde çalışır. Hizmetler ve yerel modeller, ANet Local çalıştıran bir Mac'te yönetilir.",
-  "anetServices.offline.unavailable.title": "ANet Local yanıt vermiyor",
+    "ANet One'ın yerel hizmetleri macOS üzerinde çalışır. Bu sistemde ANet One yerel çekirdeği içermez; bu nedenle cihazlar, yerel modeller, veriler ve tanılama bir Mac'te yönetilir.",
+  "anetServices.offline.unavailable.title": "Yerel çekirdek yanıt vermiyor",
   "anetServices.offline.unavailable.description":
-    "ANet Local'ın yerel arayüzü mevcut, ancak yanıt vermedi. ANet Local kapanmış veya hâlâ başlatılıyor olabilir.",
+    "Yerel çekirdek mevcut, ancak yanıt vermedi. Başlatılıyor veya yeniden başlatılıyor olabilir.",
   "anetServices.offline.reason": "Neden: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "bağlantı kurulamadı",
   "anetServices.offline.failure.timeout": "zamanında yanıt yok",
   "anetServices.offline.failure.bad-response": "beklenmeyen yanıt",
-  "anetServices.offline.failure.core-error": "ANet Local bir hata bildirdi",
+  "anetServices.offline.failure.core-error": "yerel çekirdek bir hata bildirdi",
   "anetServices.offline.recheck": "Yeniden denetle",
+  "anetServices.offline.openComponents": "Bileşenler'i aç",
 
   "anetServices.older.notice":
-    "Yüklü ANet Local ({version}), yerel çekirdek arayüzü 1.0'dan eskidir. Yetkili kullanıcılar, sınırlar, çağırana göre kullanım ve düğüm kurulumu ANet Local güncellendikten sonra kullanılabilir.",
+    "Kullanılan yerel çekirdek ({version}), yerel çekirdek arayüzü 1.0'dan eskidir. Yetkili kullanıcılar, sınırlar, çağırana göre kullanım ve düğüm kurulumu, yerel çekirdek ANet One ile güncellendikten sonra kullanılabilir.",
   "anetServices.older.unknownVersion": "sürüm bilinmiyor",
-  "anetServices.readOnly": "ANet Local ayarları yalnızca bilgisayarın kendisinde değiştirilebilir.",
+
+  "anetServices.readOnly":
+    "Yerel hizmetlerin ayarları yalnızca bilgisayarın kendisinde değiştirilebilir.",
+
   "anetServices.older.action":
-    "Yüklü ANet Local bu değişikliği desteklemiyor. ANet Local güncellendikten sonra kullanılabilir.",
+    "Kullanılan yerel çekirdek bu değişikliği desteklemiyor. Bu değişiklik, yerel çekirdek ANet One ile güncellendikten sonra kullanılabilir.",
 
   "anetServices.confirm.cancel": "İptal",
   "anetServices.confirm.public.title": "{service} hizmetini herkese sun",
@@ -43,10 +52,29 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.confirm.select.consequence":
     "Çalışan yerel model durdurulur; onu kullanan çağrılar yeni model başlayana kadar bekler.",
   "anetServices.confirm.select.action": "Modeli değiştir",
+  "anetServices.confirm.revokeDevice.title": "{name} cihazını kaldır",
+  "anetServices.confirm.revokeDevice.consequence":
+    "Cihaz artık bu bilgisayarın yerel hizmetlerini kullanamaz. Yeniden kullanmak için cihazı yeniden eşleştirin.",
+  "anetServices.confirm.revokeDevice.action": "Cihazı kaldır",
+  "anetServices.confirm.clearKey.title": "{name} için anahtarı kaldır",
+  "anetServices.confirm.clearKey.consequence":
+    "Bu sağlayıcıyı kullanan hizmetler, yeniden bir anahtar girilene kadar çalışmaz.",
+  "anetServices.confirm.clearKey.action": "Anahtarı kaldır",
+  "anetServices.confirm.deleteMemory.title": "Bu kaydı sil",
+  "anetServices.confirm.deleteMemory.consequence":
+    "Kayıt, bu bilgisayardaki kişisel bellekten kaldırılır. Bu işlem geri alınamaz.",
+  "anetServices.confirm.deleteRecording.title": "{name} dosyasını sil",
+  "anetServices.confirm.deleteRecording.consequence":
+    "Dosya bu bilgisayardan kaldırılır. Bu işlem geri alınamaz.",
+  "anetServices.confirm.delete.action": "Sil",
+  "anetServices.confirm.stopNode.title": "anet düğümünü durdur",
+  "anetServices.confirm.stopNode.consequence":
+    "Yetkili kullanıcılarla veya herkesle paylaşılan hizmetlere, düğüm yeniden başlatılana kadar ANet üzerinden erişilemez.",
+  "anetServices.confirm.stopNode.action": "Düğümü durdur",
 
   "anetServices.inference.title": "Yerel çıkarım",
   "anetServices.inference.description":
-    "ANet Local'ın bu bilgisayarda çalıştırdığı büyük dil modeli. Model seçimi ve indirme Modeller bölümündedir.",
+    "Yerel çekirdeğin bu bilgisayarda çalıştırdığı büyük dil modeli. Model seçimi ve indirme Modeller bölümündedir.",
   "anetServices.inference.state.absent": "Yüklü değil",
   "anetServices.inference.state.installing": "Yükleniyor",
   "anetServices.inference.state.installed": "Durduruldu",
@@ -62,16 +90,15 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.inference.start": "Başlat",
   "anetServices.inference.stop": "Durdur",
   "anetServices.inference.install": "Yükle",
-  "anetServices.inference.failure": "ANet Local'ın bildirdiği neden: {detail}",
-  "anetServices.inference.startAtLogin": "Oturum açılışında başlat",
-  "anetServices.inference.startAtLogin.description":
-    "ANet Local başladığında seçili modeli yükler. Açıldığında ANet Local da oturum açılışında açılacak şekilde ayarlanır.",
-  "anetServices.inference.startAtLogin.headless": "ANet Local başladığında seçili modeli yükler.",
+  "anetServices.inference.failure": "Yerel çekirdeğin bildirdiği neden: {detail}",
+  "anetServices.inference.autostart": "Yerel çekirdek başladığında modeli yükle",
+  "anetServices.inference.autostart.description":
+    "Oturum açılışı dahil olmak üzere, yerel çekirdek her başladığında seçili modeli yükler.",
   "anetServices.inference.chatUsesLocal": "Sohbet hizmeti için yerel modeli kullan",
   "anetServices.inference.chatUsesLocal.description":
     "Sohbet hizmetinin motorunu ayarlar. Kapatıldığında hazır olan ilk diğer motor seçilir.",
   "anetServices.inference.chatUsesLocal.unavailable":
-    "Bu ANet Local'ın sohbet hizmeti yerel modeli sunmuyor.",
+    "Bu yerel çekirdeğin sohbet hizmeti yerel modeli sunmuyor.",
 
   "anetServices.node.title": "ANet'te sun",
   "anetServices.node.description":
@@ -98,7 +125,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.node.copyCommand": "Komutu kopyala",
   "anetServices.node.commandCopied": "Komut kopyalandı",
   "anetServices.node.setupOlder":
-    "Düğümü ANet One'dan kurmak için daha yeni bir ANet Local gerekir. Düğüm ANet Local içinde kurulabilir.",
+    "Düğümü ANet One'dan kurmak için daha yeni bir yerel çekirdek gerekir.",
   "anetServices.node.outcome.ok": "zaten hazır",
   "anetServices.node.outcome.done": "tamamlandı",
   "anetServices.node.outcome.needs_action": "işlem gerekiyor",
@@ -134,15 +161,16 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.list.title": "Hizmetler",
   "anetServices.list.description":
-    "Her hizmet ANet Local içinde çalışır. Değişiklikler ANet Local'a gönderilir ve gösterilen değerler ondan yeniden okunur.",
-  "anetServices.list.empty": "ANet Local hiçbir hizmet bildirmiyor.",
+    "Her hizmet yerel çekirdek içinde çalışır. Değişiklikler yerel çekirdeğe gönderilir ve gösterilen değerler ondan yeniden okunur.",
+  "anetServices.list.empty": "Yerel çekirdek hiçbir hizmet bildirmiyor.",
+
   "anetServices.service.off": "Kapalı",
   "anetServices.service.ready": "Hazır",
   "anetServices.service.notReady": "Hazır değil",
   "anetServices.service.enable": "{service} hizmetini sun",
   "anetServices.service.expand": "{service} ayarlarını göster",
   "anetServices.service.collapse": "{service} ayarlarını gizle",
-  "anetServices.service.note": "ANet Local bildiriyor: {note}",
+  "anetServices.service.note": "Yerel çekirdek bildiriyor: {note}",
   "anetServices.service.engine": "Motor",
   "anetServices.service.engineNotReady": "{engine} (hazır değil)",
   "anetServices.service.scope": "Paylaşım",
@@ -176,6 +204,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.service.recordings.title": "Kayıt depolama",
   "anetServices.service.recordings.summary":
     "Kart kayıtlarını ve ekleri içerik adresine göre saklar. Veriler bu bilgisayarda kalır.",
+
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Yerel model (MLX)",
   "anetServices.engine.openai": "OpenAI uyumlu arayüz",
@@ -183,6 +212,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.engine.local": "Yerel model",
   "anetServices.engine.network": "ANet ağı",
   "anetServices.engine.pipeline": "Yerel işlem hattı",
+
   "anetServices.scope.mine": "Yalnızca kartlarım",
   "anetServices.scope.mine.description":
     "Bu hizmeti yalnızca sahibin eşleştirilmiş ANet Card cihazları çağırabilir.",
@@ -193,11 +223,11 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.scope.public.description":
     "Diğer ANet kullanıcılarına yönelik sınırlar içinde her ANet kullanıcısı.",
   "anetServices.scope.personalData":
-    "Bu hizmet kişisel veri içerir. ANet Local onu herkese sunmaz.",
+    "Bu hizmet kişisel veri içerir. Yerel çekirdek onu herkese sunmaz.",
 
   "anetServices.grants.title": "Yetkili kullanıcılar",
   "anetServices.grants.older":
-    "Yetkili kullanıcıları yönetmek için daha yeni bir ANet Local gerekir.",
+    "Yetkili kullanıcıları yönetmek için daha yeni bir yerel çekirdek gerekir.",
   "anetServices.grants.scopeHint":
     "Yetkili kullanıcılar bu hizmeti yalnızca paylaşım Yetkili kullanıcılar olarak ayarlandığında çağırabilir.",
   "anetServices.grants.empty": "Yetkili kullanıcı yok.",
@@ -232,7 +262,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.grants.labelTooLong": "Etiket 60 karakterden uzun.",
 
   "anetServices.limits.title": "Sınırlar",
-  "anetServices.limits.older": "Sınırlar için daha yeni bir ANet Local gerekir.",
+  "anetServices.limits.older": "Sınırlar için daha yeni bir yerel çekirdek gerekir.",
   "anetServices.limits.class.card": "Kartlarım",
   "anetServices.limits.class.peer": "Diğer ANet kullanıcıları",
   "anetServices.limits.perCallerPerMinute": "Çağıran başına, son 60 saniye",
@@ -246,7 +276,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.limits.reset": "Varsayılanları geri yükle",
 
   "anetServices.usage.title": "Son 24 saat",
-  "anetServices.usage.older": "Çağırana göre kullanım için daha yeni bir ANet Local gerekir.",
+  "anetServices.usage.older": "Çağırana göre kullanım için daha yeni bir yerel çekirdek gerekir.",
   "anetServices.usage.calls24h": "Çağrılar: {count}",
   "anetServices.usage.empty": "Son 24 saatte çağrı yok.",
   "anetServices.usage.totals":
@@ -272,32 +302,32 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.try.embedding": "Vektörler: {count}, boyut {dimension}",
 
   "anetServices.refusal.personal_data_not_public":
-    "ANet Local kişisel veri içeren hizmetleri herkese sunmaz.",
-  "anetServices.refusal.bad_scope": "ANet Local bu paylaşım ayarını kabul etmedi.",
+    "Yerel çekirdek kişisel veri içeren hizmetleri herkese sunmaz.",
+  "anetServices.refusal.bad_scope": "Yerel çekirdek bu paylaşım ayarını kabul etmedi.",
   "anetServices.refusal.bad_engine": "Bu motor bu hizmet için kullanılamaz.",
   "anetServices.refusal.bad_limits":
-    "ANet Local bu sınırları kabul etmedi. Her sınır 0 ile 1.000.000 arasında bir tam sayıdır.",
-  "anetServices.refusal.bad_model": "ANet Local bu modeli tanımıyor.",
+    "Yerel çekirdek bu sınırları kabul etmedi. Her sınır 0 ile 1.000.000 arasında bir tam sayıdır.",
+  "anetServices.refusal.bad_model": "Yerel çekirdek bu modeli tanımıyor.",
   "anetServices.refusal.not_installed": "Yerel model yüklü değil.",
   "anetServices.refusal.no_such_grant": "Bu kullanıcı artık listede değil. Liste yeniden okundu.",
-  "anetServices.refusal.bad_grants": "ANet Local yetkili kullanıcılar listesini kabul etmedi.",
+  "anetServices.refusal.bad_grants": "Yerel çekirdek yetkili kullanıcılar listesini kabul etmedi.",
   "anetServices.refusal.duplicate_grant": "Bu kullanıcı zaten listede.",
   "anetServices.refusal.too_many_grants": "Bir hizmetin en fazla 500 yetkili kullanıcısı olabilir.",
   "anetServices.refusal.aid_required": "Bir AID gereklidir.",
   "anetServices.refusal.bad_aid":
-    "ANet Local bu AID'yi kabul etmedi. Bir AID bafy ile başlar ve 41 ile 128 arasında harf ve rakamdan oluşur.",
+    "Yerel çekirdek bu AID'yi kabul etmedi. Bir AID bafy ile başlar ve 41 ile 128 arasında harf ve rakamdan oluşur.",
   "anetServices.refusal.bad_label":
-    "ANet Local bu etiketi kabul etmedi. Bir etiket en fazla 60 karakterdir.",
-  "anetServices.refusal.bad_expires_at": "ANet Local bu geçerlilik tarihini kabul etmedi.",
+    "Yerel çekirdek bu etiketi kabul etmedi. Bir etiket en fazla 60 karakterdir.",
+  "anetServices.refusal.bad_expires_at": "Yerel çekirdek bu geçerlilik tarihini kabul etmedi.",
   "anetServices.refusal.bad_enabled":
-    "ANet Local kullanıcının durumundaki bu değişikliği kabul etmedi.",
-  "anetServices.refusal.no_such_service": "ANet Local artık bu hizmeti sunmuyor.",
+    "Yerel çekirdek kullanıcının durumundaki bu değişikliği kabul etmedi.",
+  "anetServices.refusal.no_such_service": "Yerel çekirdek artık bu hizmeti sunmuyor.",
   "anetServices.refusal.provider_not_configured":
-    "Bu motorun model sağlayıcısı ANet Local'da yapılandırılmamış.",
+    "Bu motorun model sağlayıcısı yapılandırılmamış. Anahtarlar Modeller bölümünde girilir.",
   "anetServices.refusal.engine_unavailable": "Motor şu anda kullanılamıyor.",
   "anetServices.refusal.engine_failed": "Motor bir hata bildirdi.",
   "anetServices.refusal.no_such_action":
-    "ANet Local geçerli çalışma biçiminde bu işlemi desteklemiyor.",
+    "Yerel çekirdek geçerli çalışma biçiminde bu işlemi desteklemiyor.",
   "anetServices.refusal.node_not_running": "anet düğümü çalışmıyor.",
   "anetServices.refusal.not_allowed": "Bu hizmetin paylaşım ayarı bu çağrıya izin vermiyor.",
   "anetServices.refusal.grant_expired": "Bu çağıranın izninin süresi doldu.",
@@ -305,19 +335,31 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
     "Bu hizmetin sınırına ulaşıldı. Hizmet {seconds} sn sonra yeniden çağrılabilir.",
   "anetServices.refusal.rate_limited.later":
     "Bu hizmetin sınırına ulaşıldı. Hizmet daha sonra yeniden çağrılabilir.",
-  "anetServices.refusal.unexpected_result": "ANet Local beklenmeyen biçimde bir sonuç döndürdü.",
-  "anetServices.refusal.other": "ANet Local değişikliği kabul etmedi ({code}).",
+  "anetServices.refusal.no_such_card": "Bu cihaz artık eşleştirilmiş değil. Liste yeniden okundu.",
+  "anetServices.refusal.no_such_session": "Bu eşleştirme isteği artık açık değil.",
+  "anetServices.refusal.no_such_offer": "Bu eşleştirme kodu artık mevcut değil.",
+  "anetServices.refusal.no_such_provider": "Yerel çekirdek bu sağlayıcıyı tanımıyor.",
+  "anetServices.refusal.bad_name": "Yerel çekirdek bu adı kabul etmedi.",
+  "anetServices.refusal.bad_settings": "Yerel çekirdek bu ayarları kabul etmedi.",
+  "anetServices.refusal.bad_key": "Yerel çekirdek bu anahtarı kabul etmedi.",
+  "anetServices.refusal.unsafe_qr":
+    "Eşleştirme kodu güvenli biçimde gösterilemiyor. Kodu geri çekin ve yeni bir kod oluşturun.",
+  "anetServices.refusal.text_required": "Önce metin girin.",
+  "anetServices.refusal.bad_cid": "Yerel çekirdek bu dosya başvurusunu kabul etmedi.",
+  "anetServices.refusal.unexpected_result":
+    "Yerel çekirdek beklenmeyen biçimde bir sonuç döndürdü.",
+  "anetServices.refusal.other": "Yerel çekirdek değişikliği kabul etmedi ({code}).",
 
   "anetServices.models.title": "Yerel model",
   "anetServices.models.description":
-    "ANet Local'ın bu bilgisayarda çalıştırabileceği modeller. İndirme ve seçimi ANet Local gerçekleştirir.",
+    "Yerel çekirdeğin bu bilgisayarda çalıştırabileceği modeller. İndirme ve seçimi yerel çekirdek gerçekleştirir.",
   "anetServices.models.source": "İndirme kaynağı",
   "anetServices.models.sourceUnknown": "Ayarlanmadı",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face yansısı",
   "anetServices.models.verify":
     "Kaynak bir SHA-256 sağlama toplamı yayımlıyorsa indirilen her dosya bununla doğrulanır. ModelScope sağlama toplamı sağlar.",
-  "anetServices.models.empty": "ANet Local hiçbir model listelemiyor.",
+  "anetServices.models.empty": "Yerel çekirdek hiçbir model listelemiyor.",
   "anetServices.models.selected": "Seçili",
   "anetServices.models.meta": "İndirme {size} · yaklaşık {memory} GB bellek",
   "anetServices.models.state.installed": "Yüklü",
@@ -326,13 +368,246 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.models.download": "İndir",
   "anetServices.models.select": "Seç",
 
-  "anetServices.providers.title": "ANet Local'ın model sağlayıcıları",
+  "anetServices.providers.title": "Model sağlayıcıları",
   "anetServices.providers.description":
-    "ANet One yalnızca bir sağlayıcının yapılandırılıp yapılandırılmadığını gösterir. ANet One sağlayıcı anahtarlarını okumaz, göstermez ve göndermez; anahtarlar ANet Local'da yönetilir.",
-  "anetServices.providers.empty": "ANet Local hiçbir sağlayıcı bildirmiyor.",
+    "Anahtarlar yerel çekirdeğe bir kez gönderilir ve yerel çekirdek bunları bu bilgisayarda saklar. Anahtarlar hiçbir zaman geri okunmaz veya gösterilmez; yalnızca bir sağlayıcının yapılandırılıp yapılandırılmadığı gösterilir.",
   "anetServices.providers.configured": "Yapılandırıldı",
   "anetServices.providers.notConfigured": "Yapılandırılmadı",
-  "anetServices.providers.open": "ANet Local'da Modeller'i aç",
-  "anetServices.providers.openUnavailable":
-    "ANet Local penceresini açamadı. Penceresiz çalışıyor olabilir.",
+  "anetServices.providers.key": "Anahtar",
+  "anetServices.providers.keyPlaceholder": "Anahtarı girin",
+  "anetServices.providers.keyReplacePlaceholder":
+    "Bir anahtar ayarlı. Değiştirmek için yeni bir anahtar girin",
+  "anetServices.providers.keySet": "Anahtarı kaydet",
+  "anetServices.providers.keyReplace": "Anahtarı değiştir",
+  "anetServices.providers.keyClear": "Anahtarı kaldır",
+  "anetServices.providers.keyHint":
+    "Anahtar kaydedildiğinde yerel çekirdeğe gönderilir ve bir daha gösterilmez.",
+  "anetServices.providers.keyInvalid.empty": "Anahtarı girin.",
+  "anetServices.providers.keyInvalid.tooLong": "Anahtar 512 karakterden uzun.",
+  "anetServices.providers.keyInvalid.invalid":
+    "Anahtar boşluk veya denetim karakteri içermemelidir.",
+  "anetServices.providers.keySaved": "{name} için anahtar kaydedildi.",
+  "anetServices.providers.chatModel": "Sohbet modeli",
+  "anetServices.providers.voice": "Ses",
+  "anetServices.providers.baseUrl": "Arayüz adresi",
+  "anetServices.providers.baseUrlInvalid": "Arayüz adresi bir http veya https adresi olmalıdır.",
+  "anetServices.providers.model": "Model",
+  "anetServices.providers.detected": "Bu bilgisayarda bulunan OpenAI uyumlu hizmetler",
+  "anetServices.providers.inUse": "Kullanımda",
+  "anetServices.providers.use": "Kullan",
+  "anetServices.providers.appleVoice": "Bu bilgisayarda konuşma sentezi için kullanılan ses",
+  "anetServices.providers.appleVoiceDefault": "Sistem varsayılanı",
+  "anetServices.providers.test": "Test et",
+  "anetServices.providers.testDone": "Sağlayıcı {ms} ms içinde yanıt verdi: {reply}",
+
+  "anetServices.engines.title": "Diğer motorlar",
+  "anetServices.engines.description":
+    "Yerel çekirdeğin bu bilgisayarda büyük dil modeline ek olarak çalıştırdığı motorlar.",
+  "anetServices.engines.loaded": "Bellekte",
+  "anetServices.engines.notLoaded": "Bellekte değil",
+  "anetServices.engines.load": "Belleğe al",
+  "anetServices.engines.unload": "Bellekten çıkar",
+  "anetServices.engines.installed": "Yüklü",
+  "anetServices.engines.notInstalled": "Yüklü değil",
+  "anetServices.engines.install": "Yükle",
+  "anetServices.engines.dimension": "Boyut {dimension}",
+  "anetServices.engines.asr": "Bu bilgisayarda konuşma tanıma",
+  "anetServices.engines.asrUnsupported": "Bu macOS sürümünde desteklenmiyor.",
+  "anetServices.engines.voices": "Sesler: {count}",
+
+  "anetServices.devices.title": "Cihazlar",
+  "anetServices.devices.description":
+    "Bu bilgisayarın yerel çekirdeğiyle eşleştirilmiş ANet Card cihazları ve telefonlar.",
+  "anetServices.devices.empty": "Eşleştirilmiş cihaz yok.",
+  "anetServices.devices.kind.card": "ANet Card",
+  "anetServices.devices.kind.phone": "Telefon",
+  "anetServices.devices.kind.other": "Cihaz",
+  "anetServices.devices.state.online": "Bağlı",
+  "anetServices.devices.state.offline": "Bağlı değil",
+  "anetServices.devices.state.never": "Hiç bağlanmadı",
+  "anetServices.devices.lastSeen": "Son bağlantı: {time}",
+  "anetServices.devices.pendingSync": "Cihaza iletilmeyi bekleyen değişiklikler var",
+  "anetServices.devices.displayName": "Kartta {name} olarak gösterilir",
+  "anetServices.devices.settings": "Ayarlar",
+  "anetServices.devices.rename": "Yeniden adlandır",
+  "anetServices.devices.revoke": "Kaldır",
+  "anetServices.devices.renameTitle": "Cihazı yeniden adlandır",
+  "anetServices.devices.renameDescription":
+    "Ad, ANet One'da ve yerel çekirdeğin cihaz listesinde gösterilir.",
+  "anetServices.devices.name": "Ad",
+  "anetServices.devices.nameInvalid":
+    "Ad en fazla {max} karakterden oluşur ve denetim karakteri içermez.",
+  "anetServices.devices.save": "Kaydet",
+  "anetServices.devices.wakeCards": "Kartları yerel ağ üzerinden uyandır",
+  "anetServices.devices.wakeCards.description":
+    "Aynı ağdaki eşleştirilmiş kartlar, kendileri için bekleyen bir yanıt veya bildirim olduğunda uyandırılır.",
+  "anetServices.devices.gateway": "Kart ağ geçidi",
+
+  "anetServices.pairing.title": "Kart eşleştir",
+  "anetServices.pairing.description":
+    "Eşleştirme penceresini açın, ardından kartta eşleştirmeyi başlatın. Yalnızca karttaki kod burada gösterilen kodla eşleştiğinde onaylayın.",
+  "anetServices.pairing.open": "Eşleştirme penceresi açık",
+  "anetServices.pairing.openFor": "Eşleştirme penceresi açık, kalan süre: {time}",
+  "anetServices.pairing.closed": "Eşleştirme penceresi kapalı",
+  "anetServices.pairing.close": "Pencereyi kapat",
+  "anetServices.pairing.openAction": "{minutes} dakikalığına aç",
+  "anetServices.pairing.request": "Eşleştirme isteği: {card}",
+  "anetServices.pairing.waitingForCard": "Onaylandı. Kart bekleniyor.",
+  "anetServices.pairing.confirm": "Kodlar eşleşiyor",
+  "anetServices.pairing.reject": "Reddet",
+  "anetServices.pairing.waiting": "Bir kartın eşleştirmeyi başlatması bekleniyor.",
+
+  "anetServices.offer.title": "Telefon eşleştir",
+  "anetServices.offer.description":
+    "Bir telefon için eşleştirme kodu oluşturur. Kod {minutes} dakika boyunca geçerlidir ve bir kez kullanılabilir.",
+  "anetServices.offer.qrAlt": "Telefon için eşleştirme kodu",
+  "anetServices.offer.state.open": "Telefon bekleniyor",
+  "anetServices.offer.state.openFor": "Telefon bekleniyor, kalan süre: {time}",
+  "anetServices.offer.state.used": "Kullanıldı",
+  "anetServices.offer.state.withdrawn": "Geri çekildi",
+  "anetServices.offer.state.expired": "Süresi doldu",
+  "anetServices.offer.scanHint": "Eşleştirmek için bu kodu telefonla tarayın.",
+  "anetServices.offer.for": "Telefon: {name}",
+  "anetServices.offer.withdraw": "Geri çek",
+  "anetServices.offer.done": "Kapat",
+  "anetServices.offer.name": "Telefon adı (isteğe bağlı)",
+  "anetServices.offer.namePlaceholder": "Örneğin, iş telefonu",
+  "anetServices.offer.create": "Eşleştirme kodu oluştur",
+  "anetServices.offer.unnamed": "Adsız telefon",
+
+  "anetServices.cardSettings.title": "{name} ayarları",
+  "anetServices.cardSettings.description":
+    "Değişiklikler, kart bir sonraki kez bağlandığında karta iletilir.",
+  "anetServices.cardSettings.missing": "Yerel çekirdekte bu kart için ayar yok.",
+  "anetServices.cardSettings.saved": "Kart ayarları kaydedildi.",
+  "anetServices.cardSettings.name": "Karttaki ad",
+  "anetServices.cardSettings.readout": "Yanıtları sesli oku",
+  "anetServices.cardSettings.readout.always": "Her zaman",
+  "anetServices.cardSettings.readout.screen_off": "Ekran kapalıyken",
+  "anetServices.cardSettings.readout.never": "Hiçbir zaman",
+  "anetServices.cardSettings.network": "Ağ kullanımı",
+  "anetServices.cardSettings.network.ask": "Her seferinde sor",
+  "anetServices.cardSettings.network.allow": "İzin ver",
+  "anetServices.cardSettings.network.deny": "İzin verme",
+  "anetServices.cardSettings.screenOffBattery": "Pil gücündeyken ekran kapanması",
+  "anetServices.cardSettings.screenOffPower": "Şarj sırasında ekran kapanması",
+  "anetServices.cardSettings.autoLock": "Kilitleme süresi",
+  "anetServices.cardSettings.volume": "Ses düzeyi",
+  "anetServices.cardSettings.never": "Hiçbir zaman",
+  "anetServices.cardSettings.hours": "{count} sa",
+  "anetServices.cardSettings.minutes": "{count} dk",
+  "anetServices.cardSettings.seconds": "{count} sn",
+  "anetServices.cardSettings.pending": "Bazı ayarlar henüz karta ulaşmadı.",
+
+  "anetServices.data.storage.title": "Depolama",
+  "anetServices.data.storage.description": "Yerel çekirdeğin bu bilgisayarda tuttuğu veriler.",
+  "anetServices.data.memory": "Kişisel bellek",
+  "anetServices.data.memoryCount": "{count} kayıt, {chars} karakter",
+  "anetServices.data.files": "Ses kayıtları ve ekler",
+  "anetServices.data.filesCount": "{count} dosya, {size}",
+  "anetServices.data.database": "Veritabanı",
+  "anetServices.data.models": "Yerel modeller",
+  "anetServices.data.path": "Konum",
+  "anetServices.data.memory.title": "Kişisel bellek",
+  "anetServices.data.memory.description":
+    "Hatırlamak üzere saklanan notlar ve olaylar. Kayıtlar bu bilgisayarda kalır.",
+  "anetServices.data.memory.add": "Yeni kayıt",
+  "anetServices.data.memory.addAction": "Ekle",
+  "anetServices.data.memory.search": "Ara",
+  "anetServices.data.memory.searchPlaceholder": "Bir soru veya anahtar sözcükler girin",
+  "anetServices.data.memory.searchAction": "Ara",
+  "anetServices.data.memory.searchHint":
+    "Bu bilgisayarda bir kez arama yapar. Eşleşmeler kaydedilmez.",
+  "anetServices.data.memory.noMatches": "Eşleşen kayıt yok.",
+  "anetServices.data.memory.empty": "Kayıt yok.",
+  "anetServices.data.delete": "Sil",
+  "anetServices.data.recordings.title": "Ses kayıtları ve ekler",
+  "anetServices.data.recordings.description":
+    "Kartların bu bilgisayarda içerik adresine göre sakladığı dosyalar.",
+  "anetServices.data.recordings.empty": "Dosya yok.",
+
+  "anetServices.diagnostics.run.title": "Çalışma durumu",
+  "anetServices.diagnostics.run.description":
+    "anet düğümü, kart ağ geçidi, yapılandırma eşitlemesi ve yerel çekirdeğin yetenek arayüzü.",
+  "anetServices.diagnostics.node.running": "Çalışıyor",
+  "anetServices.diagnostics.node.start": "Düğümü başlat",
+  "anetServices.diagnostics.node.stop": "Düğümü durdur",
+  "anetServices.diagnostics.node.restart": "Düğümü yeniden başlat",
+  "anetServices.diagnostics.node.sync": "Yapılandırmayı eşitle",
+  "anetServices.diagnostics.gateway": "Kart ağ geçidi",
+  "anetServices.diagnostics.capabilityInterface": "Yetenek arayüzü",
+  "anetServices.diagnostics.sync": "Yapılandırma eşitlemesi",
+  "anetServices.diagnostics.gateway.listening": "{port} numaralı bağlantı noktası dinleniyor",
+  "anetServices.diagnostics.gateway.notListening": "Dinlemiyor",
+  "anetServices.diagnostics.capability.ok": "Kullanılabilir",
+  "anetServices.diagnostics.capability.failed": "Kullanılamıyor",
+  "anetServices.diagnostics.sync.failed": "Başarısız",
+  "anetServices.diagnostics.sync.never": "Henüz eşitlenmedi",
+  "anetServices.diagnostics.sync.done": "{time} eşitlendi",
+  "anetServices.diagnostics.uptime": "Çalışma süresi",
+  "anetServices.diagnostics.uptime.days": "{days} gün {hours} sa",
+  "anetServices.diagnostics.uptime.hours": "{hours} sa {minutes} dk",
+  "anetServices.diagnostics.uptime.minutes": "{minutes} dk",
+  "anetServices.diagnostics.addresses": "Adresler",
+  "anetServices.diagnostics.usage.title": "Kullanım",
+  "anetServices.diagnostics.usage.description":
+    "Tüm çağıranların yerel hizmetlere yaptığı çağrılar.",
+  "anetServices.diagnostics.usage.period": "Dönem",
+  "anetServices.diagnostics.usage.hours.24": "Son 24 saat",
+  "anetServices.diagnostics.usage.hours.168": "Son 7 gün",
+  "anetServices.diagnostics.usage.empty": "Bu dönemde çağrı yok.",
+  "anetServices.diagnostics.usage.totals":
+    "Çağrılar: {calls} · Hatalı: {failures} · Ortalama: {avg} ms",
+  "anetServices.diagnostics.usage.capability": "Yetenek",
+  "anetServices.diagnostics.usage.last": "Son çağrı",
+  "anetServices.diagnostics.policy.title": "Erişim ilkesi",
+  "anetServices.diagnostics.policy.description":
+    "Yerel çekirdeğin çağıranları nasıl kabul ettiği. Bilgi amacıyla gösterilir; paylaşım her hizmet için Hizmetler bölümünde ayarlanır.",
+  "anetServices.diagnostics.policy.none": "Yok",
+  "anetServices.diagnostics.policy.mode": "Mod",
+  "anetServices.diagnostics.policy.public": "Herkese açık yetenekler",
+  "anetServices.diagnostics.policy.allowOnly": "{id} ({count} kullanıcıyla sınırlı)",
+  "anetServices.diagnostics.policy.allow": "İzin verilen çağıranlar",
+  "anetServices.diagnostics.policy.managed": "Yönetilen eşler",
+  "anetServices.diagnostics.files.title": "Dosya konumları",
+  "anetServices.diagnostics.files.dataDir": "Veri klasörü",
+  "anetServices.diagnostics.files.log": "Günlük",
+  "anetServices.diagnostics.files.apiSocket": "Yerel arayüz",
+  "anetServices.diagnostics.files.capabilitySocket": "Yetenek arayüzü",
+  "anetServices.diagnostics.files.nodeBinary": "anet komutu",
+  "anetServices.diagnostics.files.nodeDataDir": "Düğüm verileri",
+  "anetServices.diagnostics.files.secrets": "Anahtarlar ve gizli bilgiler",
+  "anetServices.diagnostics.files.secrets.keychain": "macOS anahtar zinciri",
+  "anetServices.diagnostics.files.secrets.file": "Veri klasöründeki dosya",
+  "anetServices.diagnostics.permissions.title": "Sistem izinleri",
+  "anetServices.diagnostics.permissions.description":
+    "Yerel çekirdeğin bu Mac'teki izinleri. Yalnızca gerekli olan ve verilmemiş bir izin için işlem yapılması gerekir.",
+  "anetServices.diagnostics.permissions.unknown": "Yerel çekirdek izinlerini bildirmedi.",
+
+  "anetServices.permission.local-network": "Yerel ağ",
+  "anetServices.permission.speech-recognition": "Konuşma tanıma",
+  "anetServices.permission.keychain": "Anahtar zinciri",
+  "anetServices.permission.local-network.action":
+    "Bu ağdaki kartlar yerel çekirdeğe ulaşamıyor. Sistem Ayarları > Gizlilik ve Güvenlik > Yerel Ağ bölümünde ANet One Core seçeneğini açın.",
+  "anetServices.permission.speech-recognition.action":
+    "Sistem Ayarları > Gizlilik ve Güvenlik > Konuşma Tanıma bölümünde ANet One Core seçeneğini açın.",
+  "anetServices.permission.keychain.action":
+    "Anahtar zinciri kilitli. Yerel çekirdek, bu Mac'te oturum açmanızdan sonra saklanan anahtarları okuyabilir.",
+  "anetServices.permission.state.granted": "İzin verildi",
+  "anetServices.permission.state.denied": "İzin verilmedi",
+  "anetServices.permission.state.not-determined": "Henüz istenmedi",
+  "anetServices.permission.state.restricted": "Kısıtlı",
+  "anetServices.permission.state.unknown": "Bilinmiyor",
+  "anetServices.permission.state.notNeeded": "Gerekli değil",
+
+  "anetServices.attention.pairing_request":
+    "Bir kart eşleştirme istiyor. Kodları Cihazlar bölümünde karşılaştırın.",
+  "anetServices.attention.local_network_denied":
+    "Kartlar bu bilgisayara ulaşamıyor: yerel ağ erişimine izin verilmiyor.",
+  "anetServices.attention.node_not_running": "anet düğümü çalışmıyor.",
+  "anetServices.attention.sync_failed": "Yapılandırma eşitlemesi başarısız oldu.",
+  "anetServices.attention.gateway_not_listening": "Kart ağ geçidi dinlemiyor.",
+  "anetServices.attention.capability_socket_failed": "Yetenek arayüzü kullanılamıyor.",
+  "anetServices.attention.service_not_ready": "{service} hizmeti hazır değil.",
+  "anetServices.attention.service_not_ready.any": "Bir hizmet hazır değil.",
 };

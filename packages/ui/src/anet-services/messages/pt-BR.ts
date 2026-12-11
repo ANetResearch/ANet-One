@@ -2,35 +2,44 @@
 export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetLink.section.overview": "Visão geral",
   "anetServices.section.services": "Serviços",
+  "anetServices.section.devices": "Dispositivos",
   "anetServices.section.models": "Modelos",
-  "anetServices.checking": "Conectando ao ANet Local",
-  "anetServices.loading": "Carregando",
-  "anetServices.change.failed":
-    "Não foi possível enviar a alteração ao ANet Local. Tente novamente.",
+  "anetServices.section.data": "Dados",
+  "anetServices.section.diagnostics": "Diagnóstico",
 
-  "anetServices.offline.notInstalled.title": "O ANet Local não está disponível",
+  "anetServices.checking": "Conectando ao núcleo local",
+  "anetServices.loading": "Carregando",
+
+  "anetServices.change.failed":
+    "Não foi possível enviar a alteração ao núcleo local. Tente novamente.",
+
+  "anetServices.offline.notInstalled.title": "Os serviços locais não estão em execução",
   "anetServices.offline.notInstalled.description":
-    "O ANet Local não foi encontrado neste computador, ou a interface local está desativada. O ANet Local fornece os serviços e os modelos locais mostrados aqui; a partir da versão 0.2.0 a interface local fica ativada por padrão.",
-  "anetServices.offline.unsupported.title": "O ANet Local não está disponível neste sistema",
+    "O núcleo local do ANet One não está em execução neste computador. O estado dele e as ações para iniciá-lo estão em Componentes.",
+  "anetServices.offline.unsupported.title":
+    "Os serviços locais não estão disponíveis neste sistema",
   "anetServices.offline.unsupported.description":
-    "O ANet Local é executado no macOS. Os serviços e os modelos locais são gerenciados em um Mac que executa o ANet Local.",
-  "anetServices.offline.unavailable.title": "O ANet Local não responde",
+    "Os serviços locais do ANet One são executados no macOS. Neste sistema, o ANet One não inclui o núcleo local; por isso, dispositivos, modelos locais, dados e diagnóstico são gerenciados em um Mac.",
+  "anetServices.offline.unavailable.title": "O núcleo local não responde",
   "anetServices.offline.unavailable.description":
-    "A interface local do ANet Local existe, mas não respondeu. O ANet Local pode ter sido encerrado ou ainda estar iniciando.",
+    "O núcleo local está presente, mas não respondeu. Ele pode estar iniciando ou reiniciando.",
   "anetServices.offline.reason": "Motivo: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "falha na conexão",
   "anetServices.offline.failure.timeout": "sem resposta a tempo",
   "anetServices.offline.failure.bad-response": "resposta inesperada",
-  "anetServices.offline.failure.core-error": "o ANet Local informou um erro",
+  "anetServices.offline.failure.core-error": "o núcleo local informou um erro",
   "anetServices.offline.recheck": "Verificar novamente",
+  "anetServices.offline.openComponents": "Abrir Componentes",
 
   "anetServices.older.notice":
-    "O ANet Local instalado ({version}) é anterior à interface de núcleo local 1.0. Usuários autorizados, limites, uso por chamador e configuração do nó ficam disponíveis depois que o ANet Local for atualizado.",
+    "O núcleo local em uso ({version}) é anterior à interface de núcleo local 1.0. Usuários autorizados, limites, uso por chamador e configuração do nó ficam disponíveis depois que o núcleo local for atualizado com o ANet One.",
   "anetServices.older.unknownVersion": "versão desconhecida",
+
   "anetServices.readOnly":
-    "As configurações do ANet Local só podem ser alteradas no próprio computador.",
+    "As configurações dos serviços locais só podem ser alteradas no próprio computador.",
+
   "anetServices.older.action":
-    "O ANet Local instalado não oferece suporte a esta alteração. Ela fica disponível depois que o ANet Local for atualizado.",
+    "O núcleo local em uso não oferece suporte a esta alteração. Ela fica disponível depois que o núcleo local for atualizado com o ANet One.",
 
   "anetServices.confirm.cancel": "Cancelar",
   "anetServices.confirm.public.title": "Oferecer {service} a todos",
@@ -45,10 +54,29 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.confirm.select.consequence":
     "O modelo local em execução é interrompido; as chamadas que o usam aguardam até o novo modelo iniciar.",
   "anetServices.confirm.select.action": "Mudar de modelo",
+  "anetServices.confirm.revokeDevice.title": "Remover {name}",
+  "anetServices.confirm.revokeDevice.consequence":
+    "O dispositivo não poderá mais usar os serviços locais deste computador. Para usá-lo novamente, pareie-o outra vez.",
+  "anetServices.confirm.revokeDevice.action": "Remover dispositivo",
+  "anetServices.confirm.clearKey.title": "Remover a chave de {name}",
+  "anetServices.confirm.clearKey.consequence":
+    "Os serviços que usam este provedor deixam de funcionar até que uma chave seja informada novamente.",
+  "anetServices.confirm.clearKey.action": "Remover chave",
+  "anetServices.confirm.deleteMemory.title": "Excluir esta entrada",
+  "anetServices.confirm.deleteMemory.consequence":
+    "A entrada é removida da memória pessoal deste computador. Esta ação não pode ser desfeita.",
+  "anetServices.confirm.deleteRecording.title": "Excluir {name}",
+  "anetServices.confirm.deleteRecording.consequence":
+    "O arquivo é removido deste computador. Esta ação não pode ser desfeita.",
+  "anetServices.confirm.delete.action": "Excluir",
+  "anetServices.confirm.stopNode.title": "Parar o nó anet",
+  "anetServices.confirm.stopNode.consequence":
+    "Os serviços compartilhados com usuários autorizados ou com todos não podem ser acessados na ANet até que o nó seja iniciado novamente.",
+  "anetServices.confirm.stopNode.action": "Parar nó",
 
   "anetServices.inference.title": "Inferência local",
   "anetServices.inference.description":
-    "O modelo de linguagem que o ANet Local executa neste computador. A escolha e o download de modelos ficam em Modelos.",
+    "O modelo de linguagem grande que o núcleo local executa neste computador. A escolha e o download de modelos ficam em Modelos.",
   "anetServices.inference.state.absent": "Não instalado",
   "anetServices.inference.state.installing": "Instalando",
   "anetServices.inference.state.installed": "Parado",
@@ -64,17 +92,15 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.inference.start": "Iniciar",
   "anetServices.inference.stop": "Parar",
   "anetServices.inference.install": "Instalar",
-  "anetServices.inference.failure": "Motivo informado pelo ANet Local: {detail}",
-  "anetServices.inference.startAtLogin": "Iniciar ao entrar",
-  "anetServices.inference.startAtLogin.description":
-    "Carrega o modelo selecionado quando o ANet Local inicia. Ao ativar, o ANet Local também passa a abrir ao entrar na sessão.",
-  "anetServices.inference.startAtLogin.headless":
-    "Carrega o modelo selecionado quando o ANet Local inicia.",
+  "anetServices.inference.failure": "Motivo informado pelo núcleo local: {detail}",
+  "anetServices.inference.autostart": "Carregar o modelo quando o núcleo local iniciar",
+  "anetServices.inference.autostart.description":
+    "Carrega o modelo selecionado sempre que o núcleo local inicia, inclusive no login.",
   "anetServices.inference.chatUsesLocal": "Usar o modelo local no serviço de chat",
   "anetServices.inference.chatUsesLocal.description":
     "Define o mecanismo do serviço de chat. Ao desativar, é selecionado o primeiro outro mecanismo que estiver pronto.",
   "anetServices.inference.chatUsesLocal.unavailable":
-    "O serviço de chat deste ANet Local não oferece o modelo local.",
+    "O serviço de chat deste núcleo local não oferece o modelo local.",
 
   "anetServices.node.title": "Oferecer na ANet",
   "anetServices.node.description":
@@ -101,7 +127,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.node.copyCommand": "Copiar comando",
   "anetServices.node.commandCopied": "Comando copiado",
   "anetServices.node.setupOlder":
-    "Configurar o nó pelo ANet One requer uma versão mais recente do ANet Local. O nó pode ser configurado no ANet Local.",
+    "Configurar o nó pelo ANet One requer uma versão mais recente do núcleo local.",
   "anetServices.node.outcome.ok": "já pronto",
   "anetServices.node.outcome.done": "concluído",
   "anetServices.node.outcome.needs_action": "requer ação",
@@ -138,15 +164,16 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.list.title": "Serviços",
   "anetServices.list.description":
-    "Cada serviço é executado no ANet Local. As alterações são enviadas ao ANet Local, e os valores mostrados são lidos novamente dele.",
-  "anetServices.list.empty": "O ANet Local não informa nenhum serviço.",
+    "Cada serviço é executado no núcleo local. As alterações são enviadas ao núcleo local, e os valores mostrados são lidos novamente dele.",
+  "anetServices.list.empty": "O núcleo local não informa nenhum serviço.",
+
   "anetServices.service.off": "Desativado",
   "anetServices.service.ready": "Pronto",
   "anetServices.service.notReady": "Não está pronto",
   "anetServices.service.enable": "Oferecer {service}",
   "anetServices.service.expand": "Mostrar as configurações de {service}",
   "anetServices.service.collapse": "Ocultar as configurações de {service}",
-  "anetServices.service.note": "O ANet Local informa: {note}",
+  "anetServices.service.note": "O núcleo local informa: {note}",
   "anetServices.service.engine": "Mecanismo",
   "anetServices.service.engineNotReady": "{engine} (não está pronto)",
   "anetServices.service.scope": "Compartilhamento",
@@ -180,6 +207,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.service.recordings.title": "Armazenamento de gravações",
   "anetServices.service.recordings.summary":
     "Guarda gravações e anexos do cartão por endereço de conteúdo. Os dados ficam neste computador.",
+
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Modelo local (MLX)",
   "anetServices.engine.openai": "Interface compatível com OpenAI",
@@ -187,6 +215,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.engine.local": "Modelo local",
   "anetServices.engine.network": "Rede ANet",
   "anetServices.engine.pipeline": "Processamento local",
+
   "anetServices.scope.mine": "Somente meus cartões",
   "anetServices.scope.mine.description":
     "Somente os ANet Card pareados do proprietário podem chamar este serviço.",
@@ -197,11 +226,11 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.scope.public.description":
     "Qualquer usuário da ANet, dentro dos limites para outros usuários da ANet.",
   "anetServices.scope.personalData":
-    "Este serviço contém dados pessoais. O ANet Local não o oferece a todos.",
+    "Este serviço contém dados pessoais. O núcleo local não o oferece a todos.",
 
   "anetServices.grants.title": "Usuários autorizados",
   "anetServices.grants.older":
-    "Gerenciar usuários autorizados requer uma versão mais recente do ANet Local.",
+    "Gerenciar usuários autorizados requer uma versão mais recente do núcleo local.",
   "anetServices.grants.scopeHint":
     "Os usuários autorizados só podem chamar este serviço quando o compartilhamento está definido como Usuários autorizados.",
   "anetServices.grants.empty": "Nenhum usuário autorizado.",
@@ -235,7 +264,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.grants.labelTooLong": "O rótulo tem mais de 60 caracteres.",
 
   "anetServices.limits.title": "Limites",
-  "anetServices.limits.older": "Os limites requerem uma versão mais recente do ANet Local.",
+  "anetServices.limits.older": "Os limites requerem uma versão mais recente do núcleo local.",
   "anetServices.limits.class.card": "Meus cartões",
   "anetServices.limits.class.peer": "Outros usuários da ANet",
   "anetServices.limits.perCallerPerMinute": "Por chamador, últimos 60 segundos",
@@ -249,7 +278,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.limits.reset": "Restaurar padrões",
 
   "anetServices.usage.title": "Últimas 24 horas",
-  "anetServices.usage.older": "O uso por chamador requer uma versão mais recente do ANet Local.",
+  "anetServices.usage.older": "O uso por chamador requer uma versão mais recente do núcleo local.",
   "anetServices.usage.calls24h": "Chamadas: {count}",
   "anetServices.usage.empty": "Nenhuma chamada nas últimas 24 horas.",
   "anetServices.usage.totals":
@@ -275,33 +304,33 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.try.embedding": "Vetores: {count}, dimensão {dimension}",
 
   "anetServices.refusal.personal_data_not_public":
-    "O ANet Local não oferece a todos os serviços com dados pessoais.",
-  "anetServices.refusal.bad_scope": "O ANet Local não aceitou esta opção de compartilhamento.",
+    "O núcleo local não oferece a todos os serviços com dados pessoais.",
+  "anetServices.refusal.bad_scope": "O núcleo local não aceitou esta opção de compartilhamento.",
   "anetServices.refusal.bad_engine": "Este mecanismo não está disponível para o serviço.",
   "anetServices.refusal.bad_limits":
-    "O ANet Local não aceitou estes limites. Cada limite é um número inteiro de 0 a 1.000.000.",
-  "anetServices.refusal.bad_model": "O ANet Local não conhece este modelo.",
+    "O núcleo local não aceitou estes limites. Cada limite é um número inteiro de 0 a 1.000.000.",
+  "anetServices.refusal.bad_model": "O núcleo local não conhece este modelo.",
   "anetServices.refusal.not_installed": "O modelo local não está instalado.",
   "anetServices.refusal.no_such_grant":
     "Este usuário não está mais na lista. A lista foi lida novamente.",
-  "anetServices.refusal.bad_grants": "O ANet Local não aceitou a lista de usuários autorizados.",
+  "anetServices.refusal.bad_grants": "O núcleo local não aceitou a lista de usuários autorizados.",
   "anetServices.refusal.duplicate_grant": "Este usuário já está na lista.",
   "anetServices.refusal.too_many_grants": "Um serviço pode ter no máximo 500 usuários autorizados.",
   "anetServices.refusal.aid_required": "É necessário informar um AID.",
   "anetServices.refusal.bad_aid":
-    "O ANet Local não aceitou este AID. Um AID começa com bafy e tem de 41 a 128 letras e dígitos.",
+    "O núcleo local não aceitou este AID. Um AID começa com bafy e tem de 41 a 128 letras e dígitos.",
   "anetServices.refusal.bad_label":
-    "O ANet Local não aceitou este rótulo. Um rótulo tem no máximo 60 caracteres.",
-  "anetServices.refusal.bad_expires_at": "O ANet Local não aceitou esta data de validade.",
+    "O núcleo local não aceitou este rótulo. Um rótulo tem no máximo 60 caracteres.",
+  "anetServices.refusal.bad_expires_at": "O núcleo local não aceitou esta data de validade.",
   "anetServices.refusal.bad_enabled":
-    "O ANet Local não aceitou esta alteração do status do usuário.",
-  "anetServices.refusal.no_such_service": "O ANet Local não oferece mais este serviço.",
+    "O núcleo local não aceitou esta alteração do status do usuário.",
+  "anetServices.refusal.no_such_service": "O núcleo local não oferece mais este serviço.",
   "anetServices.refusal.provider_not_configured":
-    "O provedor de modelos deste mecanismo não está configurado no ANet Local.",
+    "O provedor de modelos deste mecanismo não está configurado. As chaves são informadas em Modelos.",
   "anetServices.refusal.engine_unavailable": "O mecanismo não está disponível no momento.",
   "anetServices.refusal.engine_failed": "O mecanismo informou um erro.",
   "anetServices.refusal.no_such_action":
-    "O ANet Local não oferece suporte a esta ação no modo de execução atual.",
+    "O núcleo local não oferece suporte a esta ação no modo atual.",
   "anetServices.refusal.node_not_running": "O nó anet não está em execução.",
   "anetServices.refusal.not_allowed":
     "A opção de compartilhamento deste serviço não permite a chamada.",
@@ -310,20 +339,32 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
     "O limite deste serviço foi atingido. Ele poderá ser chamado novamente em {seconds} s.",
   "anetServices.refusal.rate_limited.later":
     "O limite deste serviço foi atingido. Ele poderá ser chamado novamente mais tarde.",
+  "anetServices.refusal.no_such_card":
+    "Este dispositivo não está mais pareado. A lista foi lida novamente.",
+  "anetServices.refusal.no_such_session": "Esta solicitação de pareamento não está mais aberta.",
+  "anetServices.refusal.no_such_offer": "Este código de pareamento não existe mais.",
+  "anetServices.refusal.no_such_provider": "O núcleo local não conhece este provedor.",
+  "anetServices.refusal.bad_name": "O núcleo local não aceitou este nome.",
+  "anetServices.refusal.bad_settings": "O núcleo local não aceitou estas configurações.",
+  "anetServices.refusal.bad_key": "O núcleo local não aceitou esta chave.",
+  "anetServices.refusal.unsafe_qr":
+    "O código de pareamento não pode ser exibido com segurança. Retire-o e crie um novo.",
+  "anetServices.refusal.text_required": "Digite um texto primeiro.",
+  "anetServices.refusal.bad_cid": "O núcleo local não aceitou esta referência de arquivo.",
   "anetServices.refusal.unexpected_result":
-    "O ANet Local retornou um resultado em formato inesperado.",
-  "anetServices.refusal.other": "O ANet Local não aceitou a alteração ({code}).",
+    "O núcleo local retornou um resultado em formato inesperado.",
+  "anetServices.refusal.other": "O núcleo local não aceitou a alteração ({code}).",
 
   "anetServices.models.title": "Modelo local",
   "anetServices.models.description":
-    "Modelos que o ANet Local pode executar neste computador. O ANet Local realiza os downloads e a seleção.",
+    "Modelos que o núcleo local pode executar neste computador. O núcleo local realiza os downloads e a seleção.",
   "anetServices.models.source": "Origem do download",
   "anetServices.models.sourceUnknown": "Não definida",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Espelho do Hugging Face",
   "anetServices.models.verify":
     "Cada arquivo baixado é verificado com a soma SHA-256 publicada pela origem, quando ela a fornece. O ModelScope fornece somas de verificação.",
-  "anetServices.models.empty": "O ANet Local não lista nenhum modelo.",
+  "anetServices.models.empty": "O núcleo local não lista nenhum modelo.",
   "anetServices.models.selected": "Selecionado",
   "anetServices.models.meta": "Download de {size} · cerca de {memory} GB de memória",
   "anetServices.models.state.installed": "Instalado",
@@ -332,13 +373,247 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.models.download": "Baixar",
   "anetServices.models.select": "Selecionar",
 
-  "anetServices.providers.title": "Provedores de modelos do ANet Local",
+  "anetServices.providers.title": "Provedores de modelos",
   "anetServices.providers.description":
-    "O ANet One mostra apenas se um provedor está configurado. O ANet One não lê, não mostra nem envia as chaves dos provedores; elas são gerenciadas no ANet Local.",
-  "anetServices.providers.empty": "O ANet Local não informa nenhum provedor.",
+    "As chaves são enviadas uma única vez ao núcleo local, que as armazena neste computador. As chaves nunca são lidas de volta nem exibidas; apenas é mostrado se um provedor está configurado.",
   "anetServices.providers.configured": "Configurado",
   "anetServices.providers.notConfigured": "Não configurado",
-  "anetServices.providers.open": "Abrir Modelos no ANet Local",
-  "anetServices.providers.openUnavailable":
-    "O ANet Local não conseguiu abrir sua janela. Ele pode estar em execução sem janela.",
+  "anetServices.providers.key": "Chave",
+  "anetServices.providers.keyPlaceholder": "Informe a chave",
+  "anetServices.providers.keyReplacePlaceholder":
+    "Há uma chave definida. Informe uma nova chave para substituí-la",
+  "anetServices.providers.keySet": "Salvar chave",
+  "anetServices.providers.keyReplace": "Substituir chave",
+  "anetServices.providers.keyClear": "Remover chave",
+  "anetServices.providers.keyHint":
+    "A chave é enviada ao núcleo local ao ser salva e não é exibida novamente.",
+  "anetServices.providers.keyInvalid.empty": "Informe a chave.",
+  "anetServices.providers.keyInvalid.tooLong": "A chave tem mais de 512 caracteres.",
+  "anetServices.providers.keyInvalid.invalid":
+    "A chave não pode conter espaços nem caracteres de controle.",
+  "anetServices.providers.keySaved": "A chave de {name} foi salva.",
+  "anetServices.providers.chatModel": "Modelo de chat",
+  "anetServices.providers.voice": "Voz",
+  "anetServices.providers.baseUrl": "Endereço da interface",
+  "anetServices.providers.baseUrlInvalid":
+    "O endereço da interface deve ser um endereço http ou https.",
+  "anetServices.providers.model": "Modelo",
+  "anetServices.providers.detected": "Serviços compatíveis com OpenAI encontrados neste computador",
+  "anetServices.providers.inUse": "Em uso",
+  "anetServices.providers.use": "Usar",
+  "anetServices.providers.appleVoice": "Voz para síntese de fala neste computador",
+  "anetServices.providers.appleVoiceDefault": "Padrão do sistema",
+  "anetServices.providers.test": "Testar",
+  "anetServices.providers.testDone": "O provedor respondeu em {ms} ms: {reply}",
+
+  "anetServices.engines.title": "Outros mecanismos",
+  "anetServices.engines.description":
+    "Mecanismos que o núcleo local executa neste computador além do modelo de linguagem grande.",
+  "anetServices.engines.loaded": "Carregado",
+  "anetServices.engines.notLoaded": "Não carregado",
+  "anetServices.engines.load": "Carregar",
+  "anetServices.engines.unload": "Descarregar",
+  "anetServices.engines.installed": "Instalado",
+  "anetServices.engines.notInstalled": "Não instalado",
+  "anetServices.engines.install": "Instalar",
+  "anetServices.engines.dimension": "Dimensão {dimension}",
+  "anetServices.engines.asr": "Reconhecimento de fala neste computador",
+  "anetServices.engines.asrUnsupported": "Sem suporte nesta versão do macOS.",
+  "anetServices.engines.voices": "Vozes: {count}",
+
+  "anetServices.devices.title": "Dispositivos",
+  "anetServices.devices.description":
+    "Os ANet Card e os telefones pareados com o núcleo local deste computador.",
+  "anetServices.devices.empty": "Nenhum dispositivo está pareado.",
+  "anetServices.devices.kind.card": "ANet Card",
+  "anetServices.devices.kind.phone": "Telefone",
+  "anetServices.devices.kind.other": "Dispositivo",
+  "anetServices.devices.state.online": "Conectado",
+  "anetServices.devices.state.offline": "Não conectado",
+  "anetServices.devices.state.never": "Nunca conectado",
+  "anetServices.devices.lastSeen": "Última conexão: {time}",
+  "anetServices.devices.pendingSync": "Alterações aguardando o dispositivo",
+  "anetServices.devices.displayName": "Exibido no cartão como {name}",
+  "anetServices.devices.settings": "Configurações",
+  "anetServices.devices.rename": "Renomear",
+  "anetServices.devices.revoke": "Remover",
+  "anetServices.devices.renameTitle": "Renomear dispositivo",
+  "anetServices.devices.renameDescription":
+    "O nome é exibido no ANet One e na lista de dispositivos do núcleo local.",
+  "anetServices.devices.name": "Nome",
+  "anetServices.devices.nameInvalid":
+    "Um nome tem no máximo {max} caracteres e nenhum caractere de controle.",
+  "anetServices.devices.save": "Salvar",
+  "anetServices.devices.wakeCards": "Despertar os cartões pela rede local",
+  "anetServices.devices.wakeCards.description":
+    "Os cartões pareados na mesma rede são despertados quando há uma resposta ou um aviso aguardando por eles.",
+  "anetServices.devices.gateway": "Gateway de cartões",
+
+  "anetServices.pairing.title": "Parear um cartão",
+  "anetServices.pairing.description":
+    "Abra a janela de pareamento e, em seguida, inicie o pareamento no cartão. Confirme somente quando o código no cartão for igual ao código mostrado aqui.",
+  "anetServices.pairing.open": "Janela de pareamento aberta",
+  "anetServices.pairing.openFor": "Janela de pareamento aberta, tempo restante: {time}",
+  "anetServices.pairing.closed": "Janela de pareamento fechada",
+  "anetServices.pairing.close": "Fechar janela",
+  "anetServices.pairing.openAction": "Abrir por {minutes} minutos",
+  "anetServices.pairing.request": "Solicitação de pareamento de {card}",
+  "anetServices.pairing.waitingForCard": "Confirmado. Aguardando o cartão.",
+  "anetServices.pairing.confirm": "Os códigos conferem",
+  "anetServices.pairing.reject": "Rejeitar",
+  "anetServices.pairing.waiting": "Aguardando um cartão iniciar o pareamento.",
+
+  "anetServices.offer.title": "Parear um telefone",
+  "anetServices.offer.description":
+    "Cria um código de pareamento para um telefone. O código é válido por {minutes} minutos e pode ser usado uma única vez.",
+  "anetServices.offer.qrAlt": "Código de pareamento para um telefone",
+  "anetServices.offer.state.open": "Aguardando o telefone",
+  "anetServices.offer.state.openFor": "Aguardando o telefone, tempo restante: {time}",
+  "anetServices.offer.state.used": "Usado",
+  "anetServices.offer.state.withdrawn": "Retirado",
+  "anetServices.offer.state.expired": "Expirado",
+  "anetServices.offer.scanHint": "Escaneie este código com o telefone para pareá-lo.",
+  "anetServices.offer.for": "Para: {name}",
+  "anetServices.offer.withdraw": "Retirar",
+  "anetServices.offer.done": "Fechar",
+  "anetServices.offer.name": "Nome do telefone (opcional)",
+  "anetServices.offer.namePlaceholder": "Por exemplo, telefone do trabalho",
+  "anetServices.offer.create": "Criar código de pareamento",
+  "anetServices.offer.unnamed": "Telefone sem nome",
+
+  "anetServices.cardSettings.title": "Configurações de {name}",
+  "anetServices.cardSettings.description":
+    "As alterações são entregues ao cartão na próxima vez que ele se conectar.",
+  "anetServices.cardSettings.missing": "O núcleo local não tem configurações para este cartão.",
+  "anetServices.cardSettings.saved": "As configurações do cartão foram salvas.",
+  "anetServices.cardSettings.name": "Nome no cartão",
+  "anetServices.cardSettings.readout": "Ler respostas em voz alta",
+  "anetServices.cardSettings.readout.always": "Sempre",
+  "anetServices.cardSettings.readout.screen_off": "Com a tela desligada",
+  "anetServices.cardSettings.readout.never": "Nunca",
+  "anetServices.cardSettings.network": "Uso da rede",
+  "anetServices.cardSettings.network.ask": "Perguntar a cada vez",
+  "anetServices.cardSettings.network.allow": "Permitir",
+  "anetServices.cardSettings.network.deny": "Não permitir",
+  "anetServices.cardSettings.screenOffBattery": "Desligamento da tela na bateria",
+  "anetServices.cardSettings.screenOffPower": "Desligamento da tela durante o carregamento",
+  "anetServices.cardSettings.autoLock": "Bloquear após",
+  "anetServices.cardSettings.volume": "Volume",
+  "anetServices.cardSettings.never": "Nunca",
+  "anetServices.cardSettings.hours": "{count} h",
+  "anetServices.cardSettings.minutes": "{count} min",
+  "anetServices.cardSettings.seconds": "{count} s",
+  "anetServices.cardSettings.pending": "Algumas configurações ainda não chegaram ao cartão.",
+
+  "anetServices.data.storage.title": "Armazenamento",
+  "anetServices.data.storage.description": "Dados que o núcleo local mantém neste computador.",
+  "anetServices.data.memory": "Memória pessoal",
+  "anetServices.data.memoryCount": "{count} entradas, {chars} caracteres",
+  "anetServices.data.files": "Gravações e anexos",
+  "anetServices.data.filesCount": "{count} arquivos, {size}",
+  "anetServices.data.database": "Banco de dados",
+  "anetServices.data.models": "Modelos locais",
+  "anetServices.data.path": "Local",
+  "anetServices.data.memory.title": "Memória pessoal",
+  "anetServices.data.memory.description":
+    "Notas e eventos guardados para consulta posterior. As entradas ficam neste computador.",
+  "anetServices.data.memory.add": "Nova entrada",
+  "anetServices.data.memory.addAction": "Adicionar",
+  "anetServices.data.memory.search": "Pesquisar",
+  "anetServices.data.memory.searchPlaceholder": "Digite uma pergunta ou palavras-chave",
+  "anetServices.data.memory.searchAction": "Pesquisar",
+  "anetServices.data.memory.searchHint":
+    "Executa uma pesquisa neste computador. Os resultados não são salvos.",
+  "anetServices.data.memory.noMatches": "Nenhuma entrada correspondente.",
+  "anetServices.data.memory.empty": "Nenhuma entrada.",
+  "anetServices.data.delete": "Excluir",
+  "anetServices.data.recordings.title": "Gravações e anexos",
+  "anetServices.data.recordings.description":
+    "Arquivos que os cartões armazenaram neste computador, por endereço de conteúdo.",
+  "anetServices.data.recordings.empty": "Nenhum arquivo.",
+
+  "anetServices.diagnostics.run.title": "Estado de execução",
+  "anetServices.diagnostics.run.description":
+    "O nó anet, o gateway de cartões, a sincronização da configuração e a interface de recursos do núcleo local.",
+  "anetServices.diagnostics.node.running": "Em execução",
+  "anetServices.diagnostics.node.start": "Iniciar nó",
+  "anetServices.diagnostics.node.stop": "Parar nó",
+  "anetServices.diagnostics.node.restart": "Reiniciar nó",
+  "anetServices.diagnostics.node.sync": "Sincronizar configuração",
+  "anetServices.diagnostics.gateway": "Gateway de cartões",
+  "anetServices.diagnostics.capabilityInterface": "Interface de recursos",
+  "anetServices.diagnostics.sync": "Sincronização da configuração",
+  "anetServices.diagnostics.gateway.listening": "Escutando na porta {port}",
+  "anetServices.diagnostics.gateway.notListening": "Não está escutando",
+  "anetServices.diagnostics.capability.ok": "Disponível",
+  "anetServices.diagnostics.capability.failed": "Não disponível",
+  "anetServices.diagnostics.sync.failed": "Falhou",
+  "anetServices.diagnostics.sync.never": "Ainda não sincronizado",
+  "anetServices.diagnostics.sync.done": "Última sincronização: {time}",
+  "anetServices.diagnostics.uptime": "Tempo em execução",
+  "anetServices.diagnostics.uptime.days": "{days} d {hours} h",
+  "anetServices.diagnostics.uptime.hours": "{hours} h {minutes} min",
+  "anetServices.diagnostics.uptime.minutes": "{minutes} min",
+  "anetServices.diagnostics.addresses": "Endereços",
+  "anetServices.diagnostics.usage.title": "Uso",
+  "anetServices.diagnostics.usage.description":
+    "Chamadas aos serviços locais de todos os chamadores.",
+  "anetServices.diagnostics.usage.period": "Período",
+  "anetServices.diagnostics.usage.hours.24": "Últimas 24 horas",
+  "anetServices.diagnostics.usage.hours.168": "Últimos 7 dias",
+  "anetServices.diagnostics.usage.empty": "Nenhuma chamada neste período.",
+  "anetServices.diagnostics.usage.totals":
+    "Chamadas: {calls} · Com erro: {failures} · Média: {avg} ms",
+  "anetServices.diagnostics.usage.capability": "Recurso",
+  "anetServices.diagnostics.usage.last": "Última chamada",
+  "anetServices.diagnostics.policy.title": "Política de acesso",
+  "anetServices.diagnostics.policy.description":
+    "Como o núcleo local admite chamadores. Exibido apenas para referência; o compartilhamento de cada serviço é definido em Serviços.",
+  "anetServices.diagnostics.policy.none": "Nenhum",
+  "anetServices.diagnostics.policy.mode": "Modo",
+  "anetServices.diagnostics.policy.public": "Recursos públicos",
+  "anetServices.diagnostics.policy.allowOnly": "{id} (limitado a {count} usuários)",
+  "anetServices.diagnostics.policy.allow": "Chamadores permitidos",
+  "anetServices.diagnostics.policy.managed": "Pares gerenciados",
+  "anetServices.diagnostics.files.title": "Locais dos arquivos",
+  "anetServices.diagnostics.files.dataDir": "Pasta de dados",
+  "anetServices.diagnostics.files.log": "Registro",
+  "anetServices.diagnostics.files.apiSocket": "Interface local",
+  "anetServices.diagnostics.files.capabilitySocket": "Interface de recursos",
+  "anetServices.diagnostics.files.nodeBinary": "Comando anet",
+  "anetServices.diagnostics.files.nodeDataDir": "Dados do nó",
+  "anetServices.diagnostics.files.secrets": "Chaves e segredos",
+  "anetServices.diagnostics.files.secrets.keychain": "Chaveiro do macOS",
+  "anetServices.diagnostics.files.secrets.file": "Arquivo na pasta de dados",
+  "anetServices.diagnostics.permissions.title": "Permissões do sistema",
+  "anetServices.diagnostics.permissions.description":
+    "Permissões do núcleo local neste Mac. Somente uma permissão necessária e ausente requer ação.",
+  "anetServices.diagnostics.permissions.unknown": "O núcleo local não informou suas permissões.",
+
+  "anetServices.permission.local-network": "Rede local",
+  "anetServices.permission.speech-recognition": "Reconhecimento de fala",
+  "anetServices.permission.keychain": "Chaveiro",
+  "anetServices.permission.local-network.action":
+    "Os cartões nesta rede não conseguem acessar o núcleo local. Ative o ANet One Core em Ajustes do Sistema > Privacidade e Segurança > Rede Local.",
+  "anetServices.permission.speech-recognition.action":
+    "Ative o ANet One Core em Ajustes do Sistema > Privacidade e Segurança > Reconhecimento de Fala.",
+  "anetServices.permission.keychain.action":
+    "O chaveiro está bloqueado. O núcleo local poderá ler as chaves armazenadas depois que você fizer login neste Mac.",
+  "anetServices.permission.state.granted": "Permitido",
+  "anetServices.permission.state.denied": "Não permitido",
+  "anetServices.permission.state.not-determined": "Ainda não solicitado",
+  "anetServices.permission.state.restricted": "Restrito",
+  "anetServices.permission.state.unknown": "Desconhecido",
+  "anetServices.permission.state.notNeeded": "Não necessário",
+
+  "anetServices.attention.pairing_request":
+    "Um cartão solicita pareamento. Compare os códigos em Dispositivos.",
+  "anetServices.attention.local_network_denied":
+    "Os cartões não conseguem acessar este computador: o acesso à rede local não é permitido.",
+  "anetServices.attention.node_not_running": "O nó anet não está em execução.",
+  "anetServices.attention.sync_failed": "A sincronização da configuração falhou.",
+  "anetServices.attention.gateway_not_listening": "O gateway de cartões não está escutando.",
+  "anetServices.attention.capability_socket_failed": "A interface de recursos não está disponível.",
+  "anetServices.attention.service_not_ready": "O serviço {service} não está pronto.",
+  "anetServices.attention.service_not_ready.any": "Um serviço não está pronto.",
 };

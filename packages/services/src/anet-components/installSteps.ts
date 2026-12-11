@@ -23,9 +23,9 @@ export interface ANetComponentsTiming {
   readonly versionTimeoutMs: number;
   /** `anet-inbox install --service` 与 `uninstall` 的时限。 */
   readonly commandTimeoutMs: number;
-  /** 请 ANet Local 退出后等待它退出的时限。 */
+  /** 请本机核心或独立的 ANet Local 退出后，等待它退出、套接字消失的时限。 */
   readonly quitWaitMs: number;
-  /** 启动 ANet Local 后等待它的本机接口或数据目录出现的时限。 */
+  /** 启动本机核心后等待它的本机接口应答的时限。 */
   readonly appStartWaitMs: number;
   readonly pollMs: number;
 }
@@ -46,6 +46,8 @@ export interface InstallerContext {
   /** 外部命令的环境（componentCommandEnv）。 */
   readonly env: NodeJS.ProcessEnv;
   readonly timing: ANetComponentsTiming;
+  /** 本构建携带本机核心（macOS）：ANet Inbox 注册前等待核心出现。 */
+  readonly coreCarried: boolean;
 }
 
 export interface ComponentProbe {
@@ -189,7 +191,7 @@ export function anetDaemonRunning(executables: ReadonlySet<string> | null): bool
   return false;
 }
 
-/** ANet Local 是否在这台电脑上（ANet Inbox 据此把声明交给它，而不需要节点正在运行）。 */
+/** 本机核心是否在这台电脑上运行过（ANet Inbox 据此把声明交给它，而不需要节点正在运行）。 */
 export async function anetLocalPresent(layout: ANetComponentsLayout): Promise<boolean> {
   for (const marker of layout.anetLocalMarkers) if (await exists(marker)) return true;
   return false;
@@ -198,7 +200,7 @@ export async function anetLocalPresent(layout: ANetComponentsLayout): Promise<bo
 /** 版本相同时比较已安装文件与随包摘要。 */
 export async function installedMatches(
   context: InstallerContext,
-  entry: ANetComponentManifestEntry,
+  entry: ANetComponentManifestEntry & { readonly id: "anet" | "anet-inbox" },
 ): Promise<boolean | null> {
   const digest = await digestOrNull(entry.kind, componentTarget(context.layout, entry.id));
   return digest === null ? null : digest === entry.sha256;

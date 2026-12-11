@@ -320,3 +320,8 @@ Current patches
    * - ``0069-lockfile-version.patch``
      - The version recorded in ``package-lock.json`` follows the release
        version.
+   * - ``0070-local-core-fused.patch``
+     - The local core runs in the background inside ANet One under a per-user
+       launchd agent; the standalone application is migrated away; the ANet
+       page gains Devices, Data and Diagnostics (``specs/anet-components.md``,
+       ``specs/anet-local-core-link.md``).

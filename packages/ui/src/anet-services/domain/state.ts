@@ -1,17 +1,23 @@
 import type {
+  ANetLocalAttention,
   ANetLocalCore,
+  ANetLocalDevices,
+  ANetLocalDiagnostics,
+  ANetLocalEngines,
   ANetLocalInference,
   ANetLocalNode,
   ANetLocalOffline,
-  ANetLocalProvider,
+  ANetLocalProviders,
   ANetLocalServiceEntry,
   ANetLocalServiceUsage,
+  ANetLocalStorage,
+  ANetLocalUsageReport,
 } from "@/anet-services/contract.js";
 import type { ANetLocalConnection } from "@/anet-services/domain/polling.js";
 
 /**
- * 分区对核心的最近一次读取结果。唯一数据源是 ANet Local；这里只保存分区打开期间的最近应答，
- * 离线时清空数据，避免对已不可用的核心显示可点的操作。
+ * 分区对核心的最近一次读取结果。唯一数据源是本机核心；这里只保存分区打开期间的最近应答，
+ * 离线时清空数据，避免对已不可用的核心显示可点的操作。服务商密钥从不进入这里。
  */
 export interface ANetLocalViewState {
   readonly connection: ANetLocalConnection;
@@ -20,7 +26,14 @@ export interface ANetLocalViewState {
   readonly services: readonly ANetLocalServiceEntry[] | null;
   readonly inference: ANetLocalInference | null;
   readonly node: ANetLocalNode | null;
-  readonly providers: readonly ANetLocalProvider[] | null;
+  readonly providers: ANetLocalProviders | null;
+  readonly engines: ANetLocalEngines | null;
+  readonly devices: ANetLocalDevices | null;
+  readonly storage: ANetLocalStorage | null;
+  readonly diagnostics: ANetLocalDiagnostics | null;
+  readonly usageReport: ANetLocalUsageReport | null;
+  /** 核心报告的待处理事项（变化通知带来）；核心没有变化通知时为空。 */
+  readonly attention: readonly ANetLocalAttention[];
   /** 按服务的用量；null 表示核心没有按服务的用量（较早的核心）。 */
   readonly usage: Readonly<Record<string, ANetLocalServiceUsage | null>>;
 }
@@ -33,6 +46,12 @@ export const INITIAL_ANET_LOCAL_VIEW_STATE: ANetLocalViewState = {
   inference: null,
   node: null,
   providers: null,
+  engines: null,
+  devices: null,
+  storage: null,
+  diagnostics: null,
+  usageReport: null,
+  attention: [],
   usage: {},
 };
 
@@ -52,13 +71,25 @@ export type ANetLocalViewEvent =
   | { readonly type: "node"; readonly reply: Reply<{ readonly node: ANetLocalNode }> }
   | {
       readonly type: "providers";
-      readonly reply: Reply<{ readonly providers: readonly ANetLocalProvider[] }>;
+      readonly reply: Reply<{ readonly providers: ANetLocalProviders }>;
+    }
+  | { readonly type: "engines"; readonly reply: Reply<{ readonly engines: ANetLocalEngines }> }
+  | { readonly type: "devices"; readonly reply: Reply<{ readonly devices: ANetLocalDevices }> }
+  | { readonly type: "storage"; readonly reply: Reply<{ readonly storage: ANetLocalStorage }> }
+  | {
+      readonly type: "diagnostics";
+      readonly reply: Reply<{ readonly diagnostics: ANetLocalDiagnostics }>;
+    }
+  | {
+      readonly type: "usageReport";
+      readonly reply: Reply<{ readonly usage: ANetLocalUsageReport }>;
     }
   | {
       readonly type: "usage";
       readonly key: string;
       readonly reply: Reply<{ readonly usage: ANetLocalServiceUsage | null }>;
     }
+  | { readonly type: "attention"; readonly attention: readonly ANetLocalAttention[] }
   | { readonly type: "offline"; readonly offline: ANetLocalOffline };
 
 function sameJson(a: unknown, b: unknown): boolean {
@@ -87,6 +118,10 @@ export function reduceANetLocalView(
   switch (event.type) {
     case "offline":
       return goOffline(state, event.offline);
+    case "attention":
+      return sameJson(state.attention, event.attention)
+        ? state
+        : { ...state, attention: event.attention };
     case "core":
       return event.reply.state === "connected"
         ? goOnline(state, "core", event.reply.core)
@@ -107,6 +142,26 @@ export function reduceANetLocalView(
       return event.reply.state === "connected"
         ? goOnline(state, "providers", event.reply.providers)
         : goOffline(state, event.reply);
+    case "engines":
+      return event.reply.state === "connected"
+        ? goOnline(state, "engines", event.reply.engines)
+        : goOffline(state, event.reply);
+    case "devices":
+      return event.reply.state === "connected"
+        ? goOnline(state, "devices", event.reply.devices)
+        : goOffline(state, event.reply);
+    case "storage":
+      return event.reply.state === "connected"
+        ? goOnline(state, "storage", event.reply.storage)
+        : goOffline(state, event.reply);
+    case "diagnostics":
+      return event.reply.state === "connected"
+        ? goOnline(state, "diagnostics", event.reply.diagnostics)
+        : goOffline(state, event.reply);
+    case "usageReport":
+      return event.reply.state === "connected"
+        ? goOnline(state, "usageReport", event.reply.usage)
+        : goOffline(state, event.reply);
     case "usage": {
       if (event.reply.state !== "connected") return goOffline(state, event.reply);
       const usage = event.reply.usage;
@@ -125,4 +180,11 @@ export function reduceANetLocalView(
 export function inferenceBusyOf(state: ANetLocalViewState): boolean {
   const current = state.inference?.state;
   return current === "installing" || current === "starting";
+}
+
+/** 卡片配对窗口开放或有未用的手机配对码：设备读取更勤。 */
+export function pairingActiveOf(state: ANetLocalViewState): boolean {
+  const devices = state.devices;
+  if (!devices) return false;
+  return devices.pairing?.open === true || devices.offers.some((offer) => offer.state === "open");
 }

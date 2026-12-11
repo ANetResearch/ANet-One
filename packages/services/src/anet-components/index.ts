@@ -1,7 +1,19 @@
 // 浏览器安全的公共入口：只导出合同。Renderer 经 @anet-one/services 引到这里。
-export { ANET_COMPONENT_IDS, IANetComponentsService } from "./contract.js";
+export {
+  ANET_COMPONENT_IDS,
+  ANET_INSTALLABLE_COMPONENT_IDS,
+  IANetComponentsService,
+} from "./contract.js";
 export type {
   ANetComponentAction,
+  ANetCoreAction,
+  ANetCoreActionResult,
+  ANetCoreBackup,
+  ANetCoreRun,
+  ANetCorePermission,
+  ANetCoreState,
+  ANetCoreStatus,
+  ANetInstallableComponentId,
   ANetComponentActionResult,
   ANetComponentComparison,
   ANetComponentId,

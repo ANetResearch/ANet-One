@@ -3,15 +3,19 @@ import type {
   ANetComponentActionResult,
   ANetComponentStatus,
   ANetComponentsActivity,
+  ANetCoreStatus,
 } from "@anet-one/services";
 import {
   availabilityMessageOf,
   componentRowOf,
+  coreResultViewOf,
+  coreViewOf,
   resultViewOf,
   stepViewOf,
 } from "@/anet-components/domain/components.js";
 import {
   ANET_COMPONENTS_NOTICE_RECENT_MS,
+  noticeMessagesOf,
   noticePlanOf,
   shouldAnnounceFinished,
 } from "@/anet-components/domain/notice.js";
@@ -95,8 +99,8 @@ describe("component rows", () => {
       ),
     ).toMatchObject({ state: "not-carried", primary: null, uninstall: false });
     expect(
-      componentRowOf(status({ id: "anet-local", kind: "app", supported: false, location: null })),
-    ).toMatchObject({ state: "unsupported", name: "ANet Local", primary: null, uninstall: false });
+      componentRowOf(status({ id: "anet-inbox", kind: "app", supported: false, location: null })),
+    ).toMatchObject({ state: "unsupported", name: "ANet Inbox", primary: null, uninstall: false });
   });
 
   it("explains a build without components", () => {
@@ -150,9 +154,9 @@ describe("first launch notice", () => {
       { id: "anet", action: "install", fromVersion: null, toVersion: "0.3.9", state: "done" },
       {
         id: "anet-local",
-        action: "install",
-        fromVersion: null,
-        toVersion: "0.5.0",
+        action: "setup",
+        fromVersion: "0.2.3",
+        toVersion: "0.3.0",
         state: "running",
       },
       {
@@ -176,7 +180,9 @@ describe("first launch notice", () => {
       poll: true,
       view: {
         phase: "running",
-        items: ["anet 0.3.9", "ANet Local 0.5.0", "ANet Inbox 0.1.0"],
+        // 本机核心的设置不作为一个应用列出。
+        items: ["anet 0.3.9", "ANet Inbox 0.1.0"],
+        core: "running",
         finished: 1,
         total: 3,
         failed: 0,
@@ -208,6 +214,138 @@ describe("first launch notice", () => {
     expect(shouldAnnounceFinished(view, false, 50_001 + ANET_COMPONENTS_NOTICE_RECENT_MS)).toBe(
       false,
     );
+  });
+});
+
+describe("local core", () => {
+  const core = (overrides: Partial<ANetCoreStatus> = {}): ANetCoreStatus => ({
+    state: "running",
+    version: "0.3.0",
+    carriedVersion: "0.3.0",
+    location: "/Applications/ANet One.app/Contents/Resources/anet-components/ANet Local.app",
+    mode: "background",
+    keepRunning: true,
+    standalone: null,
+    permissions: [],
+    failure: null,
+    lastRun: null,
+    backup: null,
+    restored: false,
+    ...overrides,
+  });
+
+  it("offers only the actions that make sense in each state", () => {
+    const views = (
+      [
+        "running",
+        "needs-permission",
+        "starting",
+        "failed",
+        "stopped",
+        "not-included",
+        "unsupported",
+      ] as const
+    ).map((state) => {
+      const view = coreViewOf(core({ state }));
+      return [state, view.shape, view.stateKey, view.actions, view.keepRunningEditable];
+    });
+    expect(views).toEqual([
+      ["running", "current", "anetComponents.core.state.running", ["stop", "restart"], true],
+      [
+        "needs-permission",
+        "attention",
+        "anetComponents.core.state.needs-permission",
+        ["stop", "restart"],
+        true,
+      ],
+      ["starting", "busy", "anetComponents.core.state.starting", [], true],
+      ["failed", "attention", "anetComponents.core.state.failed", ["start"], true],
+      ["stopped", "absent", "anetComponents.core.state.stopped", ["start"], true],
+      ["not-included", "absent", "anetComponents.core.state.not-included", [], false],
+      ["unsupported", "absent", "anetComponents.core.state.unsupported", [], false],
+    ]);
+    expect(coreViewOf(core({ state: "stopped", restored: true })).stateKey).toBe(
+      "anetComponents.core.state.restored",
+    );
+  });
+
+  it("explains failures and offers restore only while the earlier version is kept", () => {
+    expect(
+      coreViewOf(core({ state: "failed", failure: { code: "not-signed", detail: "adhoc" } }))
+        .failure,
+    ).toEqual({ key: "anetComponents.code.not-signed", raw: null, detail: "adhoc" });
+    expect(
+      coreViewOf(core({ state: "failed", failure: { code: "EACCES", detail: null } })).failure,
+    ).toEqual({ key: null, raw: "EACCES", detail: null });
+    const backup = { movedAt: 1, version: "0.2.3", secrets: true, keepUntil: 2 };
+    expect(coreViewOf(core({ backup })).canRestore).toBe(true);
+    expect(coreViewOf(core({ backup, restored: true })).canRestore).toBe(false);
+    expect(
+      coreViewOf(core({ backup, standalone: "/Applications/ANet Local.app" })).canRestore,
+    ).toBe(false);
+    expect(coreViewOf(core({ backup, state: "unsupported" })).canRestore).toBe(false);
+  });
+
+  it("summarises core actions by the step that decided them", () => {
+    const steps = [
+      { step: "verify-core" as const, outcome: "done" as const, code: null, detail: "0.3.0" },
+      { step: "start-core" as const, outcome: "failed" as const, code: "no-answer", detail: null },
+    ];
+    expect(coreResultViewOf({ action: "start", outcome: "failed", steps, core: core() })).toEqual({
+      messageKey: "anetComponents.core.result.failed",
+      keyStep: {
+        step: "start-core",
+        outcome: "failed",
+        codeKey: "anetComponents.code.no-answer",
+        rawCode: null,
+        detail: null,
+      },
+      tone: "failure",
+    });
+    expect(
+      coreResultViewOf({ action: "restore", outcome: "done", steps: [], core: core() }).messageKey,
+    ).toBe("anetComponents.core.result.restore");
+  });
+
+  it("says that ANet One set up its local services without naming another application", () => {
+    const view = (
+      core: "running" | "done" | "failed" | null,
+      failed = 0,
+      items = ["anet 0.3.9"],
+    ) => ({
+      phase: core === "running" ? ("running" as const) : ("finished" as const),
+      items,
+      core,
+      finished: 1,
+      total: items.length + (core ? 1 : 0),
+      failed,
+      startedAt: 1,
+      finishedAt: core === "running" ? null : 2,
+    });
+    const ids = (lines: readonly { id: string }[]) => lines.map((line) => line.id);
+    expect(ids(noticeMessagesOf(view("running"), "anet 0.3.9").lines)).toEqual([
+      "anetComponents.notice.coreSettingUp",
+      "anetComponents.notice.installing",
+      "anetComponents.notice.progress",
+    ]);
+    expect(noticeMessagesOf(view("done", 0, []), "").lines.map((line) => line.id)).toEqual([
+      "anetComponents.notice.coreDone",
+    ]);
+    const failed = noticeMessagesOf(view("failed", 1), "anet 0.3.9");
+    expect([failed.variant, ids(failed.lines)]).toEqual([
+      "warning",
+      ["anetComponents.notice.coreFailed", "anetComponents.notice.failedHint"],
+    ]);
+    const both = noticeMessagesOf(view("done", 1), "anet 0.3.9");
+    expect(both.lines).toEqual([
+      { id: "anetComponents.notice.coreDone" },
+      { id: "anetComponents.notice.failed", values: { failed: 1, total: 1 } },
+      { id: "anetComponents.notice.failedHint" },
+    ]);
+    for (const line of [...failed.lines, ...both.lines]) {
+      expect(enUS[line.id], line.id).toBeDefined();
+      expect(enUS[line.id]).not.toContain("ANet Local");
+    }
   });
 });
 

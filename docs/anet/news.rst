@@ -2,6 +2,36 @@
 Release notes
 =============
 
+4.5.0 (unreleased)
+==================
+
+* The local core is part of ANet One. On macOS it runs in the background as a
+  per-user launchd agent (``chat.anet.one.core``) from inside the application
+  bundle; ANet One no longer installs or opens a second application. The
+  Components section shows the local core with its state, version, Start,
+  Stop and Restart, the permissions it needs, and the switch "Keep the local
+  services running when ANet One is closed" (on by default).
+* Migration: when ``/Applications/ANet Local.app`` is present, ANet One reads
+  its devices and services, keeps a copy of its stored keys, turns off its
+  login item, asks it to quit, moves it to
+  ``~/Library/Application Support/ANet One/component-backups`` and starts the
+  embedded core on the same data. Devices, services and the node are compared
+  afterwards; the backup is kept for 30 days, or until the owner decides when
+  they differ. "Restore the earlier version" in Components puts it back.
+* The ANet page has the sections Overview, Devices, Services, Models, Data,
+  Diagnostics and Components. Devices pairs cards (pairing window with code
+  confirmation) and phones (one-time QR code), renames and removes devices and
+  changes card settings. Models manages provider keys, which are write-only,
+  detected local OpenAI-compatible services and the other engines. Data shows
+  storage, personal memory and recordings. Diagnostics shows the node, the
+  card gateway, sync, the capability interface, usage, the access policy, file
+  locations and permissions. Sections refresh when the core reports a change.
+* Mobile remote control shows all core sections read-only, without keys,
+  pairing or Components. Systems other than macOS have no local core and
+  show only the Services notice.
+* Release: the carried core must be version 0.3.0 or later and signed by the
+  same Developer ID team (:doc:`fork/release`).
+
 4.4.0 (2026-12-11)
 ==================
 

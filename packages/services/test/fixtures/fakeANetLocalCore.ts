@@ -1,4 +1,50 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
+import {
+  ADMISSION_HUB,
+  AID_A,
+  AID_B,
+  CARD_ID,
+  LIMIT_DEFAULTS,
+  MAX_GRANTS,
+  NODE_AID,
+  OFFER_SECRET,
+  PHONE_ID,
+  QR_SVG,
+  Refusal,
+  SUGGESTED_HUB,
+  fakeCardStates,
+  fakeDevices,
+  fakeEngineExtras,
+  fakeMemory,
+  fakeModelCatalog,
+  fakePairing,
+  fakeProviderSettings,
+  fakeRecordings,
+  fakeServiceUsage,
+  fakeServices,
+  fakeUsageReport,
+  serveFakeCore,
+  type RecordedRequest,
+  grantState,
+  parseGrant,
+  sendJson,
+  validateLimits,
+  type Json,
+  type ServiceState,
+} from "./fakeANetLocalCoreParts.js";
+
+export type { RecordedRequest } from "./fakeANetLocalCoreParts.js";
+export {
+  ADMISSION_HUB,
+  AID_A,
+  AID_B,
+  CARD_ID,
+  NODE_AID,
+  OFFER_SECRET,
+  PHONE_ID,
+  QR_SVG,
+  SUGGESTED_HUB,
+} from "./fakeANetLocalCoreParts.js";
 
 /*
  * 假的 ANet Local 本机接口：在 Unix 套接字上按 ANet Local 0.2.0 的路由与形状应答（ANetLocalCore 的
@@ -7,53 +53,52 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
  * 服务设置忽略这两个字段。只实现测试用到的行为；状态在内存中，每个测试新建一份。
  */
 
-export interface RecordedRequest {
-  readonly method: string;
-  readonly url: string;
-  readonly headers: IncomingMessage["headers"];
-  readonly body: string;
-}
-
-export const AID_A = "bafyreicfxsg5yv2kqhnx6zjv3a5yq4ozsm7atbbr7d6e2xyo7hxwq3pjxm";
-export const AID_B = "bafyreigx2lmzv7d5hq3cwyrk4nfbtj6aiwxo5ue3pqzlsv7mcyrhkd2f4u";
-export const NODE_AID = "bafyreihq3w6lqzsbjx7bwqjt4ckdx5ydhvoqp6hg2hmoc5zxksbz4qjd3a";
-export const SUGGESTED_HUB = "https://hub.example.org";
-/** 按 AID 准入的 hub：加入后为 needs_action hub_admission_pending。 */
-export const ADMISSION_HUB = "https://admit.example.org";
-
-const LIMIT_FIELDS = ["perCallerPerMinute", "perCallerPerDay", "totalPerMinute", "concurrent"];
-type Limits = Record<string, number>;
-const LIMIT_DEFAULTS: Record<"card" | "peer", Limits> = {
-  card: { perCallerPerMinute: 0, perCallerPerDay: 0, totalPerMinute: 0, concurrent: 0 },
-  peer: { perCallerPerMinute: 6, perCallerPerDay: 200, totalPerMinute: 30, concurrent: 2 },
-};
-const MAX_GRANTS = 500;
-
-type Json = Record<string, unknown>;
-
-interface ServiceState {
-  key: string;
-  title: string;
-  engines: string[];
-  publicAllowed: boolean;
-  enabled: boolean;
-  scope: string;
-  engine: string;
-  /** 保存的部分限频（Services.update 合并后的值）。 */
-  limits: Partial<Record<"card" | "peer", Limits>>;
-  grants: Json[];
-}
-
 export interface FakeCoreOptions {
   readonly legacy?: boolean;
   /** 无界面运行（anet-local-tool serve）：没有窗口动作与登录项。 */
   readonly headless?: boolean;
+  /** 核心版本（缺省 0.2.0，legacy 为 0.1.4）。 */
+  readonly version?: string;
+  /** 0.3.0 的运行方式；缺省不报告（较早的核心）。 */
+  readonly mode?: "background" | "menubar";
+  /** 0.3.0 的 GET /api/app/login-item；undefined 时该 GET 回答 404（较早的核心）。 */
+  readonly loginItemRoute?: boolean;
+  /** 0.3.0 的 GET /api/permissions（以权限为键的对象，与 app 并列）；undefined 时回答 404。 */
+  readonly permissions?: Record<string, unknown>;
+  /** 登录项的初始状态（菜单栏应用）。 */
+  readonly loginItem?: boolean;
+  /** 核心经 POST /api/app/quit 退出之后调用（释放套接字之后）。 */
+  readonly onQuit?: () => void;
+  /** 二维码的 SVG（缺省为核心生成的纯图形 SVG）。 */
+  readonly qr?: string;
+  /** 0.3.0 的 GET /api/core app 中的身份：path、executable、pid、signature。 */
+  readonly identity?: {
+    readonly path: string;
+    readonly executable: string;
+    readonly pid: number;
+    readonly signature: "team" | "adhoc" | "unsigned";
+  };
+  /** 已配对设备的编号（缺省 CARD01 与 P1A2B3C4）；迁移对照的测试用来制造不一致。 */
+  readonly deviceIds?: readonly string[];
 }
+
+/** 核心生成的二维码（QRCode.swift 的形状，缩小到 3×3 模块）。 */
 
 export interface FakeCore {
   readonly requests: RecordedRequest[];
   readonly settings: Json;
   readonly services: ServiceState[];
+  /** 核心保存的服务商密钥（只在核心内；应答中从不出现）。 */
+  readonly secrets: Record<string, string>;
+  readonly devices: Json[];
+  readonly pairing: { open: boolean; until: number; sessions: Json[] };
+  readonly offers: Json[];
+  readonly memory: Json[];
+  readonly recordings: Json[];
+  readonly cardStates: Record<string, Json>;
+  /** 登录项（菜单栏应用）。 */
+  loginItem: boolean;
+  quitRequested: boolean;
   /** 节点是否已加入 hub（初始化的 hub 一步据此判断）。 */
   readonly node: { registered: boolean; hub: string; name: string };
   llm: Json;
@@ -61,86 +106,6 @@ export interface FakeCore {
   close(): Promise<void>;
   /** 让下一次匹配的请求以给定状态与正文应答一次。 */
   failNext(method: string, path: string, status: number, body: unknown): void;
-}
-
-class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    readonly detail = "",
-  ) {
-    super(code);
-  }
-}
-
-function sendJson(
-  res: ServerResponse,
-  status: number,
-  value: unknown,
-  headers: Record<string, string> = {},
-): void {
-  res.writeHead(status, { "content-type": "application/json", ...headers });
-  res.end(JSON.stringify(value));
-}
-
-/** Limits.swift LimitSet.validate：只允许四个字段，每项为 0 到 1000000 的整数。 */
-function validateLimits(value: unknown, what: string): Limits {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Refusal(400, "bad_limits", `${what} must be an object`);
-  }
-  const out: Limits = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (!LIMIT_FIELDS.includes(key)) throw new Refusal(400, "bad_limits", `unknown field ${key}`);
-    if (typeof item !== "number" || !Number.isInteger(item) || item < 0 || item > 1_000_000) {
-      throw new Refusal(400, "bad_limits", `${what}.${key} must be a whole number`);
-    }
-    out[key] = item;
-  }
-  return out;
-}
-
-const isAid = (value: string) => /^bafy[A-Za-z0-9]{37,124}$/.test(value);
-
-/** Limits.swift Grant.parse：给出的字段取代现有值，null 清除 expiresAt 与 limits。 */
-function parseGrant(obj: Json, existing: Json | undefined, now: number): Json {
-  const raw = typeof obj.aid === "string" ? obj.aid : (existing?.aid as string | undefined);
-  if (raw === undefined) throw new Refusal(400, "aid_required");
-  const aid = raw.trim();
-  if (!isAid(aid)) throw new Refusal(400, "bad_aid", "an AID starts with bafy");
-  const grant: Json = existing
-    ? { ...existing }
-    : { aid, label: "", addedAt: Math.floor(now), expiresAt: null, enabled: true, limits: null };
-  grant.aid = aid;
-  if ("label" in obj) {
-    if (typeof obj.label !== "string") throw new Refusal(400, "bad_label");
-    const clean = obj.label.trim();
-    if ([...clean].length > 60) throw new Refusal(400, "bad_label", "at most 60 characters");
-    grant.label = clean;
-  }
-  if ("expiresAt" in obj) {
-    if (obj.expiresAt === null) grant.expiresAt = null;
-    else if (typeof obj.expiresAt === "number" && obj.expiresAt > 0)
-      grant.expiresAt = obj.expiresAt;
-    else throw new Refusal(400, "bad_expires_at", "unix seconds or null");
-  }
-  if ("enabled" in obj) {
-    if (typeof obj.enabled !== "boolean") throw new Refusal(400, "bad_enabled");
-    grant.enabled = obj.enabled;
-  }
-  if ("limits" in obj) {
-    if (obj.limits === null) grant.limits = null;
-    else {
-      const partial = validateLimits(obj.limits, "limits");
-      grant.limits = Object.keys(partial).length > 0 ? partial : null;
-    }
-  }
-  return grant;
-}
-
-function grantState(grant: Json, now: number): string {
-  if (grant.enabled === false) return "disabled";
-  if (typeof grant.expiresAt === "number" && grant.expiresAt <= now) return "expired";
-  return "active";
 }
 
 export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
@@ -159,72 +124,25 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     "ui.reduceMotion": false,
     dataDir: "/Users/owner/Library/Application Support/ANetLocal",
     log: "/Users/owner/Library/Logs/ANetLocal.log",
-    version: legacy ? "0.1.4" : "0.2.0",
+    version: options.version ?? (legacy ? "0.1.4" : "0.2.0"),
     secretsBackend: "keychain",
     ...(options.headless ? {} : { launchAtLogin: false }),
   };
-  const service = (
-    key: string,
-    engines: string[],
-    publicAllowed: boolean,
-    extra: Partial<ServiceState> = {},
-  ): ServiceState => ({
-    key,
-    title: key,
-    engines,
-    publicAllowed,
-    enabled: true,
-    scope: "mine",
-    engine: engines[0]!,
-    limits: {},
-    grants: [],
-    ...extra,
-  });
-  const services: ServiceState[] = [
-    service("chat", ["minimax", "mlx", "openai", "network"], true, {
-      scope: "people",
-      limits: { peer: { perCallerPerMinute: 10 } },
-      grants: [
-        {
-          aid: AID_A,
-          label: "Lab",
-          addedAt: 1_765_000_000,
-          expiresAt: null,
-          enabled: true,
-          limits: { perCallerPerDay: 50 },
-        },
-        {
-          aid: AID_B,
-          label: "",
-          addedAt: 0,
-          expiresAt: 1_700_000_000,
-          enabled: true,
-          limits: null,
-        },
-      ],
-    }),
-    service("memory", ["local"], false),
-  ];
-  const catalog = [
-    {
-      id: "qwen3-4b",
-      title: "Qwen3 4B Instruct",
-      repo: "mlx-community/Qwen3-4B-Instruct-2507-4bit",
-      size: "2.3 GB",
-      memoryGB: 3.2,
-    },
-    {
-      id: "qwen3-1.7b",
-      title: "Qwen3 1.7B",
-      repo: "mlx-community/Qwen3-1.7B-4bit",
-      size: "1.0 GB",
-      memoryGB: 1.6,
-    },
-  ];
+  const services = fakeServices();
+  const catalog = fakeModelCatalog();
   const core: FakeCore = {
     requests,
     settings,
     services,
+    secrets: {},
+    devices: fakeDevices(options.deviceIds),
+    pairing: fakePairing(),
+    offers: [],
+    memory: fakeMemory(),
+    recordings: fakeRecordings(),
+    cardStates: fakeCardStates(),
+    loginItem: options.loginItem ?? false,
+    quitRequested: false,
     node: { registered: false, hub: "", name: "" },
     llm: {
       state: "installed",
@@ -244,6 +162,59 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
     close: async () => {},
     failNext: (method, path, status, body) => overrides.push({ method, path, status, body }),
   };
+
+  const providerSettings = fakeProviderSettings();
+  /** API.swift providers()：密钥从不出现在应答中。 */
+  const providersView = () => ({
+    minimax: { configured: Boolean(core.secrets.minimax), ...providerSettings.minimax },
+    openai: {
+      configured: Boolean(providerSettings.openai?.baseURL && providerSettings.openai?.model),
+      hasKey: Boolean(core.secrets.openai),
+      ...providerSettings.openai,
+    },
+    apple: {
+      ...providerSettings.apple,
+      voices: [
+        {
+          id: "com.apple.voice.compact.zh-CN.Tingting",
+          name: "Tingting",
+          language: "zh-CN",
+          quality: 1,
+        },
+      ],
+    },
+  });
+  const engineExtras = fakeEngineExtras();
+  const storageView = () => ({
+    memory: {
+      count: core.memory.length,
+      chars: core.memory.reduce((n, item) => n + String(item.text).length, 0),
+    },
+    blobs: {
+      count: core.recordings.length,
+      bytes: core.recordings.reduce((n, item) => n + Number(item.size), 0),
+    },
+    database: 409600,
+    models: 2_400_000_000,
+    path: "/Users/owner/Library/Application Support/ANetLocal",
+    items: core.memory,
+    recordings: core.recordings,
+  });
+  /** API.swift cards()。 */
+  const cardsInfo = () => ({
+    cards: core.devices,
+    ...(legacy ? {} : { devices: core.devices }),
+    pairing: {
+      ...core.pairing,
+      window: 180,
+      localNetwork: { ok: true, state: "allowed", checked: 0, error: "", lastQuery: {} },
+      offers: core.offers,
+    },
+    ...(legacy ? {} : { offers: core.offers }),
+    url: "http://192.168.1.20:47300",
+    addresses: ["192.168.1.20"],
+    port: 47300,
+  });
 
   const effectiveLimits = (item: ServiceState) => ({
     card: { ...LIMIT_DEFAULTS.card, ...item.limits.card },
@@ -420,10 +391,18 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       return v1(() =>
         sendJson(res, 200, {
           api: "1.0",
-          app: { name: "ANet Local", version: "0.2.0", build: "202612110341" },
+          app: {
+            name: "ANet Local",
+            version: settings.version,
+            build: "202612110341",
+            ...options.identity,
+          },
           platform: "macos",
           os: "Version 27.2",
+          ...(options.mode ? { mode: options.mode } : {}),
           features: [
+            "devices",
+            "devices.pair-offer",
             "status",
             "services",
             "services.limits",
@@ -440,12 +419,15 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       );
     }
     if (at === "settings") {
+      const menubar = !options.headless && options.mode !== "background";
       if (post) {
-        for (const key of ["llm.autostart", "llm.source"])
+        for (const key of ["llm.autostart", "llm.source", "inbox.wakeCards"])
           if (key in args) settings[key] = args[key];
-        if ("launchAtLogin" in args && "launchAtLogin" in settings)
-          settings.launchAtLogin = args.launchAtLogin;
+        if ("launchAtLogin" in args && menubar) core.loginItem = args.launchAtLogin === true;
       }
+      // 登录项只有菜单栏应用报告（API.swift settings()）。
+      if (menubar) settings.launchAtLogin = core.loginItem;
+      else delete settings.launchAtLogin;
       return sendJson(res, 200, settings);
     }
     if (at === "services" && !post) return sendJson(res, 200, { services: serviceList() });
@@ -485,45 +467,10 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       return v1(() => {
         findService(parts[1]);
         const hours = Number(url.searchParams.get("hours") ?? 24);
-        sendJson(res, 200, {
-          key: parts[1],
-          hours,
-          since: 1_796_850_000,
-          callers: [
-            {
-              caller: AID_A,
-              kind: "peer",
-              name: "Lab",
-              grant: "active",
-              calls: 9,
-              failures: 1,
-              refused: 1,
-              limited: 2,
-              avgMs: 340,
-              units: 900,
-              lastCall: 1_796_931_400.2,
-            },
-            {
-              caller: "CARD01",
-              kind: "card",
-              name: "Desk card",
-              grant: null,
-              calls: 3,
-              failures: 0,
-              refused: 0,
-              limited: 0,
-              avgMs: 120,
-              units: 30,
-              lastCall: 1_796_931_000,
-            },
-            { caller: 5 },
-          ],
-          totals: { calls: 12, failures: 1, refused: 1, limited: 2, avgMs: 285, units: 930 },
-        });
+        sendJson(res, 200, fakeServiceUsage(parts[1]!, hours));
       });
     }
-    if (at === "engines" && !post)
-      return sendJson(res, 200, { mlx: core.llm, intent: { installed: true }, servers: [] });
+    if (at === "engines" && !post) return sendJson(res, 200, { mlx: core.llm, ...engineExtras });
     if (parts[0] === "engines" && parts[1] === "mlx" && post) {
       const action = parts[2];
       if (action === "start") core.llm = { ...core.llm, state: "starting", detail: "loading" };
@@ -538,18 +485,7 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       } else throw new Refusal(404, "no_such_action");
       return sendJson(res, 200, { mlx: core.llm, servers: [] });
     }
-    if (at === "providers" && !post) {
-      return sendJson(res, 200, {
-        minimax: { configured: true, chatModel: "M", voice: "female-tianmei" },
-        openai: {
-          configured: false,
-          hasKey: true,
-          baseURL: "http://127.0.0.1:11434/v1",
-          model: "local-model",
-        },
-        apple: { voice: "", voices: [] },
-      });
-    }
+    if (at === "providers" && !post) return sendJson(res, 200, providersView());
     if (at === "node" && !post) return sendJson(res, 200, nodeInfo());
     if (at === "node/setup" && post) return v1(() => sendJson(res, 200, setup(args)));
     if (at === "try" && post) {
@@ -580,50 +516,249 @@ export function createFakeCore(options: FakeCoreOptions = {}): FakeCore {
       }
       throw new Refusal(503, "provider_not_configured", "MiniMax");
     }
-    if (at === "app/open-settings" && post) {
-      if (options.headless) throw new Refusal(404, "no_such_action");
-      return sendJson(res, 200, { ok: true });
+    if (at === "app/quit" && post) {
+      core.quitRequested = true;
+      sendJson(res, 200, { ok: true });
+      // 释放套接字之后退出（0.3.0 的退出：端口、套接字与锁先释放）。
+      setImmediate(() => {
+        void core.close().then(() => options.onQuit?.());
+      });
+      return;
+    }
+    if (at === "app/login-item") {
+      if (options.headless || options.mode === "background")
+        throw new Refusal(404, "no_such_action");
+      if (post) {
+        core.loginItem = args.enabled === true;
+        return sendJson(res, 200, { enabled: core.loginItem });
+      }
+      if (options.loginItemRoute === undefined) return notFound();
+      return sendJson(res, 200, { enabled: core.loginItem });
+    }
+    if (at === "changes" && !post) {
+      if (!options.mode) return notFound();
+      const since = url.searchParams.get("since");
+      const seq = since === null ? 5 : Number(since) + 1;
+      return sendJson(res, 200, {
+        seq,
+        changed: since !== null,
+        attention: [
+          {
+            code: "pairing_request",
+            severity: "decision",
+            title: "卡片请求配对",
+            detail: "",
+            session: { id: "s1", card: "CARD02", code: "482913" },
+            actions: [{ title: "确认", method: "POST", path: "/api/cards/pair/s1", body: {} }],
+          },
+          { code: "service_not_ready", severity: "problem", service: "chat", detail: "x" },
+          { code: "Not A Code" },
+        ],
+      });
+    }
+    if (at === "permissions" && !post) {
+      if (options.permissions === undefined) return notFound();
+      return sendJson(res, 200, {
+        app: { displayName: "ANet One Core", bundleIdentifier: "cn.org.agentnetwork.anetlocal" },
+        ...options.permissions,
+      });
+    }
+    if ((at === "cards" || at === "devices") && !post) return sendJson(res, 200, cardsInfo());
+    if (at === "cards/pair" && post) {
+      core.pairing.open = true;
+      core.pairing.until = nowSeconds() + Number(args.seconds ?? 180);
+      return sendJson(res, 200, cardsInfo());
+    }
+    if (at === "cards/pair/close" && post) {
+      core.pairing.open = false;
+      return sendJson(res, 200, cardsInfo());
+    }
+    if (parts[0] === "cards" && parts[1] === "pair" && parts.length === 3 && post) {
+      const session = core.pairing.sessions.find((item) => item.id === parts[2]);
+      if (!session) throw new Refusal(404, "no_such_session");
+      if (args.accept === true) session.confirmed = true;
+      else session.rejected = true;
+      return sendJson(res, 200, cardsInfo());
+    }
+    if (at === "devices/pair-offer" && post) {
+      return v1(() => {
+        if (args.kind !== "phone") throw new Refusal(400, "bad_kind");
+        const id = `o${core.offers.length + 1}`.padEnd(8, "0");
+        const created = Math.floor(nowSeconds());
+        const offer = {
+          id,
+          kind: "phone",
+          name: typeof args.name === "string" ? args.name : "",
+          state: "open",
+          createdAt: created,
+          expiresAt: created + Number(args.seconds ?? 300),
+          usedAt: null,
+          device: null,
+        };
+        core.offers.unshift(offer);
+        sendJson(res, 200, {
+          offer: {
+            ...offer,
+            secret: OFFER_SECRET,
+            seconds: Number(args.seconds ?? 300),
+            gateway: {
+              id: "a1b2c3d4",
+              service: "Mac",
+              type: "_anet-gw._tcp",
+              host: "",
+              addresses: [],
+              port: 47300,
+            },
+            node: { aid: NODE_AID },
+            uri: `anet-local://pair?v=1&k=phone&o=${id}&s=${OFFER_SECRET}`,
+            qr: options.qr ?? QR_SVG,
+          },
+        });
+      });
+    }
+    if (parts[0] === "devices" && parts[1] === "pair-offer" && parts[3] === "withdraw" && post) {
+      return v1(() => {
+        const offer = core.offers.find((item) => item.id === parts[2]);
+        if (!offer) throw new Refusal(404, "no_such_offer");
+        offer.state = "withdrawn";
+        sendJson(res, 200, cardsInfo());
+      });
+    }
+    if ((parts[0] === "devices" || parts[0] === "cards") && parts.length === 3 && post) {
+      const device = core.devices.find((item) => item.id === parts[1]);
+      if (parts[0] === "devices" && legacy) return notFound();
+      if (parts[2] === "rename" || parts[2] === "revoke") {
+        if (!device) throw new Refusal(404, "no_such_card");
+        if (parts[2] === "rename") device.name = String(args.name ?? "");
+        else core.devices.splice(core.devices.indexOf(device), 1);
+        return sendJson(res, 200, cardsInfo());
+      }
+      if (parts[2] === "state") {
+        const state = core.cardStates[parts[1]!];
+        if (!state) throw new Refusal(404, "no_such_card");
+        if (typeof args.name === "string") {
+          if ([...args.name].length > 16) throw new Refusal(400, "bad_name");
+          state.name = args.name;
+        }
+        if (args.settings && typeof args.settings === "object") {
+          const next = args.settings as Json;
+          if ("volume" in next && (typeof next.volume !== "number" || next.volume > 10)) {
+            throw new Refusal(400, "bad_settings");
+          }
+          state.settings = { ...(state.settings as Json), ...next };
+        }
+        state.pending = true;
+        return sendJson(res, 200, state);
+      }
+    }
+    if (parts[0] === "cards" && parts[2] === "state" && !post) {
+      const state = core.cardStates[parts[1]!];
+      if (!state) throw new Refusal(404, "no_such_card");
+      return sendJson(res, 200, state);
+    }
+    if (at === "providers" && post) return notFound();
+    if (parts[0] === "providers" && parts.length === 2 && post) {
+      const id = parts[1]!;
+      if (!["minimax", "openai", "apple"].includes(id)) throw new Refusal(404, "no_such_provider");
+      if (typeof args.key === "string") {
+        if (args.key.length > 512 || args.key.includes("\n")) throw new Refusal(400, "bad_key");
+        if (args.key === "") delete core.secrets[id];
+        else core.secrets[id] = args.key;
+      }
+      for (const field of ["chatModel", "voice", "baseURL", "model"]) {
+        if (typeof args[field] === "string")
+          providerSettings[id] = { ...providerSettings[id], [field]: args[field] };
+      }
+      return sendJson(res, 200, providersView());
+    }
+    if (parts[0] === "providers" && parts[2] === "test" && post) {
+      if (!core.secrets[parts[1]!] && parts[1] !== "apple")
+        throw new Refusal(400, "provider_not_configured");
+      return sendJson(res, 200, { ok: true, reply: "Two.", ms: 640 });
+    }
+    if (parts[0] === "engines" && parts.length === 3 && parts[1] !== "mlx" && post) {
+      if (parts[1] === "asr" && parts[2] === "install")
+        throw new Refusal(503, "engine_unavailable", "macOS 26");
+      if (parts[1] === "intent")
+        engineExtras.intent = { ...engineExtras.intent, loaded: parts[2] === "start" };
+      else if (parts[1] === "embedding")
+        engineExtras.embedding = { ...engineExtras.embedding, loaded: parts[2] === "start" };
+      else throw new Refusal(404, "no_such_action");
+      return sendJson(res, 200, { mlx: core.llm, ...engineExtras });
+    }
+    if (at === "storage" && !post) return sendJson(res, 200, storageView());
+    if (at === "storage/memory" && post) {
+      if (typeof args.text !== "string" || args.text.trim() === "")
+        throw new Refusal(400, "text_required");
+      core.memory.unshift({
+        id: 10 + core.memory.length,
+        at: nowSeconds(),
+        text: args.text,
+        kind: "note",
+        source: "app",
+      });
+      return sendJson(res, 200, storageView());
+    }
+    if (parts[0] === "storage" && parts[1] === "memory" && parts[3] === "delete" && post) {
+      const index = core.memory.findIndex((item) => String(item.id) === parts[2]);
+      if (index >= 0) core.memory.splice(index, 1);
+      return sendJson(res, 200, storageView());
+    }
+    if (parts[0] === "storage" && parts[1] === "blobs" && parts[3] === "delete" && post) {
+      const index = core.recordings.findIndex((item) => item.cid === parts[2]);
+      if (index < 0) throw new Refusal(400, "bad_cid");
+      core.recordings.splice(index, 1);
+      return sendJson(res, 200, storageView());
+    }
+    if (at === "storage/recall" && post) {
+      return sendJson(res, 200, {
+        items: core.memory
+          .filter((item) =>
+            String(item.text)
+              .toLowerCase()
+              .includes(String(args.query).toLowerCase().split(" ")[0] ?? ""),
+          )
+          .map((item) => ({ ...item, score: 0.82, overlap: 1 })),
+      });
+    }
+    if (at === "status" && !post) {
+      return sendJson(res, 200, {
+        version: settings.version,
+        uptime: 3600,
+        node: nodeInfo().status,
+        gateway: {
+          port: 47300,
+          listening: true,
+          error: "",
+          addresses: ["192.168.1.20"],
+          url: "http://192.168.1.20:47300",
+        },
+        capabilitySocket: { ok: true, error: "" },
+        sync: { at: 1_796_931_000, error: "" },
+        cards: core.devices,
+        usage: { totals: { calls: 12, failures: 1, avgMs: 300 }, series: [] },
+        services: serviceList(),
+        llm: core.llm,
+        pairing: {
+          ...core.pairing,
+          localNetwork: { ok: false, state: "denied", checked: 0, error: "", lastQuery: {} },
+        },
+      });
+    }
+    if (
+      parts[0] === "node" &&
+      parts.length === 2 &&
+      ["start", "stop", "restart", "sync"].includes(parts[1]!) &&
+      post
+    ) {
+      return sendJson(res, 200, nodeInfo());
+    }
+    if (at === "usage" && !post) {
+      return sendJson(res, 200, fakeUsageReport(Number(url.searchParams.get("hours") ?? 24)));
     }
     return notFound();
   }
 
-  let server: Server | null = null;
-  core.listen = async (socketPath: string) => {
-    server = createServer((req, res) => {
-      const chunks: Buffer[] = [];
-      req.on("data", (chunk: Buffer) => chunks.push(chunk));
-      req.on("end", () => {
-        const entry: RecordedRequest = {
-          method: req.method ?? "",
-          url: req.url ?? "",
-          headers: req.headers,
-          body: Buffer.concat(chunks).toString("utf8"),
-        };
-        requests.push(entry);
-        const path = new URL(entry.url, "http://anet-local").pathname;
-        const override = overrides.findIndex(
-          (item) => item.method === entry.method && item.path === path,
-        );
-        if (override >= 0) {
-          const item = overrides.splice(override, 1)[0]!;
-          sendJson(res, item.status, item.body);
-          return;
-        }
-        try {
-          route(entry, res);
-        } catch (error) {
-          if (!(error instanceof Refusal)) throw error;
-          sendJson(res, error.status, { error: error.code, detail: error.detail });
-        }
-      });
-    });
-    await new Promise<void>((resolve) => server!.listen(socketPath, resolve));
-  };
-  core.close = async () => {
-    if (!server) return;
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server!.close(() => resolve()));
-    server = null;
-  };
+  serveFakeCore(core, { requests, overrides, route });
   return core;
 }

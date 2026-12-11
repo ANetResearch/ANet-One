@@ -8,7 +8,7 @@ import type {
   ANetLocalModelSource,
   ANetLocalNode,
   ANetLocalOutcome,
-  ANetLocalProvider,
+  ANetLocalProviders,
   ANetLocalReply,
   ANetLocalScope,
   ANetLocalServiceEntry,
@@ -17,15 +17,28 @@ import type {
   ANetLocalSetupStep,
   ANetLocalTryResult,
 } from "./types.js";
+import type { IANetLocalSectionChanges, IANetLocalSectionReads } from "./sectionContract.js";
+
+export type {
+  ANetLocalCardSettingsChange,
+  ANetLocalCheckResult,
+  ANetLocalDeviceChange,
+  ANetLocalEngineChange,
+  ANetLocalNodeAction,
+  ANetLocalProviderChange,
+  ANetLocalStorageChange,
+  IANetLocalSectionChanges,
+  IANetLocalSectionReads,
+} from "./sectionContract.js";
 
 export type * from "./types.js";
 
 /**
- * ANet Local 服务合同（specs/anet-local-core-link.md）。
+ * 本机核心服务合同（specs/anet-local-core-link.md）。
  *
- * 服务的唯一承载者是本机核心 ANet Local：本服务在 Host 内经 Unix 套接字
- * `<ANet Local 目录>/run/api.sock` 调用核心的本机接口。核心是数据的唯一所有者：本服务不缓存、
- * 不持久化，每次调用都重新检查套接字；每次修改之后返回核心的当前值。
+ * 服务的唯一承载者是本机核心（ANet One 在后台运行的内置部分，应用程序包内的 ANet Local.app）：
+ * 本服务在 Host 内经 Unix 套接字 `~/.anet-local/run/api.sock` 调用核心的本机接口。核心是数据的唯一
+ * 所有者：本服务不缓存、不持久化，每次调用都重新检查套接字；每次修改之后返回核心的当前值。
  */
 
 /**
@@ -75,8 +88,11 @@ export type ANetLocalInferenceChange =
   | { readonly kind: "install"; readonly model: string }
   /** 选择已安装的模型；正在运行的模型会先停止。 */
   | { readonly kind: "select"; readonly model: string }
-  /** 登录时启动：开启时同时让 ANet Local 登录时打开；关闭时只关闭模型的自动载入。 */
-  | { readonly kind: "start-at-login"; readonly enabled: boolean }
+  /**
+   * 本机核心启动时载入所选模型（llm.autostart）。核心何时启动由 ANet One 的 LaunchAgent 决定
+   * （「关闭 ANet One 后本机服务继续运行」），不在这里设置。
+   */
+  | { readonly kind: "autostart"; readonly enabled: boolean }
   | { readonly kind: "source"; readonly source: ANetLocalModelSource };
 
 /** 本机试用：以本机调用方（app）调用一项文字能力。 */
@@ -87,7 +103,7 @@ export interface ANetLocalTryRequest {
   readonly text: string;
 }
 
-/** 本机试用支持的能力：输入为一段文字。其余能力（语音、图像、个人数据）只在 ANet Local 中试用。 */
+/** 本机试用支持的能力：输入为一段文字。语音、图像与个人数据的能力由本人的设备调用。 */
 export const ANET_LOCAL_TRY_CAPABILITIES = [
   "llm.chat/1",
   "text.summarize/1",
@@ -95,10 +111,11 @@ export const ANET_LOCAL_TRY_CAPABILITIES = [
   "text.embed/1",
 ] as const;
 
-/** ANet Local 自己的设置页（模型服务商的密钥只在那里查看与修改）。 */
-export type ANetLocalCorePage = "models" | "services";
-
-export interface IANetLocalService {
+/**
+ * 本机核心的服务：服务、本机大模型、服务商状态与节点（本接口），加上设备、引擎、数据、诊断与变化通知的
+ * 读取（IANetLocalSectionReads）和修改（IANetLocalSectionChanges，见 sectionContract.ts）。
+ */
+export interface IANetLocalService extends IANetLocalSectionReads, IANetLocalSectionChanges {
   /** 核心版本与可用功能。 */
   getCore(): Promise<ANetLocalReply<{ readonly core: ANetLocalCore }>>;
   getServices(): Promise<ANetLocalReply<{ readonly services: readonly ANetLocalServiceEntry[] }>>;
@@ -109,7 +126,8 @@ export interface IANetLocalService {
   }): Promise<ANetLocalReply<{ readonly usage: ANetLocalServiceUsage | null }>>;
   getInference(): Promise<ANetLocalReply<{ readonly inference: ANetLocalInference }>>;
   getNode(): Promise<ANetLocalReply<{ readonly node: ANetLocalNode }>>;
-  getProviders(): Promise<ANetLocalReply<{ readonly providers: readonly ANetLocalProvider[] }>>;
+  /** 服务商的非机密设置与是否已配置；密钥从不返回。 */
+  getProviders(): Promise<ANetLocalReply<{ readonly providers: ANetLocalProviders }>>;
   /** 修改一项服务；返回结果与核心的当前服务列表。 */
   changeService(change: ANetLocalServiceChange): Promise<
     ANetLocalReply<{
@@ -139,13 +157,12 @@ export interface IANetLocalService {
   tryService(
     request: ANetLocalTryRequest,
   ): Promise<ANetLocalReply<{ readonly result: ANetLocalTryResult }>>;
-  /** 打开 ANet Local 自己的设置页。无界面运行的核心没有窗口，结果为 refused。 */
-  openCorePage(request: {
-    readonly page: ANetLocalCorePage;
-  }): Promise<ANetLocalReply<{ readonly result: ANetLocalOutcome }>>;
 }
 
-/** 只读方法：手机远程控制只能调用这些方法（readOnly.ts）。 */
+/**
+ * 只读方法：手机远程控制只能调用这些方法（readOnly.ts）。getDevices 对手机不含配对窗口与配对码；
+ * 修改、配对、密钥、测试与检索都不在其中。
+ */
 export const ANET_LOCAL_READ_METHODS = [
   "getCore",
   "getServices",
@@ -153,6 +170,13 @@ export const ANET_LOCAL_READ_METHODS = [
   "getInference",
   "getNode",
   "getProviders",
+  "getEngines",
+  "getDevices",
+  "getCardSettings",
+  "getStorage",
+  "getDiagnostics",
+  "getUsage",
+  "waitForChanges",
 ] as const satisfies ReadonlyArray<keyof IANetLocalService>;
 
 export const IANetLocalService = createServiceDescriptor<IANetLocalService>(

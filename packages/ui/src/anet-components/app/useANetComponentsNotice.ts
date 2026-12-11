@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { IANetComponentsService } from "@/anet-components/contract.js";
 import {
   ANET_COMPONENTS_NOTICE_POLL_MS,
+  noticeMessagesOf,
   noticePlanOf,
   shouldAnnounceFinished,
   type ANetComponentsNoticeView,
@@ -45,22 +46,14 @@ export function useANetComponentsNotice(
     });
 
     const show = (view: ANetComponentsNoticeView) => {
-      const items = list.format(view.items);
       const running = view.phase === "running";
-      const message = running
-        ? `${intl.formatMessage({ id: "anetComponents.notice.installing" }, { items })}\n${intl.formatMessage(
-            { id: "anetComponents.notice.progress" },
-            { finished: view.finished, total: view.total },
-          )}`
-        : view.failed > 0
-          ? `${intl.formatMessage(
-              { id: "anetComponents.notice.failed" },
-              { failed: view.failed, total: view.total },
-            )}\n${intl.formatMessage({ id: "anetComponents.notice.failedHint" })}`
-          : intl.formatMessage({ id: "anetComponents.notice.installed" }, { items });
+      const { lines, variant } = noticeMessagesOf(view, list.format(view.items));
+      const message = lines
+        .map((line) => intl.formatMessage({ id: line.id }, line.values))
+        .join("\n");
       const options: ToastOptions = {
         ...common(),
-        variant: running ? "info" : view.failed > 0 ? "warning" : "success",
+        variant,
         durationMs: running ? 0 : FINISHED_DURATION_MS,
       };
       if (toastId === null) toastId = toast(message, options);

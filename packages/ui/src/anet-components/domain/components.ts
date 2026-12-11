@@ -1,17 +1,19 @@
 import type {
   ANetComponentAction,
   ANetComponentActionResult,
-  ANetComponentId,
   ANetComponentStatus,
   ANetComponentStep,
   ANetComponentsAvailability,
+  ANetCoreAction,
+  ANetCoreActionResult,
+  ANetCoreStatus,
+  ANetInstallableComponentId,
 } from "@/anet-components/contract.js";
 
-/** 产品名不翻译。 */
-export const ANET_COMPONENT_NAMES: Readonly<Record<ANetComponentId, string>> = {
+/** 可安装组件的产品名不翻译。本机核心不是可安装的应用，它的名称是本地化文案（anetComponents.core.name）。 */
+export const ANET_COMPONENT_NAMES: Readonly<Record<ANetInstallableComponentId, string>> = {
   anet: "anet",
   "anet-inbox": "ANet Inbox",
-  "anet-local": "ANet Local",
 };
 
 /** 一行的状态：决定文字（anetComponents.state.*）与形状（实心、空心、提示）。 */
@@ -30,7 +32,7 @@ export type ANetComponentRowState =
 export type ANetComponentRowShape = "current" | "attention" | "absent";
 
 export interface ANetComponentRowView {
-  readonly id: ANetComponentId;
+  readonly id: ANetInstallableComponentId;
   readonly name: string;
   readonly state: ANetComponentRowState;
   readonly shape: ANetComponentRowShape;
@@ -142,6 +144,40 @@ const KNOWN_CODES = new Set([
   "apple-event",
   "enabled",
   "disabled",
+  // 本机核心
+  "core-too-old",
+  "temporary-location",
+  "newer-standalone",
+  "newer-elsewhere",
+  "not-present",
+  "no-answer",
+  "exited",
+  "kickstart-failed",
+  "bootstrap-failed",
+  "bootout-failed",
+  "not-signed",
+  "other-core",
+  "not-background",
+  "mismatch",
+  "matched",
+  "copied",
+  "moved",
+  "file-store",
+  "pending",
+  "locked",
+  "no-baseline",
+  "created",
+  "updated",
+  "current",
+  "loaded",
+  "bootstrapped",
+  "running",
+  "launchd",
+  "not-registered",
+  "not-cleared",
+  "not-loaded",
+  "no-backup",
+  "standalone-present",
 ]);
 
 export interface ANetStepView {
@@ -209,5 +245,123 @@ export function resultViewOf(result: ANetComponentActionResult): ANetResultView 
   }
 }
 
-/** 正在进行的自动安装期间刷新状态的间隔。 */
+/** 正在进行的自动安装期间、本机核心启动期间刷新状态的间隔。 */
 export const ANET_COMPONENTS_ACTIVE_REFRESH_MS = 2_000;
+
+// ---- 本机核心 ----
+
+/** 本机核心的形状：current 实心点；attention 次要色实心点；absent 空心圈；busy 转圈。 */
+export type ANetCoreShape = ANetComponentRowShape | "busy";
+
+export interface ANetCoreView {
+  readonly shape: ANetCoreShape;
+  /** anetComponents.core.state.* */
+  readonly stateKey: string;
+  /** 显示的版本：运行中的版本，否则为随包的版本。 */
+  readonly version: string | null;
+  readonly actions: readonly ANetCoreAction[];
+  /** 「关闭 ANet One 后本机服务继续运行」可以切换。 */
+  readonly keepRunningEditable: boolean;
+  /** 失败原因：有专门文案的为 anetComponents.code.* 的键，否则原样显示。 */
+  readonly failure: {
+    readonly key: string | null;
+    readonly raw: string | null;
+    readonly detail: string | null;
+  } | null;
+  /** 迁移之前的版本可以恢复。 */
+  readonly canRestore: boolean;
+}
+
+export function coreViewOf(core: ANetCoreStatus): ANetCoreView {
+  const failure = core.failure
+    ? {
+        key: KNOWN_CODES.has(core.failure.code) ? `anetComponents.code.${core.failure.code}` : null,
+        raw: KNOWN_CODES.has(core.failure.code) ? null : core.failure.code,
+        detail: core.failure.detail,
+      }
+    : null;
+  const canRestore = core.backup !== null && !core.restored && core.standalone === null;
+  const base = {
+    version: core.version ?? core.carriedVersion,
+    keepRunningEditable: core.state !== "unsupported" && core.state !== "not-included",
+    failure,
+    canRestore,
+  };
+  switch (core.state) {
+    case "unsupported":
+    case "not-included":
+      return {
+        ...base,
+        shape: "absent",
+        stateKey: `anetComponents.core.state.${core.state}`,
+        actions: [],
+        canRestore: false,
+      };
+    case "running":
+      return {
+        ...base,
+        shape: "current",
+        stateKey: "anetComponents.core.state.running",
+        actions: ["stop", "restart"],
+      };
+    case "needs-permission":
+      return {
+        ...base,
+        shape: "attention",
+        stateKey: "anetComponents.core.state.needs-permission",
+        actions: ["stop", "restart"],
+      };
+    case "starting":
+      return {
+        ...base,
+        shape: "busy",
+        stateKey: "anetComponents.core.state.starting",
+        actions: [],
+      };
+    case "failed":
+      return {
+        ...base,
+        shape: "attention",
+        stateKey: "anetComponents.core.state.failed",
+        actions: ["start"],
+      };
+    case "stopped":
+      return {
+        ...base,
+        shape: "absent",
+        stateKey: core.restored
+          ? "anetComponents.core.state.restored"
+          : "anetComponents.core.state.stopped",
+        actions: ["start"],
+      };
+  }
+}
+
+/** 本机核心操作的结果文案。 */
+export function coreResultViewOf(result: ANetCoreActionResult): ANetResultView {
+  const failed = result.steps.find((step) => step.outcome === "failed") ?? null;
+  switch (result.outcome) {
+    case "done":
+      return {
+        messageKey: `anetComponents.core.result.${result.action}`,
+        keyStep: null,
+        tone: "success",
+      };
+    case "unchanged":
+      return { messageKey: "anetComponents.core.result.unchanged", keyStep: null, tone: "neutral" };
+    case "failed":
+      return {
+        messageKey: "anetComponents.core.result.failed",
+        keyStep: failed ? stepViewOf(failed) : null,
+        tone: "failure",
+      };
+    case "busy":
+      return { messageKey: "anetComponents.result.busy", keyStep: null, tone: "neutral" };
+    case "unavailable":
+      return {
+        messageKey: "anetComponents.core.result.unavailable",
+        keyStep: null,
+        tone: "neutral",
+      };
+  }
+}

@@ -82,7 +82,12 @@ export function scopeOptionsOf(service: ANetLocalServiceEntry): readonly ANetSco
 export type ANetLocalConfirmation =
   | { readonly kind: "scope-public"; readonly service: string }
   | { readonly kind: "revoke"; readonly service: string; readonly grant: string }
-  | { readonly kind: "select-model"; readonly model: string };
+  | { readonly kind: "select-model"; readonly model: string }
+  | { readonly kind: "revoke-device"; readonly id: string; readonly name: string }
+  | { readonly kind: "clear-key"; readonly provider: "minimax" | "openai"; readonly name: string }
+  | { readonly kind: "delete-memory"; readonly id: number }
+  | { readonly kind: "delete-recording"; readonly cid: string; readonly name: string }
+  | { readonly kind: "stop-node" };
 
 /** 改为某个范围是否需要确认：只有扩大到所有人需要。 */
 export function scopeNeedsConfirmation(from: ANetLocalScope, to: ANetLocalScope): boolean {
@@ -118,6 +123,42 @@ export function confirmationTextOf(confirmation: ANetLocalConfirmation): {
         title: { id: "anetServices.confirm.select.title", values: { model: confirmation.model } },
         consequence: { id: "anetServices.confirm.select.consequence" },
         action: { id: "anetServices.confirm.select.action" },
+      };
+    case "revoke-device":
+      return {
+        title: {
+          id: "anetServices.confirm.revokeDevice.title",
+          values: { name: confirmation.name },
+        },
+        consequence: { id: "anetServices.confirm.revokeDevice.consequence" },
+        action: { id: "anetServices.confirm.revokeDevice.action" },
+      };
+    case "clear-key":
+      return {
+        title: { id: "anetServices.confirm.clearKey.title", values: { name: confirmation.name } },
+        consequence: { id: "anetServices.confirm.clearKey.consequence" },
+        action: { id: "anetServices.confirm.clearKey.action" },
+      };
+    case "delete-memory":
+      return {
+        title: { id: "anetServices.confirm.deleteMemory.title" },
+        consequence: { id: "anetServices.confirm.deleteMemory.consequence" },
+        action: { id: "anetServices.confirm.delete.action" },
+      };
+    case "delete-recording":
+      return {
+        title: {
+          id: "anetServices.confirm.deleteRecording.title",
+          values: { name: confirmation.name },
+        },
+        consequence: { id: "anetServices.confirm.deleteRecording.consequence" },
+        action: { id: "anetServices.confirm.delete.action" },
+      };
+    case "stop-node":
+      return {
+        title: { id: "anetServices.confirm.stopNode.title" },
+        consequence: { id: "anetServices.confirm.stopNode.consequence" },
+        action: { id: "anetServices.confirm.stopNode.action" },
       };
   }
 }
@@ -295,6 +336,17 @@ const KNOWN_REFUSALS = new Set([
   "not_installed",
   "no_such_action",
   "unexpected_result",
+  // 设备、服务商与数据
+  "no_such_card",
+  "no_such_session",
+  "no_such_offer",
+  "no_such_provider",
+  "bad_name",
+  "bad_settings",
+  "bad_key",
+  "unsafe_qr",
+  "text_required",
+  "bad_cid",
 ]);
 
 export function refusalMessageOf(refusal: ANetLocalRefusal): ANetLocalMessage {

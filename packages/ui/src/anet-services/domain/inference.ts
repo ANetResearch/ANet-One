@@ -98,11 +98,6 @@ export function inferenceViewOf(inference: ANetLocalInference): ANetInferenceVie
   }
 }
 
-/** 登录时启动：模型随 ANet Local 载入，且 ANet Local 登录时打开（无界面运行的核心只看前者）。 */
-export function startsAtLogin(inference: ANetLocalInference): boolean {
-  return inference.autostart && inference.launchAtLogin !== false;
-}
-
 export interface ANetModelRow {
   readonly model: ANetLocalModel;
   readonly selected: boolean;

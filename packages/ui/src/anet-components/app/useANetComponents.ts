@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ANetComponentAction,
   ANetComponentActionResult,
-  ANetComponentId,
   ANetComponentsStatus,
+  ANetCoreAction,
+  ANetCoreActionResult,
+  ANetInstallableComponentId,
   IANetComponentsService,
 } from "@/anet-components/contract.js";
 import { ANET_COMPONENTS_ACTIVE_REFRESH_MS } from "@/anet-components/domain/components.js";
@@ -14,13 +16,22 @@ export interface ANetComponentsController {
   /** 最近一次读取失败的原因；成功读取后清除。 */
   readonly loadError: string | null;
   /** 进行中的本人操作；同一时刻只有一个。 */
-  readonly pending: { readonly id: ANetComponentId; readonly action: ANetComponentAction } | null;
+  readonly pending:
+    | { readonly id: ANetInstallableComponentId; readonly action: ANetComponentAction }
+    | { readonly id: "core"; readonly action: ANetCoreAction | "restore" }
+    | null;
   readonly savingAutomatic: boolean;
+  readonly savingKeepRunning: boolean;
   /** 每个组件最近一次操作的结果（分区打开期间）。 */
-  readonly results: Partial<Record<ANetComponentId, ANetComponentActionResult>>;
+  readonly results: Partial<Record<ANetInstallableComponentId, ANetComponentActionResult>>;
+  /** 本机核心最近一次操作的结果（分区打开期间）。 */
+  readonly coreResult: ANetCoreActionResult | null;
   readonly refresh: () => void;
-  readonly run: (id: ANetComponentId, action: ANetComponentAction) => Promise<void>;
+  readonly run: (id: ANetInstallableComponentId, action: ANetComponentAction) => Promise<void>;
   readonly setAutomatic: (enabled: boolean) => Promise<void>;
+  readonly controlCore: (action: ANetCoreAction | "restore") => Promise<void>;
+  readonly setKeepRunning: (enabled: boolean) => Promise<void>;
+  readonly openPermissionSettings: (permission: string) => Promise<void>;
 }
 
 function messageOf(error: unknown): string {
@@ -28,8 +39,8 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * 「组件」分区的状态（specs/anet-components.md）：可见时读取一次；Host 正在自动安装时每 2 秒再读，
- * 结束即停。旧请求的应答按序号丢弃。操作结束后立即重读。
+ * 「组件」分区的状态（specs/anet-components.md）：可见时读取一次；Host 正在自动运行或本机核心正在启动时
+ * 每 2 秒再读，结束即停。旧请求的应答按序号丢弃。操作结束后立即重读。
  */
 export function useANetComponents(
   service: IANetComponentsService,
@@ -39,7 +50,9 @@ export function useANetComponents(
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState<ANetComponentsController["pending"]>(null);
   const [savingAutomatic, setSavingAutomatic] = useState(false);
+  const [savingKeepRunning, setSavingKeepRunning] = useState(false);
   const [results, setResults] = useState<ANetComponentsController["results"]>({});
+  const [coreResult, setCoreResult] = useState<ANetCoreActionResult | null>(null);
   const sequence = useRef(0);
   const mounted = useRef(true);
 
@@ -68,7 +81,9 @@ export function useANetComponents(
     if (active) void load();
   }, [active, load]);
 
-  const automaticRunning = status?.activity?.state === "running";
+  // 自动运行进行中或本机核心正在启动时每 2 秒重读，结束即停。
+  const automaticRunning =
+    status?.activity?.state === "running" || status?.core.state === "starting";
   useEffect(() => {
     if (!active || !automaticRunning) return undefined;
     const timer = window.setTimeout(() => void load(), ANET_COMPONENTS_ACTIVE_REFRESH_MS);
@@ -76,7 +91,7 @@ export function useANetComponents(
   }, [active, automaticRunning, load, status]);
 
   const run = useCallback(
-    async (id: ANetComponentId, action: ANetComponentAction) => {
+    async (id: ANetInstallableComponentId, action: ANetComponentAction) => {
       setPending({ id, action });
       try {
         const result =
@@ -124,7 +139,84 @@ export function useANetComponents(
     [load, service],
   );
 
+  const controlCore = useCallback(
+    async (action: ANetCoreAction | "restore") => {
+      setPending({ id: "core", action });
+      try {
+        const result =
+          action === "restore"
+            ? await service.restoreStandalone()
+            : await service.controlCore({ action });
+        if (mounted.current) setCoreResult(result);
+      } catch (error) {
+        logger.warn("[anet-components] local core action failed", {
+          action,
+          error: messageOf(error),
+        });
+        if (mounted.current && status) {
+          setCoreResult({
+            action,
+            outcome: "failed",
+            steps: [
+              { step: "start-core", outcome: "failed", code: "io-error", detail: messageOf(error) },
+            ],
+            core: status.core,
+          });
+        }
+      } finally {
+        if (mounted.current) setPending(null);
+        await load();
+      }
+    },
+    [load, service, status],
+  );
+
+  const setKeepRunning = useCallback(
+    async (enabled: boolean) => {
+      setSavingKeepRunning(true);
+      try {
+        await service.setCoreKeepRunning({ enabled });
+      } catch (error) {
+        logger.warn("[anet-components] keep-running setting not saved", {
+          error: messageOf(error),
+        });
+      } finally {
+        if (mounted.current) setSavingKeepRunning(false);
+        await load();
+      }
+    },
+    [load, service],
+  );
+
+  const openPermissionSettings = useCallback(
+    async (permission: string) => {
+      try {
+        await service.openCorePermissionSettings({ permission });
+      } catch (error) {
+        logger.warn("[anet-components] system settings not opened", {
+          permission,
+          error: messageOf(error),
+        });
+      }
+    },
+    [service],
+  );
+
   const refresh = useCallback(() => void load(), [load]);
 
-  return { status, loadError, pending, savingAutomatic, results, refresh, run, setAutomatic };
+  return {
+    status,
+    loadError,
+    pending,
+    savingAutomatic,
+    savingKeepRunning,
+    results,
+    coreResult,
+    refresh,
+    run,
+    setAutomatic,
+    controlCore,
+    setKeepRunning,
+    openPermissionSettings,
+  };
 }

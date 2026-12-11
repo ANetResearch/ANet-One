@@ -3,26 +3,51 @@ import type { z } from "zod";
 import {
   CORE_ROUTES,
   wireAnySchema,
+  wireCardStateSchema,
   wireCoreSchema,
+  wireCreatedOfferSchema,
+  wireDevicesSchema,
+  wireEngineExtrasSchema,
   wireEnginesSchema,
   wireErrorSchema,
+  wireLoginItemSchema,
+  wireNodeDetailsSchema,
   wireNodeInfoSchema,
   wireNodeSetupSchema,
   wireOneServiceSchema,
-  wireProvidersSchema,
+  wirePermissionsSchema,
+  wireChangesSchema,
+  type WireChanges,
+  wireProviderSettingsSchema,
+  wireProviderTestSchema,
+  wireRecallSchema,
   wireServiceUsageSchema,
   wireServicesSchema,
   wireSettingsSchema,
+  wireStatusSchema,
+  wireStorageSchema,
   wireTrySchema,
+  wireUsageReportSchema,
+  type WireCardState,
   type WireCore,
+  type WireCreatedOffer,
+  type WireDevices,
+  type WireEngineExtras,
   type WireEngines,
+  type WireNodeDetails,
   type WireNodeInfo,
   type WireNodeSetup,
-  type WireProviders,
+  type WirePermissions,
+  type WireProviderSettings,
+  type WireProviderTest,
+  type WireRecall,
   type WireService,
   type WireServiceUsage,
   type WireSettings,
+  type WireStatus,
+  type WireStorage,
   type WireTry,
+  type WireUsageReport,
 } from "./coreWire.js";
 
 /** 传输失败：套接字不存在、连接失败、超时或应答无法解析。 */
@@ -89,16 +114,64 @@ export interface ANetLocalClient {
     action: "install" | "select" | "start" | "stop",
     body: Record<string, unknown>,
   ): Promise<WireEngines>;
-  /** GET /api/providers */
-  providers(): Promise<WireProviders>;
+  /** GET /api/providers（密钥不在应答中）。 */
+  providers(): Promise<WireProviderSettings>;
+  /**
+   * POST /api/providers/{id}；正文可能含密钥，只发送，不记录。返回服务商的当前设置。
+   */
+  updateProvider(id: string, body: Record<string, unknown>): Promise<WireProviderSettings>;
+  /** POST /api/providers/{id}/test */
+  testProvider(id: string): Promise<WireProviderTest>;
+  /** GET /api/engines 中大模型之外的部分。 */
+  engineExtras(): Promise<WireEngineExtras>;
+  /** POST /api/engines/{id}/{action}；返回 engines。 */
+  engineAction(id: string, action: string): Promise<WireEngineExtras>;
+  /** GET /api/cards（与 /api/devices 相同）：设备、配对窗口与配对码。 */
+  devices(): Promise<WireDevices>;
+  /** 修改设备或配对（POST 配对与设备路由）；应答同 GET，读回由调用方另行进行。 */
+  devicePost(path: string, body: Record<string, unknown>): Promise<void>;
+  /** POST /api/devices/pair-offer */
+  createPairOffer(body: Record<string, unknown>): Promise<WireCreatedOffer>;
+  /** GET /api/cards/{id}/state */
+  cardState(id: string): Promise<WireCardState>;
+  /** POST /api/cards/{id}/state */
+  updateCardState(id: string, body: Record<string, unknown>): Promise<WireCardState>;
+  /** GET /api/storage */
+  storage(): Promise<WireStorage>;
+  /** POST /api/storage/memory 与删除路由；返回 storage。 */
+  storagePost(path: string, body: Record<string, unknown>): Promise<WireStorage>;
+  /** POST /api/storage/recall */
+  recall(query: string): Promise<WireRecall>;
+  /** GET /api/status */
+  status(): Promise<WireStatus>;
+  /** GET /api/node 的全部字段。 */
+  nodeDetails(): Promise<WireNodeDetails>;
+  /** POST /api/node/{start|stop|restart|sync}；返回 node。 */
+  nodeAction(action: "start" | "stop" | "restart" | "sync"): Promise<WireNodeDetails>;
+  /** GET /api/usage?hours= */
+  usage(hours: number): Promise<WireUsageReport>;
+  /** 0.3.0：GET /api/permissions；较早的核心没有该路由，返回 null。 */
+  permissions(): Promise<WirePermissions | null>;
+  /**
+   * 0.3.0：GET /api/changes 的长轮询。since 为 null 时立即应答当前计数；否则计数大于 since 即应答，
+   * 至多等待 waitSeconds 秒。较早的核心没有该路由，返回 null。
+   */
+  changes(since: number | null, waitSeconds: number): Promise<WireChanges | null>;
+  /** POST /api/app/quit：核心释放端口、套接字与锁之后退出。 */
+  quit(): Promise<void>;
+  /**
+   * 登录项：0.3.0 的 GET /api/app/login-item，较早的核心取 GET /api/settings 的 launchAtLogin；
+   * 都没有（后台核心或无界面运行）时为 null。
+   */
+  loginItem(): Promise<boolean | null>;
+  /** 修改登录项：POST /api/app/login-item `{enabled}`，较早的核心为 POST /api/settings `{launchAtLogin}`。 */
+  setLoginItem(enabled: boolean): Promise<boolean | null>;
   /** GET /api/node */
   node(): Promise<WireNodeInfo>;
   /** POST /api/node/setup（1.0） */
   nodeSetup(body: Record<string, unknown>): Promise<WireNodeSetup>;
   /** POST /api/try */
   tryCapability(body: Record<string, unknown>): Promise<WireTry>;
-  /** POST /api/app/open-settings */
-  openSettings(body: Record<string, unknown>): Promise<void>;
 }
 
 /** 读取的截止时间。节点状态由核心调用 anet 命令读取，最长 15 秒，单独放宽。 */
@@ -110,6 +183,8 @@ export const ANET_LOCAL_NODE_TIMEOUT_MS = 25_000;
  */
 export const ANET_LOCAL_SETUP_TIMEOUT_MS = 360_000;
 export const ANET_LOCAL_TRY_TIMEOUT_MS = 150_000;
+/** 节点的启动、停止与重启：核心运行 anet stop 与 anet up（各至多 60 秒）。 */
+export const ANET_LOCAL_NODE_ACTION_TIMEOUT_MS = 150_000;
 export const ANET_LOCAL_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 const SOCKET_MISSING_CODES = new Set(["ENOENT", "ENOTDIR"]);
@@ -125,7 +200,7 @@ function transportErrorOf(error: unknown): ANetLocalTransportError {
 }
 
 /**
- * ANet Local 本机接口的客户端：HTTP/1.1 与 JSON，经 Unix 套接字。每次请求单独建立连接、
+ * 本机核心接口的客户端：HTTP/1.1 与 JSON，经 Unix 套接字。每次请求单独建立连接、
  * 用后关闭；整次请求有截止时间，应答有大小上限；应答经 coreWire 校验后返回。
  */
 export function createANetLocalClient(options: {
@@ -227,7 +302,7 @@ export function createANetLocalClient(options: {
     });
   }
 
-  return {
+  const client: ANetLocalClient = {
     core: async () => {
       try {
         return await call("GET", CORE_ROUTES.core, undefined, wireCoreSchema);
@@ -254,7 +329,98 @@ export function createANetLocalClient(options: {
     engines: () => call("GET", CORE_ROUTES.engines, undefined, wireEnginesSchema),
     localModel: (action, body) =>
       call("POST", CORE_ROUTES.localModel(action), body, wireEnginesSchema),
-    providers: () => call("GET", CORE_ROUTES.providers, undefined, wireProvidersSchema),
+    providers: () => call("GET", CORE_ROUTES.providers, undefined, wireProviderSettingsSchema),
+    updateProvider: (id, body) =>
+      call("POST", CORE_ROUTES.provider(id), body, wireProviderSettingsSchema),
+    testProvider: (id) =>
+      call(
+        "POST",
+        CORE_ROUTES.providerTest(id),
+        {},
+        wireProviderTestSchema,
+        options.longTimeoutMs ?? ANET_LOCAL_TRY_TIMEOUT_MS,
+      ),
+    engineExtras: () => call("GET", CORE_ROUTES.engines, undefined, wireEngineExtrasSchema),
+    engineAction: (id, action) =>
+      call(
+        "POST",
+        CORE_ROUTES.engineAction(id, action),
+        {},
+        wireEngineExtrasSchema,
+        // 安装语音识别资源与载入模型可能较慢。
+        options.longTimeoutMs ?? ANET_LOCAL_TRY_TIMEOUT_MS,
+      ),
+    devices: () => call("GET", CORE_ROUTES.devices, undefined, wireDevicesSchema),
+    devicePost: async (path, body) => {
+      await call("POST", path, body, wireAnySchema);
+    },
+    createPairOffer: (body) => call("POST", CORE_ROUTES.pairOffer, body, wireCreatedOfferSchema),
+    cardState: (id) => call("GET", CORE_ROUTES.cardState(id), undefined, wireCardStateSchema),
+    updateCardState: (id, body) =>
+      call("POST", CORE_ROUTES.cardState(id), body, wireCardStateSchema),
+    storage: () => call("GET", CORE_ROUTES.storage, undefined, wireStorageSchema),
+    storagePost: (path, body) => call("POST", path, body, wireStorageSchema),
+    recall: (query) => call("POST", CORE_ROUTES.recall, { query }, wireRecallSchema),
+    status: () => call("GET", CORE_ROUTES.status, undefined, wireStatusSchema, nodeTimeoutMs),
+    nodeDetails: () =>
+      call("GET", CORE_ROUTES.node, undefined, wireNodeDetailsSchema, nodeTimeoutMs),
+    nodeAction: (action) =>
+      call(
+        "POST",
+        CORE_ROUTES.nodeAction(action),
+        {},
+        wireNodeDetailsSchema,
+        // anet up 至多 60 秒，restart 为 stop 加 up。
+        options.longTimeoutMs ?? ANET_LOCAL_NODE_ACTION_TIMEOUT_MS,
+      ),
+    usage: (hours) => call("GET", CORE_ROUTES.usage(hours), undefined, wireUsageReportSchema),
+    permissions: async () => {
+      try {
+        return await call("GET", CORE_ROUTES.permissions, undefined, wirePermissionsSchema);
+      } catch (error) {
+        if (error instanceof ANetLocalApiError && error.httpStatus === 404) return null;
+        throw error;
+      }
+    },
+    changes: async (since, waitSeconds) => {
+      try {
+        return await call(
+          "GET",
+          CORE_ROUTES.changes(since, waitSeconds),
+          undefined,
+          wireChangesSchema,
+          // 长轮询：核心至多等待 waitSeconds 秒再应答。
+          (since === null ? 0 : waitSeconds * 1_000) + timeoutMs,
+        );
+      } catch (error) {
+        if (error instanceof ANetLocalApiError && error.httpStatus === 404) return null;
+        throw error;
+      }
+    },
+    quit: async () => {
+      await call("POST", CORE_ROUTES.quit, {}, wireAnySchema);
+    },
+    loginItem: async () => {
+      try {
+        return (await call("GET", CORE_ROUTES.loginItem, undefined, wireLoginItemSchema)).enabled;
+      } catch (error) {
+        if (!(error instanceof ANetLocalApiError && error.httpStatus === 404)) throw error;
+      }
+      return (
+        (await call("GET", CORE_ROUTES.settings, undefined, wireSettingsSchema)).launchAtLogin ??
+        null
+      );
+    },
+    setLoginItem: async (enabled) => {
+      try {
+        // 0.2.x 的应答形状不一，只看状态码，随后读回。
+        await call("POST", CORE_ROUTES.loginItem, { enabled }, wireAnySchema);
+      } catch (error) {
+        if (!(error instanceof ANetLocalApiError && error.httpStatus === 404)) throw error;
+        await call("POST", CORE_ROUTES.settings, { launchAtLogin: enabled }, wireSettingsSchema);
+      }
+      return client.loginItem();
+    },
     node: () => call("GET", CORE_ROUTES.node, undefined, wireNodeInfoSchema, nodeTimeoutMs),
     nodeSetup: (body) =>
       call(
@@ -272,8 +438,6 @@ export function createANetLocalClient(options: {
         wireTrySchema,
         options.longTimeoutMs ?? ANET_LOCAL_TRY_TIMEOUT_MS,
       ),
-    openSettings: async (body) => {
-      await call("POST", CORE_ROUTES.openSettings, body, wireAnySchema);
-    },
   };
+  return client;
 }

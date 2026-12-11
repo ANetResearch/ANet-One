@@ -300,6 +300,7 @@ export {
   ANET_ONE_COMPONENTS_BUNDLE_DIR_ENV,
   createANetComponentsHost,
   createANetComponentsService,
+  quitLocalCoreOnAppQuit,
   type ANetComponentsHost,
   type ANetComponentsServiceOptions,
 } from "./anet-components/node.js";

@@ -1,34 +1,43 @@
-/** ANet 页「服务」与「模型」分区的英文文案（源语言）。各语言文件的键必须与此一致。 */
+/** ANet 页本机核心各分区（设备、服务、模型、数据、诊断）的英文文案（源语言）。各语言文件的键必须与此一致。 */
 export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetLink.section.overview": "Overview",
   "anetServices.section.services": "Services",
+  "anetServices.section.devices": "Devices",
   "anetServices.section.models": "Models",
-  "anetServices.checking": "Connecting to ANet Local",
-  "anetServices.loading": "Loading",
-  "anetServices.change.failed": "The change could not be sent to ANet Local. Try again.",
+  "anetServices.section.data": "Data",
+  "anetServices.section.diagnostics": "Diagnostics",
 
-  "anetServices.offline.notInstalled.title": "ANet Local is not available",
+  "anetServices.checking": "Connecting to the local core",
+  "anetServices.loading": "Loading",
+
+  "anetServices.change.failed": "The change could not be sent to the local core. Try again.",
+
+  "anetServices.offline.notInstalled.title": "The local services are not running",
   "anetServices.offline.notInstalled.description":
-    "ANet Local was not found on this computer, or its local interface is turned off. ANet Local provides the services and local models shown here; from version 0.2.0 its local interface is on by default.",
-  "anetServices.offline.unsupported.title": "ANet Local is not available on this system",
+    "The local core of ANet One is not running on this computer. Its state and the actions to start it are under Components.",
+  "anetServices.offline.unsupported.title": "Local services are not available on this system",
   "anetServices.offline.unsupported.description":
-    "ANet Local runs on macOS. Services and local models are managed on a Mac that runs ANet Local.",
-  "anetServices.offline.unavailable.title": "ANet Local does not answer",
+    "The local services of ANet One run on macOS. On this system ANet One does not include the local core, so devices, local models, data and diagnostics are managed on a Mac.",
+  "anetServices.offline.unavailable.title": "The local core does not answer",
   "anetServices.offline.unavailable.description":
-    "The local interface of ANet Local exists but did not answer. ANet Local may have quit or may still be starting.",
+    "The local core is present but did not answer. It may be starting or restarting.",
   "anetServices.offline.reason": "Reason: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "connection failed",
   "anetServices.offline.failure.timeout": "no reply in time",
   "anetServices.offline.failure.bad-response": "unexpected reply",
-  "anetServices.offline.failure.core-error": "ANet Local reported an error",
+  "anetServices.offline.failure.core-error": "the local core reported an error",
   "anetServices.offline.recheck": "Check again",
+  "anetServices.offline.openComponents": "Open Components",
 
   "anetServices.older.notice":
-    "The installed ANet Local ({version}) predates local core interface 1.0. Named users, limits, usage by caller and node setup become available after ANet Local is updated.",
+    "The local core in use ({version}) predates local core interface 1.0. Named users, limits, usage by caller and node setup become available after the local core is updated with ANet One.",
   "anetServices.older.unknownVersion": "version unknown",
-  "anetServices.readOnly": "ANet Local settings can be changed only on the computer itself.",
+
+  "anetServices.readOnly":
+    "Settings of the local services can be changed only on the computer itself.",
+
   "anetServices.older.action":
-    "The installed ANet Local does not support this change. It becomes available after ANet Local is updated.",
+    "The local core in use does not support this change. It becomes available after the local core is updated with ANet One.",
 
   "anetServices.confirm.cancel": "Cancel",
   "anetServices.confirm.public.title": "Offer {service} to everyone",
@@ -43,10 +52,29 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.confirm.select.consequence":
     "The running local model stops; calls that use it wait until the new model has started.",
   "anetServices.confirm.select.action": "Switch model",
+  "anetServices.confirm.revokeDevice.title": "Remove {name}",
+  "anetServices.confirm.revokeDevice.consequence":
+    "The device can no longer use the local services of this computer. To use it again, pair it again.",
+  "anetServices.confirm.revokeDevice.action": "Remove device",
+  "anetServices.confirm.clearKey.title": "Remove the key for {name}",
+  "anetServices.confirm.clearKey.consequence":
+    "Services that use this provider stop working until a key is entered again.",
+  "anetServices.confirm.clearKey.action": "Remove key",
+  "anetServices.confirm.deleteMemory.title": "Delete this entry",
+  "anetServices.confirm.deleteMemory.consequence":
+    "The entry is removed from personal memory on this computer. This cannot be undone.",
+  "anetServices.confirm.deleteRecording.title": "Delete {name}",
+  "anetServices.confirm.deleteRecording.consequence":
+    "The file is removed from this computer. This cannot be undone.",
+  "anetServices.confirm.delete.action": "Delete",
+  "anetServices.confirm.stopNode.title": "Stop the anet node",
+  "anetServices.confirm.stopNode.consequence":
+    "Services shared with named users or with everyone cannot be reached on ANet until the node is started again.",
+  "anetServices.confirm.stopNode.action": "Stop node",
 
   "anetServices.inference.title": "Local inference",
   "anetServices.inference.description":
-    "The large language model that ANet Local runs on this computer. Model choice and downloads are under Models.",
+    "The large language model that the local core runs on this computer. Model choice and downloads are under Models.",
   "anetServices.inference.state.absent": "Not installed",
   "anetServices.inference.state.installing": "Installing",
   "anetServices.inference.state.installed": "Stopped",
@@ -62,17 +90,15 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.inference.start": "Start",
   "anetServices.inference.stop": "Stop",
   "anetServices.inference.install": "Install",
-  "anetServices.inference.failure": "Reason reported by ANet Local: {detail}",
-  "anetServices.inference.startAtLogin": "Start at login",
-  "anetServices.inference.startAtLogin.description":
-    "Loads the selected model when ANet Local starts. Turning this on also sets ANet Local to open at login.",
-  "anetServices.inference.startAtLogin.headless":
-    "Loads the selected model when ANet Local starts.",
+  "anetServices.inference.failure": "Reason reported by the local core: {detail}",
+  "anetServices.inference.autostart": "Load the model when the local core starts",
+  "anetServices.inference.autostart.description":
+    "Loads the selected model each time the local core starts, including at login.",
   "anetServices.inference.chatUsesLocal": "Use the local model for the chat service",
   "anetServices.inference.chatUsesLocal.description":
     "Sets the engine of the chat service. Turning this off selects the first other engine that is ready.",
   "anetServices.inference.chatUsesLocal.unavailable":
-    "The chat service of this ANet Local does not offer the local model.",
+    "The chat service of this local core does not offer the local model.",
 
   "anetServices.node.title": "Offer on ANet",
   "anetServices.node.description":
@@ -98,8 +124,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "Some steps are not complete. Each step below states what it needs.",
   "anetServices.node.copyCommand": "Copy command",
   "anetServices.node.commandCopied": "Command copied",
-  "anetServices.node.setupOlder":
-    "Setting up the node from ANet One requires a newer ANet Local. The node can be set up in ANet Local.",
+  "anetServices.node.setupOlder": "Setting up the node from ANet One requires a newer local core.",
   "anetServices.node.outcome.ok": "already in place",
   "anetServices.node.outcome.done": "done",
   "anetServices.node.outcome.needs_action": "action needed",
@@ -135,15 +160,16 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.list.title": "Services",
   "anetServices.list.description":
-    "Each service runs in ANet Local. Changes are sent to ANet Local, and the values shown are read back from it.",
-  "anetServices.list.empty": "ANet Local reports no services.",
+    "Each service runs in the local core. Changes are sent to the local core, and the values shown are read back from it.",
+  "anetServices.list.empty": "The local core reports no services.",
+
   "anetServices.service.off": "Off",
   "anetServices.service.ready": "Ready",
   "anetServices.service.notReady": "Not ready",
   "anetServices.service.enable": "Offer {service}",
   "anetServices.service.expand": "Show the settings of {service}",
   "anetServices.service.collapse": "Hide the settings of {service}",
-  "anetServices.service.note": "ANet Local reports: {note}",
+  "anetServices.service.note": "The local core reports: {note}",
   "anetServices.service.engine": "Engine",
   "anetServices.service.engineNotReady": "{engine} (not ready)",
   "anetServices.service.scope": "Sharing",
@@ -177,6 +203,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.service.recordings.title": "Recording storage",
   "anetServices.service.recordings.summary":
     "Stores card recordings and attachments by content address. The data stays on this computer.",
+
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Local model (MLX)",
   "anetServices.engine.openai": "OpenAI-compatible interface",
@@ -184,6 +211,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.engine.local": "Local model",
   "anetServices.engine.network": "ANet network",
   "anetServices.engine.pipeline": "Local pipeline",
+
   "anetServices.scope.mine": "My cards only",
   "anetServices.scope.mine.description":
     "Only the owner's paired ANet Cards may call this service.",
@@ -193,10 +221,10 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.scope.public": "Everyone",
   "anetServices.scope.public.description": "Any ANet user, within the limits for other ANet users.",
   "anetServices.scope.personalData":
-    "This service holds personal data. ANet Local does not offer it to everyone.",
+    "This service holds personal data. The local core does not offer it to everyone.",
 
   "anetServices.grants.title": "Named users",
-  "anetServices.grants.older": "Managing named users requires a newer ANet Local.",
+  "anetServices.grants.older": "Managing named users requires a newer local core.",
   "anetServices.grants.scopeHint":
     "Named users can call this service only while sharing is set to Named users.",
   "anetServices.grants.empty": "No named users.",
@@ -230,7 +258,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.grants.labelTooLong": "The label is longer than 60 characters.",
 
   "anetServices.limits.title": "Limits",
-  "anetServices.limits.older": "Limits require a newer ANet Local.",
+  "anetServices.limits.older": "Limits require a newer local core.",
   "anetServices.limits.class.card": "My cards",
   "anetServices.limits.class.peer": "Other ANet users",
   "anetServices.limits.perCallerPerMinute": "Per caller, last 60 seconds",
@@ -244,7 +272,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.limits.reset": "Restore defaults",
 
   "anetServices.usage.title": "Last 24 hours",
-  "anetServices.usage.older": "Usage by caller requires a newer ANet Local.",
+  "anetServices.usage.older": "Usage by caller requires a newer local core.",
   "anetServices.usage.calls24h": "Calls: {count}",
   "anetServices.usage.empty": "No calls in the last 24 hours.",
   "anetServices.usage.totals":
@@ -270,32 +298,33 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.try.embedding": "Vectors: {count}, dimension {dimension}",
 
   "anetServices.refusal.personal_data_not_public":
-    "ANet Local does not offer services with personal data to everyone.",
-  "anetServices.refusal.bad_scope": "ANet Local did not accept this sharing setting.",
+    "The local core does not offer services with personal data to everyone.",
+  "anetServices.refusal.bad_scope": "The local core did not accept this sharing setting.",
   "anetServices.refusal.bad_engine": "This engine is not available for the service.",
   "anetServices.refusal.bad_limits":
-    "ANet Local did not accept these limits. Each limit is a whole number from 0 to 1,000,000.",
-  "anetServices.refusal.bad_model": "ANet Local does not know this model.",
+    "The local core did not accept these limits. Each limit is a whole number from 0 to 1,000,000.",
+  "anetServices.refusal.bad_model": "The local core does not know this model.",
   "anetServices.refusal.not_installed": "The local model is not installed.",
   "anetServices.refusal.no_such_grant":
     "This user is no longer listed. The list has been read again.",
-  "anetServices.refusal.bad_grants": "ANet Local did not accept the list of named users.",
+  "anetServices.refusal.bad_grants": "The local core did not accept the list of named users.",
   "anetServices.refusal.duplicate_grant": "This user is already listed.",
   "anetServices.refusal.too_many_grants": "A service can have at most 500 named users.",
   "anetServices.refusal.aid_required": "An AID is required.",
   "anetServices.refusal.bad_aid":
-    "ANet Local did not accept this AID. An AID starts with bafy and has 41 to 128 letters and digits.",
+    "The local core did not accept this AID. An AID starts with bafy and has 41 to 128 letters and digits.",
   "anetServices.refusal.bad_label":
-    "ANet Local did not accept this label. A label has at most 60 characters.",
-  "anetServices.refusal.bad_expires_at": "ANet Local did not accept this expiry date.",
-  "anetServices.refusal.bad_enabled": "ANet Local did not accept this change of the user's status.",
-  "anetServices.refusal.no_such_service": "ANet Local no longer offers this service.",
+    "The local core did not accept this label. A label has at most 60 characters.",
+  "anetServices.refusal.bad_expires_at": "The local core did not accept this expiry date.",
+  "anetServices.refusal.bad_enabled":
+    "The local core did not accept this change of the user's status.",
+  "anetServices.refusal.no_such_service": "The local core no longer offers this service.",
   "anetServices.refusal.provider_not_configured":
-    "The model provider of this engine is not configured in ANet Local.",
+    "The model provider of this engine is not configured. Keys are entered under Models.",
   "anetServices.refusal.engine_unavailable": "The engine is not available at the moment.",
   "anetServices.refusal.engine_failed": "The engine reported an error.",
   "anetServices.refusal.no_such_action":
-    "ANet Local does not support this action in its current mode.",
+    "The local core does not support this action in its current mode.",
   "anetServices.refusal.node_not_running": "The anet node is not running.",
   "anetServices.refusal.not_allowed":
     "The sharing setting of this service does not allow the call.",
@@ -304,19 +333,32 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "The limit for this service has been reached. The service can be called again in {seconds} s.",
   "anetServices.refusal.rate_limited.later":
     "The limit for this service has been reached. The service can be called again later.",
-  "anetServices.refusal.unexpected_result": "ANet Local returned a result in an unexpected form.",
-  "anetServices.refusal.other": "ANet Local did not accept the change ({code}).",
+  "anetServices.refusal.no_such_card":
+    "This device is no longer paired. The list has been read again.",
+  "anetServices.refusal.no_such_session": "This pairing request is no longer open.",
+  "anetServices.refusal.no_such_offer": "This pairing code no longer exists.",
+  "anetServices.refusal.no_such_provider": "The local core does not know this provider.",
+  "anetServices.refusal.bad_name": "The local core did not accept this name.",
+  "anetServices.refusal.bad_settings": "The local core did not accept these settings.",
+  "anetServices.refusal.bad_key": "The local core did not accept this key.",
+  "anetServices.refusal.unsafe_qr":
+    "The pairing code cannot be shown safely. Withdraw it and create a new one.",
+  "anetServices.refusal.text_required": "Enter text first.",
+  "anetServices.refusal.bad_cid": "The local core did not accept this file reference.",
+  "anetServices.refusal.unexpected_result":
+    "The local core returned a result in an unexpected form.",
+  "anetServices.refusal.other": "The local core did not accept the change ({code}).",
 
   "anetServices.models.title": "Local model",
   "anetServices.models.description":
-    "Models that ANet Local can run on this computer. Downloads and selection are carried out by ANet Local.",
+    "Models that the local core can run on this computer. Downloads and selection are carried out by the local core.",
   "anetServices.models.source": "Download source",
   "anetServices.models.sourceUnknown": "Not set",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face mirror",
   "anetServices.models.verify":
     "Each downloaded file is checked against the SHA-256 checksum published by the source, where the source provides one. ModelScope provides checksums.",
-  "anetServices.models.empty": "ANet Local lists no models.",
+  "anetServices.models.empty": "The local core lists no models.",
   "anetServices.models.selected": "Selected",
   "anetServices.models.meta": "Download {size} · about {memory} GB of memory",
   "anetServices.models.state.installed": "Installed",
@@ -325,13 +367,244 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.models.download": "Download",
   "anetServices.models.select": "Select",
 
-  "anetServices.providers.title": "Model providers of ANet Local",
+  "anetServices.providers.title": "Model providers",
   "anetServices.providers.description":
-    "ANet One shows only whether a provider is configured. ANet One does not read, show or send provider keys; they are managed in ANet Local.",
-  "anetServices.providers.empty": "ANet Local reports no providers.",
+    "Keys are sent once to the local core, which stores them on this computer. Keys are never read back or shown; only whether a provider is configured is displayed.",
   "anetServices.providers.configured": "Configured",
   "anetServices.providers.notConfigured": "Not configured",
-  "anetServices.providers.open": "Open Models in ANet Local",
-  "anetServices.providers.openUnavailable":
-    "ANet Local could not open its window. It may be running without a window.",
+  "anetServices.providers.key": "Key",
+  "anetServices.providers.keyPlaceholder": "Enter the key",
+  "anetServices.providers.keyReplacePlaceholder": "A key is set. Enter a new key to replace it",
+  "anetServices.providers.keySet": "Save key",
+  "anetServices.providers.keyReplace": "Replace key",
+  "anetServices.providers.keyClear": "Remove key",
+  "anetServices.providers.keyHint":
+    "The key is sent to the local core when saved and is not shown again.",
+  "anetServices.providers.keyInvalid.empty": "Enter the key.",
+  "anetServices.providers.keyInvalid.tooLong": "The key is longer than 512 characters.",
+  "anetServices.providers.keyInvalid.invalid":
+    "The key must not contain spaces or control characters.",
+  "anetServices.providers.keySaved": "The key for {name} is saved.",
+  "anetServices.providers.chatModel": "Chat model",
+  "anetServices.providers.voice": "Voice",
+  "anetServices.providers.baseUrl": "Interface address",
+  "anetServices.providers.baseUrlInvalid":
+    "The interface address must be an http or https address.",
+  "anetServices.providers.model": "Model",
+  "anetServices.providers.detected": "OpenAI-compatible services found on this computer",
+  "anetServices.providers.inUse": "In use",
+  "anetServices.providers.use": "Use",
+  "anetServices.providers.appleVoice": "Voice for speech synthesis on this computer",
+  "anetServices.providers.appleVoiceDefault": "System default",
+  "anetServices.providers.test": "Test",
+  "anetServices.providers.testDone": "The provider answered in {ms} ms: {reply}",
+
+  "anetServices.engines.title": "Other engines",
+  "anetServices.engines.description":
+    "Engines that the local core runs on this computer in addition to the large language model.",
+  "anetServices.engines.loaded": "Loaded",
+  "anetServices.engines.notLoaded": "Not loaded",
+  "anetServices.engines.load": "Load",
+  "anetServices.engines.unload": "Unload",
+  "anetServices.engines.installed": "Installed",
+  "anetServices.engines.notInstalled": "Not installed",
+  "anetServices.engines.install": "Install",
+  "anetServices.engines.dimension": "Dimension {dimension}",
+  "anetServices.engines.asr": "Speech recognition on this computer",
+  "anetServices.engines.asrUnsupported": "Not supported on this version of macOS.",
+  "anetServices.engines.voices": "Voices: {count}",
+
+  "anetServices.devices.title": "Devices",
+  "anetServices.devices.description":
+    "ANet Cards and phones paired with the local core of this computer.",
+  "anetServices.devices.empty": "No devices are paired.",
+  "anetServices.devices.kind.card": "ANet Card",
+  "anetServices.devices.kind.phone": "Phone",
+  "anetServices.devices.kind.other": "Device",
+  "anetServices.devices.state.online": "Connected",
+  "anetServices.devices.state.offline": "Not connected",
+  "anetServices.devices.state.never": "Never connected",
+  "anetServices.devices.lastSeen": "Last seen {time}",
+  "anetServices.devices.pendingSync": "Changes waiting for the device",
+  "anetServices.devices.displayName": "Shown on the card as {name}",
+  "anetServices.devices.settings": "Settings",
+  "anetServices.devices.rename": "Rename",
+  "anetServices.devices.revoke": "Remove",
+  "anetServices.devices.renameTitle": "Rename device",
+  "anetServices.devices.renameDescription":
+    "The name is shown in ANet One and in the device list of the local core.",
+  "anetServices.devices.name": "Name",
+  "anetServices.devices.nameInvalid":
+    "A name has at most {max} characters and no control characters.",
+  "anetServices.devices.save": "Save",
+  "anetServices.devices.wakeCards": "Wake cards over the local network",
+  "anetServices.devices.wakeCards.description":
+    "Paired cards on the same network are woken when a reply or notice is waiting for them.",
+  "anetServices.devices.gateway": "Card gateway",
+
+  "anetServices.pairing.title": "Pair a card",
+  "anetServices.pairing.description":
+    "Open the pairing window, then start pairing on the card. Confirm only when the code on the card matches the code shown here.",
+  "anetServices.pairing.open": "Pairing window open",
+  "anetServices.pairing.openFor": "Pairing window open, {time} left",
+  "anetServices.pairing.closed": "Pairing window closed",
+  "anetServices.pairing.close": "Close window",
+  "anetServices.pairing.openAction": "Open for {minutes} minutes",
+  "anetServices.pairing.request": "Pairing request from {card}",
+  "anetServices.pairing.waitingForCard": "Confirmed. Waiting for the card.",
+  "anetServices.pairing.confirm": "Codes match",
+  "anetServices.pairing.reject": "Reject",
+  "anetServices.pairing.waiting": "Waiting for a card to start pairing.",
+
+  "anetServices.offer.title": "Pair a phone",
+  "anetServices.offer.description":
+    "Creates a pairing code for a phone. The code is valid for {minutes} minutes and can be used once.",
+  "anetServices.offer.qrAlt": "Pairing code for a phone",
+  "anetServices.offer.state.open": "Waiting for the phone",
+  "anetServices.offer.state.openFor": "Waiting for the phone, {time} left",
+  "anetServices.offer.state.used": "Used",
+  "anetServices.offer.state.withdrawn": "Withdrawn",
+  "anetServices.offer.state.expired": "Expired",
+  "anetServices.offer.scanHint": "Scan this code with the phone to pair it.",
+  "anetServices.offer.for": "For: {name}",
+  "anetServices.offer.withdraw": "Withdraw",
+  "anetServices.offer.done": "Close",
+  "anetServices.offer.name": "Phone name (optional)",
+  "anetServices.offer.namePlaceholder": "For example, work phone",
+  "anetServices.offer.create": "Create pairing code",
+  "anetServices.offer.unnamed": "Unnamed phone",
+
+  "anetServices.cardSettings.title": "Settings of {name}",
+  "anetServices.cardSettings.description":
+    "Changes are delivered to the card the next time it connects.",
+  "anetServices.cardSettings.missing": "The local core has no settings for this card.",
+  "anetServices.cardSettings.saved": "The card settings are saved.",
+  "anetServices.cardSettings.name": "Name on the card",
+  "anetServices.cardSettings.readout": "Read replies aloud",
+  "anetServices.cardSettings.readout.always": "Always",
+  "anetServices.cardSettings.readout.screen_off": "When the screen is off",
+  "anetServices.cardSettings.readout.never": "Never",
+  "anetServices.cardSettings.network": "Network use",
+  "anetServices.cardSettings.network.ask": "Ask each time",
+  "anetServices.cardSettings.network.allow": "Allow",
+  "anetServices.cardSettings.network.deny": "Do not allow",
+  "anetServices.cardSettings.screenOffBattery": "Screen off on battery",
+  "anetServices.cardSettings.screenOffPower": "Screen off while charging",
+  "anetServices.cardSettings.autoLock": "Lock after",
+  "anetServices.cardSettings.volume": "Volume",
+  "anetServices.cardSettings.never": "Never",
+  "anetServices.cardSettings.hours": "{count} h",
+  "anetServices.cardSettings.minutes": "{count} min",
+  "anetServices.cardSettings.seconds": "{count} s",
+  "anetServices.cardSettings.pending": "Some settings have not yet reached the card.",
+
+  "anetServices.data.storage.title": "Storage",
+  "anetServices.data.storage.description": "Data that the local core keeps on this computer.",
+  "anetServices.data.memory": "Personal memory",
+  "anetServices.data.memoryCount": "{count} entries, {chars} characters",
+  "anetServices.data.files": "Recordings and attachments",
+  "anetServices.data.filesCount": "{count} files, {size}",
+  "anetServices.data.database": "Database",
+  "anetServices.data.models": "Local models",
+  "anetServices.data.path": "Location",
+  "anetServices.data.memory.title": "Personal memory",
+  "anetServices.data.memory.description":
+    "Notes and events kept for recall. The entries stay on this computer.",
+  "anetServices.data.memory.add": "New entry",
+  "anetServices.data.memory.addAction": "Add",
+  "anetServices.data.memory.search": "Search",
+  "anetServices.data.memory.searchPlaceholder": "Enter a question or keywords",
+  "anetServices.data.memory.searchAction": "Search",
+  "anetServices.data.memory.searchHint":
+    "Runs one search on this computer. The matches are not saved.",
+  "anetServices.data.memory.noMatches": "No matching entries.",
+  "anetServices.data.memory.empty": "No entries.",
+  "anetServices.data.delete": "Delete",
+  "anetServices.data.recordings.title": "Recordings and attachments",
+  "anetServices.data.recordings.description":
+    "Files that cards have stored on this computer, by content address.",
+  "anetServices.data.recordings.empty": "No files.",
+
+  "anetServices.diagnostics.run.title": "Run state",
+  "anetServices.diagnostics.run.description":
+    "The anet node, the card gateway, configuration sync and the capability interface of the local core.",
+  "anetServices.diagnostics.node.running": "Running",
+  "anetServices.diagnostics.node.start": "Start node",
+  "anetServices.diagnostics.node.stop": "Stop node",
+  "anetServices.diagnostics.node.restart": "Restart node",
+  "anetServices.diagnostics.node.sync": "Sync configuration",
+  "anetServices.diagnostics.gateway": "Card gateway",
+  "anetServices.diagnostics.capabilityInterface": "Capability interface",
+  "anetServices.diagnostics.sync": "Configuration sync",
+  "anetServices.diagnostics.gateway.listening": "Listening on port {port}",
+  "anetServices.diagnostics.gateway.notListening": "Not listening",
+  "anetServices.diagnostics.capability.ok": "Available",
+  "anetServices.diagnostics.capability.failed": "Not available",
+  "anetServices.diagnostics.sync.failed": "Failed",
+  "anetServices.diagnostics.sync.never": "Not yet synced",
+  "anetServices.diagnostics.sync.done": "Synced {time}",
+  "anetServices.diagnostics.uptime": "Running for",
+  "anetServices.diagnostics.uptime.days": "{days} d {hours} h",
+  "anetServices.diagnostics.uptime.hours": "{hours} h {minutes} min",
+  "anetServices.diagnostics.uptime.minutes": "{minutes} min",
+  "anetServices.diagnostics.addresses": "Addresses",
+  "anetServices.diagnostics.usage.title": "Usage",
+  "anetServices.diagnostics.usage.description": "Calls to the local services from all callers.",
+  "anetServices.diagnostics.usage.period": "Period",
+  "anetServices.diagnostics.usage.hours.24": "Last 24 hours",
+  "anetServices.diagnostics.usage.hours.168": "Last 7 days",
+  "anetServices.diagnostics.usage.empty": "No calls in this period.",
+  "anetServices.diagnostics.usage.totals":
+    "Calls: {calls} · Failed: {failures} · Average: {avg} ms",
+  "anetServices.diagnostics.usage.capability": "Capability",
+  "anetServices.diagnostics.usage.last": "Last call",
+  "anetServices.diagnostics.policy.title": "Access policy",
+  "anetServices.diagnostics.policy.description":
+    "How the local core admits callers. Shown for reference; sharing is set for each service under Services.",
+  "anetServices.diagnostics.policy.none": "None",
+  "anetServices.diagnostics.policy.mode": "Mode",
+  "anetServices.diagnostics.policy.public": "Public capabilities",
+  "anetServices.diagnostics.policy.allowOnly": "{id} (limited to {count} users)",
+  "anetServices.diagnostics.policy.allow": "Allowed callers",
+  "anetServices.diagnostics.policy.managed": "Managed peers",
+  "anetServices.diagnostics.files.title": "File locations",
+  "anetServices.diagnostics.files.dataDir": "Data folder",
+  "anetServices.diagnostics.files.log": "Log",
+  "anetServices.diagnostics.files.apiSocket": "Local interface",
+  "anetServices.diagnostics.files.capabilitySocket": "Capability interface",
+  "anetServices.diagnostics.files.nodeBinary": "anet command",
+  "anetServices.diagnostics.files.nodeDataDir": "Node data",
+  "anetServices.diagnostics.files.secrets": "Keys and secrets",
+  "anetServices.diagnostics.files.secrets.keychain": "macOS keychain",
+  "anetServices.diagnostics.files.secrets.file": "File in the data folder",
+  "anetServices.diagnostics.permissions.title": "System permissions",
+  "anetServices.diagnostics.permissions.description":
+    "Permissions of the local core on this Mac. Only a permission that is needed and missing requires action.",
+  "anetServices.diagnostics.permissions.unknown": "The local core did not report its permissions.",
+
+  "anetServices.permission.local-network": "Local network",
+  "anetServices.permission.speech-recognition": "Speech recognition",
+  "anetServices.permission.keychain": "Keychain",
+  "anetServices.permission.local-network.action":
+    "Cards on this network cannot reach the local core. Turn on ANet One Core in System Settings > Privacy & Security > Local Network.",
+  "anetServices.permission.speech-recognition.action":
+    "Turn on ANet One Core in System Settings > Privacy & Security > Speech Recognition.",
+  "anetServices.permission.keychain.action":
+    "The keychain is locked. The local core can read the stored keys after you log in to this Mac.",
+  "anetServices.permission.state.granted": "Allowed",
+  "anetServices.permission.state.denied": "Not allowed",
+  "anetServices.permission.state.not-determined": "Not yet requested",
+  "anetServices.permission.state.restricted": "Restricted",
+  "anetServices.permission.state.unknown": "Unknown",
+  "anetServices.permission.state.notNeeded": "Not needed",
+
+  "anetServices.attention.pairing_request": "A card asks to pair. Compare the codes under Devices.",
+  "anetServices.attention.local_network_denied":
+    "Cards cannot reach this computer: local network access is not allowed.",
+  "anetServices.attention.node_not_running": "The anet node is not running.",
+  "anetServices.attention.sync_failed": "Configuration sync failed.",
+  "anetServices.attention.gateway_not_listening": "The card gateway is not listening.",
+  "anetServices.attention.capability_socket_failed": "The capability interface is not available.",
+  "anetServices.attention.service_not_ready": "The service {service} is not ready.",
+  "anetServices.attention.service_not_ready.any": "A service is not ready.",
 };

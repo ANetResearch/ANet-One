@@ -136,7 +136,22 @@ describe("requests against a 1.0 core", () => {
     await client.node();
     await client.nodeSetup({ hub: "https://hub.example.org", name: "Desk" });
     await client.tryCapability({ capability: "llm.chat/1", args: { messages: [] } });
-    await client.openSettings({ page: "models" });
+    await client.updateProvider("minimax", { chatModel: "M2" });
+    await client.testProvider("apple");
+    await client.engineAction("intent", "start");
+    await client.devices();
+    await client.devicePost("/api/cards/pair", { seconds: 120 });
+    await client.createPairOffer({ kind: "phone", name: "Work" });
+    await client.cardState("CARD01");
+    await client.updateCardState("CARD01", { settings: { volume: 5 } });
+    await client.storage();
+    await client.storagePost("/api/storage/memory", { text: "Tea" });
+    await client.recall("tea");
+    await client.status();
+    await client.nodeDetails();
+    await client.nodeAction("sync");
+    await client.usage(168);
+    expect(await client.permissions()).toBeNull();
     expect(fake.requests.map((req) => [req.method, req.url, req.body])).toEqual([
       ["GET", "/api/settings", ""],
       ["POST", "/api/settings", '{"llm.autostart":true}'],
@@ -154,7 +169,22 @@ describe("requests against a 1.0 core", () => {
       ["GET", "/api/node", ""],
       ["POST", "/api/node/setup", '{"hub":"https://hub.example.org","name":"Desk"}'],
       ["POST", "/api/try", '{"capability":"llm.chat/1","args":{"messages":[]}}'],
-      ["POST", "/api/app/open-settings", '{"page":"models"}'],
+      ["POST", "/api/providers/minimax", '{"chatModel":"M2"}'],
+      ["POST", "/api/providers/apple/test", "{}"],
+      ["POST", "/api/engines/intent/start", "{}"],
+      ["GET", "/api/cards", ""],
+      ["POST", "/api/cards/pair", '{"seconds":120}'],
+      ["POST", "/api/devices/pair-offer", '{"kind":"phone","name":"Work"}'],
+      ["GET", "/api/cards/CARD01/state", ""],
+      ["POST", "/api/cards/CARD01/state", '{"settings":{"volume":5}}'],
+      ["GET", "/api/storage", ""],
+      ["POST", "/api/storage/memory", '{"text":"Tea"}'],
+      ["POST", "/api/storage/recall", '{"query":"tea"}'],
+      ["GET", "/api/status", ""],
+      ["GET", "/api/node", ""],
+      ["POST", "/api/node/sync", "{}"],
+      ["GET", "/api/usage?hours=168", ""],
+      ["GET", "/api/permissions", ""],
     ]);
     expect(fake.requests[1]!.headers["content-type"]).toBe("application/json");
   });
@@ -183,9 +213,16 @@ describe("requests against a 1.0 core", () => {
     expect(settings).toEqual({
       "llm.autostart": false,
       "llm.source": "modelscope",
+      "inbox.wakeCards": true,
       launchAtLogin: false,
       version: "0.2.0",
+      dataDir: "/Users/owner/Library/Application Support/ANetLocal",
+      log: "/Users/owner/Library/Logs/ANetLocal.log",
+      apiSocketPath: "/Users/owner/.anet-local/run/api.sock",
+      secretsBackend: "keychain",
     });
+    const devices = await client.devices();
+    expect(devices.cards.map((device) => device.id)).toEqual(["CARD01", "P1A2B3C4"]);
   });
 });
 
