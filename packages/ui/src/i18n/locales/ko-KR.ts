@@ -7620,7 +7620,7 @@ const koKR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "이 컴퓨터의 ANet Inbox에 있는 기기, 승인 대기 요청, 에이전트와의 대화입니다.",
+    "ANet에서의 이 컴퓨터: 로컬 서비스, 페어링된 기기, 승인 및 에이전트 대화.",
   "anetLink.connection.checking": "ANet Inbox에 연결하는 중",
   "anetLink.connection.connected": "ANet Inbox에 연결됨",
   "anetLink.connection.inbox": "Inbox",

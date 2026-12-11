@@ -327,3 +327,6 @@ Current patches
        ``specs/anet-local-core-link.md``).
    * - ``0071-release-4.5.0.patch``
      - Version 4.5.0, README news entries, third-party notices.
+   * - ``0072-anet-page-subtitle.patch``
+     - The ANet page subtitle names the local services and devices, not only
+       ANet Inbox (all locales).

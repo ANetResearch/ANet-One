@@ -8209,7 +8209,7 @@ const trTR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Bu bilgisayardaki ANet Inbox'tan cihazlar, onaylar ve ajanlarla konuşmalar.",
+    "ANet'te bu bilgisayar: yerel hizmetler, eşlenmiş cihazlar, onaylar ve ajan konuşmaları.",
   "anetLink.connection.checking": "ANet Inbox'a bağlanılıyor",
   "anetLink.connection.connected": "ANet Inbox'a bağlı",
   "anetLink.connection.inbox": "Inbox",

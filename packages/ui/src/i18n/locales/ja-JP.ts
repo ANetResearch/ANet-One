@@ -7815,7 +7815,7 @@ const jaJP: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "このコンピューターの ANet Inbox にあるデバイス、承認待ちのリクエスト、エージェントとの会話です。",
+    "ANet 上のこのコンピューター：ローカルサービス、ペアリング済みのデバイス、承認、エージェントとの会話。",
   "anetLink.connection.checking": "ANet Inbox に接続しています",
   "anetLink.connection.connected": "ANet Inbox に接続済み",
   "anetLink.connection.inbox": "Inbox",

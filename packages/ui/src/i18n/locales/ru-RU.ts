@@ -7776,7 +7776,7 @@ const ruRU: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Устройства, запросы на подтверждение и беседы с агентами из ANet Inbox на этом компьютере.",
+    "Этот компьютер в ANet: локальные сервисы, сопряжённые устройства, одобрения и диалоги с агентами.",
   "anetLink.connection.checking": "Подключение к ANet Inbox",
   "anetLink.connection.connected": "Подключено к ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

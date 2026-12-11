@@ -8202,7 +8202,7 @@ const idID: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Perangkat, persetujuan, dan percakapan dengan Agent dari ANet Inbox di komputer ini.",
+    "Komputer ini di ANet: layanan lokal, perangkat yang dipasangkan, persetujuan, dan percakapan agen.",
   "anetLink.connection.checking": "Menghubungkan ke ANet Inbox",
   "anetLink.connection.connected": "Terhubung ke ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

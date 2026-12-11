@@ -8327,7 +8327,7 @@ const esES: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Dispositivos, aprobaciones y conversaciones con agentes de ANet Inbox en este equipo.",
+    "Este ordenador en ANet: servicios locales, dispositivos emparejados, aprobaciones y conversaciones con agentes.",
   "anetLink.connection.checking": "Conectando con ANet Inbox",
   "anetLink.connection.connected": "Conectado a ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

@@ -7778,7 +7778,7 @@ const zhCN: Record<string, string> = {
   // ANet 页（specs/anet-inbox-link.md）
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
-  "anetLink.description": "本机 ANet Inbox 中的设备、待审批请求与 Agent 会话。",
+  "anetLink.description": "这台电脑在 ANet 上的本机服务、已配对设备、待审批请求与 Agent 会话。",
   "anetLink.connection.checking": "正在连接 ANet Inbox",
   "anetLink.connection.connected": "已连接 ANet Inbox",
   "anetLink.connection.inbox": "Inbox",

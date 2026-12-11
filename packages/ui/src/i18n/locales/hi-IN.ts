@@ -7923,7 +7923,8 @@ const hiIN: Record<string, string> = {
   // ANet 页（specs/anet-inbox-link.md）
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
-  "anetLink.description": "इस कंप्यूटर पर ANet Inbox से डिवाइस, स्वीकृतियाँ और एजेंट के साथ बातचीत।",
+  "anetLink.description":
+    "ANet पर यह कंप्यूटर: स्थानीय सेवाएँ, युग्मित डिवाइस, मंज़ूरियाँ और एजेंट के साथ बातचीत।",
   "anetLink.connection.checking": "ANet Inbox से कनेक्ट किया जा रहा है",
   "anetLink.connection.connected": "ANet Inbox से कनेक्ट है",
   "anetLink.connection.inbox": "Inbox",

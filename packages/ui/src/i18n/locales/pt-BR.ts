@@ -8267,7 +8267,7 @@ const ptBR: Record<string, string> = {
   "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
   "anetLink.description":
-    "Dispositivos, aprovações e conversas com agentes do ANet Inbox neste computador.",
+    "Este computador na ANet: serviços locais, dispositivos pareados, aprovações e conversas com agentes.",
   "anetLink.connection.checking": "Conectando ao ANet Inbox",
   "anetLink.connection.connected": "Conectado ao ANet Inbox",
   "anetLink.connection.inbox": "Inbox",
