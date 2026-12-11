@@ -7,7 +7,6 @@ import type {
   ToolExecutionResult,
   TraceContext,
 } from "../deps.js";
-import type { AgentTelemetryCausation, ModelApiOperation } from "@anet-one/contracts";
 import {
   PermissionService,
   createDenyPermissionBroker,
@@ -24,15 +23,17 @@ import { prepareRuntimeProviderRequest } from "./runtime-provider-request-messag
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "../methods/model-runtime-headers.js";
 import { createRuntimeModel, withModelInvocationContext } from "../methods/runtime-model.js";
 
+/** Label of the background memory request; used as its query source in local logs. */
+export type ProjectMemoryAgentOperation = "project_memory_extract" | "project_memory_dream";
+
 export interface ProjectMemoryAgentContext {
   /** Memory executor 执行 Bash 的 shell；工具策略按同一份判定，两边不能各读一次。 */
   bashShellSelection: ExecutionShellSelection | undefined;
-  causation?: AgentTelemetryCausation;
   memoryRoot: string;
   providerEntries: readonly RuntimeMessageEntry[];
   midConversationSystem: AgentRuntimeInternal["config"]["midConversationSystem"];
   model: Model;
-  operation: ModelApiOperation;
+  operation: ProjectMemoryAgentOperation;
   readFileState: ReadFileStateMap;
   tools: readonly ModelToolContract[];
   traceContext: TraceContext;
@@ -46,7 +47,7 @@ export function captureProjectMemoryAgentContext(
     memoryRoot: string;
     /** Extraction 继承产生该工作的 Turn Model。 */
     model?: Model;
-    operation: ModelApiOperation;
+    operation: ProjectMemoryAgentOperation;
     traceContext: TraceContext;
   },
 ): ProjectMemoryAgentContext {
@@ -63,7 +64,6 @@ export function captureProjectMemoryAgentContext(
       querySource: input.operation,
       skipTranscript: true,
     },
-    modelCall: { operation: input.operation },
     refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(runtime, {
       abortSignal: request.abortSignal,
       model,
@@ -73,7 +73,6 @@ export function captureProjectMemoryAgentContext(
   }));
   return {
     bashShellSelection: getSessionShellSelectionFromConfig(runtime.config),
-    causation: runtime.agentTelemetry.captureCausation(),
     memoryRoot: input.memoryRoot,
     // Extraction 会跨异步边界消费这份成员浅快照；它依赖 RuntimeMessageEntry
     // 进入 MessageHistory 后保持不可变。后续只能 append、整体 replace 或 copy-on-write，

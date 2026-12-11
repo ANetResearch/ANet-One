@@ -43,7 +43,6 @@ import type {
   ANetOneSessionImportHistory,
   ANetOnePermissionRequestParams,
   AgentLaneResourceSample,
-  ANetOneMcpTelemetryEvent,
   ANetOneMcpResourceSample,
   ANetOneToolExecResource,
   ANetOneProcessChildProcess,
@@ -995,11 +994,8 @@ export interface IANetOneAgentService {
   onDynamicProcessResourceSample(): Event<AgentLaneResourceSample>;
   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;
-  /** MCP 进程生命周期与低频内存事件，仅供可信 Host relay 上报 ARMS。 */
   /** 仅 trusted Host relay 订阅；手机统计不依赖 renderer 生命周期。 */
   onDynamicRemoteConversationTelemetry(): Event<RemoteConversationTelemetryEvent>;
-
-  onDynamicMcpTelemetry(): Event<ANetOneMcpTelemetryEvent>;
   /** MCP 进程树资源事实，只供可信 Host 汇总上报。 */
   onDynamicMcpResourceSamples(): Event<ANetOneMcpResourceSample[]>;
   /** Bash 完成事实，仅可信 Host 资源旁路订阅。 */

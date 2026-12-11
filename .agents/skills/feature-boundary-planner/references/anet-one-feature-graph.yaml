@@ -753,20 +753,14 @@ nodes:
       - "docs/monitoring/remote-usage-telemetry-v1.md"
       - "docs/trace/model-attempt-error-diagnostics.md"
     codeSeeds:
-      - symbol: "sanitizeTelemetryError"
-        file: "apps/anet-one-cli/packages/telemetry/src/error-sanitizer.ts"
       - symbol: "TerminalStreamChunkError"
         file: "apps/anet-one-cli/packages/adapters/src/model/runner-retry.ts"
-      - symbol: "createANetOneProcessResourceSampler"
-        file: "apps/anet-one-cli/packages/bootstrap/src/process-resource-sampler.ts"
       - symbol: "createANetOneAgentService"
         file: "packages/services/src/anet-one-agent/anetOneAgentService.ts"
       - symbol: "ingestCliResourceSample"
         file: "packages/desktop/src/main/processResourceCliSource.ts"
       - symbol: "registerHostServiceResourceTelemetry"
         file: "packages/desktop/src/host/hostServiceResourceTelemetry.ts"
-      - symbol: "createMcpTelemetryTracker"
-        file: "apps/anet-one-cli/packages/adapters/src/mcp/telemetry.ts"
     invariants:
       - "Resource telemetry stays outside desktop continuous and mobile replayable task delivery."
       - "Only a Server advertising processResourceTelemetry receives resource subscriptions; old Server connections remain usable."
@@ -3233,15 +3227,6 @@ nodes:
     codeSeeds:
       - symbol: "createTelemetryCore"
         file: "packages/services/src/telemetry/telemetryCore.ts"
-
-  - id: "service.cli-agent-telemetry"
-    kind: "service"
-    label: "ANet One CLI agent OTLP telemetry"
-    codeSeeds:
-      - symbol: "AgentExecutionTelemetryRuntime"
-        file: "apps/anet-one-cli/packages/telemetry/src/agent-trace-runtime.ts"
-      - symbol: "RuntimeTelemetryFacade"
-        file: "apps/anet-one-cli/packages/core/src/telemetry/runtime-telemetry.ts"
 
   - id: "service.cli-device-mid"
     kind: "service"
@@ -6101,11 +6086,6 @@ edges:
     type: "reports-product-events-through"
     rank: "must-inspect"
     condition: "Product events, conversation telemetry, logging, and local App Usage remain distinct channels; product events end locally and are not sent."
-  - from: "capability.data-observability"
-    to: "service.cli-agent-telemetry"
-    type: "reports-agent-runtime-traces-through"
-    rank: "must-inspect"
-    condition: "CLI agent OTLP traces remain distinct from product events, local logs, and local App Usage."
   - from: "capability.renderer-user-action-trace"
     to: "capability.data-observability"
     type: "specializes-renderer-observability-within"

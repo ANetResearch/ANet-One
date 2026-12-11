@@ -5,11 +5,8 @@
  * 与 runner-status.ts 的依赖方向：本文件只 `import type` 它的 `ModelStatusContext`，运行时不成环。
  */
 
-import type {
-  ModelRequestSessionType as ModelRequestSessionTypeValue,
-  ResolvedModelApiCallObservation,
-} from "@anet-one/contracts";
-import { ModelApiActorKind, ModelApiOperation, ModelRequestSessionType } from "@anet-one/contracts";
+import type { ModelRequestSessionType as ModelRequestSessionTypeValue } from "@anet-one/contracts";
+import { ModelRequestSessionType } from "@anet-one/contracts";
 import { isOpenCodeGoBaseUrl } from "./opencode-session.js";
 import {
   MODEL_ANOMALY_GUARD_HEADER,
@@ -92,19 +89,8 @@ function anomalyGuardHeaderValueOf(markers: readonly string[] | undefined): stri
 
 export function resolveModelRequestSessionType(
   explicitType: unknown,
-  modelCall: Pick<ResolvedModelApiCallObservation, "actorKind" | "operation">,
 ): ModelRequestSessionTypeValue {
-  if (isModelRequestSessionType(explicitType)) return explicitType;
-  if (modelCall.operation !== ModelApiOperation.AgentStep) {
-    return ModelRequestSessionType.Other;
-  }
-  if (modelCall.actorKind === ModelApiActorKind.MainAgent) {
-    return ModelRequestSessionType.Main;
-  }
-  if (modelCall.actorKind === ModelApiActorKind.Subagent) {
-    return ModelRequestSessionType.Subagent;
-  }
-  return ModelRequestSessionType.Other;
+  return isModelRequestSessionType(explicitType) ? explicitType : ModelRequestSessionType.Other;
 }
 
 function isModelRequestSessionType(value: unknown): value is ModelRequestSessionTypeValue {

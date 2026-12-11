@@ -58,7 +58,7 @@ import {
   nextUnrecognizedCodeStreak,
   retryAllowedByFailurePolicy,
 } from "./workflow-model-failure-policy.js";
-import { modelFailureStatusFields, providerRequestIdFromHeaders } from "./runner-telemetry.js";
+import { modelFailureStatusFields, providerRequestIdFromHeaders } from "./runner-failure-fields.js";
 import {
   repairReasoningHistoryAfterRejection,
   thinkingSignatureRejectionEvidence,
@@ -155,10 +155,7 @@ export async function runGenerateText(input: {
           timestamp: new Date().toISOString(),
           type: "model_request_failed",
         },
-        {
-          ...statusPublishOptions(input),
-          failureError: unwrapRetryError(admitError),
-        },
+        statusPublishOptions(input),
       );
       throw toAdapterError(admitError, admitFailure, statusContext, attempt, {
         errorPhase: "connect",
@@ -446,10 +443,7 @@ export async function runGenerateText(input: {
           type: "model_request_failed",
           ...(error instanceof AiSdkModelAdapterError && error.usage ? { usage: error.usage } : {}),
         },
-        {
-          ...statusPublishOptions(input, admission),
-          failureError: unwrapRetryError(error),
-        },
+        statusPublishOptions(input, admission),
       );
 
       if (!canRetry) {
@@ -564,11 +558,8 @@ export async function runGenerateText(input: {
             timestamp: new Date().toISOString(),
             type: "model_request_failed",
           },
-          {
-            // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
-            ...statusPublishOptions(input),
-            failureError: unwrapRetryError(sleepError),
-          },
+          // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
+          statusPublishOptions(input),
         );
         throw toAdapterError(sleepError, sleepFailure, statusContext, attempt, {
           errorPhase: "connect",
@@ -642,13 +633,11 @@ function statusPublishOptions(
   input: {
     logger?: Logger;
     request: AiSdkModelTextRequest;
-    resolved?: Pick<ResolvedAiSdkModel, "requestObservations">;
     statusSink?: ModelStatusSink;
   },
   admission?: AttemptAdmission,
 ) {
   return {
-    requestObservations: input.resolved?.requestObservations,
     logger: input.logger,
     requestStatusSink: input.request.statusSink,
     statusSink: input.statusSink,

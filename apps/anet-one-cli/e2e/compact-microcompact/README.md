@@ -84,8 +84,10 @@ node e2e/compact-microcompact/run.mjs --dry-run
 
 ## Docker
 
+The image is built from the repository root, because the Agent CLI is part of the root pnpm workspace:
+
 ```bash
-docker build -f e2e/compact-microcompact/Dockerfile -t anet-one-compact-microcompact .
+docker build -f apps/anet-one-cli/e2e/compact-microcompact/Dockerfile -t anet-one-compact-microcompact .
 docker run --rm -e ANET_ONE_API_KEY anet-one-compact-microcompact
 ```
 
@@ -121,7 +123,7 @@ The Dockerfile defaults to `node:24.14-alpine`. To use a local mirror or already
 docker build \
   --build-arg NODE_IMAGE=node:24-bookworm-slim \
   --build-arg NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
-  -f e2e/compact-microcompact/Dockerfile \
+  -f apps/anet-one-cli/e2e/compact-microcompact/Dockerfile \
   -t anet-one-compact-microcompact .
 ```
 

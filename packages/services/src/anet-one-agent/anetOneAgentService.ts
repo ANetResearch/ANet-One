@@ -151,7 +151,6 @@ import {
   anetOneProtocolEmptyResultSchema,
   anetOneProtocolMethods,
   anetOneProtocolNotifications,
-  anetOneMcpTelemetryEventSchema,
   anetOneMcpResourceSamplesSchema,
   anetOneToolExecResourceSchema,
   anetOneProcessResourceSampleSchema,
@@ -192,7 +191,6 @@ import {
   normalizeDynamicWorkflowMode,
   type AgentLaneResourceSample,
   type ProcessResourceCliLane,
-  type ANetOneMcpTelemetryEvent,
   type ANetOneMcpResourceSample,
   type ANetOneToolExecResource,
   type ANetOnePluginOperationProgressNotification,
@@ -1311,7 +1309,6 @@ export function createANetOneAgentService(
   }>();
   const toolExecResourceEmitter = new Emitter<ANetOneToolExecResource>();
   const mcpResourceSamplesEmitter = new Emitter<ANetOneMcpResourceSample[]>();
-  const mcpTelemetryEmitter = new Emitter<ANetOneMcpTelemetryEvent>();
   const pluginOperationProgressEmitters = new Map<
     string,
     Emitter<ANetOnePluginOperationProgressNotification>
@@ -2364,21 +2361,6 @@ export function createANetOneAgentService(
           const parsed = anetOneMcpResourceSamplesSchema.safeParse(message.params);
           if (parsed.success) mcpResourceSamplesEmitter.fire(parsed.data);
           else logger.debug(undefined, "丢弃无效 MCP 资源样本");
-          return;
-        }
-
-        if (message.method === anetOneProtocolNotifications.mcpTelemetry) {
-          const parsed = anetOneMcpTelemetryEventSchema.safeParse(message.params);
-          if (parsed.success) {
-            mcpTelemetryEmitter.fire(parsed.data);
-          } else {
-            logger.debug(undefined, "丢弃无效 ANet One CLI MCP 遥测事件", {
-              issues: parsed.error.issues.map((issue) => ({
-                code: issue.code,
-                path: issue.path.join("."),
-              })),
-            });
-          }
           return;
         }
 
@@ -3731,7 +3713,6 @@ export function createANetOneAgentService(
     providerRuntimeHeadersCancelledEmitters.clear();
     sessionRuntimePreferencesRequestEmitter.dispose();
     processResourceSampleEmitter.dispose();
-    mcpTelemetryEmitter.dispose();
     toolExecResourceEmitter.dispose();
     mcpResourceSamplesEmitter.dispose();
     pluginStartupDegradedEmitter.dispose();
@@ -7145,10 +7126,6 @@ export function createANetOneAgentService(
     },
     onDynamicMcpResourceSamples() {
       return mcpResourceSamplesEmitter.event;
-    },
-
-    onDynamicMcpTelemetry() {
-      return mcpTelemetryEmitter.event;
     },
     onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget) {
       return (listener) => {

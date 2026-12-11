@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMcpAdapter } from "../src/mcp/index.js";
 import { terminateMcpStdioProcessTree } from "../src/mcp/process-tree.js";
-import { createMcpTelemetryTracker } from "../src/mcp/telemetry.js";
+import { createMcpProcessRegistry } from "../src/mcp/process-registry.js";
 
 describe("MCP stdio process lifecycle", () => {
   const cleanupPids = new Set<number>();
@@ -321,63 +321,42 @@ describe("MCP stdio process lifecycle", () => {
   );
 
   it.runIf(process.platform !== "win32")(
-    "reports one start and crash for the final stdio process with its exit code",
+    "lists the final stdio process while it runs and drops it after the crash",
     async () => {
       const fixture = await createMcpProcessFixture({ crashAfterConnectedMs: 100 });
-      const events: Array<{ exitCode?: number | null; kind: string; mcpInstanceId?: string }> = [];
-      const telemetry = createMcpTelemetryTracker({
-        idSalt: "device-a",
-        onEvent: (event) => events.push(event),
-        randomId: () => "mcp-instance-1",
-      });
-      telemetry.registerConnection({
+      const processRegistry = createMcpProcessRegistry();
+      processRegistry.registerConnection({
         connectionId: "connection-1",
-        isolation: "session",
         serverName: "crashing-server",
       });
-      telemetry.acquireOwner({
-        connectionId: "connection-1",
-        ownerId: "lease-1",
-        sessionId: "session-1",
-      });
+      processRegistry.acquireOwner({ connectionId: "connection-1", ownerId: "lease-1" });
       const adapter = createMcpAdapter({
         connectionContext: {
           mcpConnectionId: "connection-1",
           mcpIsolation: "session",
           sessionId: "session-1",
         },
-        telemetry,
+        processRegistry,
       });
 
-      await expect(
-        adapter.connectServer("crashing-server", {
-          args: [fixture.serverPath],
-          command: process.execPath,
-          env: fixture.env,
-          timeoutMs: 5_000,
-          type: "stdio",
-        }),
-      ).resolves.toMatchObject({ status: "connected" });
+      const connected = await adapter.connectServer("crashing-server", {
+        args: [fixture.serverPath],
+        command: process.execPath,
+        env: fixture.env,
+        timeoutMs: 5_000,
+        type: "stdio",
+      });
+      const listed = processRegistry.listProcesses();
+      expect(connected).toMatchObject({ status: "connected" });
       const serverPid = await readPidFile(fixture.serverPidFile);
       const childPid = await readPidFile(fixture.childPidFile);
       cleanupPids.add(serverPid);
       cleanupPids.add(childPid);
+      expect(listed).toHaveLength(1);
+      expect(listed[0]).toMatchObject({ mcpSource: "custom", serverName: "crashing-server" });
 
-      await waitFor(() =>
-        events.some((event) => event.kind === "process_crash") ? true : undefined,
-      );
+      await waitFor(() => (processRegistry.listProcesses().length === 0 ? true : undefined));
 
-      expect(events).toEqual([
-        expect.objectContaining({
-          kind: "process_start",
-          mcpInstanceId: "mcp-instance-1",
-        }),
-        expect.objectContaining({
-          exitCode: 23,
-          kind: "process_crash",
-          mcpInstanceId: "mcp-instance-1",
-        }),
-      ]);
       await adapter.close();
       forceKillPid(childPid);
       cleanupPids.delete(serverPid);

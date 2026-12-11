@@ -1,10 +1,9 @@
 import type { Logger, McpPort } from "@anet-one/contracts";
-import type { McpConnectionPool, McpTelemetryTracker } from "@anet-one/adapters/mcp";
+import type { McpConnectionPool } from "@anet-one/adapters/mcp";
 import type { SqliteSessionStore } from "@anet-one/adapters/storage";
-import { shutdownPreparedModelTelemetry } from "@anet-one/telemetry";
 import { closeSessionStore } from "../app/session-store.js";
 import type { NodeReplBrowserBroker } from "../app/node-repl-browser-broker.js";
-import type { ANetOneProcessResourceSampler } from "../process-resource-sampler.js";
+import type { ProtocolHousekeeping } from "./protocol-housekeeping.js";
 import type { ANetOneProtocolAgentServer } from "./server.js";
 
 const DEFAULT_CLEANUP_BUDGET_MS = 1_200;
@@ -14,8 +13,7 @@ export async function cleanupProtocolRuntime(options: {
   logger: Logger;
   deadlineAt?: number;
   server?: Pick<ANetOneProtocolAgentServer, "shutdown" | "disposeProjections">;
-  processResourceSampler?: Pick<ANetOneProcessResourceSampler, "stop">;
-  mcpTelemetryTracker?: Pick<McpTelemetryTracker, "stop">;
+  protocolHousekeeping?: Pick<ProtocolHousekeeping, "stop">;
   nodeReplBrowserBroker?: Pick<NodeReplBrowserBroker, "close">;
   mcpPort?: Pick<McpPort, "close">;
   mcpConnectionPool?: Pick<McpConnectionPool, "close">;
@@ -48,9 +46,8 @@ export async function cleanupProtocolRuntime(options: {
     }
   };
   await Promise.all([
-    step("sampler", () => options.processResourceSampler?.stop()),
+    step("housekeeping", () => options.protocolHousekeeping?.stop()),
     step("plugin_preparation", () => options.pluginPreparation?.dispose()),
-    step("mcp_telemetry", () => options.mcpTelemetryTracker?.stop()),
   ]);
   await step("sessions", () => options.server?.shutdown());
   await step("projections", () => options.server?.disposeProjections());
@@ -65,6 +62,5 @@ export async function cleanupProtocolRuntime(options: {
       if (options.sessionStore) closeSessionStore(options.sessionStore);
     }),
     step("provider_registry", () => options.providerRegistryRuntime?.dispose()),
-    step("telemetry", () => shutdownPreparedModelTelemetry()),
   ]);
 }

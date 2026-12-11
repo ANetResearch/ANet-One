@@ -4,7 +4,6 @@ import type { OfficialPluginPreparation } from "./bundled-plugins.js";
 import type { AiSdkModelAdapter } from "@anet-one/adapters/model";
 import type { SessionControlBinding } from "@anet-one/core/session-control";
 import type {
-  AgentTelemetryRuntimeOwner,
   AutomationPort,
   PluginDiscoveryPort,
   BackgroundTaskCancelResult,
@@ -107,7 +106,6 @@ import type {
   BackgroundBashOutputResult,
   SubagentRuntimeConfig,
   ANetOneModelOption,
-  ANetOneToolExecResource,
 } from "@anet-one/shared";
 import type { McpAppsToolVisibility } from "@anet-one/shared/mcp-apps";
 import type { EffectiveModelSelectionResolver } from "@anet-one/shared/model-selection";
@@ -185,8 +183,6 @@ export interface ANetOneAppOptions {
   /** 新 Session 使用的 Environment 默认选择；仅在没有显式 runtime modelSelection 时参与初始化。 */
   configuredDefaultModelSelection?: ModelSelection;
   modelIoFullRetentionEnabled?: boolean;
-  /** 同进程嵌入宿主可注入完整的 borrowed 进程级 Owner；Endpoint 配置不得覆盖它。 */
-  telemetryOwner?: AgentTelemetryRuntimeOwner;
   providerEndpointRoutingPort?: ProviderEndpointRoutingPort;
   /**
    * provider runtime headers 端口：主 runtime 每次调用报自己的会话；child runtime 一律向父
@@ -202,8 +198,6 @@ export interface ANetOneAppOptions {
   pluginPreparation?: OfficialPluginPreparation;
   pluginDiscovery?: PluginPort;
   executionPort?: ExecutionPort;
-  /** 资源遥测旁路；由协议宿主注入，主任务和 workflow 的执行适配器共用。 */
-  onToolExecResource?: (sample: ANetOneToolExecResource) => void;
   /** browser-use 控制端口；注入后 node_repl 的 agent.browsers.* 可用。缺省则不可用。 */
   browserControlPort?: BrowserControlPort;
   /** 可由协议宿主注入的进程级 node_repl Browser broker；缺省时 app 自建并拥有。 */

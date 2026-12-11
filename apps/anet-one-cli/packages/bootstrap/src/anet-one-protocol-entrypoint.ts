@@ -17,16 +17,11 @@ import {
   createInMemoryMcpToolCatalog,
   createMcpAdapterConnectionPool,
   createMcpConfigSourceRegistry,
-  createMcpTelemetryTracker,
+  createMcpProcessRegistry,
   type McpConfigSourceRegistry,
   type McpConnectionPool,
-  type McpTelemetryTracker,
+  type McpProcessRegistry,
 } from "@anet-one/adapters/mcp";
-import {
-  anetOneProtocolNotifications,
-  type ANetOneMcpResourceSample,
-  type ANetOneMcpTelemetryEvent,
-} from "@anet-one/shared";
 import { createNodeSessionDataFiles, type SqliteSessionStore } from "@anet-one/adapters/storage";
 import { traceContextToLogContext, createRootTraceContext } from "@anet-one/contracts";
 import type { McpPort, McpToolCatalogPort, ModelSelection } from "@anet-one/contracts";
@@ -54,10 +49,11 @@ import { ANET_ONE_WORKSPACE_IDENTITY_ENV } from "@anet-one/shared";
 import { ANetOneProtocolAgentServer } from "./anet-one-protocol/server.js";
 import { ANetOneProtocolNdjsonConnection } from "./anet-one-protocol/transport.js";
 import { cleanupProtocolRuntime } from "./anet-one-protocol/runtime-cleanup.js";
-import { startProtocolResourceSampler } from "./anet-one-protocol/resource-sampler.js";
+import {
+  startProtocolHousekeeping,
+  type ProtocolHousekeeping,
+} from "./anet-one-protocol/protocol-housekeeping.js";
 import { acquireProtocolStartupResource } from "./anet-one-protocol/startup-resource.js";
-import { prepareANetOneTelemetryEnv, shutdownANetOneTelemetry } from "./telemetry-bootstrap.js";
-import type { ANetOneProcessResourceSampler } from "./process-resource-sampler.js";
 
 export function applyProtocolPresentationSurface(
   options: Omit<ANetOneAppOptions, "providerRegistry">,
@@ -162,15 +158,12 @@ export async function runANetOneProtocolAgent(
   let mcpToolCatalogPort: McpToolCatalogPort | undefined;
   let mcpConfigSourceRegistry: McpConfigSourceRegistry | undefined;
   let skillCatalogSourceRegistry: SkillCatalogSourceRegistry | undefined;
-  let mcpTelemetryTracker: McpTelemetryTracker | undefined;
-  let mcpResourceSink: ((samples: ANetOneMcpResourceSample[]) => void) | undefined;
-  let mcpTelemetrySink: ((event: ANetOneMcpTelemetryEvent) => void) | undefined;
-  let processResourceSampler: ANetOneProcessResourceSampler | undefined;
+  let protocolHousekeeping: ProtocolHousekeeping | undefined;
   let providerRegistryRuntime:
     | Awaited<ReturnType<typeof startProcessProviderRegistryRuntime>>
     | undefined;
   try {
-    // 数据库准备先于账号、Registry 和遥测，不把远端材料等待混进迁移门禁。
+    // 数据库准备先于账号和 Registry，不把远端材料等待混进迁移门禁。
     const configResult = createConfig({ env: options.env });
     sessionStore = await acquireProtocolStartupResource({
       signal: options.lifecycle?.signal,
@@ -224,27 +217,8 @@ export async function runANetOneProtocolAgent(
       module: "bootstrap.anet_one_protocol",
       providerCount: providerRegistryRuntime.snapshot.registry.providers.length,
     });
-    const runtimeSurface = resolveProtocolRuntimeSurface(runtimeEnv);
-    const telemetryEnv = await acquireProtocolStartupResource({
-      signal: options.lifecycle?.signal,
-      logger,
-      disposeLate: () => shutdownANetOneTelemetry(),
-      create: () =>
-        prepareANetOneTelemetryEnv(runtimeEnv, {
-          cliVersion: options.version,
-          productVersion: options.env?.ANET_ONE_APP_VERSION,
-          runtimeSurface,
-        }),
-    });
-    const telemetryDeviceMid = telemetryEnv.ANET_ONE_TELEMETRY_DEVICE_MID;
-    mcpTelemetryTracker =
-      configResult.config.features.mcp === false
-        ? undefined
-        : createMcpTelemetryTracker({
-            idSalt: telemetryDeviceMid ?? traceContext.traceId,
-            onEvent: (event) => mcpTelemetrySink?.(event),
-            onResourceSamples: (samples) => mcpResourceSink?.(samples),
-          });
+    const mcpProcessRegistry: McpProcessRegistry | undefined =
+      configResult.config.features.mcp === false ? undefined : createMcpProcessRegistry();
     // 凭据加解密桥的构造早于 server，故用惰性 holder 回填。
     let requestClientContext: ProtocolRequestClientContext | undefined;
     credentialCipherBridge = createProtocolCredentialCipher(() => requestClientContext);
@@ -295,7 +269,7 @@ export async function runANetOneProtocolAgent(
               cliStorageRoot: getCliStorageRoot(resolvePath(configResult.config.storage.dir)),
               logger,
             }),
-            telemetry: mcpTelemetryTracker,
+            processRegistry: mcpProcessRegistry,
             workingDirectory: options.cwd,
           });
     mcpPort = mcpConnectionPool?.acquireLease({ leaseId: "protocol-settings" });
@@ -324,9 +298,8 @@ export async function runANetOneProtocolAgent(
           resolveEffectiveModelSelection:
             createProtocolEffectiveModelSelectionResolver(modelSelectionFacade),
           env: {
-            ...telemetryEnv,
+            ...runtimeEnv,
             ...appOptions.env,
-            ...(telemetryDeviceMid ? { ANET_ONE_TELEMETRY_DEVICE_MID: telemetryDeviceMid } : {}),
           },
           ...(nodeReplBrowserBroker ? { nodeReplBrowserBroker } : {}),
           ...(mcpConnectionPool
@@ -345,8 +318,6 @@ export async function runANetOneProtocolAgent(
           mcpStartupPolicy: "background",
           providerEndpointRoutingPort,
           sourceTitle: "electron",
-          onToolExecResource: (params) =>
-            connection.send({ method: anetOneProtocolNotifications.toolExecResource, params }),
         }),
       pluginPreparation,
       pluginDiscovery,
@@ -354,7 +325,7 @@ export async function runANetOneProtocolAgent(
       env: options.env,
       loggerFactory,
       mcpPort,
-      mcpTelemetry: mcpTelemetryTracker,
+      mcpProcessRegistry,
       sessionStore,
       sessionDataFiles: createNodeSessionDataFiles({
         cliStorageRoot: protocolCliStorageRoot,
@@ -393,26 +364,8 @@ export async function runANetOneProtocolAgent(
       takePostResponseBatch: (requestId) => server.takePostResponseBatch(requestId),
     });
     server.setNotificationSink((notification) => connection.send(notification));
-    mcpResourceSink = (samples) =>
-      connection.send({
-        method: anetOneProtocolNotifications.mcpResourceSamples,
-        params: samples,
-      });
-    mcpTelemetrySink = (event) => {
-      // 五分钟资源通知取代旧内存通知；tracker 内部孤儿事实仍保留原判据。
-      if (event.kind === "memory") return;
-      connection.send({
-        method: anetOneProtocolNotifications.mcpTelemetry,
-        params: event,
-      });
-    };
     connection.start();
-    mcpTelemetryTracker?.start();
-    processResourceSampler = startProtocolResourceSampler(
-      server,
-      (message) => connection.send(message),
-      logger,
-    );
+    protocolHousekeeping = startProtocolHousekeeping(server);
     startupTimer.complete("ANet One Protocol agent startup completed", {
       event: "anet_one_protocol.startup.completed",
       stage: "total",
@@ -442,8 +395,7 @@ export async function runANetOneProtocolAgent(
           await pluginPrewarm;
         },
       },
-      processResourceSampler,
-      mcpTelemetryTracker,
+      protocolHousekeeping,
       nodeReplBrowserBroker,
       mcpPort,
       mcpConnectionPool,
@@ -460,15 +412,6 @@ export async function runANetOneProtocolAgent(
       status: "completed",
     });
   }
-}
-
-function resolveProtocolRuntimeSurface(
-  env: NodeJS.ProcessEnv,
-): "desktop_local_host" | "remote_workspace_host" {
-  // Bug 根因：入口曾无条件覆盖 Host 注入值，远程 SSH/WSL/容器 Trace 被归入本地 Desktop。
-  return env.ANET_ONE_TELEMETRY_RUNTIME_SURFACE?.trim() === "remote_workspace_host"
-    ? "remote_workspace_host"
-    : "desktop_local_host";
 }
 
 /** 内置 CLI 的凭据加解密只委托已连接 Host，禁止失败后改为本机系统库读取。 */

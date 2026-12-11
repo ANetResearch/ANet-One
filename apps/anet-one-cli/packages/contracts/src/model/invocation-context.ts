@@ -1,6 +1,5 @@
 import type { RequestVerificationReason } from "@anet-one/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ModelApiCallObservation } from "../telemetry/index.js";
 import type { TraceContext } from "../tracing/tracer.js";
 import type {
   ModelRequestAdmission,
@@ -57,7 +56,6 @@ export function isModelRequestSessionFeature(value: unknown): value is ModelRequ
  */
 export interface ModelInvocationContext {
   metadata?: Record<string, unknown>;
-  modelCall?: ModelApiCallObservation;
   modelRequestSessionType?: ModelRequestSessionType;
   /**
    * 本会话已用能力标签；runtime 层在每次调用时读取 owner 的当前集合。Adapter 写入受控归因

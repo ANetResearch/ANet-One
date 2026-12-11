@@ -3919,10 +3919,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               },
               registerPluginSandbox: pluginSandboxRegistrationBridge.register,
               runtimeProcessEnvPatch: msg.runtimeProcessEnvPatch,
-              agentTelemetry: {
-                getDeviceMid: () => msg.deviceMid,
-                runtimeSurface: "desktop_local_host",
-              },
+              agentRuntimeSurface: "desktop_local_host",
               serviceAuthorityMode: "desktop-local",
               anetOneAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
               anetOneBuiltinProviderConfigFilePath: msg.anetOneBuiltinProviderConfigFilePath,

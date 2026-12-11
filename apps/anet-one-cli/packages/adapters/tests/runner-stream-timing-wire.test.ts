@@ -183,10 +183,6 @@ describe("provider receive timing before stream buffers", () => {
       await done;
       const completed = run.completed();
       expect(completed.timeToFirstContentMs).toBe(300);
-      expect(run.status.find((event) => event.type === "model_first_content")).toMatchObject({
-        elapsedMs: 300,
-        timestamp: new Date(ORIGIN + 300).toISOString(),
-      });
       expect(completed.durationMs).toBe(END_MS);
       expect(
         calculateOutputTps(

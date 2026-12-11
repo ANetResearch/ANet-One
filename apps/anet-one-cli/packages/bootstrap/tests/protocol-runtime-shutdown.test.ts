@@ -7,12 +7,6 @@ import type { Logger } from "@anet-one/contracts";
 import { createInMemorySessionEventStore } from "@anet-one/adapters/storage";
 import { ANetOneProtocolAgentServer } from "../src/anet-one-protocol/server.js";
 
-const telemetry = vi.hoisted(() => ({ shutdown: vi.fn(async () => {}) }));
-vi.mock("@anet-one/telemetry", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@anet-one/telemetry")>()),
-  shutdownPreparedModelTelemetry: telemetry.shutdown,
-}));
-
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
@@ -148,6 +142,11 @@ describe("protocol runtime resource ownership", () => {
     const cleanup = cleanupProtocolRuntime({
       logger: { warn: vi.fn() } as unknown as Logger,
       deadlineAt: Date.now() + 450,
+      protocolHousekeeping: {
+        stop: () => {
+          order.push("housekeeping");
+        },
+      },
       server: {
         shutdown: () => {
           order.push("apps");
@@ -181,8 +180,7 @@ describe("protocol runtime resource ownership", () => {
     });
     await vi.advanceTimersByTimeAsync(451);
     expect(completed).toBe(true);
-    expect(order).toEqual(["apps", "projections", "mcp", "pool", "registry"]);
-    expect(telemetry.shutdown).toHaveBeenCalledOnce();
+    expect(order).toEqual(["housekeeping", "apps", "projections", "mcp", "pool", "registry"]);
     await cleanup;
   });
 });

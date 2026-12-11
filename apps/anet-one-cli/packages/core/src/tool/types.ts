@@ -54,7 +54,6 @@ import type {
   ToolCancellationPolicy,
   ToolContractDeclaration,
   ToolExecutionMode,
-  ToolExecutionSpanWriter,
   ToolExecutionTelemetry,
   ToolResultBudgetStrategy,
   ToolResultDisplayPayload,
@@ -189,10 +188,6 @@ export interface ToolExecutionContext {
   recordFileMutation?: (mutation: FileMutationRecord) => void;
   toolSearch?: ToolSearchExecutionContext;
   toolCallId: string;
-  /**
-   * 当前 Tool 的实时观测写入器。Handler 只能通过窄接口写事实，不能接触原始 OTel Span。
-   */
-  telemetry?: ToolExecutionSpanWriter;
   /**
    * Runtime 日志。只给需要记录工具内部事实（如 Bash 子进程 pid）的 handler 用，
    * 工具调用开始/结束的通用日志仍由 executor 写。

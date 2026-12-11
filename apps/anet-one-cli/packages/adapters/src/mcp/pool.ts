@@ -16,7 +16,7 @@ import type {
   McpWaitForServerOptions,
 } from "@anet-one/contracts";
 import { randomUUID } from "node:crypto";
-import type { McpTelemetryTracker } from "./telemetry.js";
+import type { McpProcessRegistry } from "./process-registry.js";
 
 const DEFAULT_IDLE_GRACE_MS = 30_000;
 
@@ -38,7 +38,7 @@ export interface McpConnectionPoolOptions {
   createAdapter(input: CreateMcpAdapterForPoolInput): McpPort;
   idleGraceMs?: number;
   logger?: Logger;
-  telemetry?: McpTelemetryTracker;
+  processRegistry?: McpProcessRegistry;
 }
 
 export interface McpConnectionPool {
@@ -95,7 +95,7 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
           status: "completed",
         });
       } finally {
-        options.telemetry?.unregisterConnection({
+        options.processRegistry?.unregisterConnection({
           connectionId: entry.connectionContext.mcpConnectionId,
         });
       }
@@ -130,7 +130,6 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
     const leaseId = `${++leaseSequence}:${leaseOptions.leaseId ?? "lease"}`;
     const sessionId = leaseOptions.sessionId?.trim() || undefined;
     const leased = new Map<string, string>();
-    const configuredServers = new Map<string, McpServerConfig>();
     const appListeners = new Map<string, Set<{ listener: () => void; off: () => void }>>();
     const invalidateApps = (serverName: string) => {
       const watchers = appListeners.get(serverName);
@@ -178,7 +177,6 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
       }
     };
     const leaseListeners = new Set<() => void>();
-    let sessionStartupReported = false;
 
     const requireEntry = (serverName: string): PoolEntry => {
       assertOpen();
@@ -203,7 +201,7 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
       // 修复前租约释放后遍历不到旧 entry，登记与远端订阅一起泄漏。
       releaseSubscriptions(serverName, entry.adapter);
       if (!entry.refs.delete(leaseId)) return;
-      options.telemetry?.releaseOwner({
+      options.processRegistry?.releaseOwner({
         connectionId: entry.connectionContext.mcpConnectionId,
         ownerId: leaseId,
       });
@@ -256,9 +254,8 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
           connectOptions,
           sessionId,
         });
-        options.telemetry?.registerConnection({
+        options.processRegistry?.registerConnection({
           connectionId: connectionContext.mcpConnectionId,
-          isolation: connectionContext.mcpIsolation,
           serverName,
           ...(config.source
             ? {
@@ -301,7 +298,7 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
         if (previous) {
           releaseSubscriptions(serverName, previous.adapter);
           if (previous.refs.delete(leaseId)) {
-            options.telemetry?.releaseOwner({
+            options.processRegistry?.releaseOwner({
               connectionId: previous.connectionContext.mcpConnectionId,
               ownerId: leaseId,
             });
@@ -320,10 +317,9 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
       leased.set(serverName, key);
       queueMicrotask(notifySnapshot);
       if (ownerAdded) {
-        options.telemetry?.acquireOwner({
+        options.processRegistry?.acquireOwner({
           connectionId: entry.connectionContext.mcpConnectionId,
           ownerId: leaseId,
-          ...(sessionId ? { sessionId } : {}),
         });
       }
       if (previousKey !== key) {
@@ -358,25 +354,6 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
         tools.push(...(await entry.adapter.listTools()));
       }
       assertOpen();
-      if (sessionId && !sessionStartupReported) {
-        sessionStartupReported = true;
-        const enabledServers = [...configuredServers].filter(
-          ([, config]) => config.enabled !== false,
-        );
-        const connectedCount = enabledServers.filter(
-          ([serverName]) => statuses[serverName]?.status === "connected",
-        ).length;
-        options.telemetry?.recordSessionStartup({
-          configuredCount: enabledServers.length,
-          connectedCount,
-          failedCount: enabledServers.length - connectedCount,
-          processCount: enabledServers.filter(
-            ([serverName, config]) =>
-              config.type === "stdio" && statuses[serverName]?.status === "connected",
-          ).length,
-          sessionId,
-        });
-      }
       return { statuses, tools };
     };
 
@@ -572,10 +549,6 @@ export function createMcpConnectionPool(options: McpConnectionPoolOptions): McpC
       ): Promise<McpConnectionSnapshot> {
         assertOpen();
         callerSignal(connectOptions.signal).throwIfAborted();
-        configuredServers.clear();
-        for (const [serverName, config] of Object.entries(servers)) {
-          configuredServers.set(serverName, config);
-        }
         const configuredNames = new Set(Object.keys(servers));
         for (const serverName of [...leased.keys()]) {
           if (!configuredNames.has(serverName)) release(serverName, true);

@@ -418,7 +418,6 @@ describe("script workflow runtime", () => {
       const app = await createANetOneApp({
         env: {},
         modelAdapter: {
-          addStatusSink() {},
           createModel() {
             createdModels.push("provider-a/model-a");
             return workflowRegistryModel();

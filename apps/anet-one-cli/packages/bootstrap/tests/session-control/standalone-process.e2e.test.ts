@@ -428,7 +428,6 @@ it("runs all eight session tools in a standalone CLI process and reopens its SQL
           ANET_ONE_SESSION_DB_PATH: database,
           ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE: join(directory, "builtin.json"),
           ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE: join(directory, "personal.json"),
-          ANET_ONE_MODEL_TELEMETRY_ENABLED: "false",
         },
         stdio: ["ignore", "pipe", "pipe"],
         timeout: 75_000,

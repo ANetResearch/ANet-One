@@ -953,7 +953,7 @@ export class ANetOneProtocolAgentServer {
       case anetOneProtocolMethods.pluginsOverview:
         return await getPluginsOverview(this.context, request.params);
       case anetOneProtocolMethods.processChildProcesses:
-        return listChildProcesses(this.context.deps.mcpTelemetry?.listProcesses() ?? []);
+        return listChildProcesses(this.context.deps.mcpProcessRegistry?.listProcesses() ?? []);
       case anetOneProtocolMethods.runtimeCapabilities: {
         const params = anetOneRuntimeCapabilitiesParamsSchema.parse(request.params ?? {});
         // 旧 Host 的严格 schema 不接收新增字段；先协商，再发布目录来源。

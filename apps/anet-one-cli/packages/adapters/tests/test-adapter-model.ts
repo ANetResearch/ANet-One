@@ -66,7 +66,6 @@ function modelRequest(request: ModelTextRequest): ModelRequest {
 function invocationContext(request: TestModelTextRequest): ModelInvocationContext {
   return {
     metadata: request.metadata,
-    modelCall: request.modelCall,
     // 准入端口与重试预算（docs/dynamic-workflow/concurrency.md「Where the port is bound」）同样经调用上下文到 runner。
     modelRequestAdmission: request.modelRequestAdmission,
     modelRetryBudget: request.modelRetryBudget,

@@ -5,7 +5,6 @@ import {
   observeLocalTurnPreparation,
   type SessionEvent,
   type ModelStreamingPayload,
-  type ModelNetworkStatusPayload,
   type TurnStartedPayload,
   type TurnSteerQueuedPayload,
   type TurnSteerDrainedPayload,
@@ -149,19 +148,6 @@ export class LocalTtftRecorder {
           ? (event.payload as TurnStartedPayload).executionStartedAt
           : undefined,
       );
-    if (event.type === SessionEventType.ModelNetworkStatus) {
-      const payload = event.payload as ModelNetworkStatusPayload;
-      const record = this.forSession(sessionId);
-      if (record && payload.modelCall) {
-        if (record.requestId === payload.requestId)
-          record.logicalCallId = payload.modelCall.logicalCallId;
-        const attempt = record.details?.find(
-          (detail) => detail.requestId === payload.requestId && detail.stage === "attempt",
-        );
-        if (attempt) attempt.logicalCallId = payload.modelCall.logicalCallId;
-        this.checkpoint(record);
-      }
-    }
     if (event.type === SessionEventType.ModelStreaming) {
       const payload = event.payload as ModelStreamingPayload;
       // 空 block/start 没有可展示内容；只接受本轮主模型流中的非空增量。

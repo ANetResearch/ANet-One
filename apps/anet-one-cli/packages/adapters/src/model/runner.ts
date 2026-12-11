@@ -93,7 +93,7 @@ export class AiSdkModelAdapter {
   private readonly debugDir?: string;
   private readonly logger?: Logger;
   private readonly retry: ResolvedAiSdkModelRetryOptions;
-  private statusSink?: ModelStatusSink;
+  private readonly statusSink?: ModelStatusSink;
   private readonly streamIdleTimeoutMs: number;
   private modelIoFullRetentionEnabled: boolean;
 
@@ -130,28 +130,6 @@ export class AiSdkModelAdapter {
     this.modelIoFullRetentionEnabled = enabled;
   }
 
-  addStatusSink(sink: ModelStatusSink): void {
-    const current = this.statusSink;
-    if (!current || current === sink) {
-      this.statusSink = sink;
-      return;
-    }
-    this.statusSink = {
-      async publish(event) {
-        // 多个 sink 必须独立执行：任一 sink 失败不得连带影响其他 sink，
-        // 也不能阻塞原有调用链。
-        const results = await Promise.allSettled([
-          Promise.resolve().then(() => current.publish(event)),
-          Promise.resolve().then(() => sink.publish(event)),
-        ]);
-        const failed = results.find(
-          (result): result is PromiseRejectedResult => result.status === "rejected",
-        );
-        if (failed) throw failed.reason;
-      },
-    };
-  }
-
   createModel(options: CreateAiSdkModelOptions): Model {
     const boundResolution = this.execution.bindModel({
       providerId: options.providerId,
@@ -174,8 +152,6 @@ export class AiSdkModelAdapter {
         refreshRuntimeHeadersBeforeAttempt: _refreshRuntimeHeadersBeforeAttempt,
         ...invocationContext
       } = context ?? {};
-      const shouldAttachReasoningTelemetry = request.options.reasoningLevel !== undefined;
-      const selectedReasoningLevel = request.options.reasoningLevel;
       return {
         toolSearchEnabled: request.toolSearchEnabled,
         messages: request.messages,
@@ -184,19 +160,6 @@ export class AiSdkModelAdapter {
         abortSignal: request.abortSignal,
         maxOutputTokens: request.options.maxOutputTokens,
         ...invocationContext,
-        ...(shouldAttachReasoningTelemetry
-          ? {
-              modelCall: {
-                ...invocationContext.modelCall,
-                reasoning: {
-                  ...invocationContext.modelCall?.reasoning,
-                  // 过去按 none/off 等档位名称猜测 enabled/disabled，导致 Telemetry
-                  // 把 Provider 方言当成统一语义。这里只记录请求实际选择的公开档位。
-                  ...(selectedReasoningLevel ? { requestedLevel: selectedReasoningLevel } : {}),
-                },
-              },
-            }
-          : {}),
       };
     };
     const resolveForRequest = (

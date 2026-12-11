@@ -3,7 +3,6 @@ import {
   CompactReason,
   CompactTrigger,
   CoreErrorType,
-  DEFAULT_COMPACT_CONTEXT_WINDOW,
   SessionEventType,
   createModelUsageSummaryFromEvents,
   runWithContextAsync,
@@ -253,12 +252,6 @@ export async function autoCompactIfNeeded(
       events,
       {
         abortSignal,
-        compactContextTelemetry: {
-          inputTokens: decision.tokenCount,
-          policyContextWindowTokens: decision.contextWindow,
-          thresholdTokens: decision.threshold,
-          tokenSource: decision.tokenSource,
-        },
         autoCompactThreshold: decision.threshold,
         compactReason: context.compactReason,
         phase: context.phase,
@@ -387,7 +380,7 @@ export async function reactiveCompactAfterContextExceeded(
     applyCacheControl: false,
     model: context.model,
   });
-  const { messages: activeMessages, sourceEntries } = activeProjection;
+  const { messages: activeMessages } = activeProjection;
   // 入口按全部存储条目判断；compactActiveConversation 保留最后一轮后对其余部分再判断一次。
   // 修复原因：原来按投影后的消息判断；只有思考或空白的回复在投影第一步被删，可总结的部分没有 assistant
   // 时这里先跳过，用户直接看到超窗错误，而这些用户消息其实可以压缩。
@@ -404,9 +397,6 @@ export async function reactiveCompactAfterContextExceeded(
     });
     return "skipped";
   }
-
-  const tokenOverride = buildProviderUsageTokenOverride(activeMessages, sourceEntries);
-  const contextWindow = context.model.properties.contextWindow;
 
   this.logger?.warn("Reactive compact started after model context overflow", {
     ...traceContextToLogContext(turnTraceContext),
@@ -426,14 +416,6 @@ export async function reactiveCompactAfterContextExceeded(
       events,
       {
         abortSignal,
-        compactContextTelemetry: {
-          inputTokens: tokenOverride?.tokenCount ?? estimateMessageTokens(activeMessages),
-          policyContextWindowTokens:
-            contextWindow !== undefined && Number.isFinite(contextWindow) && contextWindow > 0
-              ? Math.floor(contextWindow)
-              : DEFAULT_COMPACT_CONTEXT_WINDOW,
-          tokenSource: tokenOverride?.source ?? "estimate",
-        },
         compactReason: CompactReason.ProviderOverflow,
         initialPromptTooLongCause: originalError,
         phase: CompactPhase.Reactive,

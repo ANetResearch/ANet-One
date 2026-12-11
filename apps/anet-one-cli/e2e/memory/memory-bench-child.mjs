@@ -59,7 +59,6 @@ try {
         ...process.env,
         ANET_ONE_ENV: "test",
         ANET_ONE_STORAGE_DIR: settings.storageRoot,
-        ANET_ONE_MODEL_TELEMETRY_ENABLED: "false",
       },
       skipUserConfig: true,
       loadDotenv: () => ({ keys: [], loaded: false }),

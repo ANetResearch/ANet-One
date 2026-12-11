@@ -660,7 +660,7 @@ describe("AgentRuntime manual compact", () => {
     expect(requests.find((request) => request.isCompact)?.maxOutputTokens).toBe(21_000);
   });
 
-  it("runs compact stream-first, links the non-stream fallback, and keeps the stream hidden", async () => {
+  it("runs compact stream-first, falls back to non-stream, and keeps the stream hidden", async () => {
     const sessionId = createSessionId("runtime-compact-stream-first-fallback");
     const eventStore = createTestSessionEventStore();
     const compactCalls: Array<{
@@ -726,14 +726,6 @@ describe("AgentRuntime manual compact", () => {
     expect(compactCalls[0]?.invocationContext?.modelRequestSessionType).toBe("main");
     expect(compactCalls[1]?.invocationContext?.modelRequestSessionType).toBe("main");
     expect(streamRequest).toEqual(fallbackRequest);
-    const streamModelCall = compactCalls[0]?.invocationContext?.modelCall;
-    const fallbackModelCall = compactCalls[1]?.invocationContext?.modelCall;
-    expect(streamModelCall?.logicalCallId).toBeTruthy();
-    expect(fallbackModelCall).toMatchObject({
-      callCause: "fallback_replacement",
-      previousLogicalCallId: streamModelCall?.logicalCallId,
-    });
-    expect(fallbackModelCall?.logicalCallId).not.toBe(streamModelCall?.logicalCallId);
     const events = await eventStore.getEvents(sessionId);
     expect(
       events.filter(

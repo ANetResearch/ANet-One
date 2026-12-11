@@ -253,8 +253,11 @@ named in each entry lists what it deletes.
      - Code that records events still calls the same functions, which now end
        locally and send nothing. Crash dumps are written locally and never
        uploaded. Process resource samples go to a debug log in development
-       builds only. The command-line application's OpenTelemetry export stays
-       available for users who configure their own collector.
+       builds only. The command-line agent has no OpenTelemetry exporter and
+       reports no MCP or process resource data; no build setting, project
+       ``.env`` file or environment variable enables agent telemetry.
+       ``OTEL_*`` variables pass unchanged to the commands and MCP servers the
+       agent starts.
    * - Marketing messages, published content bundles and the rewards website
        (``0016-no-marketing-rewards.patch``)
      - Nothing. The sidebar slot that showed marketing banners is removed

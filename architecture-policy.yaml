@@ -1961,7 +1961,6 @@ modules:
     roots:
       - apps/anet-one-cli/packages/adapters/src/memory-diagnostics
       - apps/anet-one-cli/packages/adapters/tests/memory-diagnostics
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/resource-sampler.ts
       - packages/services/src/feedback/feedbackLogArchive.ts
       - packages/desktop/scripts/cli-diagnostic-evidence-smoke.mjs
       - packages/services/src/anet-one-agent/agentStderrCollector.ts
@@ -1970,7 +1969,6 @@ modules:
     publicEntrypoints:
       - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/index.ts
       - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/contract.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/resource-sampler.ts
       - packages/services/src/feedback/feedbackLogArchive.ts
       - packages/services/src/anet-one-agent/agentStderrCollector.ts
     layers:

@@ -121,22 +121,6 @@ export async function runModelTextRequest(
     metadata: traceContextToLogContext(projectedOptions.traceContext),
     // 会话类型、重试预算与准入端口由 createRuntimeModel 绑在句柄上
     // turn step 与工具内部的模型调用同一来源。
-    modelCall: {
-      // 普通 Agent Step 以前只靠 metadata.querySource 在 Adapter 中反推
-      // operation/actor；元数据一旦改名或缺失，就会误记为 tool_internal_model_call。
-      // Runtime 已经拥有原始执行语义，应在请求边界直接声明，旧映射只作兼容兜底。
-      actorKind: this.agentTelemetry.actorKind,
-      operation: "agent_step" as const,
-      operationId: projectedOptions.traceContext.spanId,
-      ...(projectedOptions.streamRecovery
-        ? {
-            callCause: "recovery" as const,
-            attributes: {
-              streamRecoveryNumber: projectedOptions.streamRecovery.retryNumber,
-            },
-          }
-        : {}),
-    },
     statusSink,
     traceContext: projectedOptions.traceContext,
     refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {

@@ -70,7 +70,6 @@ import {
   createAttemptStatusContext,
   createStatusContext,
   publishModelStatus,
-  publishModelTelemetryMilestone,
   logLocalModelMilestone,
 } from "./runner-status.js";
 import { StreamingToolCallAssembler } from "./streaming-tool-call-assembler.js";
@@ -94,7 +93,7 @@ import {
   modelFailureStatusFields,
   providerRequestIdFromHeaders,
   readModelFailureErrorPhase,
-} from "./runner-telemetry.js";
+} from "./runner-failure-fields.js";
 import {
   repairReasoningHistoryAfterRejection,
   thinkingSignatureRejectionEvidence,
@@ -265,29 +264,9 @@ export async function* runStreamText(input: {
       const firstContentAt = resolved.streamTiming?.firstContentAt;
       if (timeToFirstContentMs === undefined && firstContentAt !== undefined) {
         timeToFirstContentMs = firstContentAt - startedAt;
-        await publishModelTelemetryMilestone(
-          {
-            ...statusContext,
-            attempt,
-            elapsedMs: timeToFirstContentMs,
-            timestamp: new Date(firstContentAt).toISOString(),
-            type: "model_first_content",
-          },
-          { logger: input.logger, statusSink: input.statusSink },
-        );
       }
       if (timeToFirstTextMs === undefined && observation.textMs !== undefined) {
         timeToFirstTextMs = observation.textMs;
-        await publishModelTelemetryMilestone(
-          {
-            ...statusContext,
-            attempt,
-            elapsedMs: observation.textMs,
-            timestamp: new Date(startedAt + observation.textMs).toISOString(),
-            type: "model_first_text",
-          },
-          { logger: input.logger, statusSink: input.statusSink },
-        );
       }
     };
 
@@ -321,10 +300,7 @@ export async function* runStreamText(input: {
           timestamp: new Date().toISOString(),
           type: "model_request_failed",
         },
-        {
-          ...statusPublishOptions(input),
-          failureError: unwrapRetryError(admitError),
-        },
+        statusPublishOptions(input),
       );
       throw toAdapterError(admitError, admitFailure, statusContext, attempt, {
         errorPhase: "connect",
@@ -397,16 +373,6 @@ export async function* runStreamText(input: {
         }
         if (timeToFirstProviderEventMs === undefined) {
           timeToFirstProviderEventMs = Date.now() - startedAt;
-          await publishModelTelemetryMilestone(
-            {
-              ...statusContext,
-              attempt,
-              elapsedMs: timeToFirstProviderEventMs,
-              timestamp: new Date(startedAt + timeToFirstProviderEventMs).toISOString(),
-              type: "model_first_provider_event",
-            },
-            { logger: input.logger, statusSink: input.statusSink },
-          );
         }
 
         let event: Awaited<ReturnType<typeof handleStreamChunk>>;
@@ -838,10 +804,7 @@ export async function* runStreamText(input: {
           type: "model_request_failed",
           ...(error instanceof AiSdkModelAdapterError && error.usage ? { usage: error.usage } : {}),
         },
-        {
-          ...statusPublishOptions(input, admission),
-          failureError: unwrapRetryError(error),
-        },
+        statusPublishOptions(input, admission),
       );
       terminalStatusPublished = true;
 
@@ -941,11 +904,8 @@ export async function* runStreamText(input: {
             timestamp: new Date().toISOString(),
             type: "model_request_failed",
           },
-          {
-            // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
-            ...statusPublishOptions(input),
-            failureError: unwrapRetryError(sleepError),
-          },
+          // 退避期间票据已归还：这次取消不属于任何一次尝试，不转投票据。
+          statusPublishOptions(input),
         );
         terminalStatusPublished = true;
         throw toAdapterError(sleepError, sleepFailure, statusContext, attempt, {
@@ -1338,10 +1298,7 @@ async function handleStreamErrorEvent(
       timestamp: new Date().toISOString(),
       type: "model_request_failed",
     },
-    {
-      ...statusPublishOptions(input.input, input.admission),
-      failureError: unwrapRetryError(error),
-    },
+    statusPublishOptions(input.input, input.admission),
   );
 
   if (retryWithRepairedHistory) {
@@ -1652,13 +1609,11 @@ function statusPublishOptions(
   input: {
     logger?: Logger;
     request: AiSdkModelTextRequest;
-    resolved?: Pick<ResolvedAiSdkModel, "requestObservations">;
     statusSink?: ModelStatusSink;
   },
   admission?: AttemptAdmission,
 ) {
   return {
-    requestObservations: input.resolved?.requestObservations,
     logger: input.logger,
     requestStatusSink: input.request.statusSink,
     statusSink: input.statusSink,

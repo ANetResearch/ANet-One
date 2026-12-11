@@ -70,7 +70,6 @@ describe("toAdapterError attribution context", () => {
     maxAttempts: 3,
     providerId: "provider-a",
     modelId: "model-a",
-    modelCall: {} as never,
     providerKind: "anthropic",
     requestId: "request-secret",
     traceId: "trace-1" as never,
@@ -395,7 +394,6 @@ describe("TerminalStreamChunkError", () => {
       {
         maxAttempts: 2,
         model: { modelId: "model-a", providerId: "provider-a" },
-        modelCall: {} as never,
         providerKind: "openai-compatible",
         requestId: "request-1",
         traceId: "trace-1" as never,

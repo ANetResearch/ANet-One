@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createNodePluginAdapter } from "../src/plugins/index.js";
 
-const PLUGIN_NAME = "telemetry-source-fixture";
+const PLUGIN_NAME = "source-provenance-fixture";
 const MCP_RUNTIME_NAME = `plugin:${PLUGIN_NAME}:browser`;
 
-describe("MCP telemetry source provenance", () => {
+describe("MCP server source provenance", () => {
   it("marks MCP servers discovered from the built-in plugin channel as builtin", async () => {
     const fixture = await discoverPluginMcp("builtin");
     try {

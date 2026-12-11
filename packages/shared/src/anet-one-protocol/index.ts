@@ -502,7 +502,6 @@ export const anetOneProtocolNotifications = {
   pluginStartupDegraded: "startup/pluginsDegraded",
   storageStartup: "startup/storageState",
   providerRuntimeHeadersCancelled: "interaction/providerRuntimeHeadersCancelled",
-  mcpTelemetry: "process/mcpTelemetry",
   mcpResourceSamples: "process/mcpResourceSamples",
   toolExecResource: "process/toolExecResource",
   pluginOperationProgress: "plugins/operationProgress",
@@ -563,64 +562,13 @@ const anetOneMcpTelemetryArchSchema = z.enum([
   "s390x",
   "x64",
 ]);
-const anetOneMcpTelemetryBaseSchema = z
-  .object({
-    arch: anetOneMcpTelemetryArchSchema,
-    occurredAt: z.number().int().nonnegative(),
-    platform: anetOneMcpTelemetryPlatformSchema,
-  })
-  .strict();
 const anetOneMcpProcessTelemetryBaseShape = {
   mcpId: z
     .string()
     .regex(
       /^(?:builtin:(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?::(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*|(?:plugin|custom):[a-f0-9]{12})$/,
     ),
-  mcpInstanceId: nonEmptyString,
-  mcpIsolation: z.enum(["session", "workspace"]),
-  mcpSource: z.enum(["builtin", "plugin", "custom"]),
 } as const;
-
-export const anetOneMcpTelemetryEventSchema = z.discriminatedUnion("kind", [
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("process_start"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("process_crash"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-      affectedSessionCount: z.number().int().nonnegative().max(10_000),
-      exitCode: z.number().int().nullable(),
-      signal: nonEmptyString.nullable(),
-      uptimeMs: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("session_startup"),
-      configuredCount: z.number().int().nonnegative().max(10_000),
-      connectedCount: z.number().int().nonnegative().max(10_000),
-      failedCount: z.number().int().nonnegative().max(10_000),
-      processCount: z.number().int().nonnegative().max(10_000),
-      sessionId: nonEmptyString,
-    })
-    .strict(),
-  anetOneMcpTelemetryBaseSchema
-    .extend({
-      kind: z.literal("memory"),
-      ...anetOneMcpProcessTelemetryBaseShape,
-      memoryKb: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-      memoryScope: z.enum(["process_tree", "direct_process"]),
-      orphanSuspected: z.boolean(),
-      ownerSessionCount: z.number().int().nonnegative().max(10_000),
-      unownedSeconds: z.number().finite().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    })
-    .strict(),
-]);
-export type ANetOneMcpTelemetryEvent = z.infer<typeof anetOneMcpTelemetryEventSchema>;
 
 /** MCP 每五分钟只探测一次，周期由生产者与设备总量过期判据共用。 */
 export const ANET_ONE_MCP_RESOURCE_SAMPLE_INTERVAL_MS = 5 * 60_000;

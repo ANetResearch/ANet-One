@@ -649,3 +649,36 @@ third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e7379
 
 # 0070-local-core-fused: The local core is part of ANet One
 packages/services/src/anet-components/appInstaller.ts
+
+# 0075-no-cli-telemetry: Command-line agent telemetry removed
+apps/anet-one-cli/packages/adapters/src/device/process-probe-darwin.ts
+apps/anet-one-cli/packages/adapters/src/device/process-probe-linux.ts
+apps/anet-one-cli/packages/adapters/src/device/process-probe-shared.ts
+apps/anet-one-cli/packages/adapters/src/device/process-probe-windows.ts
+apps/anet-one-cli/packages/adapters/src/device/process-probe.ts
+apps/anet-one-cli/packages/adapters/src/exec/bash-resource-telemetry.ts
+apps/anet-one-cli/packages/adapters/src/mcp/resource-telemetry.ts
+apps/anet-one-cli/packages/adapters/src/mcp/telemetry.ts
+apps/anet-one-cli/packages/adapters/tests/bash-resource-lifecycle.test.ts
+apps/anet-one-cli/packages/adapters/tests/bash-resource-telemetry.test.ts
+apps/anet-one-cli/packages/adapters/tests/mcp-resource-telemetry.test.ts
+apps/anet-one-cli/packages/adapters/tests/mcp-telemetry.test.ts
+apps/anet-one-cli/packages/adapters/tests/process-probe.test.ts
+apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/resource-sampler.ts
+apps/anet-one-cli/packages/bootstrap/src/process-resource-sampler.ts
+apps/anet-one-cli/packages/bootstrap/src/telemetry-bootstrap.ts
+apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol-telemetry-lifecycle.test.ts
+apps/anet-one-cli/packages/bootstrap/tests/process-resource-sampler.test.ts
+apps/anet-one-cli/packages/bootstrap/tests/telemetry-bootstrap.test.ts
+apps/anet-one-cli/packages/contracts/src/telemetry/
+apps/anet-one-cli/packages/contracts/tests/telemetry.test.ts
+apps/anet-one-cli/packages/core/src/runtime/methods/target-completion-verification-telemetry.ts
+apps/anet-one-cli/packages/core/src/telemetry/
+apps/anet-one-cli/packages/core/src/tool/executor/telemetry.ts
+apps/anet-one-cli/packages/core/tests/runtime-agent-telemetry.test.ts
+apps/anet-one-cli/packages/core/tests/runtime-compact-telemetry.test.ts
+apps/anet-one-cli/packages/core/tests/tool-agent-telemetry.test.ts
+apps/anet-one-cli/packages/debug/
+apps/anet-one-cli/packages/telemetry/
+apps/anet-one-cli/pnpm-lock.yaml
+packages/services/src/anet-one-agent/agentTelemetryEnv.ts

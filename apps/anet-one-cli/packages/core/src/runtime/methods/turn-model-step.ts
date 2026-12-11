@@ -15,7 +15,7 @@ import {
   traceContextToLogContext,
   TurnMachineImpl,
 } from "../deps.js";
-import type { MessageId, ModelNetworkStatusEvent, ModelToolContract } from "../deps.js";
+import type { ModelNetworkStatusEvent, ModelToolContract } from "../deps.js";
 import {
   buildAssistantEntries,
   createRuntimeAssistantEntry,
@@ -112,52 +112,6 @@ export async function runModelBackedTurnStep(
   },
 ): Promise<ModelStepResult> {
   const assistantMessageId = createMessageId();
-  const stepTelemetry = this.agentTelemetry.step({
-    stepId: assistantMessageId,
-    stepIndex: state.modelStepCount,
-  });
-  return stepTelemetry.run(async () => {
-    try {
-      const result = await runModelBackedTurnStepImpl.call(
-        this,
-        state,
-        options,
-        assistantMessageId,
-      );
-      stepTelemetry.finishCompleted(
-        result === "output_continuation"
-          ? "model_completed"
-          : result === "continue"
-            ? "tool_requested"
-            : "turn_completed",
-      );
-      return result;
-    } catch (error) {
-      if (isTurnCancellationError(error, state.turnAbortSignal)) {
-        stepTelemetry.finishCancelled("abort_signal");
-      } else {
-        stepTelemetry.finishFailed("unhandled", "unknown", error);
-      }
-      throw error;
-    }
-  });
-}
-
-async function runModelBackedTurnStepImpl(
-  this: AgentRuntimeInternal,
-  state: RegularTurnLoopState,
-  options: {
-    drainedSteerForNextRequest?: DrainedPendingInputDiagnostics;
-    latestRealUserMessageIndex?: number;
-    messages: RunModelTextRequestOptions["messages"];
-    sourceEntries: readonly (RuntimeMessageEntry | undefined)[];
-    originEntries?: readonly (readonly RuntimeMessageEntry[])[];
-    requestEntries: readonly RuntimeMessageEntry[];
-    tools: ModelToolContract[];
-    toolSearch?: ToolSearchExecutionContext;
-  },
-  assistantMessageId: MessageId,
-): Promise<ModelStepResult> {
   const model = state.model;
   const modelStepIndex = state.modelStepCount;
   const modelStartedAt = Date.now();

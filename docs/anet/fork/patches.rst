@@ -338,3 +338,7 @@ Current patches
        pronoun rule and the quotation limits of web fetch extraction are removed;
        stored prompt snapshots that contain a removed clause are rebuilt once;
        publishing a shared conversation no longer waits for a moderation verdict.
+   * - ``0075-no-cli-telemetry.patch``
+     - The command-line agent has no telemetry: the OpenTelemetry package and
+       exporters, MCP process events and the device identifier are removed; the
+       MCP process registry keeps only what the Resource Manager reads.

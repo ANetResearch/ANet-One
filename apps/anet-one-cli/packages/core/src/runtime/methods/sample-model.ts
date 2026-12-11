@@ -69,7 +69,6 @@ export async function sampleModel(
       {
         metadata: traceContextToLogContext(traceContext),
         modelRequestSessionType: "other",
-        modelCall: { operation: "workspace_generate_text" },
         statusSink,
         traceContext,
         refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {

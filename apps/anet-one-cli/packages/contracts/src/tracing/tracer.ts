@@ -65,16 +65,13 @@ class SpanImpl implements Span {
   status: "running" | "completed" | "error" = "running";
   error?: Error;
 
-  private onEnd?: (span: Span) => void;
-
-  constructor(name: string, traceId: TraceId, parentId?: string, onEnd?: (span: Span) => void) {
+  constructor(name: string, traceId: TraceId, parentId?: string) {
     this.name = name;
     this.traceId = traceId;
     this.spanId = generateSpanId();
     this.parentId = parentId;
     this.startTime = new Date();
     this.attributes = {};
-    this.onEnd = onEnd;
   }
 
   setAttribute(key: string, value: string | number | boolean): void {
@@ -94,7 +91,6 @@ class SpanImpl implements Span {
     } else {
       this.status = "completed";
     }
-    this.onEnd?.(this);
   }
 
   addEvent(_name: string, _attributes?: Record<string, string | number | boolean>): void {
@@ -104,64 +100,6 @@ class SpanImpl implements Span {
 
 function generateSpanId(): string {
   return crypto.randomUUID().slice(0, 16);
-}
-
-// -----------------------------------------------
-// Tracer
-// -----------------------------------------------
-
-export interface Tracer {
-  readonly name: string;
-  startSpan(name: string, parentContext?: TraceContext): Span;
-  withSpan<T>(name: string, fn: (span: Span) => T, parentContext?: TraceContext): T;
-  withSpanAsync<T>(
-    name: string,
-    fn: (span: Span) => Promise<T>,
-    parentContext?: TraceContext,
-  ): Promise<T>;
-}
-
-export function createTracer(name: string, onSpanEnd?: (span: Span) => void): Tracer {
-  return {
-    name,
-    startSpan(name: string, parentContext?: TraceContext): Span {
-      const traceId = parentContext?.traceId ?? (createTraceId() as TraceId);
-      return new SpanImpl(
-        name,
-        traceId,
-        parentContext?.spanId ?? parentContext?.parentSpanId,
-        onSpanEnd,
-      );
-    },
-    withSpan<T>(name: string, fn: (span: Span) => T, parentContext?: TraceContext): T {
-      const span = this.startSpan(name, parentContext);
-      try {
-        const result = fn(span);
-        span.end();
-        return result;
-      } catch (error) {
-        span.end(error instanceof Error ? error : new Error(String(error)));
-        throw error;
-      }
-    },
-    withSpanAsync<T>(
-      name: string,
-      fn: (span: Span) => Promise<T>,
-      parentContext?: TraceContext,
-    ): Promise<T> {
-      const span = this.startSpan(name, parentContext);
-      return fn(span).then(
-        (result) => {
-          span.end();
-          return result;
-        },
-        (error) => {
-          span.end(error instanceof Error ? error : new Error(String(error)));
-          throw error;
-        },
-      );
-    },
-  };
 }
 
 // -----------------------------------------------

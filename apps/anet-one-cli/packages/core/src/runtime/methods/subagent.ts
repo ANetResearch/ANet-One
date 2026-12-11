@@ -380,11 +380,6 @@ export function createDefaultSubagentPort(
             mcp: childMcpAccess.config,
           },
           {
-            agentTelemetry: this.agentTelemetry.port,
-            agentTelemetryCausation: this.agentTelemetry.captureCausation(),
-            // 前台 child 的生命周期被父 Agent Tool await，使用真实父子 Span；后台 child
-            // 可能晚于父 Tool/Turn 结束，只能作为独立 Trace 用 Link 保留因果关系。
-            agentTelemetryCausationMode: request.background ? "linked_root" : "child",
             eventStore: this.eventStore,
             // 日期公告取运行时时钟；child 继承父时钟，父子只有一个日期来源。
             now: this.now,

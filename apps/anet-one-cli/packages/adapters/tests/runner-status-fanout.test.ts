@@ -44,15 +44,15 @@ describe("publishModelStatus", () => {
     expect(context.streamRecovery).toEqual(streamRecovery);
   });
 
-  it("同时投递 request sink 与 adapter telemetry sink", async () => {
+  it("同时投递 request sink 与 adapter status sink", async () => {
     const requestPublish = vi.fn();
-    const telemetryPublish = vi.fn();
+    const adapterPublish = vi.fn();
     await publishModelStatus(event, {
       requestStatusSink: { publish: requestPublish },
-      statusSink: { publish: telemetryPublish },
+      statusSink: { publish: adapterPublish },
     });
     expect(requestPublish).toHaveBeenCalledWith(event);
-    expect(telemetryPublish).toHaveBeenCalledWith(event);
+    expect(adapterPublish).toHaveBeenCalledWith(event);
   });
 
   it("同一个 sink 不重复投递", async () => {
@@ -62,37 +62,6 @@ describe("publishModelStatus", () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
-  it("原始失败只交给进程级观测 sink，不进入 request sink", async () => {
-    const failureEvent: ModelNetworkStatusEvent = {
-      ...event,
-      durationMs: 10,
-      message: "Provider request failed.",
-      reason: "network_error",
-      retryable: false,
-      type: "model_request_failed",
-    };
-    const rawError = Object.assign(new Error("socket reset by peer"), {
-      code: "ECONNRESET",
-    });
-    const requestPublish = vi.fn();
-    const telemetryPublish = vi.fn();
-    const telemetryPublishFailure = vi.fn();
-
-    await publishModelStatus(failureEvent, {
-      failureError: rawError,
-      requestStatusSink: { publish: requestPublish },
-      statusSink: {
-        publish: telemetryPublish,
-        publishFailure: telemetryPublishFailure,
-      },
-    });
-
-    expect(requestPublish).toHaveBeenCalledWith(failureEvent);
-    expect(requestPublish).not.toHaveBeenCalledWith(failureEvent, rawError);
-    expect(telemetryPublish).not.toHaveBeenCalled();
-    expect(telemetryPublishFailure).toHaveBeenCalledWith(failureEvent, rawError);
-  });
-
   it("一个 sink 失败时仍投递另一个 sink，且不污染模型主链路", async () => {
     const logger = {
       debug: vi.fn(),
@@ -100,7 +69,7 @@ describe("publishModelStatus", () => {
       info: vi.fn(),
       warn: vi.fn(),
     };
-    const telemetryPublish = vi.fn();
+    const adapterPublish = vi.fn();
     await expect(
       publishModelStatus(event, {
         logger: logger as never,
@@ -109,10 +78,10 @@ describe("publishModelStatus", () => {
             throw new Error("usage sink unavailable");
           },
         },
-        statusSink: { publish: telemetryPublish },
+        statusSink: { publish: adapterPublish },
       }),
     ).resolves.toBeUndefined();
-    expect(telemetryPublish).toHaveBeenCalledWith(event);
+    expect(adapterPublish).toHaveBeenCalledWith(event);
     expect(logger.warn).toHaveBeenCalledOnce();
   });
 });

@@ -14,17 +14,15 @@ type ProviderRegistryRuntime = Awaited<
 >;
 
 // 跨 App 替换（/new、/resume、/fork）复用的进程级句柄：整个 Prompt Handler 生命期只起一份，
-// 只在终态 close 时对称 shutdown。之前是 createTuiSubmitPrompt 里的三个 let 闭包变量。
+// 只在终态 close 时对称 shutdown。之前是 createTuiSubmitPrompt 里的两个 let 闭包变量。
 interface TuiProcessRuntimeState {
   providerEndpointRoutingPort: ANetOneAppOptions["providerEndpointRoutingPort"];
   providerRegistryRuntimePromise: Promise<ProviderRegistryRuntime> | undefined;
-  shutdownTelemetry: (() => Promise<void>) | undefined;
 }
 
 export const createTuiProcessRuntimeState = (): TuiProcessRuntimeState => ({
   providerEndpointRoutingPort: undefined,
   providerRegistryRuntimePromise: undefined,
-  shutdownTelemetry: undefined,
 });
 
 // 返回值类型交给推断：原地 createApp 里这几个都是推断出来的局部变量，手写接口反而会把
@@ -52,18 +50,6 @@ export async function prepareTuiAppRuntime(
   const bootstrapModule = deps.createANetOneApp ? undefined : await loadBootstrapModule();
   const createAppFactory = deps.createANetOneApp ?? bootstrapModule?.createANetOneApp;
   if (!createAppFactory) throw new Error("ANet One app factory is unavailable.");
-  const prepareTelemetry =
-    deps.prepareANetOneTelemetryEnv ?? bootstrapModule?.prepareANetOneTelemetryEnv;
-  if (prepareTelemetry) {
-    state.shutdownTelemetry =
-      deps.shutdownANetOneTelemetry ?? bootstrapModule?.shutdownANetOneTelemetry;
-  }
-  const appEnv = prepareTelemetry
-    ? await prepareTelemetry(env, {
-        cliVersion: version,
-        productVersion: env.ANET_ONE_APP_VERSION,
-      })
-    : env;
   const startProviderRegistryRuntime =
     deps.startProcessProviderRegistryRuntime ??
     bootstrapModule?.startProcessProviderRegistryRuntime;
@@ -71,7 +57,7 @@ export async function prepareTuiAppRuntime(
     throw new Error("Provider Registry runtime is unavailable.");
   }
   state.providerRegistryRuntimePromise ??= startProviderRegistryRuntime(
-    appEnv,
+    env,
     deps.skipUserConfig
       ? {}
       : {
@@ -98,7 +84,7 @@ export async function prepareTuiAppRuntime(
   });
 
   return {
-    appEnv,
+    appEnv: env,
     configuredDefaultModelSelection,
     createAppFactory,
     providerRegistryRuntime,

@@ -133,7 +133,7 @@ vi.mock("@modelcontextprotocol/client/stdio", () => ({
 }));
 
 import { createMcpAdapter } from "../src/mcp/index.js";
-import { createMcpTelemetryTracker } from "../src/mcp/telemetry.js";
+import { createMcpProcessRegistry } from "../src/mcp/process-registry.js";
 
 // 宿主内建的 stdio server（node_repl）：source 只由宿主生成。
 const BUILT_IN_STDIO_CONFIG = {
@@ -1583,22 +1583,9 @@ describe("createMcpAdapter", () => {
       warn: warnMock,
     };
     logger.child.mockReturnValue(logger);
-    const telemetryEvents: Array<{ kind: string; mcpInstanceId?: string }> = [];
-    const telemetry = createMcpTelemetryTracker({
-      idSalt: "device-a",
-      onEvent: (event) => telemetryEvents.push(event),
-      randomId: () => "mcp-instance-1",
-    });
-    telemetry.registerConnection({
-      connectionId: "connection-1",
-      isolation: "session",
-      serverName: "node_repl",
-    });
-    telemetry.acquireOwner({
-      connectionId: "connection-1",
-      ownerId: "lease-1",
-      sessionId: "session-1",
-    });
+    const processRegistry = createMcpProcessRegistry();
+    processRegistry.registerConnection({ connectionId: "connection-1", serverName: "node_repl" });
+    processRegistry.acquireOwner({ connectionId: "connection-1", ownerId: "lease-1" });
     const adapter = createMcpAdapter({
       connectionContext: {
         mcpConnectionId: "connection-1",
@@ -1606,13 +1593,16 @@ describe("createMcpAdapter", () => {
         sessionId: "session-1",
       },
       logger,
-      telemetry,
+      processRegistry,
     });
 
     await adapter.connectServer("node_repl", {
       command: "node",
       type: "stdio",
     });
+    expect(processRegistry.listProcesses()).toEqual([
+      { mcpSource: "builtin", pid: 42_424, serverName: "node_repl" },
+    ]);
     capturedStdioStderrHandlers[0]?.(
       Buffer.from("node_repl uncaughtException: boom from async timer\n"),
     );
@@ -1631,10 +1621,7 @@ describe("createMcpAdapter", () => {
     const statuses = await adapter.status();
     expect(statuses.node_repl?.status).toBe("failed");
     expect(statuses.node_repl?.failureKind).toBe("unexpected_disconnect");
-    expect(telemetryEvents.map((event) => [event.kind, event.mcpInstanceId])).toEqual([
-      ["process_start", "mcp-instance-1"],
-      ["process_crash", "mcp-instance-1"],
-    ]);
+    expect(processRegistry.listProcesses()).toEqual([]);
   });
 
   it("does not report connection_lost when the server is closed deliberately", async () => {

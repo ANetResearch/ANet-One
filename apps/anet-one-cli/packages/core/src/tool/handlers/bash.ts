@@ -17,9 +17,6 @@ import {
   type BashInput,
   type BashOutput,
   type BackgroundExecutionStartResult,
-  type CommandCategory,
-  type CommandExecutionSpanWriter,
-  type CommandShellKind,
   type ExecutionEvent,
   type ExecutionResult,
   type ExecutionRequest,
@@ -64,11 +61,7 @@ import {
   toBashOutput,
   type BashProgressTiming,
 } from "./bash-output.js";
-import {
-  attachToolExecutionTelemetry,
-  classifyCommand,
-  classifySafeCommandIdentity,
-} from "./tool-perf.js";
+import { attachToolExecutionTelemetry } from "./tool-perf.js";
 import { applyBashReadFileStateEffects } from "./bash-read-file-state.js";
 import {
   prepareBashPermissionMatcherForCommand,
@@ -185,8 +178,6 @@ async function executeBashHandler(
   }
 
   if (parsed.command.trim().length === 0) {
-    const commandTelemetry = startBashCommandTelemetry(parsed, context);
-    commandTelemetry?.finishCompleted();
     return emptyBashOutput(parsed);
   }
 
@@ -195,17 +186,11 @@ async function executeBashHandler(
     request.command.command = await prepareAdbCommand(parsed.command, context, request.cwd!);
   }
   const progressTiming: BashProgressTiming = {};
-  const commandTelemetry = startBashCommandTelemetry(parsed, context);
   const processLog: BashProcessLogState = {
     runInBackground: parsed.run_in_background === true,
     startedLogged: false,
   };
-  const runOptions = createExecutionRunOptions(
-    context,
-    progressTiming,
-    commandTelemetry,
-    processLog,
-  );
+  const runOptions = createExecutionRunOptions(context, progressTiming, processLog);
   const eligibleForAutoBackground = isBashAutoBackgroundEligible(parsed);
   const backgroundLifecyclePort = supportsBashBackgroundLifecycle(executionPort)
     ? executionPort
@@ -242,17 +227,7 @@ async function executeBashHandler(
             kind: "foreground" as const,
             result: await executionPort.run(request, runOptions),
           };
-  const runResult = commandTelemetry
-    ? await commandTelemetry.run(async () => {
-        const observed = await runCommand();
-        if (observed.kind === "backgrounded") {
-          commandTelemetry.finishBackgrounded();
-        } else {
-          finishBashCommandTelemetry(commandTelemetry, observed.result);
-        }
-        return observed;
-      })
-    : await runCommand();
+  const runResult = await runCommand();
 
   if (runResult.kind === "backgrounded") {
     // explicit 模式下适配器在 started 事件里就提交后台，之后的事件（含这次 started）都不再转发；
@@ -343,7 +318,6 @@ function toBackgroundedBashOutput(
 function createExecutionRunOptions(
   context: ToolExecutionContext,
   progressTiming?: BashProgressTiming,
-  telemetry?: CommandExecutionSpanWriter,
   processLog?: BashProcessLogState,
 ): ExecutionRunOptions {
   return {
@@ -360,7 +334,6 @@ function createExecutionRunOptions(
         event.stdoutBytes + event.stderrBytes > 0
       ) {
         progressTiming.firstOutputMs = Math.max(0, Math.round(event.elapsedMs));
-        telemetry?.markFirstOutput();
       }
       await emitProgressEvent(event, context);
     },
@@ -407,76 +380,6 @@ function logBashProcessExited(context: ToolExecutionContext, result: ExecutionRe
     timedOut: result.timedOut,
     toolCallId: context.toolCallId,
   });
-}
-
-function startBashCommandTelemetry(
-  input: BashInput,
-  context: ToolExecutionContext,
-): CommandExecutionSpanWriter | undefined {
-  const identity = classifySafeCommandIdentity(input.command);
-  return context.telemetry?.startCommand({
-    category: commandCategory(input.command),
-    commandCount: identity.count ?? 0,
-    safeName: identity.name ?? "other",
-    sandboxed: input.dangerouslyDisableSandbox !== true,
-    shellKind: commandShellKind(context.bashShellSelection),
-  });
-}
-
-function finishBashCommandTelemetry(
-  telemetry: CommandExecutionSpanWriter | undefined,
-  result: ExecutionResult,
-): void {
-  if (!telemetry) return;
-  if (result.exitCode !== undefined) telemetry.setExitCode(result.exitCode);
-  if (result.signal) telemetry.setSignal(result.signal);
-  telemetry.setOutputBytes(result.stdout.bytes + result.stderr.bytes);
-  telemetry.setTimedOut(result.timedOut);
-
-  if (result.timedOut) {
-    telemetry.markTerminationRequested("timeout");
-    telemetry.finishFailed("timeout", "timeout", result.error);
-  } else if (result.cancelled) {
-    telemetry.markTerminationRequested("cancelled");
-    telemetry.finishCancelled("abort_signal");
-  } else if (result.status === "spawn_error") {
-    telemetry.finishFailed("spawn", "configuration", result.error);
-  } else if (result.status === "failed" && result.error) {
-    // 非零退出码是命令事实（例如 grep 未匹配），不等同于执行框架失败。
-    // 只有 Adapter 明确提供结构化 failure 时才污染 command failure rate。
-    telemetry.finishFailed("execute", "internal", result.error);
-  } else {
-    telemetry.finishCompleted();
-  }
-}
-
-function commandCategory(command: string): CommandCategory {
-  switch (classifyCommand(command)) {
-    case "git":
-      return "git";
-    case "package":
-      return "package_manager";
-    case "build":
-      return "build";
-    case "test":
-      return "test";
-    case "network":
-      return "network";
-    default:
-      return "shell";
-  }
-}
-
-function commandShellKind(
-  selection: ToolExecutionContext["bashShellSelection"],
-): CommandShellKind | undefined {
-  const displayName = selection?.display.name.toLowerCase();
-  if (displayName?.includes("powershell")) return "powershell";
-  if (displayName?.includes("zsh")) return "zsh";
-  if (displayName?.includes("bash")) return "bash";
-  if (selection?.dialect === "cmd") return "cmd";
-  if (selection?.dialect === "posix") return "sh";
-  return selection ? "other" : undefined;
 }
 
 async function emitProgressEvent(

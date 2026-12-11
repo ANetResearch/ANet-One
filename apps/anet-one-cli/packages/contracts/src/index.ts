@@ -53,9 +53,6 @@ export * from "./model/image-media.js";
 export * from "./model/media-policy.js";
 export * from "./model/unparsed-tool-input.js";
 
-// Telemetry
-export * from "./telemetry/index.js";
-
 // Errors
 export * from "./errors/index.js";
 

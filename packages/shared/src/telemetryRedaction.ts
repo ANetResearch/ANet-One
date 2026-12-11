@@ -4,9 +4,6 @@
  * ARMS 自动采集的 exception / api / click 事件，以及自定义事件里带自由文本的字段，都可能包含
  * 本机路径、邮箱、完整 URL 和凭据。这里提供纯函数实现，供 desktop main 的 `beforeReport` 与
  * renderer 侧埋点共用，避免每个埋点各写一份模式。
- *
- * 模式与 CLI 的 `apps/anet-one-cli/packages/telemetry/src/error-sanitizer.ts` 保持一致；两者位于不同
- * workspace 且不允许互相依赖，扩展任一侧时必须同步另一侧。
  */
 
 import { decodeCustomModelValue } from "./custom-model-value.js";

@@ -5,7 +5,7 @@
   "scripts": {
     "dry-run": "node run.mjs --dry-run",
     "e2e": "node run.mjs",
-    "docker:build": "docker build -f Dockerfile -t anet-one-compact-microcompact ../..",
+    "docker:build": "docker build -f Dockerfile -t anet-one-compact-microcompact ../../../..",
     "docker:e2e": "docker run --rm -e ANET_ONE_API_KEY anet-one-compact-microcompact"
   }
 }

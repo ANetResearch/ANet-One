@@ -167,7 +167,6 @@ function createRegistryBackedTestModelAdapter(
   executor: RegistryBackedTestModelExecutor,
 ): AiSdkModelAdapter {
   return {
-    addStatusSink: () => {},
     createModel: (input: CreateAiSdkModelOptions) => {
       const execution = (request: ModelRequest): RegistryBackedTestModelExecution => ({
         providerId: input.providerId,
