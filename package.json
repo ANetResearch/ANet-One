@@ -6,7 +6,7 @@
     "type": "git",
     "url": "git+https://github.com/ANetResearch/ANet-One.git"
   },
-  "version": "4.5.1",
+  "version": "4.6.0",
   "private": true,
   "type": "module",
   "imports": {

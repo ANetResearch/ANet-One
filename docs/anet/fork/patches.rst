@@ -373,3 +373,5 @@ Current patches
      - Residue of the removed mechanisms is cleared from protocols, tests,
        scripts and records; :doc:`services` describes network use and local data
        as they now stand.
+   * - ``0083-release-4.6.0.patch``
+     - Version 4.6.0, release notes, third-party notices regenerated.

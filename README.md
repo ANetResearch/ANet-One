@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Latest news
 
+- **2026-12** ANet One 4.6.0: no telemetry. Event tracking, telemetry, installation identifiers, diagnostic collection and content restrictions are removed from the source. ANet One contacts only the model provider and the services you configure, and the update feed on GitHub Releases.
 - **2026-12** ANet One 4.5.0: one application. The local core runs in the background inside ANet One, and its devices, models, data and diagnostics are sections of the ANet page.
 - **2026-12** ANet One 4.4.0: services. ANet One installs the anet daemon, ANet Inbox and ANet Local, starts local inference on the computer, registers the node with a hub and offers the services to the owner's devices, to named users or to everyone, with limits and usage per caller. Permission requests of the agent reach the owner's ANet Card and phone.
 - **2026-12** ANet One 4.3.0: the ANet page. With ANet Inbox on the same computer, ANet One shows the owner's devices (ANet Card, phones, computers), the approvals that agents such as Claude Code are waiting for, and the conversations with those agents.
