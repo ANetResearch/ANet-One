@@ -10,7 +10,8 @@ SOURCE = Path(__file__).resolve().parents[3] / "apps/anet-one-cli/packages/visua
 spec = importlib.util.spec_from_file_location("gen_ui_vendor", SOURCE)
 vendor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vendor)
-URL = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"
+FILE = "d3-7.9.0.min.js"
+URL = "vendor/" + FILE
 
 
 class VendorExportTests(unittest.TestCase):
@@ -18,8 +19,8 @@ class VendorExportTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        (self.root / "d3.js").write_bytes(b"window.d3 = {};")
-        self.manifest = {"resources": [{"url": URL, "file": "d3.js", "sha256": hashlib.sha256(b"window.d3 = {};").hexdigest()}]}
+        (self.root / FILE).write_bytes(b"window.d3 = {};")
+        self.manifest = {"resources": [{"file": FILE, "sha256": hashlib.sha256(b"window.d3 = {};").hexdigest()}]}
         (self.root / "manifest.json").write_text(json.dumps(self.manifest))
         patcher = patch.object(vendor, "_VENDOR", self.root)
         patcher.start()
@@ -39,10 +40,10 @@ class VendorExportTests(unittest.TestCase):
 
     def test_rejects_corrupt_or_missing_files(self):
         source = f'<script src="{URL}"></script>'
-        (self.root / "d3.js").write_text("tampered")
+        (self.root / FILE).write_text("tampered")
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
             vendor.embed_vendor_scripts(source)
-        (self.root / "d3.js").unlink()
+        (self.root / FILE).unlink()
         with self.assertRaises(FileNotFoundError):
             vendor.embed_vendor_scripts(source)
 

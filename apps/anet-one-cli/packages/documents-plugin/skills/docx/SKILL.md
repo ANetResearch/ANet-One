@@ -218,8 +218,8 @@ See `references/chart-templates.md`.
 
 - **pandoc**: Text extraction
 - **docx**: `bun add docx` or `npm install docx` (creating)
-- **LibreOffice**: PDF conversion, .doc support — install from the Tsinghua mirror
-  (`https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/`, see below)
+- **LibreOffice**: PDF conversion, .doc support — installed on demand after the user agrees, with
+  the platform package manager (see below)
 - **Poppler**: PDF to image (`pdftoppm`)
 - **defusedxml**: Secure XML parsing
 - **python-docx**: Simple comment operations

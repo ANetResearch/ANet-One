@@ -1,4 +1,5 @@
 #!/usr/bin/env -S npx -y tsx
+// Modified by ZCode and ANet One: the composed page links no web fonts. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md.
 /**
  * open-design-landing-deck — slide deck composer.
  *
@@ -1004,9 +1005,6 @@ export function renderDeck(inputs: OpenDesignLandingDeckInputs, baseCss: string)
     `<meta name='viewport' content='width=device-width, initial-scale=1' />`,
     `<title>${inputs.deck_title}</title>`,
     `<meta name='description' content='${inputs.brand.description}' />`,
-    `<link rel='preconnect' href='https://fonts.googleapis.com' />`,
-    `<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin />`,
-    `<link href='https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500;1,600;1,700&family=JetBrains+Mono:wght@400;500&display=swap' rel='stylesheet' />`,
     `<style>${baseCss}${DECK_CSS}</style>`,
     `</head>`,
     `<body>`,

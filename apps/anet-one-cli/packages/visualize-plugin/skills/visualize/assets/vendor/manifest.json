@@ -4,7 +4,6 @@
     {
       "package": "@floating-ui/core",
       "version": "1.7.3",
-      "url": "https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js",
       "file": "floating-ui-core-1.7.3.min.js",
       "sha256": "6985ce661153c01d97f6be9babb6a9566f923c716c2b7fbead48fbb09f419ba8",
       "license": "MIT",
@@ -17,7 +16,6 @@
     {
       "package": "@floating-ui/dom",
       "version": "1.7.4",
-      "url": "https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js",
       "file": "floating-ui-dom-1.7.4.min.js",
       "sha256": "b8199f76adccb9b17b3ab57124c42585dc19197127d1a5d19307d1983f80bd89",
       "license": "MIT",
@@ -30,7 +28,6 @@
     {
       "package": "lucide",
       "version": "1.17.0",
-      "url": "https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js",
       "file": "lucide-1.17.0.js",
       "sha256": "fde878a4f7aebe548b071eaaf343d898f66d275e93970abe95d8ca5fda290b51",
       "license": "ISC",
@@ -43,7 +40,6 @@
     {
       "package": "d3",
       "version": "7.9.0",
-      "url": "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js",
       "file": "d3-7.9.0.min.js",
       "sha256": "f2094bbf6141b359722c4fe454eb6c4b0f0e42cc10cc7af921fc158fceb86539",
       "license": "ISC",
@@ -52,6 +48,44 @@
       "tarball": "https://registry.npmjs.org/d3/-/d3-7.9.0.tgz",
       "integrity": "sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==",
       "source": "dist/d3.min.js"
+    },
+    {
+      "package": "topojson-client",
+      "version": "3.1.0",
+      "file": "topojson-client-3.1.0.min.js",
+      "sha256": "25cd02ae486cc5063e0215a4e4cfb15de83700c87ac48bac4d57dc6aaf3ebb89",
+      "license": "ISC",
+      "licenseFile": "topojson-client-3.1.0.min.js.LICENSE",
+      "licenseSha256": "4c4d15b635e04e691825a76db7d33f7f2033b55669a7430011694f31e6c65999",
+      "tarball": "https://registry.npmjs.org/topojson-client/-/topojson-client-3.1.0.tgz",
+      "integrity": "sha512-605uxS6bcYxGXw9qi62XyrV6Q3xwbndjachmNxu8HWTtVPxZfEJN9fd/SZS1Q54Sn2y0TMyMxFj/cJINqGHrKw==",
+      "source": "dist/topojson-client.min.js"
+    },
+    {
+      "package": "@d3-maps/atlas",
+      "version": "1.0.0",
+      "file": "world-countries-110m-1.0.0.js",
+      "sha256": "d464b00f7ea737a1c8a7964962cd520773e0b67dce8950307597934c14266ab9",
+      "license": "MIT",
+      "licenseFile": "world-countries-110m-1.0.0.js.LICENSE",
+      "licenseSha256": "587159f997588631bfb26798c78cc1be03260ae05dafdff1ff11976eb53bc18b",
+      "tarball": "https://registry.npmjs.org/@d3-maps/atlas/-/atlas-1.0.0.tgz",
+      "integrity": "sha512-pPgVujdqzxtYKXFmvIOwRgdBGaf5Urv9zz+f7EtgD4Km5B35TaXYUus2jghuMDy0hgUAwcWBwbq5aQ2oFKaZOw==",
+      "source": "dist/world/countries/countries-110m.json",
+      "global": "vizMaps.worldCountries110m"
+    },
+    {
+      "package": "us-atlas",
+      "version": "3.0.1",
+      "file": "us-counties-10m-3.0.1.js",
+      "sha256": "b258fb48ae1e14dbae75c7c7e135c0afa7d1161264e6049f0d117cf779469a6d",
+      "license": "ISC",
+      "licenseFile": "us-counties-10m-3.0.1.js.LICENSE",
+      "licenseSha256": "8048290dfdb6e83fbed17e8985c8cfc4ce9da9b842642f3d3e497280790cfa31",
+      "tarball": "https://registry.npmjs.org/us-atlas/-/us-atlas-3.0.1.tgz",
+      "integrity": "sha512-wEIZCq0ImPvGblTd8gZMqNNCPkQshugMUG/8nkSWXb02+XqNFREg9atHOKP9w6prLZTpqcLhSvdBW81MkV3/0Q==",
+      "source": "counties-10m.json",
+      "global": "vizMaps.usCounties10m"
     }
   ]
 }

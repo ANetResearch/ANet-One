@@ -48,22 +48,17 @@ echo "Detected: $PLATFORM"
 echo "XLSX_SKILL_DIR=$XLSX_SKILL_DIR"
 echo ""
 
-# ── China mirror detection & config ──
+# ── China mirrors: used only when USE_CN_MIRROR_FORCE=true is set ──
 USE_CN_MIRROR=false
 PIP_MIRROR_ARGS=""
 
 if [ "${USE_CN_MIRROR_FORCE:-}" = "true" ]; then
     USE_CN_MIRROR=true
-elif curl -s --connect-timeout 3 https://pypi.org > /dev/null 2>&1; then
-    USE_CN_MIRROR=false
-else
-    warn "pypi.org unreachable — enabling China mirrors"
-    USE_CN_MIRROR=true
 fi
 
 if [ "$USE_CN_MIRROR" = true ]; then
-    PIP_MIRROR_ARGS="-i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn"
-    info "China mirrors enabled (pip: tuna)"
+    PIP_MIRROR_ARGS="-i https://pypi.tuna.tsinghua.edu.cn/simple"
+    info "China mirrors enabled by USE_CN_MIRROR_FORCE (pip: tuna)"
     echo ""
 fi
 

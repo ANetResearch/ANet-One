@@ -24,6 +24,8 @@
 // prefers-reduced-motion: reduce and reports loops still running (reducedMotion) and script-driven movement (advisory).
 // Decks also get deckPaging (→ changes nothing), deckPrint (no or portrait print styles) and notesOnScreen, never inherited.
 // Text output ends with next: steps (look, operate with probe.js, deck paging and print), so the procedure is read when it applies.
+// No request leaves the machine: network requests outside the audited page's own origin (a file target has none) are
+// aborted, recorded and reported as externalResource, and the console errors the aborts cause are not counted.
 // Exit 2 with "audit not run" when no Playwright or Chromium is found, or when the run itself failed (a load that never
 // finishes, a document the audit cannot walk); exit 1 on a bad argument. Findings exit 0: they are the report, not a failure.
 import { execFileSync, execSync } from "node:child_process";
@@ -235,17 +237,25 @@ const quiet = () => new Promise((res) => {
   mo.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
   t = setTimeout(done, 500); const cap = setTimeout(done, 3000);
 });
-async function newPage(browser, size) {
-  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+const blockedBy = new WeakMap();
+const BLOCKED_ERROR = /net::ERR_BLOCKED_BY_CLIENT/;
+async function newPage(browser, size, url, options = {}) {
+  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1, ...options });
   await page.addInitScript(seed);
+  const { origin: own, host } = new URL(url), blocked = new Set();
+  blockedBy.set(page, blocked);
+  await page.route((u) => /^https?:$/.test(u.protocol) && u.origin !== own, (route) => {
+    blocked.add(route.request().url());
+    return route.abort("blockedbyclient");
+  });
+  if (page.routeWebSocket) await page.routeWebSocket((u) => !host || u.host !== host, (ws) => { blocked.add(ws.url()); ws.close(); });
   return page;
 }
 // Under prefers-reduced-motion: reduce, after load and a scroll through: infinite CSS or WAAPI animations still running (must-fix) and
 // elements a script keeps moving (advisory). Exempt: spinner-sized elements (under 48 px both ways) and progress indicators, which keep
 // showing progress: loops under role=status, role=progressbar or aria-busy=true, or animating only rotation or a background-position shimmer of 3 s or less (slow ambient pans still count).
 async function reducedAt(browser, url, size) {
-  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1, reducedMotion: "reduce" });
-  await page.addInitScript(seed);
+  const page = await newPage(browser, size, url, { reducedMotion: "reduce" });
   try {
     await page.goto(url, { waitUntil: "load" });
     await page.evaluate(quiet);
@@ -287,7 +297,7 @@ const sizeFor = (width) => ({ width, height: width < 768 ? 844 : width >= 1900 ?
 
 // What the page is: { kind: "deck" | "canvas" | "page", size } (size: the canvas or deck viewport).
 async function detect(browser, url) {
-  const page = await newPage(browser, sizeFor(1440));
+  const page = await newPage(browser, sizeFor(1440), url);
   try {
     await page.goto(url, { waitUntil: "load" });
     await page.evaluate(quiet);
@@ -303,9 +313,9 @@ async function detect(browser, url) {
 // One viewport: all hits as { mustFix: {key: [[sig, msg]]}, advisory, unverifiedContrast, slides, canvas }.
 async function auditAt(browser, url, size, shots, reduced, surface) {
   const width = size.width;
-  const page = await newPage(browser, size);
+  const page = await newPage(browser, size, url);
   const errors = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 120)));
+  page.on("console", (m) => m.type() === "error" && !BLOCKED_ERROR.test(m.text()) && errors.push(m.text().slice(0, 120)));
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 120)));
   const script = readFileSync(join(here, "audit-page.js"), "utf8");
   const res = { viewport: "", mustFix: {}, advisory: {}, unverifiedContrast: 0, slides: 0, canvas: false, suppressed: {}, scrollCapped: false };
@@ -368,6 +378,7 @@ async function auditAt(browser, url, size, shots, reduced, surface) {
     }, SLIDE);
     for (let i = 0; i < Math.max(1, res.slides); i++) {
       if (res.slides) { await page.evaluate((n) => window.__auditShow(n), i); await page.waitForTimeout(150); await page.evaluate(settle); }
+      await page.evaluate((list) => { window.__designAuditBlocked = list; }, [...blockedBy.get(page)]);
       merge(await page.evaluate(script));
       if (shots && (i === 0 || res.slides)) await page.screenshot({ path: join(shots, `${width}${res.slides ? `-s${i + 1}` : ""}.png`), fullPage: true, animations: "disabled" });
     }
@@ -385,7 +396,7 @@ async function auditAt(browser, url, size, shots, reduced, surface) {
 
 // Deck behaviour on a fresh load: → changes what is shown, print styles exist and are not portrait, notes are not painted.
 export async function deckChecks(browser, url) {
-  const page = await newPage(browser, sizeFor(1920));
+  const page = await newPage(browser, sizeFor(1920), url);
   const out = {};
   try {
     await page.goto(url, { waitUntil: "load" });
@@ -471,7 +482,7 @@ async function main() {
               Its own hits count as inherited, so a deliberate choice of the author it came from is reported, not "fixed" into
               compliance. Omit it when there is no such file (a skeleton marked no example, a self skeleton, a review-only task).
               It never excuses external resources, console errors, or too-small or low-contrast running copy and control labels:
-              a web font the skeleton loads has to be inlined or replaced by a system stack before the typography is tuned to it.
+              a web font the baseline loads has to be inlined or replaced by a system stack before the typography is tuned to it.
   --project   the target is the user's real project (implied for URLs): its own external resources and console errors are reported, not failed.
   --surface   operate for app UI, where a slow transition on a control is must-fix; inferred when omitted.
   --all       list every hit: every advisory location and the inherited ones, not just the first of each.`);

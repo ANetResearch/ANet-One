@@ -316,11 +316,9 @@ When content is minimal, prioritize the following compact forms:
 
 ## 6.5 Icons and Illustrations
 
-- Use **Material Design Icons** (Google Fonts method):
+- Use **inline SVG icons** (for example Material Design or Lucide paths copied into the HTML); rendering is offline, so icon fonts and icon CDNs do not load:
   ```html
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <!-- Usage: -->
-  <i class="material-icons">icon_name</i>
+  <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="..." fill="currentColor"/></svg>
   ```
 - Icon color: Use the **theme color** (not random colors)
 - Icon size and position: Aligned with surrounding elements, never stretched
@@ -413,26 +411,28 @@ When creating posters, actively use images to enrich visual effects. Good images
 
 **For Chinese posters (serious/formal scenes):**
 
-| Purpose | Recommended Font | Google Fonts / CDN Name | Style |
+Rendering is offline: a font is used only when it is installed or embedded in the HTML as a `data:` `@font-face` (license permitting). Always end the stack with an installed CJK family and a generic family.
+
+| Purpose | Recommended Font | `font-family` name | Style |
 |------|---------|-------------------|------|
 | CJK title (serious) | DingTalk JinBuTi | `DingTalk JinBuTi` (letter-spacing: -5%) | Bold, impactful |
-| CJK title (alt) | Douyin Sans / Alimama FangYuanTi VF Bold | Via CDN | Modern Chinese |
-| CJK title (serif) | Swei B2 Serif CJKtc Bold | Via CDN | Elegant serif |
+| CJK title (alt) | Douyin Sans / Alimama FangYuanTi VF Bold | Embedded only | Modern Chinese |
+| CJK title (serif) | Swei B2 Serif CJKtc Bold | Embedded only | Elegant serif |
 | CJK body | HarmonyOS Sans SC | `HarmonyOS Sans SC` | Clear, readable |
-| CJK body (fallback) | Noto Sans SC Regular | `Noto Sans SC:wght@400` | Google Fonts guaranteed |
-| CJK artistic | Noto Serif SC Bold | `Noto Serif SC:wght@700` | Elegant, artistic |
-| Handwritten | ZhanKuKuaiLeTi2016XiuDingBan-2 | Via CDN | Casual, playful |
-| Pixel/dot-matrix | DottedSongtiSquareRegular | Via CDN | Retro, xiangsuti |
+| CJK body (fallback) | Noto Sans SC Regular | `Noto Sans SC`, `Noto Sans CJK SC`, `PingFang SC`, `Microsoft YaHei` | Installed system fonts |
+| CJK artistic | Noto Serif SC Bold | `Noto Serif SC`, `Noto Serif CJK SC`, `Songti SC` | Elegant, artistic |
+| Handwritten | ZhanKuKuaiLeTi2016XiuDingBan-2 | Embedded only | Casual, playful |
+| Pixel/dot-matrix | DottedSongtiSquareRegular | Embedded only | Retro, xiangsuti |
 
 **For English posters:**
 
-| Purpose | Recommended Font | Google Fonts Name | Style |
+| Purpose | Recommended Font | `font-family` name | Style |
 |------|---------|-------------------|------|
 | English/number title | Futura | System / `Futura` | Classic geometric |
 | English body | PingFang HK | System | Clean, modern |
-| English title (Google) | Inter Black | `Inter:wght@900` | Modern geometric |
-| English serif | Playfair Display | `Playfair+Display:wght@900` | Classic editorial |
-| Number emphasis | Inter Black | `Inter:wght@900` | Data sculpture |
+| English title | Inter Black | `Inter` (weight 900, when installed) | Modern geometric |
+| English serif | Playfair Display | `Playfair Display` (weight 900, when installed) | Classic editorial |
+| Number emphasis | Inter Black | `Inter` (weight 900, when installed) | Data sculpture |
 
 ### 11.2 Font Usage Constraints
 - Entire poster **maximum 3 fonts**

@@ -1,3 +1,4 @@
+<!-- Modified by ZCode and ANet One: removed the educational-use label check. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 # Clinical Case Report — Quality Checklist
 
 ## P0 — Must Pass Before Emitting Artifact
@@ -10,7 +11,6 @@
 - [ ] Assessment contains a clearly stated primary diagnosis
 - [ ] Plan is present and directly addresses the primary diagnosis
 - [ ] If the plan includes medications: a prescribing-safety block is present before drug recommendations, confirming known inputs (allergies, renal/hepatic function, anticoagulants) and calling out unknowns (weight, bleeding risk, pregnancy); doses defer to "per local formulary/protocol" when key variables are missing
-- [ ] Medication plan is labelled as educational/simulated — not a substitute for clinician judgment
 - [ ] No real patient identifiers (direct or indirect): no names, MRNs, exact dates, locations, images, rare condition combos, occupation details, or verbatim stories from real cases
 - [ ] All data is synthetic, de-identified, or clearly fictional
 - [ ] If based on a real case, apply formal de-identification before use

@@ -5,8 +5,8 @@ description: >
   warm parchment background (or ink-blue for cover / chapter slides),
   serif at one weight, ink-blue accent ≤ 5% per slide, no italic.
   Horizontal magazine swipe pagination (←/→ · wheel · swipe · ESC
-  overview). One self-contained HTML file, zero dependencies beyond
-  Google Fonts.
+  overview). One self-contained HTML file with zero external
+  dependencies; fonts come from system serif stacks.
 triggers:
   - kami deck
   - 紙 deck
@@ -62,6 +62,7 @@ example_prompt: |
   AUM / IRR / fund count. One closing CTA. End card with the firm
   signature. Japanese language stack.
 ---
+<!-- Modified by ZCode and ANet One: system serif stacks instead of web fonts. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # kami-deck
 

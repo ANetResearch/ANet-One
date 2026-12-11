@@ -2,7 +2,6 @@ import { webContents, type Session } from "electron";
 import { disableDownloadedSpellcheckDictionaries } from "../desktopNetworkPolicy.js";
 import type { PluginSandboxRegistryPort } from "./contract.js";
 import type { PluginSandboxPermissionGate } from "./permissionGate.js";
-import { createGenUiVendorResources, resolveGenUiVendorRedirect } from "./genUiVendor.js";
 import {
   createPluginSandboxProtocolHandler,
   installPluginSandboxProtocol,
@@ -32,13 +31,11 @@ export function preparePluginSandboxSession(input: {
   if (preparedSessions.has(session)) return;
   preparedSessions.add(session);
   disableDownloadedSpellcheckDictionaries(session);
-  const vendorResources = createGenUiVendorResources(input.assets.aliasDir);
   installPluginSandboxProtocol(
     session.protocol,
     createPluginSandboxProtocolHandler({
       registry: input.registry,
       assets: input.assets,
-      vendorResources,
       ...(input.resolveInitialTheme ? { resolveInitialTheme: input.resolveInitialTheme } : {}),
       ...(input.logger ? { logger: input.logger } : {}),
     }),
@@ -53,22 +50,12 @@ export function preparePluginSandboxSession(input: {
       const shell = guest && parsePluginSandboxUrl(guest.getURL());
       const url = new URL(details.url);
       if (url.protocol === "https:") {
-        if (details.resourceType !== "script" || shell?.kind !== "shell") {
-          callback({});
-          return;
-        }
-        // 只为实际 Gen UI guest 的固定脚本改来源；重定向后的实例请求仍走下方归属校验。
-        void resolveGenUiVendorRedirect(
-          details.url,
-          input.registry.get(shell.sandboxId),
-          vendorResources,
-        ).then(
-          (redirectURL) => callback(redirectURL ? { redirectURL } : {}),
-          () => {
-            input.logger?.warn("[plugin-sandbox] Gen UI vendor manifest unavailable");
-            callback({ cancel: true });
-          },
-        );
+        // Gen UI 只用打包资源与内联内容；MCP App 的外部资源由其声明的 CSP 约束。
+        callback({
+          cancel:
+            shell?.kind === "shell" &&
+            input.registry.get(shell.sandboxId)?.contentKind === "gen-ui",
+        });
         return;
       }
       // shell 的打包 / dev 绝对资源 URL 重定向到同一 guest 的实例路径，顶层站点保持稳定。

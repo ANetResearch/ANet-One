@@ -364,3 +364,8 @@ Current patches
        Help > Export logs exports application and agent logs and configuration
        only; model input and output recording is off unless turned on in
        Settings; files left by removed mechanisms are deleted once.
+   * - ``0081-plugins-no-external-loads.patch``
+     - Plugins, skills and generated pages load only bundled or inline
+       resources (map data and ``topojson-client`` are bundled), carry no
+       watermark, disclaimer or brand rules, and do not install software or
+       switch package mirrors unasked.

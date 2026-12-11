@@ -229,8 +229,8 @@
   }
   if (!cb && document.documentElement.scrollWidth > vw + 1) add("mustFix", "horizontalOverflow", vw < 768 ? "page|core" : "page", `scrollWidth ${document.documentElement.scrollWidth} > ${vw}`);
 
-  // External resources: requested ones plus referencing tags (requests can fail offline).
-  const ext = new Set(performance.getEntriesByType("resource").map((e) => e.name));
+  // External resources: requested ones, ones audit.mjs blocked, plus referencing tags (requests can fail offline).
+  const ext = new Set([...performance.getEntriesByType("resource").map((e) => e.name), ...(window.__designAuditBlocked || [])]);
   for (const e of document.querySelectorAll('script[src],img[src],source[src],video[src],audio[src],iframe[src],link[rel~="stylesheet"][href],link[rel~="preload"][href],link[rel~="icon"][href]')) ext.add(e.src || e.href);
   for (const name of [...ext].sort()) {
     let u; try { u = new URL(name, location.href); } catch { continue; }

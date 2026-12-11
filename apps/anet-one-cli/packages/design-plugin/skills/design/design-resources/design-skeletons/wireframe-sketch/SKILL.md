@@ -30,7 +30,7 @@ od:
     sections: [color, typography, layout, components]
   example_prompt: "Sketch a hand-drawn wireframe v0.1 for a portal — four tabbed variants on graph paper, marker headlines, sticky-note annotations, hatched chart placeholders."
 ---
-<!-- Modified by ZCode and ANet One: added a localization rule. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
+<!-- Modified by ZCode and ANet One: added a localization rule; system font stacks instead of web fonts. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # Wireframe Sketch Skill
 
@@ -76,8 +76,8 @@ When instantiating this wireframe skeleton for a user, the agent MUST write ALL 
      "next step", "page-1", or "needs review".
 4. **Write** a single HTML document:
    - `<!doctype html>` through `</html>`, CSS inline.
-   - Use the system's available "Caveat", "Patrick Hand", or "Architects
-     Daughter" fonts via Google Fonts; otherwise fall back to italic serif.
+   - Use "Caveat", "Patrick Hand", or "Architects Daughter" when the
+     system has them; otherwise fall back to italic serif.
    - Slight rotations everywhere (`transform: rotate(-0.6deg)`) to break
      the grid and feel hand-drawn.
    - `data-od-id` on header, tabs, sidebar, KPIs, chart, bar-chart,

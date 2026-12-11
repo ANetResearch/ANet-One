@@ -7,7 +7,7 @@ import {
   PLUGIN_SANDBOX_SHELL_HOST_PREFIX,
 } from "./contract.js";
 import { PLUGIN_SANDBOX_SHELL_CSP, buildPluginSandboxPermissionsPolicy } from "./csp.js";
-import { createGenUiVendorResources, type GenUiVendorResources } from "./genUiVendor.js";
+import { createGenUiVendorResources } from "./genUiVendor.js";
 
 /** 打包产物在 out/renderer 下的文件名（vite input 名 `plugin-sandbox`）。 */
 export const PLUGIN_SANDBOX_SHELL_HTML_FILE = "plugin-sandbox.html";
@@ -160,15 +160,13 @@ export function createPluginSandboxProtocolHandler(options: {
   registry: PluginSandboxRegistryPort;
   assets: PluginSandboxAssetSource;
   readAsset?: (absolutePath: string) => Promise<Uint8Array>;
-  vendorResources?: GenUiVendorResources;
   /** 下发插件文档时的应用主题；缺省不预置。Gen UI 文档由自带 runtime 处理主题，不走这里。 */
   resolveInitialTheme?: () => PluginSandboxInitialTheme;
   logger?: { warn: (...args: unknown[]) => void; info?: (...args: unknown[]) => void };
 }): (request: Request) => Promise<Response> {
   const readAsset = options.readAsset ?? ((path: string) => readFile(path));
   const notFound = () => new Response(null, { status: 404 });
-  const vendorResources =
-    options.vendorResources ?? createGenUiVendorResources(options.assets.aliasDir, readAsset);
+  const vendorResources = createGenUiVendorResources(options.assets.aliasDir, readAsset);
 
   const serveAsset = async (
     baseDir: string,
@@ -238,8 +236,8 @@ export function createPluginSandboxProtocolHandler(options: {
       return notFound();
     }
 
-    if (record.contentKind === "gen-ui" && target.pathname.startsWith("/__anet_one__/vendor/")) {
-      const file = target.pathname.slice("/__anet_one__/vendor/".length);
+    if (record.contentKind === "gen-ui" && target.pathname.startsWith("/vendor/")) {
+      const file = target.pathname.slice("/vendor/".length);
       try {
         if (!(await vendorResources.hasFile(file))) return notFound();
         return serveAsset(join(options.assets.aliasDir, "vendor"), file, {

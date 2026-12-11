@@ -7,35 +7,24 @@ On desktop (`ANET_ONE_PREINSTALLED_TOOLS_AVAILABLE` is set), report the unavaila
 Any step that calls `libreoffice`/`soffice` (`.doc` → `.docx`, DOCX → PDF, visual verification)
 depends on LibreOffice.
 
-**If LibreOffice is not installed, you MUST install it. This is not a choice.**
+**If LibreOffice is not installed, ask the user before installing it.**
 
-**FORBIDDEN — do not do any of these:**
-- ❌ Using Microsoft Word, WPS Office, Pages, or any other program already on the user's machine
-  *instead of* installing LibreOffice.
-- ❌ Deciding on the user's behalf that the download is "too large", "too slow", or "not worth it".
-  **The package being large is NOT a reason to skip the install.** It is expected to be large.
-- ❌ Asking the user "should I use Word instead to save time?" — that is the same violation dressed
-  up as a question. Do not offer the substitution.
-- ❌ Silently degrading (skipping the PDF check, skipping visual verification) to avoid installing.
+**Sequence:**
 
-**REQUIRED sequence — no steps skipped, in this order:**
-
-1. **Explain the necessity to the user.** LibreOffice is the conversion engine that preserves the
-   document's styles, layout, fonts, and page breaks faithfully — no other tool reproduces the same
-   output, so substituting it degrades fidelity.
-2. **Tell them the download is large** (roughly several hundred MB) and may take a while. This is
-   information for the user, **not** a decision point for you — state it and proceed to install.
-3. **Install it now.** **Preferred source — Tsinghua TUNA mirror** (fast in China, current build):
-   `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/26.8.0/` — pick the
-   subdirectory for the platform/arch (`deb/x86_64`, `deb/aarch64`, `rpm/x86_64`, `mac/aarch64`,
-   `mac/x86_64`, `win/x86_64`, `win/aarch64`) and download the main package from it. If 26.8.0 is no
-   longer there, list `https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/` and take
-   the newest version. Full per-platform download-and-install commands: `env_setup/setup.md` →
-   *"LibreOffice — Recommended Download Source"*.
-   Package-manager fallback, only if the mirror is unreachable:
+1. **Explain why it is needed.** LibreOffice is the conversion engine that preserves the
+   document's styles, layout, fonts, and page breaks faithfully; other programs may render the
+   document differently.
+2. **Say the download is large** (roughly several hundred MB) and may take a while, then ask the
+   user whether to install it (AskUserQuestion). Do not install without that answer.
+3. **If the user agrees, install it with the platform package manager:**
    - macOS: `brew install --cask libreoffice`
-   - Linux (Debian/Ubuntu): `sudo apt install libreoffice-core`
+   - Linux (Debian/Ubuntu): `sudo apt install libreoffice-core`; Fedora: `sudo dnf install libreoffice-core`
    - Windows: `winget install TheDocumentFoundation.LibreOffice`
+
+   Without a package manager, use the installer from <https://www.libreoffice.org/download/download-libreoffice/>.
+   A download mirror (for example a university mirror closer to the user) is an option only when
+   the user asks for one; `env_setup/setup.md` → *"LibreOffice — Download Sources"* lists the
+   per-platform commands.
 4. **Register the binary on `PATH`, then re-verify.** An install that leaves `soffice` off the
    executable search path looks identical to "not installed" on the next probe — that is what causes
    the same several-hundred-MB package to be downloaded twice. **The mechanism differs per OS**
@@ -44,9 +33,6 @@ depends on LibreOffice.
    Re-run `"$(command -v anet-one-python || command -v python3)" "$DOCX_SKILL_DIR/../../scripts/anet_one_libreoffice.py" check` and only continue once it prints a version. Corollary: **probe before
    installing** — if the binary already exists on disk but off-`PATH`, register it instead of
    reinstalling.
-5. **Only after that install has actually been attempted AND failed** may you use software already
-   on the user's machine (Word, WPS, Pages). Report the install failure and what you switched to,
-   and warn that output fidelity may differ.
-
-> **The gate is simple: no install attempt = no substitute program.** If you have not run the
-> install command and seen it fail, using Word/WPS/Pages/Keynote is a violation of this skill.
+5. **If the user declines or the install fails,** say which steps cannot run (PDF conversion,
+   `.doc` conversion, visual verification). Software already on the user's machine (Word, WPS,
+   Pages) may be used only if the user chooses it; warn that output fidelity may differ.

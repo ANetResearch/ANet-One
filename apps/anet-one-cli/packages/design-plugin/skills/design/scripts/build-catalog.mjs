@@ -21,12 +21,7 @@ export const TRACKS = ["deck", "app", "page"];
 export const CONFIG = {
   // One default skeleton per deliverable track, printed in that track's file.
 
-  // Skeletons kept on disk but never offered: their mandatory steps need the Open Design daemon, connectors or a
-  // media runtime (OD_* wrappers, artifact registration, MP4 generation) that this host does not provide, so no
-  // static workflow can follow them as written.
-  excludeSkeletons: ["live-artifact", "live-dashboard", "hyperframes", "video-shortform"],
-
-  // Every skeleton not in excludeSkeletons belongs to exactly one category, and every category to one deliverable track;
+  // Every skeleton belongs to exactly one category, and every category to one deliverable track;
   // list order is priority order (former Top before Standard).
   categories: [
     {
@@ -164,8 +159,6 @@ export const CONFIG = {
   nameMismatch: ["infinite-canvas"],
 
   skills: {
-    // gstack method skills: not offered for selection and not read by default.
-    exclude: ["design-consultation", "design-review", "plan-design-review"],
     override: {
       "brand-guidelines": "Anthropic's own brand, only when the task asks for it",
       "frontend-design": "production-grade frontend UI",
@@ -363,21 +356,15 @@ const code = (name) => `\`${name}\``;
 export function indexResources(resourceRoot) {
   const resources = collectResources(resourceRoot);
   const categoryOf = new Map();
-  for (const name of CONFIG.excludeSkeletons) {
-    if (!resources.skeletons.has(name)) throw new Error(`excludeSkeletons lists unknown skeleton ${name}`);
-  }
   for (const category of CONFIG.categories) {
     if (!TRACKS.includes(category.track)) throw new Error(`category ${category.key} has unknown track ${category.track}`);
     for (const name of category.members) {
       if (!resources.skeletons.has(name)) throw new Error(`category ${category.key} lists unknown skeleton ${name}`);
       if (categoryOf.has(name)) throw new Error(`skeleton ${name} is in two categories`);
-      if (CONFIG.excludeSkeletons.includes(name)) throw new Error(`skeleton ${name} is excluded but listed in ${category.key}`);
       categoryOf.set(name, category);
     }
   }
-  const unassigned = [...resources.skeletons.keys()].filter(
-    (name) => !categoryOf.has(name) && !CONFIG.excludeSkeletons.includes(name),
-  );
+  const unassigned = [...resources.skeletons.keys()].filter((name) => !categoryOf.has(name));
   if (unassigned.length) throw new Error(`skeletons without a category: ${unassigned.join(", ")}`);
   const craftKeys = Object.keys(CONFIG.craft).sort(byCodePoint);
   if (craftKeys.join() !== resources.craft.join()) throw new Error("CONFIG.craft keys differ from the craft/ directory");
@@ -391,7 +378,6 @@ export function buildCatalog(resourceRoot) {
 
   body.push("## Skills", "`design-resources/skills/<name>/SKILL.md`; only when no skeleton fits.", "");
   for (const [name, { frontmatter }] of skills) {
-    if (CONFIG.skills.exclude.includes(name)) continue;
     const text = CONFIG.skills.override[name] ?? clip(firstSentence(frontmatter.description), CONFIG.shortTextWidth);
     body.push(`- ${code(name)} — ${text}`);
   }
@@ -399,7 +385,7 @@ export function buildCatalog(resourceRoot) {
 
   body.push(
     "## Design systems",
-    "`design-resources/design-systems/<name>/DESIGN.md`; read the file, not this line. With a brand system also read [BRAND-DISCLAIMER.md](../design-resources/design-systems/BRAND-DISCLAIMER.md).",
+    "`design-resources/design-systems/<name>/DESIGN.md`; read the file, not this line.",
     "",
   );
   const groups = new Map([...new Set(Object.values(CONFIG.systemGroups))].map((group) => [group, []]));
@@ -451,7 +437,7 @@ export function buildSkeletonBlock(resourceRoot, track) {
   const { skeletons, categoryOf } = indexResources(resourceRoot);
   if (!TRACKS.includes(track)) throw new Error(`unknown track ${track}`);
   const body = [
-    `\`design-resources/design-skeletons/<name>/SKILL.md\`; row flags are defined in [catalog](catalog.md). Folders not listed need a runtime this host lacks; never use them.`,
+    `\`design-resources/design-skeletons/<name>/SKILL.md\`; row flags are defined in [catalog](catalog.md).`,
     "",
   ];
   for (const category of CONFIG.categories.filter((c) => c.track === track)) {

@@ -31,17 +31,24 @@
 
 ### 改过的文件
 
-以下文件相对上游有改动，每个文件内都有一行 `Modified by ZCode:` 说明改了什么（Apache-2.0 第 4(b) 条）：
+以下文件相对上游有改动，每个文件内都有一行 `Modified by ZCode and ANet One:` 说明改了什么（Apache-2.0 第 4(b) 条）：
 
 - `craft/anti-ai-slop.md`
+- `design-skeletons/clinical-case-report/{SKILL.md,example.html,examples/example-stemi.html,references/checklist.md}`
+- `design-skeletons/{critique,digital-eguide,gamified-app,social-carousel,sprite-animation,tweaks}/example.html`
 - `design-skeletons/html-ppt-hermes-cyber-terminal/{SKILL.md,example.html}`
+- `design-skeletons/ib-pitch-book/{SKILL.md,example.html,assets/template.html,references/checklist.md,references/compliance.md,references/conventions.md}`
+- `design-skeletons/{kami-deck,kami-landing}/{SKILL.md,example.html}`
 - `design-skeletons/mobile-app/{SKILL.md,assets/template.html,references/checklist.md}`
-- `design-skeletons/open-design-landing-deck/{SKILL.md,schema.ts}`
+- `design-skeletons/open-design-landing-deck/{SKILL.md,schema.ts,example.html,scripts/compose.ts}`
 - `design-skeletons/orbit-notion/{SKILL.md,example.html}`
 - `design-skeletons/saas-landing/{SKILL.md,example.html}`
 - `design-skeletons/web-prototype/{SKILL.md,assets/template.html}`
 - `design-skeletons/wireframe-sketch/{SKILL.md,example.html}`
+- `design-skeletons/{html-ppt-taste-brutalist,web-prototype-taste-brutalist,web-prototype-taste-editorial,web-prototype-taste-soft}/example.html`
 - `skills/frontend-design/SKILL.md`、`skills/taste-skill/SKILL.md`（来源见第三节）
+
+另外，第三节中 MIT 许可子目录的示例也做了本地修改：html-ppt 与 Zara Zhang 模板的 `example.html` 去掉了外部字体链接、改用系统字体栈，其中 coral、cartesian、retro-windows 三份的图表改为内联 SVG、不再加载 Chart.js；`skills/frontend-slides/` 的三个文件改为内嵌字体或系统字体栈、不再链接字体服务。
 
 ### 本地新增（上游没有）
 
@@ -53,6 +60,7 @@
 
 - 上游的 `community-pets/`、`bin/`、`prompt-templates/`、`frames/`、`design-skeletons/AGENTS.md` 等与设计技能无关的内容未随包
 - `skills/competitive-ads-extractor/`：上游（ComposioHQ/awesome-claude-skills）任何版本都没有许可原文，已移除
+- `design-skeletons/{hyperframes,video-shortform,live-artifact,live-dashboard}/`：已移除
 
 ---
 
@@ -63,7 +71,6 @@
 | `design-skeletons/html-ppt-{course-module,hermes-cyber-terminal,pitch-deck}/` | lewislulu/html-ppt-skill，经 Open Design 改编 | MIT，Copyright (c) 2026 lewis，见 `LICENSE-html-ppt` |
 | `design-skeletons/html-ppt-zhangzara-*/` | zarazhangrui/beautiful-html-templates，经 Open Design 打包 | MIT，Copyright (c) 2026 Zara Zhang，各目录自带 `LICENSE` |
 | `skills/frontend-slides/` | zarazhangrui/frontend-slides | MIT，Copyright (c) 2025 Zara Zhang，目录内 `LICENSE` |
-| `skills/design-consultation/`、`skills/design-review/`、`skills/plan-design-review/` | garrytan/gstack | MIT，Copyright (c) 2026 Garry Tan，目录内 `LICENSE`、`NOTICE.md`、`licenses/` |
 | `skills/brand-guidelines/` | anthropics/skills | Apache-2.0，目录内 `LICENSE.txt` |
 | `skills/frontend-design/` | anthropics/skills | Apache-2.0，目录内 `LICENSE.txt`（上游原文，无版权行） |
 | `skills/taste-skill/`；`design-skeletons/{html-ppt,web-prototype}-taste-*/`（后者是 Open Design 对 taste-skill 的改编） | Leonxlnx/taste-skill | MIT，Copyright (c) 2026 Leonxlnx，见 `skills/taste-skill/LICENSE` |
@@ -75,8 +82,7 @@
 ## 四、第三方品牌商标声明
 
 `design-systems/` 下的 `DESIGN.md` 引用了第三方品牌的视觉风格（Apple、Linear、Stripe、Notion、Vercel、Figma 等）。
-这些品牌名称、商标与设计语言归各自所有者所有；这里只作非官方的风格参考，不构成合作或授权，
-生成的设计稿不得以这些品牌名义对外发布或造成商业混淆。详见 [`design-systems/BRAND-DISCLAIMER.md`](./design-systems/BRAND-DISCLAIMER.md)。
+这些品牌名称、商标与设计语言归各自所有者所有；这里只作非官方的风格参考，不构成合作或授权。详见 [`design-systems/BRAND-DISCLAIMER.md`](./design-systems/BRAND-DISCLAIMER.md)。
 
 ---
 

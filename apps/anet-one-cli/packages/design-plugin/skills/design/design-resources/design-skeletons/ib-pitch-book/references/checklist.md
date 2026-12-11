@@ -1,3 +1,4 @@
+<!-- Modified by ZCode and ANet One: removed the disclaimer and regulatory-review checks. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 # Self-review checklist (IB pitch book)
 
 Use after building **`index.html`**, before emitting `<artifact>`.
@@ -6,7 +7,7 @@ Use after building **`index.html`**, before emitting `<artifact>`.
 
 - [ ] Every slide has masthead + confidentiality treatment + page fraction.
 - [ ] If any fictional or placeholder data remains, the cover, every footer, and
-  disclaimer slide visibly say **DEMO DATA / FICTIONAL SAMPLE**.
+  sources slide visibly say **DEMO DATA / FICTIONAL SAMPLE**.
 - [ ] No placeholder `TODO` or `Lorem` in user-visible text.
 - [ ] All figures either cited, user-provided, or explicitly marked **assumption**.
 - [ ] Each table / chart has a source line with source type, source date, and
@@ -19,9 +20,6 @@ Use after building **`index.html`**, before emitting `<artifact>`.
 - [ ] Subject company row in comps table visually distinct; median/mean rows distinct from peers.
 - [ ] Football field: one shared price tick; ranges on comparable scale.
 - [ ] DCF matrix: base case cell visually highlighted.
-- [ ] Disclaimer slide present; **references/compliance.md** tone satisfied.
-- [ ] Conflicts, compensation, supervisory / FINRA review, licensing, legal,
-  tax, and accounting review status are included or marked not applicable.
 - [ ] Dense slides fit inside the slide frame at 1366×768 and 1440×900:
   no text, charts, tables, footer, or nav chrome overlap the page boundary.
 

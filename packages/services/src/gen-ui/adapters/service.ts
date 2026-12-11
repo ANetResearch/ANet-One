@@ -2,11 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
 import { GEN_UI_OUTPUT_DIRECTORY } from "@anet-one/shared/node";
-import {
-  GEN_UI_STATIC_DOMAINS,
-  buildGenUiScopeKey,
-  genUiStateTargetSchema,
-} from "@anet-one/shared/gen-ui";
+import { buildGenUiScopeKey, genUiStateTargetSchema } from "@anet-one/shared/gen-ui";
 import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@anet-one/shared/mcp-apps";
 import type { IGenUiService } from "../contract.js";
 import { getAppConfigDir } from "../../paths.js";
@@ -62,7 +58,7 @@ export function createGenUiService(
         html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--__ANET_ONE_GEN_UI_STYLES__--><script type="application/json" id="anet-one-gen-ui-initial-state">${initial}</script><script src="__ANET_ONE_GEN_UI_RUNTIME__"></script></head><body>${input.html}<!--__ANET_ONE_GEN_UI_INNER_KIT__--></body></html>`,
         csp: {
           connectDomains: [],
-          resourceDomains: GEN_UI_STATIC_DOMAINS.map((host) => `https://${host}`),
+          resourceDomains: [],
           frameDomains: [],
           baseUriDomains: [],
         },

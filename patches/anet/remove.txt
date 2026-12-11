@@ -916,3 +916,15 @@ packages/shared/src/process-diagnostic.ts
 packages/shared/src/web-remote-relay/mobileLog.ts
 packages/shared/test/webRemoteControlMobileLog.test.ts
 packages/web/src/web-remote-control/adapters/webRemoteControlDeviceInfo.ts
+
+# 0081-plugins-no-external-loads: Plugins and generated pages load no external resources and carry no content rules
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/design-skeletons/hyperframes/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/design-skeletons/live-artifact/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/design-skeletons/live-dashboard/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/design-skeletons/video-shortform/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/design-consultation/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/design-review/NOTICE.md
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/design-review/SKILL.md
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/design-review/licenses/
+apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/plan-design-review/
+third-party/upstream/e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8b198c.txt

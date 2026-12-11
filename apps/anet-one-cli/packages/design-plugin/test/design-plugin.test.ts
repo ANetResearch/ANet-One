@@ -26,13 +26,9 @@ const ruleFiles = () => [join(skillRoot, "SKILL.md"), ...listMarkdown(join(skill
 describe("design 插件结构", () => {
   // 原用例与另一份设计包逐项对照，对照对象不在本仓库；
   // 内置到 ANet One 后改成直接钉住随包内容，断言不变。
-  it("随包子技能：四个方法型子技能齐全；第三方技能合集只带 SKILL.md、不带上游宣传页", () => {
+  it("随包子技能：第三方技能合集只带 SKILL.md、不带上游宣传页", () => {
     const skills = join(pluginRoot, "skills", "design", "design-resources", "skills");
-    for (const kept of ["design-review", "plan-design-review", "design-consultation", "brand-guidelines"]) {
-      expect(existsSync(join(skills, kept, "SKILL.md")), kept).toBe(true);
-    }
-    expect(existsSync(join(skills, "plan-design-review", "sections", "review-sections.md"))).toBe(true);
-    expect(existsSync(join(skills, "design-consultation", "sections", "proposal-and-preview.md"))).toBe(true);
+    expect(existsSync(join(skills, "brand-guidelines", "SKILL.md"))).toBe(true);
     // 上游任何版本都没有许可原文的子技能不随包。
     expect(existsSync(join(skills, "competitive-ads-extractor"))).toBe(false);
     // 带独立许可的子技能随目录带上游许可原文；主体许可是 Open Design 的 Apache-2.0。
@@ -192,14 +188,6 @@ describe("design 官方插件内容与加载", () => {
     }
   });
 
-  it("gstack 三份子技能默认不读：规则文件不指向它们", () => {
-    for (const name of ["design-review", "plan-design-review", "design-consultation"]) {
-      for (const file of ruleFiles()) {
-        expect(readFileSync(file, "utf8"), `${file} -> ${name}`).not.toContain(`skills/${name}/`);
-      }
-    }
-  });
-
   it("生图：入口路由到 image.md；调 image-generation 插件的 generate_image，本插件不带 MCP；缺工具或失败时如实说明、不画替代图", () => {
     expect(read("SKILL.md")).toContain("[image](references/image.md)");
     const image = read("references/image.md");
@@ -210,8 +198,6 @@ describe("design 官方插件内容与加载", () => {
     expect(image).toMatch(/Never pass off a hand-drawn SVG, HTML or CSS picture as the generated image/);
     expect(image).toMatch(/do not resend/);
     expect(image).toMatch(/never put it in a page/);
-    // 部分出图服务带可见水印和 AIGC 标识，真机上见过模型自己裁掉，必须明令保留。
-    expect(image).toMatch(/Keep the generated image's watermark and AI label: never crop, cover, blur or paint over it/);
     expect(existsSync(join(pluginRoot, "mcp"))).toBe(false);
   });
 

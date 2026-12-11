@@ -477,6 +477,7 @@ This has been studied\cite{smith2023}.     % → studied^[1]
 > 2. **If Tectonic is missing, do NOT auto-install.** Use the **AskUserQuestion** tool to ask whether to install it, and warn clearly: *installing Tectonic and downloading the LaTeX package/font set on first run can take several minutes to tens of minutes depending on network.*
 > 3. Only after the user confirms, install it (see `env_setup/setup.md` → optional Tectonic), then compile.
 > 4. If the user declines, offer the **Report route (ReportLab)** as a no-LaTeX alternative for non-math documents, or stop.
+> 5. **First compile downloads the TeX bundle.** Even when Tectonic is installed, its first compile (and any later compile that needs a package not yet cached) downloads the TeX support bundle from the Tectonic project's servers (fullyjustified.net). Tell the user before that first compile. If the user does not want that download, the alternative is a local **TeX Live** installation (`brew install --cask mactex-no-gui`, `apt install texlive-xetex texlive-lang-chinese`, or the TeX Live installer), compiling with `xelatex main.tex` run twice; TeX Live fetches nothing at compile time.
 
 ```bash
 "$(command -v anet-one-python || command -v python3)" "$PDF_SKILL_DIR/scripts/pdf.py" convert.latex main.tex --runs 2
@@ -978,7 +979,7 @@ Two templates available as separate files. Load the one you need:
 
 **CJK**: `\usepackage{ctex}` - Tectonic pulls font bundles on the fly, zero manual install.
 
-**Cold-start**: First compilation downloads packages (1-5 min). Cached builds: 10-30s.
+**Cold-start**: First compilation downloads the TeX bundle from the Tectonic project's servers (1-5 min); tell the user first (see §Tectonic preflight). Cached builds: 10-30s. For no downloads at compile time, use TeX Live with `xelatex` instead.
 
 **Offline**: Cached packages in `~/.cache/Tectonic/` work offline. New packages require network.
 
@@ -1028,7 +1029,7 @@ Render the cover with `cover_render.py`, merge as page 1, then run `pdf_qa.py` o
 ```
 - `poster_validate.py` checks: font fallback, overflow:hidden, @media screen, background color consistency, etc.
 - `pdf_qa.py` checks: cover full-bleed, blank pages, CJK punctuation, overflow, margin symmetry, font embedding, metadata, formula overflow
-- `meta.brand` writes Title, Author (`--author`, default "ANet One") and Creator metadata
+- `meta.brand` writes Title metadata, and Author only when `--author` is given
 - `pages.clean` removes accidental blank pages
 - `font.check` scans for missing glyphs (□ tofu)
 - `toc.check` verifies TOC entries, page numbers, and links

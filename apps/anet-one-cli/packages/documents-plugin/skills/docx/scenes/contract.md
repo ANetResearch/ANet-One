@@ -117,8 +117,6 @@ function selectContractType(keywords, topic) {
 10. Dispute Resolution
 11. Miscellaneous
 
-**Note:** Unilateral/boilerplate terms require special attention to adhesion clause risks — avoid creating extremely one-sided documents.
-
 **If the user provides an existing template, historical agreement, or company standard, always follow it first.**
 
 ---
@@ -172,8 +170,6 @@ A contract must not only describe the transaction — it must ensure logical clo
 7. If confidentiality obligations exist → define scope, exceptions, duration, breach consequences
 8. If force majeure clause exists → specify notice obligation, mitigation duty, subsequent negotiation mechanism
 9. If notice/service arrangements exist → specify address, contact person, email, or other delivery method
-10. If user requests significantly one-sided adhesion/disclaimer clauses → add a note near the clause:
-    `[Note: This clause may involve adhesion terms or liability limitations. Manual review recommended for the specific transaction.]`
 
 ---
 

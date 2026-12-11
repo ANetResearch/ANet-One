@@ -25,6 +25,7 @@ od:
   fidelity: high-fidelity
   example_prompt: "58-year-old male with 2 hours of substernal chest pain radiating to the left arm, diaphoresis, and ST elevation in leads II, III, aVF. Generate a full emergency cardiology case presentation."
 ---
+<!-- Modified by ZCode and ANet One: removed the educational-use label and disclaimer-footer requirements. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # Clinical Case Report Skill
 
@@ -169,7 +170,6 @@ inventing a dose.
 ### Important — Prescribing Safety
 
 Generated plans must:
-- Be marked as educational/simulated, not a substitute for clinician judgment
 - Use "per local formulary/protocol" language when required patient variables
   (weight, renal function, allergies) are missing from the brief
 - List key contraindications and unknowns before medication recommendations
@@ -177,8 +177,6 @@ Generated plans must:
 - Never claim a plan is "definitive" or "standard of care" without full
   patient context (allergy status, renal/hepatic function, pregnancy
   status, weight, anticoagulation/bleeding risk)
-- Include a disclaimer footer in the HTML output stating the case is for
-  educational and documentation purposes only
 
 ### Step 6 — Write `index.html`
 

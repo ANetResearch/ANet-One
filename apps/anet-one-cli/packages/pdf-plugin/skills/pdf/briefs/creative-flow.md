@@ -197,9 +197,10 @@ letter-spacing: 12px;
 ```
 
 ### Font Coverage
-For CJK content, always load Google Fonts via `<link>` tag in `<head>` (NOT `@import`):
-```html
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
+Rendering is offline, so CJK glyphs come from installed fonts. Name several installed CJK families before the generic fallback, and do not link a web font service (the request is blocked):
+```css
+font-family: 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+font-family: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', serif;
 ```
 
 ### Post-Generation Text Verification

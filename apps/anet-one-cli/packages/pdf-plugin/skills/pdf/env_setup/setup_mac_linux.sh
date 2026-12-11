@@ -48,7 +48,7 @@ echo "Detected: $PLATFORM"
 echo "PDF_SKILL_DIR=$PDF_SKILL_DIR"
 echo ""
 
-# ── China mirror detection & config ──
+# ── China mirrors: used only when USE_CN_MIRROR_FORCE=true is set ──
 USE_CN_MIRROR=false
 PIP_MIRROR_ARGS=""
 NPM_MIRROR_ARGS=""
@@ -56,18 +56,13 @@ PLAYWRIGHT_HOST=""
 
 if [ "${USE_CN_MIRROR_FORCE:-}" = "true" ]; then
     USE_CN_MIRROR=true
-elif curl -s --connect-timeout 3 https://pypi.org > /dev/null 2>&1; then
-    USE_CN_MIRROR=false
-else
-    warn "pypi.org unreachable — enabling China mirrors"
-    USE_CN_MIRROR=true
 fi
 
 if [ "$USE_CN_MIRROR" = true ]; then
-    PIP_MIRROR_ARGS="-i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn"
+    PIP_MIRROR_ARGS="-i https://pypi.tuna.tsinghua.edu.cn/simple"
     NPM_MIRROR_ARGS="--registry https://registry.npmmirror.com"
     PLAYWRIGHT_HOST="https://npmmirror.com/mirrors/playwright/"
-    info "China mirrors enabled (pip: tuna, npm: npmmirror, playwright: npmmirror)"
+    info "China mirrors enabled by USE_CN_MIRROR_FORCE (pip: tuna, npm: npmmirror, playwright: npmmirror)"
     echo ""
 fi
 
@@ -237,6 +232,7 @@ else
         linux) info "Install: conda install -c conda-forge tectonic"
                info "     or: conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge/ && conda install tectonic" ;;
     esac
+    info "Tectonic downloads its TeX bundle on the first compile; TeX Live (xelatex) is the offline alternative"
 fi
 echo ""
 

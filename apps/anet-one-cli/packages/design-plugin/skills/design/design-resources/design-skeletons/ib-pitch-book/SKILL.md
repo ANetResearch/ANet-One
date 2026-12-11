@@ -4,7 +4,7 @@ description: |
   Investment-banking pitch book for strategic alternatives — trading comps,
   precedent transactions, valuation football field, DCF sensitivity,
   strategic-options matrix, process recommendation. Built by adapting
-  `assets/template.html` so IB-specific chrome, disclosure bands, and source
+  `assets/template.html` so IB-specific chrome, the sources slide, and source
   labels are preserved. Use for Board / sell-side discussion materials. Not a
   VC fundraising deck (see html-ppt-pitch-deck). Workflow adapted from
   Anthropic financial-services Pitch Agent (Apache-2.0).
@@ -38,6 +38,7 @@ od:
     transactions, valuation football field, DCF sensitivity, and a
     recommended process timeline.
 ---
+<!-- Modified by ZCode and ANet One: disclaimer and disclosure requirements replaced by a sources slide and accuracy rules. Derived from open-design 0.7.0 (Apache-2.0); see design-resources/NOTICE.md. -->
 
 # IB Pitch Book
 
@@ -62,9 +63,9 @@ ib-pitch-book/
 ├── SKILL.md              ← manifest + workflow (this file)
 ├── example.html          ← fully-rendered fictional example (NorthPeak / Hartfield)
 ├── assets/
-│   └── template.html     ← seed: IB deck shell + chrome + disclosure treatment
+│   └── template.html     ← seed: IB deck shell + chrome + sources slide
 └── references/
-    ├── compliance.md     ← non-reliance / not investment advice
+    ├── compliance.md     ← sources, assumptions, demo-data marking
     ├── attribution.md    ← upstream license pointer
     ├── conventions.md    ← IB layout rules (masthead, tables, football field)
     └── checklist.md      ← P0/P1/P2 gate before <artifact>
@@ -74,8 +75,8 @@ ib-pitch-book/
 
 ### Step 0 — Pre-flight
 
-1. Read **`references/compliance.md`** — every output must carry appropriate
-   disclaimers; outputs are **discussion materials**, not advice.
+1. Read **`references/compliance.md`** — sources: cite every figure, mark
+   assumptions, and mark demo data.
 2. Read **`references/conventions.md`** — masthead, confidentiality ribbon,
    tabular numerals, summary-row styling, football-field axis rules.
 3. Read **`assets/template.html`** and use it as the deck seed; keep its
@@ -122,7 +123,7 @@ Default **10-slide** spine unless the brief says otherwise:
 7. DCF — assumptions table + WACC × terminal-growth sensitivity matrix.
 8. Strategic alternatives — four-quadrant matrix; recommended path inverted.
 9. Recommendation — pull-quote + phased process timeline.
-10. Disclaimers & sources — methodology, engagements team, data providers.
+10. Sources — methodology, engagement team, data providers.
 
 ### Step 2 — Build
 

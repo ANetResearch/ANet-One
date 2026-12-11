@@ -1500,8 +1500,8 @@ BASE_CSS = """
   margin: 0;
 }
 :root {
-  --font-sans: 'Inter', 'Noto Sans SC', 'Helvetica Neue', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
-  --font-serif: 'Playfair Display', 'Noto Serif SC', 'Cormorant Garamond', 'Apple Color Emoji', serif;
+  --font-sans: 'Inter', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  --font-serif: 'Playfair Display', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', 'Cormorant Garamond', Georgia, 'Apple Color Emoji', serif;
   --font-mono: 'SF Mono', 'Consolas', 'Apple Color Emoji', monospace;
 
   /* Typographic Scale — 6-level fluid type system (Modular Scale) */
@@ -2604,12 +2604,6 @@ def compile_blueprint(json_path, output_html_path):
         elif svg_type != "none":
             bg_svg = generate_generative_svg(svg_type, canvas_w, canvas_h, palette['accent'])
 
-    # Font URL: use variable axis range if tension is active
-    if has_tension:
-        font_url = "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap"
-    else:
-        font_url = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap"
-
     # 1b. Dynamic Gap — intent-driven grid density
     # If the LLM explicitly sets grid_gap in art_direction, use that (override).
     # Otherwise, derive from intent.
@@ -2651,7 +2645,6 @@ def compile_blueprint(json_path, output_html_path):
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link href="{font_url}" rel="stylesheet">
     <title>{blueprint.get("document_meta", {}).get("title", "Document")}</title>
     <style>
         {css_vars}

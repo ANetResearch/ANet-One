@@ -4,10 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Presentation Template</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600;700&display=swap');
-
         :root {
             --coral: #E85D5D;
             --coral-dark: #D44A4A;
@@ -458,8 +455,9 @@
             min-height: 0;
         }
 
-        .slide-4 .chart-wrapper canvas {
-            max-height: 100%;
+        .slide-4 .chart-wrapper .chart {
+            position: absolute;
+            inset: 0;
         }
 
         .slide-4 .chart-sidebar {
@@ -1154,7 +1152,7 @@
             </div>
             <div class="chart-container">
                 <div class="chart-wrapper">
-                    <canvas id="growthChart"></canvas>
+                    <div id="growthChart" class="chart"></div>
                 </div>
                 <div class="chart-sidebar">
                     <div class="sidebar-item">
@@ -1410,75 +1408,76 @@
             }
         });
 
-        // Chart.js initialization for Slide 4
-        function initChart() {
-            const ctx = document.getElementById('growthChart');
-            if (!ctx) return;
-
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-                    datasets: [{
-                        label: 'Revenue (K)',
-                        data: [45, 62, 55, 78, 95, 112],
-                        backgroundColor: '#E85D5D',
-                        borderColor: '#1A1A1A',
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        borderSkipped: false,
-                    }, {
-                        label: 'Target (K)',
-                        data: [50, 58, 65, 72, 85, 100],
-                        backgroundColor: '#1A1A1A',
-                        borderColor: '#1A1A1A',
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                            labels: {
-                                font: { family: 'Inter', size: 12 },
-                                color: '#6B6B6B',
-                                usePointStyle: true,
-                                pointStyle: 'rect',
-                                padding: 20
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: {
-                                font: { family: 'Inter', size: 12 },
-                                color: '#6B6B6B'
-                            }
-                        },
-                        y: {
-                            border: { display: false },
-                            grid: {
-                                color: 'rgba(26,26,26,0.08)',
-                                drawBorder: false
-                            },
-                            ticks: {
-                                font: { family: 'Inter', size: 11 },
-                                color: '#B0B0B0',
-                                callback: function(value) { return '$' + value + 'K'; }
-                            }
-                        }
-                    }
+        // Inline SVG charts (bar, line, doughnut) drawn without a library, so the deck loads nothing from the network.
+        // Drawn at the element's own size, and again whenever that size changes (a slide shown, a window resized).
+        function drawChart(el, c) {
+            if (!el.chartObserved && window.ResizeObserver) { el.chartObserved = true; new ResizeObserver(() => drawChart(el, c)).observe(el); }
+            const box = el.getBoundingClientRect(), W = Math.round(box.width) || 640, H = Math.round(box.height) || 320;
+            const f = c.font || 'system-ui, sans-serif', fs = c.fontSize || 12;
+            const esc = (t) => String(t).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
+            const legend = c.legend ? c.series.map((s) => [s.label, s.color]) : [];
+            const lh = legend.length ? 30 : 0, top = c.legend === 'top' ? lh + 8 : 8;
+            let svg = '';
+            if (c.type === 'doughnut') {
+                const s = c.series[0], total = s.data.reduce((a, b) => a + b, 0);
+                const cy = top + (H - lh - top) / 2, cx = W / 2, r = Math.min(W / 2, (H - lh - top) / 2) - 4, ir = r * 0.5;
+                const pt = (rad, a) => `${(cx + rad * Math.cos(a)).toFixed(1)} ${(cy + rad * Math.sin(a)).toFixed(1)}`;
+                let a0 = -Math.PI / 2;
+                s.data.forEach((v, i) => {
+                    const a1 = a0 + (v / total) * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+                    svg += `<path d="M${pt(r, a0)} A${r} ${r} 0 ${big} 1 ${pt(r, a1)} L${pt(ir, a1)} A${ir} ${ir} 0 ${big} 0 ${pt(ir, a0)}Z" fill="${s.colors[i]}" stroke="${s.stroke || '#fff'}" stroke-width="${s.strokeWidth || 2}"><title>${esc(c.labels[i])}: ${v}</title></path>`;
+                    a0 = a1;
+                });
+                if (c.legend) c.labels.forEach((l, i) => { legend[i] = [l, s.colors[i]]; });
+            } else {
+                const all = c.series.flatMap((s) => s.data), x0 = 52, x1 = W - 12, y0 = top, y1 = H - lh - 28;
+                const lo = c.min ?? 0, raw = (Math.max(...all) - lo) / 5 || 1, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+                const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw), ticks = Math.ceil((Math.max(...all) - lo) / step);
+                const span = ticks * step, y = (v) => y1 - ((v - lo) / span) * (y1 - y0), band = (x1 - x0) / c.labels.length;
+                const tick = c.tick || ((v) => v);
+                for (let i = 0; i <= ticks; i++) {
+                    const v = lo + step * i, yy = y(v).toFixed(1);
+                    svg += `<line x1="${x0}" x2="${x1}" y1="${yy}" y2="${yy}" stroke="${c.grid || '#ddd'}"/>`;
+                    svg += `<text x="${x0 - 8}" y="${yy}" dy="0.32em" text-anchor="end" fill="${c.axisColor || '#666'}">${esc(tick(+v.toFixed(2)))}</text>`;
                 }
-            });
+                c.labels.forEach((l, i) => { svg += `<text x="${(x0 + band * (i + 0.5)).toFixed(1)}" y="${y1 + 20}" text-anchor="middle" fill="${c.labelColor || c.axisColor || '#666'}">${esc(l)}</text>`; });
+                if (c.type === 'bar') {
+                    const n = c.series.length, bw = (band * 0.7) / n;
+                    c.series.forEach((s, k) => s.data.forEach((v, i) => {
+                        const x = x0 + band * i + band * 0.15 + bw * k, h = y1 - y(v);
+                        const fill = Array.isArray(s.color) ? s.color[i] : s.fill ?? s.color;
+                        svg += `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${s.stroke || 'none'}" stroke-width="${s.strokeWidth || 0}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}><title>${esc(s.label)} ${esc(c.labels[i])}: ${v}</title></rect>`;
+                    }));
+                } else {
+                    c.series.forEach((s) => {
+                        const pts = s.data.map((v, i) => [x0 + band * (i + 0.5), y(v)]);
+                        const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+                        if (s.area) svg += `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)} ${y1} L${pts[0][0].toFixed(1)} ${y1}Z" fill="${s.area}"/>`;
+                        svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+                        pts.forEach((p, i) => { svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${s.radius || 4}" fill="${s.color}" stroke="${s.pointStroke || 'none'}" stroke-width="2"><title>${esc(s.label)} ${esc(c.labels[i])}: ${s.data[i]}</title></circle>`; });
+                    });
+                }
+            }
+            if (legend.length) {
+                const ly = c.legend === 'top' ? 16 : H - 12, item = legend.map(([l]) => 26 + String(l).length * fs * 0.6);
+                let lx = (W - item.reduce((a, b) => a + b, 0)) / 2;
+                legend.forEach(([l, col], i) => {
+                    svg += `<rect x="${lx.toFixed(1)}" y="${ly - 6}" width="12" height="12" fill="${Array.isArray(col) ? col[0] : col}"/><text x="${(lx + 18).toFixed(1)}" y="${ly}" dy="0.32em" fill="${c.legendColor || '#555'}">${esc(l)}</text>`;
+                    lx += item[i];
+                });
+            }
+            el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="${esc(c.title)}" font-family="${esc(f)}" font-size="${fs}">${svg}</svg>`;
         }
 
-        // Initialize chart after a short delay to ensure canvas is visible
-        setTimeout(initChart, 300);
+        drawChart(document.getElementById('growthChart'), {
+            type: 'bar', title: 'Revenue and target by month, in thousands of dollars', legend: 'top',
+            font: "'Inter', system-ui, sans-serif", axisColor: '#B0B0B0', labelColor: '#6B6B6B', legendColor: '#6B6B6B', grid: 'rgba(26,26,26,0.08)',
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], tick: (v) => '$' + v + 'K',
+            series: [
+                { label: 'Revenue (K)', data: [45, 62, 55, 78, 95, 112], color: '#E85D5D', stroke: '#1A1A1A', strokeWidth: 2 },
+                { label: 'Target (K)', data: [50, 58, 65, 72, 85, 100], color: '#1A1A1A', stroke: '#1A1A1A', strokeWidth: 2 },
+            ],
+        });
 
         // Initial nav update
         updateNav();
