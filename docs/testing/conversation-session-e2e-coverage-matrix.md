@@ -4277,7 +4277,7 @@ Todo139：SHARE30/31/32 的共享初始化 Hook／草稿单测与 `packages/ui/t
 | SHARE04 | covered-unit  | Host clientMode scope + Web gate tests                                          | mobile RPC fail closed                                                                    |
 | SHARE05 | covered-unit  | artifact discovery/service tests                                                | 正式 attachment 优先和去重                                                                |
 | SHARE06 | covered-unit  | artifact source tests                                                           | containment、mtime/size、空 chunk                                                         |
-| SHARE07 | covered-unit  | HTTP/service fake timer tests                                                   | Retry-After、fallback、timeout                                                            |
+| SHARE07 | covered-unit  | `packages/ui/test/conversationShareRejection.test.ts`                           | 未知业务码按通用失败显示、可重试；上传确认不要求额外字段                                  |
 | SHARE08 | covered-unit  | formatter + import service + SQLite transaction tests                           | publish→continuation→当前 workspace session + pending context                             |
 | SHARE09 | covered-unit  | Mock permission matrix                                                          | readonly import 拒绝                                                                      |
 | SHARE10 | partial       | import fault tests；Desktop E2E pending                                         | marker 崩溃恢复仍需真实进程证据；失败不得删除 workspace                                   |
@@ -5000,7 +5000,7 @@ PA158 合并最新 staging 后 Linux Electron 复跑 1/1 通过，run `desktop-e
 
 2026-09-17 SHARE33 验证：分享相关 26 个测试文件共 377 项通过；浏览器组件集成 16 组（接口/网络 × 390/1200 × 深浅主题 × 中英文）通过，使用 initialLocale 并逐语言断言。typecheck、lint（0 errors）和 architecture:check --changed 通过。真实 Desktop pending E2E run `desktop-e2e-20260917131941621-p99304-bac41e6f00d4e22f` 在工作区准备阶段停留于 occupation onboarding，未进入分享步骤，不能计为通过；SSH 路径未实跑，保持 partial，不自动提交或转正。线上 405 仍需网关及后端请求日志确认，客户端回归不代表线上路由已修复。
 
-2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：3216 内容审核拒绝、3217 审核服务不可用、
+2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：服务端返回本端不认识的业务码（如 3216）、
 通用服务异常、3205 校验位置及 3212 准备过期均展示明确原因和下一步；Popover 显示 code、请求 ID、
 规则与字段位置。沿用 390/1200 宽度 × 深浅主题 × 中英文组件集成，导入不可恢复错误不提供原样重试，
 网页 429/5xx 不误报内容问题。组件证据不等同于 Desktop/手机 shared-host 整链路验证。

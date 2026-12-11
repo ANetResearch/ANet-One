@@ -1291,10 +1291,6 @@ const enUS: Record<string, string> = {
   "conversationShare.copyFailed": "Could not copy share link",
   "conversationShare.error.serviceUnavailable":
     "The sharing service is temporarily unavailable. Try again later.",
-  "conversationShare.error.safetyCheckRejected":
-    "Content did not pass the safety check. Adjust the selected conversation or files.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "The safety check service is unavailable. Try again later.",
   "conversationShare.error.preparationNotFound":
     "Share preparation is no longer available. Generate a new link.",
   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
@@ -1326,8 +1322,6 @@ const enUS: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Error code",
   "conversationShare.error.network":
     "The share connection was interrupted or timed out. Check your network and retry.",
-  "conversationShare.error.safetyCheckTimeout":
-    "The share safety check took too long. Try again later.",
   "conversationShare.error.invalidSelection":
     "The selected conversation changed. Reopen the share panel and select it again.",
   "conversationShare.error.invalidConversation":
@@ -1456,10 +1450,6 @@ const enUS: Record<string, string> = {
     "The selection contains {actual} content blocks, above the limit of {limit}. Select fewer turns.",
   "conversationShare.issue.preparationStale":
     "This share attempt is no longer valid. Generate the link again.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "The conversation text did not pass the safety check. Select fewer turns or adjust the selection, then try again.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} in turn {turnOrdinal} did not pass the safety check. Deselect the turn or remove the file, then try again.",
   "conversationShare.issue.details": "Error details",
   "conversationShare.issue.requestIdLabel": "Server request ID",
   "conversationShare.issue.requestId": "Server request ID: {requestId}",

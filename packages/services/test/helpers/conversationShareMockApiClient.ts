@@ -58,7 +58,6 @@ export interface ConversationShareMockApiClientOptions {
   anonymousOwnerToken?: string;
   shareBaseUrl?: string;
   scenario?: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
-  confirmSafetyCheckPendingAttempts?: number;
 }
 
 interface StoredPreparation {
@@ -67,7 +66,6 @@ interface StoredPreparation {
   request: ConversationSharePreparationRequest;
   expiresAt: number;
   uploads: Map<string, ConversationShareArtifactDescriptor>;
-  safetyCheckPendingResponses: number;
   share?: ConversationShareRecord;
 }
 
@@ -160,7 +158,6 @@ export class ConversationShareMockApiClient implements ApiClient {
   private readonly shareBaseUrl: string;
   private readonly anonymousOwnerToken: string | null;
   private readonly scenario: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
-  private readonly confirmSafetyCheckPendingAttempts: number;
   /** 仅 E2E：下一次管理路由请求返回的一次性失败，消费后清空。 */
   private nextManageFailure: ConversationShareMockRouteError | undefined;
   /** 仅 E2E：下一次产物上传返回的一次性拒绝；data 未带 artifact_id 时补成本次上传的产物。 */
@@ -182,11 +179,6 @@ export class ConversationShareMockApiClient implements ApiClient {
 
   constructor(options: ConversationShareMockApiClientOptions = {}) {
     this.contentBlockVersions = options.contentBlockVersions ?? { workflow: 1 };
-    const pendingAttempts = options.confirmSafetyCheckPendingAttempts ?? 0;
-    if (!Number.isSafeInteger(pendingAttempts) || pendingAttempts < 0) {
-      throw new TypeError("confirmSafetyCheckPendingAttempts must be a non-negative integer");
-    }
-    this.confirmSafetyCheckPendingAttempts = pendingAttempts;
     this.now = options.now ?? Date.now;
     this.ttlMs = options.ttlMs ?? 24 * 60 * 60 * 1_000;
     this.ttlRange =
@@ -372,7 +364,6 @@ export class ConversationShareMockApiClient implements ApiClient {
       request: parsed.data,
       expiresAt: this.now() + this.ttlMs,
       uploads: new Map(),
-      safetyCheckPendingResponses: 0,
     };
     this.preparations.set(preparation.preparationId, preparation);
     this.preparationByRequest.set(requestKey, preparation);
@@ -449,7 +440,6 @@ export class ConversationShareMockApiClient implements ApiClient {
       size_bytes: parsed.data.size_bytes,
       sha256,
       status: "uploaded",
-      safety_status: "pending",
     });
   }
 
@@ -504,15 +494,6 @@ export class ConversationShareMockApiClient implements ApiClient {
         status: 422,
         code: 3205,
         msg: "payload digest mismatch",
-      });
-    }
-
-    if (preparation.safetyCheckPendingResponses < this.confirmSafetyCheckPendingAttempts) {
-      preparation.safetyCheckPendingResponses += 1;
-      return failure({
-        status: 409,
-        code: 3215,
-        msg: "share safety check pending",
       });
     }
 

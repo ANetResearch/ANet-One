@@ -1228,10 +1228,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.publishSucceededWithSkips": "शेयर लिंक बन गया; कुछ सामग्री पूरी तरह शामिल नहीं है",
   "conversationShare.copyFailed": "शेयर लिंक कॉपी नहीं हो सका",
   "conversationShare.error.serviceUnavailable": "शेयर सेवा फ़िलहाल उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
-  "conversationShare.error.safetyCheckRejected":
-    "सामग्री सुरक्षा जाँच में पास नहीं हुई। चुनी गई बातचीत या फ़ाइलों का चयन बदलें।",
-  "conversationShare.error.safetyCheckUnavailable":
-    "सुरक्षा जाँच सेवा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
   "conversationShare.error.preparationNotFound":
     "शेयर की तैयारी का रिकॉर्ड अब उपलब्ध नहीं है। नया लिंक बनाएँ।",
   "conversationShare.error.preparationExpired":
@@ -1263,8 +1259,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.issue.codeLabel": "त्रुटि कोड",
   "conversationShare.error.network":
     "शेयर करने के दौरान कनेक्शन टूट गया या उसका समय समाप्त हो गया। अपना नेटवर्क जाँचें और फिर कोशिश करें।",
-  "conversationShare.error.safetyCheckTimeout":
-    "शेयर की सुरक्षा जाँच में बहुत समय लग गया। बाद में फिर कोशिश करें।",
   "conversationShare.error.invalidSelection":
     "चुनी गई बातचीत बदल गई है। शेयर पैनल फिर से खोलें और बातचीत दोबारा चुनें।",
   "conversationShare.error.invalidConversation":
@@ -1390,10 +1384,6 @@ const hiIN: Record<string, string> = {
   "conversationShare.issue.contentBlocksLimit":
     "चयन में {actual} सामग्री ब्लॉक हैं, जो {limit} की सीमा से अधिक हैं। कम टर्न चुनें।",
   "conversationShare.issue.preparationStale": "शेयर करने का यह प्रयास अब मान्य नहीं है। लिंक फिर से बनाएँ।",
-  "conversationShare.issue.conversationSafetyRejected":
-    "बातचीत का टेक्स्ट सुरक्षा जाँच में पास नहीं हुआ। कम टर्न चुनें या चयन बदलें, फिर दोबारा कोशिश करें।",
-  "conversationShare.issue.artifactSafetyRejected":
-    "टर्न {turnOrdinal} में {artifactDisplayName} सुरक्षा जाँच में पास नहीं हुई। इस टर्न का चयन हटाएँ या फ़ाइल हटाएँ, फिर दोबारा कोशिश करें।",
   "conversationShare.issue.details": "त्रुटि का विवरण",
   "conversationShare.issue.requestIdLabel": "सर्वर अनुरोध ID",
   "conversationShare.issue.requestId": "सर्वर अनुरोध ID: {requestId}",

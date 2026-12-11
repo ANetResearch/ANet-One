@@ -978,10 +978,6 @@ const koKR: Record<string, string> = {
   "conversationShare.copyFailed": "공유 링크를 복사할 수 없습니다",
   "conversationShare.error.serviceUnavailable":
     "공유 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "conversationShare.error.safetyCheckRejected":
-    "콘텐츠가 안전 검사를 통과하지 못했습니다. 선택한 대화나 파일을 조정하세요.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "안전 검사 서비스를 사용할 수 없습니다. 나중에 다시 시도하세요.",
   "conversationShare.error.preparationNotFound":
     "공유 준비 정보를 더 이상 사용할 수 없습니다. 새 링크를 생성하세요.",
   "conversationShare.error.preparationExpired": "공유 준비가 만료되었습니다. 새 링크를 생성하세요.",
@@ -1012,8 +1008,6 @@ const koKR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "오류 코드",
   "conversationShare.error.network":
     "공유 연결이 끊어졌거나 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
-  "conversationShare.error.safetyCheckTimeout":
-    "공유 안전 검사가 너무 오래 걸렸습니다. 나중에 다시 시도하세요.",
   "conversationShare.error.invalidSelection":
     "선택한 대화가 변경되었습니다. 공유 패널을 다시 열고 다시 선택하세요.",
   "conversationShare.error.invalidConversation":

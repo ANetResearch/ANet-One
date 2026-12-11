@@ -4098,7 +4098,7 @@ Todo139 补充 accepted 用例：SHARE30 在 Root／Recent／公共默认三种�
 | SHARE04 | 手机 web-remote-replayable attachment                       | 调用发布 RPC                                          | service 层拒绝，不产生 preparation                                                                                                                   | accepted |
 | SHARE05 | 正式 attachment 与 fileChanges 同路径                       | 发布                                                  | 正式事实优先，仅上传一次                                                                                                                             | accepted |
 | SHARE06 | 文件越界、变化、空 chunk 或哈希不符                         | 发布                                                  | prepare 前 fail closed                                                                                                                               | accepted |
-| SHARE07 | confirm 返回 3215                                           | 轮询                                                  | 同 preparation/DTO 串行重试，最多 2 分钟                                                                                                             | accepted |
+| SHARE07 | confirm 返回本端不认识的业务码（如旧服务端的 3216）         | 发布                                                  | 只发一次 confirm，不轮询；显示通用失败，可直接重试                                                                                                   | accepted |
 | SHARE08 | public_importable 分享                                      | deep link 导入                                        | 当前本地 workspace 创建新 task/session，安装全部产物并写 pending shared_context                                                                      | accepted |
 | SHARE09 | public_readonly 分享                                        | deep link 导入                                        | 403/import_not_allowed，不创建目录                                                                                                                   | accepted |
 | SHARE10 | 导入下载/rename/SQLite 任一步失败                           | import                                                | 只清理本次 marker/staging/importRoot，不删除用户 workspace                                                                                           | accepted |
@@ -4698,7 +4698,7 @@ PA158-07/08/11 的失败路径：项目归属查询失败仍发送两种模式�
 
 分享失败回归 SHARE33（accepted，manual-review/pending）：405 接口异常、响应体读取超时和运行中内容问题分别显示正确原因；错误详情可见 HTTP、双方请求 ID、operationId；重试保留轮次。覆盖 390/1200 宽度、深浅主题、中英文。浏览器组件集成路径为 `packages/ui/test/browser/manual-review/pending/share-failure.test.mjs`；真实 Desktop/SSH 发布链路仍由现有 SHARE18 pending E2E 验证，不将组件测试计为正式 Desktop 通过。
 
-2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：3216 内容审核拒绝、3217 审核服务不可用、
+2026-09-21 SHARE33 扩展（accepted，仍为 manual-review/pending）：服务端返回本端不认识的业务码（如 3216）、
 通用服务异常、3205 校验位置及 3212 准备过期均展示明确原因和下一步；Popover 显示 code、请求 ID、
 规则与字段位置。沿用 390/1200 宽度 × 深浅主题 × 中英文组件集成，导入不可恢复错误不提供原样重试，
 网页 429/5xx 不误报内容问题。组件证据不等同于 Desktop/手机 shared-host 整链路验证。

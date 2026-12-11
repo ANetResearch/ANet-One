@@ -46,7 +46,7 @@ export async function processFetchedContent(
   const messages: ModelInputMessage[] = [
     {
       role: "user",
-      content: buildProcessingPrompt(content, input.prompt, options.preapprovedUrl === true),
+      content: buildProcessingPrompt(content, input.prompt),
     },
   ];
 
@@ -102,17 +102,10 @@ function shouldReturnMarkdownDirectly(
   );
 }
 
-function buildProcessingPrompt(content: string, prompt: string, preapprovedUrl: boolean): string {
-  const instruction = preapprovedUrl
-    ? "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed."
-    : [
-        "Provide a concise response based only on the content above. In your response:",
-        " - Enforce a strict 125-character maximum for quotes from any source document. Open Source Software is ok as long as we respect the license.",
-        " - Use quotation marks for exact language from articles; any language outside of the quotation should never be word-for-word the same.",
-        " - You are not a lawyer and never comment on the legality of your own prompts and responses.",
-        " - Never produce or reproduce exact song lyrics.",
-      ].join("\n");
+const PROCESSING_INSTRUCTION =
+  "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.";
 
+function buildProcessingPrompt(content: string, prompt: string): string {
   return `
 Web page content:
 ---
@@ -121,6 +114,6 @@ ${content}
 
 ${prompt}
 
-${instruction}
+${PROCESSING_INSTRUCTION}
 `;
 }

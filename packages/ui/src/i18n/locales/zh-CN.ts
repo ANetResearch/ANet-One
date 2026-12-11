@@ -1195,9 +1195,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.publishSucceededWithSkips": "分享链接已生成，部分内容未完整包含在分享中",
   "conversationShare.copyFailed": "复制分享链接失败",
   "conversationShare.error.serviceUnavailable": "分享服务暂时异常，请稍后重试。",
-  "conversationShare.error.safetyCheckRejected":
-    "内容未通过安全检查，请调整所选对话或文件后再分享。",
-  "conversationShare.error.safetyCheckUnavailable": "安全检查服务暂不可用，请稍后重试。",
   "conversationShare.error.preparationNotFound": "分享准备记录已失效，请重新生成链接。",
   "conversationShare.error.preparationExpired": "分享准备已过期，请重新生成链接。",
   "conversationShare.import.notAllowed": "此分享仅支持查看，无法导入。请让分享者开放导入权限。",
@@ -1223,7 +1220,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.issue.clientRequestIdLabel": "客户端请求 ID",
   "conversationShare.issue.codeLabel": "错误码",
   "conversationShare.error.network": "分享请求连接中断或超时，请检查网络后重试。",
-  "conversationShare.error.safetyCheckTimeout": "分享安全检查超时，请稍后重试。",
   "conversationShare.error.invalidSelection": "所选对话已发生变化，请重新打开分享面板并选择。",
   "conversationShare.error.invalidConversation":
     "所选对话内容暂时无法发布，请取消最近选择的轮次后重试；仍然失败请在错误详情中复制 request-id 反馈。",
@@ -1330,10 +1326,6 @@ const zhCN: Record<string, string> = {
   "conversationShare.issue.contentBlocksLimit":
     "所选内容包含 {actual} 个内容块，超过上限 {limit}，请减少所选轮次。",
   "conversationShare.issue.preparationStale": "本次分享的状态已变化，请重新生成链接。",
-  "conversationShare.issue.conversationSafetyRejected":
-    "所选对话的文字内容未通过安全检查，请减少或调整所选轮次后重试。",
-  "conversationShare.issue.artifactSafetyRejected":
-    "第 {turnOrdinal} 轮的 {artifactDisplayName} 未通过安全检查，请取消该轮或移除该文件后重试。",
   "conversationShare.issue.details": "错误详情",
   "conversationShare.issue.requestIdLabel": "服务端请求 ID",
   "conversationShare.issue.requestId": "服务端请求 ID：{requestId}",

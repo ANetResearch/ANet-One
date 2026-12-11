@@ -1022,10 +1022,6 @@ const jaJP: Record<string, string> = {
   "conversationShare.copyFailed": "共有リンクをコピーできませんでした",
   "conversationShare.error.serviceUnavailable":
     "共有サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
-  "conversationShare.error.safetyCheckRejected":
-    "内容が安全性チェックを通過しませんでした。選択した会話やファイルを調整してください。",
-  "conversationShare.error.safetyCheckUnavailable":
-    "安全性チェックサービスを利用できません。しばらくしてからもう一度お試しください。",
   "conversationShare.error.preparationNotFound":
     "共有の準備データは利用できなくなりました。新しいリンクを生成してください。",
   "conversationShare.error.preparationExpired":
@@ -1057,8 +1053,6 @@ const jaJP: Record<string, string> = {
   "conversationShare.issue.codeLabel": "エラーコード",
   "conversationShare.error.network":
     "共有の接続が中断されたか、タイムアウトしました。ネットワークを確認して再試行してください。",
-  "conversationShare.error.safetyCheckTimeout":
-    "共有の安全性チェックに時間がかかりすぎました。しばらくしてからもう一度お試しください。",
   "conversationShare.error.invalidSelection":
     "選択した会話が変更されました。共有パネルを開き直して、もう一度選択してください。",
   "conversationShare.error.invalidConversation":

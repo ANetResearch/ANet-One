@@ -1003,10 +1003,6 @@ const ruRU: Record<string, string> = {
   "conversationShare.copyFailed": "Не удалось скопировать ссылку",
   "conversationShare.error.serviceUnavailable":
     "Сервис публикации временно недоступен. Повторите позже.",
-  "conversationShare.error.safetyCheckRejected":
-    "Содержимое не прошло проверку безопасности. Измените выбранный диалог или файлы.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Сервис проверки безопасности недоступен. Повторите позже.",
   "conversationShare.error.preparationNotFound":
     "Подготовка публикации больше недоступна. Создайте новую ссылку.",
   "conversationShare.error.preparationExpired":
@@ -1037,8 +1033,6 @@ const ruRU: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Код ошибки",
   "conversationShare.error.network":
     "Соединение прервано или истекло время ожидания. Проверьте сеть и повторите попытку.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Проверка безопасности заняла слишком много времени. Повторите позже.",
   "conversationShare.error.invalidSelection":
     "Выбранный диалог изменился. Откройте панель публикации заново и выберите его снова.",
   "conversationShare.error.invalidConversation":

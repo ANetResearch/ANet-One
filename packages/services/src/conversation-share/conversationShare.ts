@@ -94,8 +94,7 @@ export type ConversationShareServiceErrorKind =
   | ConversationShareClientErrorKind
   | "artifact_protocol_not_ready"
   | "connection_unavailable"
-  | "invalid_selection"
-  | "safety_check_timeout";
+  | "invalid_selection";
 
 export type ConversationShareFailureReasonCode =
   | "running_turn"
@@ -154,8 +153,6 @@ export type ConversationShareFailureIssueCode =
   | "artifact_upload_missing"
   | "content_blocks_limit"
   | "preparation_stale"
-  | "conversation_safety_rejected"
-  | "artifact_safety_rejected"
   | "unknown";
 
 export interface ConversationShareFailureIssue {

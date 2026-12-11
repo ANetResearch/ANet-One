@@ -1,4 +1,4 @@
-/* oxlint-disable eslint(max-lines) -- 发布、远端 staging、安全轮询和原子导入共享同一 attempt 生命周期，拆分会让清理与进度状态失去单一 owner。 */
+/* oxlint-disable eslint(max-lines) -- 发布、远端 staging 和原子导入共享同一 attempt 生命周期，拆分会让清理与进度状态失去单一 owner。 */
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import type { Dirent } from "node:fs";
@@ -10,7 +10,6 @@ import { z } from "zod";
 import type {
   ConversationShareArtifactDescriptor,
   ConversationShareCapabilities,
-  ConversationShareConfirmRequest,
   ConversationShareContinuation,
   ConversationShareRecord,
   Locale,
@@ -92,8 +91,6 @@ import {
   type ShareWorkflowReader,
 } from "./conversationShareWorkflowSnapshot.js";
 
-const DEFAULT_CONFIRM_POLL_INTERVAL_MS = 5_000;
-const DEFAULT_CONFIRM_POLL_TIMEOUT_MS = 120_000;
 // download 兜底不能是裸 fetch（无 AbortSignal/超时）：对象存储连接挂住时导入会停在
 // downloading 阶段直到 undici 默认 ~300s 兜底，体验上等于卡死。120s 覆盖慢速下行的大 artifact。
 const DOWNLOAD_TIMEOUT_MS = 120_000;
@@ -104,10 +101,6 @@ const PREVIEW_PREFLIGHT_SNAPSHOT_MAX_ENTRIES = 200;
 // 预检 stat 的并发上限：本地几乎无差别，SSH/远程 workspace 下每次 stat 都是一次
 // 网络往返，串行会让「下一步」长时间停在 checking。上限保证不把远端 host 打爆。
 const SHARE_PREFLIGHT_STAT_CONCURRENCY = 6;
-
-function wait(delayMs: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, delayMs));
-}
 
 /**
  * 有界并发 map，保持输出与输入同序。
@@ -322,10 +315,7 @@ export interface ConversationShareServiceOptions {
   anetOneAgentService: ConversationShareAgentService;
   client: ConversationShareHttpClient;
   artifactSource: ConversationShareArtifactSource;
-  confirmPollIntervalMs?: number;
-  confirmPollTimeoutMs?: number;
   now?: () => number;
-  sleep?: (delayMs: number) => Promise<void>;
   anetOneSessionService?: Pick<IANetOneSessionService, "createSession" | "listSessions">;
   download?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
   /** 单个 artifact 下载的超时（含读 body）；缺省 120s。 */
@@ -764,9 +754,6 @@ const ISSUE_CODE_BY_RULE: Readonly<Record<string, ConversationShareFailureIssueC
   artifact_descriptor_conflict: "artifact_changed",
   preparation_state_invalid: "preparation_stale",
   artifact_upload_missing: "artifact_upload_missing",
-  // 3216 安全审核。
-  safety_rejected_conversation: "conversation_safety_rejected",
-  safety_rejected_artifact: "artifact_safety_rejected",
 };
 
 /** rule 缺失或本端不认识时，按错误类型回退；只有能定位到文件时才回退，否则沿用原有 kind 文案。 */
@@ -776,7 +763,6 @@ const ARTIFACT_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailur
   artifact_not_allowed: "artifact_type_rejected",
   limit_exceeded: "artifact_size_limit",
   upload_incomplete: "artifact_upload_missing",
-  safety_check_rejected: "artifact_safety_rejected",
 };
 
 const ROW_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailureIssueCode>> = {
@@ -786,7 +772,7 @@ const ROW_FALLBACK_BY_KIND: Readonly<Record<string, ConversationShareFailureIssu
 
 /**
  * issue 文案需要的定位。修复原因：此前 rule 在词表里就生成 issue，不看是否定位到文件或轮次；
- * 旧服务端在 confirm 阶段不回 artifact_id 时，界面显示“第 — 轮的 — 未通过安全检查”，
+ * 旧服务端在 confirm 阶段不回 artifact_id 时，界面显示“第 — 轮的 — 无法上传”，
  * 也没有「取消选择此轮」入口，比按错误码的单句提示更差。定位不满足时不生成 issue。
  */
 const ISSUE_CODES_REQUIRING_ARTIFACT: ReadonlySet<ConversationShareFailureIssueCode> = new Set([
@@ -796,7 +782,6 @@ const ISSUE_CODES_REQUIRING_ARTIFACT: ReadonlySet<ConversationShareFailureIssueC
   "artifact_corrupted",
   "artifact_encoding_invalid",
   "artifact_upload_rejected",
-  "artifact_safety_rejected",
   "artifact_size_limit",
   "artifact_changed",
 ]);
@@ -991,10 +976,7 @@ export class ConversationShareService implements IConversationShareService {
   private readonly anetOneAgentService: ConversationShareAgentService;
   private readonly client: ConversationShareHttpClient;
   private readonly artifactSource: ConversationShareArtifactSource;
-  private readonly confirmPollIntervalMs: number;
-  private readonly confirmPollTimeoutMs: number;
   private readonly now: () => number;
-  private readonly sleep: (delayMs: number) => Promise<void>;
   private readonly progressEmitters = new Map<string, Emitter<ConversationSharePublishProgress>>();
   private readonly importProgressEmitters = new Map<
     string,
@@ -1035,10 +1017,7 @@ export class ConversationShareService implements IConversationShareService {
     this.anetOneAgentService = options.anetOneAgentService;
     this.client = options.client;
     this.artifactSource = options.artifactSource;
-    this.confirmPollIntervalMs = options.confirmPollIntervalMs ?? DEFAULT_CONFIRM_POLL_INTERVAL_MS;
-    this.confirmPollTimeoutMs = options.confirmPollTimeoutMs ?? DEFAULT_CONFIRM_POLL_TIMEOUT_MS;
     this.now = options.now ?? Date.now;
-    this.sleep = options.sleep ?? wait;
     this.anetOneSessionService = options.anetOneSessionService;
     this.download = options.download ?? ((url, init) => fetch(url, { signal: init?.signal }));
     this.downloadTimeoutMs = options.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
@@ -1932,7 +1911,10 @@ export class ConversationShareService implements IConversationShareService {
         typeof existingMarker.sessionId === "string" &&
         existingMarker.sessionId.startsWith("share-import-")
       ) {
-        const sessions = await this.anetOneSessionService.listSessions({ workspacePath, limit: 100 });
+        const sessions = await this.anetOneSessionService.listSessions({
+          workspacePath,
+          limit: 100,
+        });
         const existingSession = sessions.find(
           (item) => item.sessionId === existingMarker.sessionId,
         );
@@ -2772,11 +2754,11 @@ export class ConversationShareService implements IConversationShareService {
       report("uploading", uploadedArtifacts, publicProjection.artifacts.length);
     }
     report("checking", uploadedArtifacts, publicProjection.artifacts.length);
-    const share = await this.confirmUntilReady(preparation.preparation_id, confirmRequest).catch(
-      (error: unknown) => {
+    const share = await this.client
+      .confirm(preparation.preparation_id, confirmRequest)
+      .catch((error: unknown) => {
         throw attachServerRejectionContext(error, { ...rejectionContext, phase: "checking" });
-      },
-    );
+      });
     report("complete", uploadedArtifacts, publicProjection.artifacts.length);
     // 服务端目前不接收 locale，只能把下发的链接改写到界面语言对应的站点；
     // localizeConversationShareUrl 只认已知分享路径形状，其它形状原样保留。
@@ -2984,61 +2966,6 @@ export class ConversationShareService implements IConversationShareService {
         "Conversation artifacts cannot be shared",
         { issues },
       );
-    }
-  }
-
-  private async confirmUntilReady(
-    preparationId: string,
-    request: ConversationShareConfirmRequest,
-  ): Promise<ConversationShareRecord> {
-    let deadline: number | undefined;
-    let lastRequestId: string | undefined;
-    let lastStatus: number | undefined;
-    let lastCode: number | undefined;
-    while (true) {
-      try {
-        return await this.client.confirm(preparationId, request);
-      } catch (error) {
-        if (
-          !(error instanceof ConversationShareClientError) ||
-          error.kind !== "safety_check_pending"
-        ) {
-          throw error;
-        }
-        lastRequestId = error.requestId ?? lastRequestId;
-        lastStatus = error.status ?? lastStatus;
-        lastCode = error.code ?? lastCode;
-
-        // 3215 是后端安全检查的非终态，同一 preparation/DTO 必须串行重试；
-        // 不能重新 prepare，也不能无限等待。
-        const currentTime = this.now();
-        deadline ??= currentTime + this.confirmPollTimeoutMs;
-        const remainingMs = deadline - currentTime;
-        if (remainingMs <= 0) {
-          throw new ConversationShareServiceError(
-            "safety_check_timeout",
-            "Conversation share safety check timed out",
-            {
-              ...(lastRequestId === undefined ? {} : { requestId: lastRequestId }),
-              ...(lastStatus === undefined ? {} : { status: lastStatus }),
-              ...(lastCode === undefined ? {} : { code: lastCode }),
-            },
-          );
-        }
-        const requestedDelayMs = error.retryAfterMs ?? this.confirmPollIntervalMs;
-        await this.sleep(Math.min(requestedDelayMs, remainingMs));
-        if (this.now() >= deadline) {
-          throw new ConversationShareServiceError(
-            "safety_check_timeout",
-            "Conversation share safety check timed out",
-            {
-              ...(lastRequestId === undefined ? {} : { requestId: lastRequestId }),
-              ...(lastStatus === undefined ? {} : { status: lastStatus }),
-              ...(lastCode === undefined ? {} : { code: lastCode }),
-            },
-          );
-        }
-      }
     }
   }
 

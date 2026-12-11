@@ -1306,10 +1306,6 @@ const ptBR: Record<string, string> = {
   "conversationShare.copyFailed": "Não foi possível copiar o link de compartilhamento",
   "conversationShare.error.serviceUnavailable":
     "O serviço de compartilhamento está temporariamente indisponível. Tente novamente mais tarde.",
-  "conversationShare.error.safetyCheckRejected":
-    "O conteúdo não passou na verificação de segurança. Ajuste a conversa ou os arquivos selecionados.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "O serviço de verificação de segurança está indisponível. Tente novamente mais tarde.",
   "conversationShare.error.preparationNotFound":
     "A preparação do compartilhamento não está mais disponível. Gere um novo link.",
   "conversationShare.error.preparationExpired":
@@ -1344,8 +1340,6 @@ const ptBR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Código do erro",
   "conversationShare.error.network":
     "A conexão de compartilhamento foi interrompida ou expirou. Verifique sua rede e tente novamente.",
-  "conversationShare.error.safetyCheckTimeout":
-    "A verificação de segurança do compartilhamento demorou demais. Tente novamente mais tarde.",
   "conversationShare.error.invalidSelection":
     "A conversa selecionada foi alterada. Reabra o painel de compartilhamento e selecione-a novamente.",
   "conversationShare.error.invalidConversation":
@@ -1474,10 +1468,6 @@ const ptBR: Record<string, string> = {
     "A seleção contém {actual} blocos de conteúdo, acima do limite de {limit}. Selecione menos turnos.",
   "conversationShare.issue.preparationStale":
     "Esta tentativa de compartilhamento não é mais válida. Gere o link novamente.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "O texto da conversa não passou na verificação de segurança. Selecione menos turnos ou ajuste a seleção e tente novamente.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} no turno {turnOrdinal} não passou na verificação de segurança. Desmarque o turno ou remova o arquivo e tente novamente.",
   "conversationShare.issue.details": "Detalhes do erro",
   "conversationShare.issue.requestIdLabel": "ID da solicitação no servidor",
   "conversationShare.issue.requestId": "ID da solicitação no servidor: {requestId}",

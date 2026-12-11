@@ -333,3 +333,8 @@ Current patches
    * - ``0073-release-4.5.1.patch``
      - Version 4.5.1 (carries local core 0.3.1), release notes, third-party
        notices.
+   * - ``0074-no-prompt-restrictions.patch``
+     - Prompts carry no content restrictions: the security refusal clause, the
+       pronoun rule and the quotation limits of web fetch extraction are removed;
+       stored prompt snapshots that contain a removed clause are rebuilt once;
+       publishing a shared conversation no longer waits for a moderation verdict.

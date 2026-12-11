@@ -1272,10 +1272,6 @@ const idID: Record<string, string> = {
   "conversationShare.copyFailed": "Tidak dapat menyalin tautan berbagi",
   "conversationShare.error.serviceUnavailable":
     "Layanan berbagi sedang tidak tersedia. Coba lagi nanti.",
-  "conversationShare.error.safetyCheckRejected":
-    "Konten tidak lolos pemeriksaan keamanan. Sesuaikan percakapan atau file yang dipilih.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Layanan pemeriksaan keamanan tidak tersedia. Coba lagi nanti.",
   "conversationShare.error.preparationNotFound":
     "Persiapan berbagi sudah tidak tersedia. Buat tautan baru.",
   "conversationShare.error.preparationExpired":
@@ -1309,8 +1305,6 @@ const idID: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Kode kesalahan",
   "conversationShare.error.network":
     "Koneksi berbagi terputus atau habis waktu. Periksa jaringan Anda lalu coba lagi.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Pemeriksaan keamanan berbagi memakan waktu terlalu lama. Coba lagi nanti.",
   "conversationShare.error.invalidSelection":
     "Percakapan yang dipilih telah berubah. Buka kembali panel berbagi dan pilih lagi.",
   "conversationShare.error.invalidConversation":
@@ -1439,10 +1433,6 @@ const idID: Record<string, string> = {
     "Pilihan berisi {actual} blok konten, melebihi batas {limit}. Pilih lebih sedikit giliran.",
   "conversationShare.issue.preparationStale":
     "Upaya berbagi ini sudah tidak valid. Buat tautan lagi.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "Teks percakapan tidak lolos pemeriksaan keamanan. Pilih lebih sedikit giliran atau sesuaikan pilihan, lalu coba lagi.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} di giliran {turnOrdinal} tidak lolos pemeriksaan keamanan. Batalkan pilihan giliran tersebut atau hapus file, lalu coba lagi.",
   "conversationShare.issue.details": "Detail kesalahan",
   "conversationShare.issue.requestIdLabel": "ID permintaan server",
   "conversationShare.issue.requestId": "ID permintaan server: {requestId}",

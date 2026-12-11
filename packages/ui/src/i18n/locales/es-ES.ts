@@ -1322,10 +1322,6 @@ const esES: Record<string, string> = {
   "conversationShare.copyFailed": "No se pudo copiar el enlace",
   "conversationShare.error.serviceUnavailable":
     "El servicio para compartir no está disponible temporalmente. Inténtalo más tarde.",
-  "conversationShare.error.safetyCheckRejected":
-    "El contenido no superó la comprobación de seguridad. Ajusta la conversación o los archivos seleccionados.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "El servicio de comprobación de seguridad no está disponible. Inténtalo más tarde.",
   "conversationShare.error.preparationNotFound":
     "La preparación para compartir ya no está disponible. Genera un nuevo enlace.",
   "conversationShare.error.preparationExpired":
@@ -1361,8 +1357,6 @@ const esES: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Código de error",
   "conversationShare.error.network":
     "La conexión se interrumpió o agotó el tiempo de espera. Comprueba tu red e inténtalo de nuevo.",
-  "conversationShare.error.safetyCheckTimeout":
-    "La comprobación de seguridad tardó demasiado. Inténtalo más tarde.",
   "conversationShare.error.invalidSelection":
     "La conversación seleccionada cambió. Vuelve a abrir el panel para compartir y selecciónala de nuevo.",
   "conversationShare.error.invalidConversation":
@@ -1491,10 +1485,6 @@ const esES: Record<string, string> = {
     "La selección contiene {actual} bloques de contenido, por encima del límite de {limit}. Selecciona menos turnos.",
   "conversationShare.issue.preparationStale":
     "Este intento de compartir ya no es válido. Vuelve a generar el enlace.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "El texto de la conversación no superó la comprobación de seguridad. Selecciona menos turnos o ajusta la selección e inténtalo de nuevo.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{artifactDisplayName} en el turno {turnOrdinal} no superó la comprobación de seguridad. Deselecciona el turno o elimina el archivo e inténtalo de nuevo.",
   "conversationShare.issue.details": "Detalles del error",
   "conversationShare.issue.requestIdLabel": "ID de solicitud del servidor",
   "conversationShare.issue.requestId": "ID de solicitud del servidor: {requestId}",

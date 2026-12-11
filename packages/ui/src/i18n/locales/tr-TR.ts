@@ -1283,10 +1283,6 @@ const trTR: Record<string, string> = {
   "conversationShare.copyFailed": "Paylaşım bağlantısı kopyalanamadı",
   "conversationShare.error.serviceUnavailable":
     "Paylaşım hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
-  "conversationShare.error.safetyCheckRejected":
-    "İçerik güvenlik denetiminden geçemedi. Seçtiğiniz sohbeti veya dosyaları değiştirin.",
-  "conversationShare.error.safetyCheckUnavailable":
-    "Güvenlik denetimi hizmeti kullanılamıyor. Daha sonra tekrar deneyin.",
   "conversationShare.error.preparationNotFound":
     "Paylaşım için hazırlanan kayda artık erişilemiyor. Yeni bir bağlantı oluşturun.",
   "conversationShare.error.preparationExpired":
@@ -1320,8 +1316,6 @@ const trTR: Record<string, string> = {
   "conversationShare.issue.codeLabel": "Hata kodu",
   "conversationShare.error.network":
     "Paylaşım bağlantısı kesildi veya zaman aşımına uğradı. Ağ bağlantınızı kontrol edip tekrar deneyin.",
-  "conversationShare.error.safetyCheckTimeout":
-    "Paylaşımın güvenlik denetimi zaman aşımına uğradı. Daha sonra tekrar deneyin.",
   "conversationShare.error.invalidSelection":
     "Seçili sohbet değişti. Paylaşım panelini yeniden açıp sohbeti tekrar seçin.",
   "conversationShare.error.invalidConversation":
@@ -1449,10 +1443,6 @@ const trTR: Record<string, string> = {
     "Seçimdeki içerik bloğu sayısı ({actual}) izin verilen sınırı ({limit}) aşıyor. Daha az tur seçin.",
   "conversationShare.issue.preparationStale":
     "Bu paylaşım denemesi artık geçerli değil. Bağlantıyı yeniden oluşturun.",
-  "conversationShare.issue.conversationSafetyRejected":
-    "Sohbet metni güvenlik denetiminden geçemedi. Daha az tur seçin veya seçiminizi değiştirin, ardından yeniden deneyin.",
-  "conversationShare.issue.artifactSafetyRejected":
-    "{turnOrdinal}. turdaki {artifactDisplayName} güvenlik denetiminden geçemedi. Turu seçimden çıkarın veya dosyayı kaldırın, ardından yeniden deneyin.",
   "conversationShare.issue.details": "Hata ayrıntıları",
   "conversationShare.issue.requestIdLabel": "Sunucu istek kimliği",
   "conversationShare.issue.requestId": "Sunucu istek kimliği: {requestId}",

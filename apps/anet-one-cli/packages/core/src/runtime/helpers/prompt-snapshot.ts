@@ -22,6 +22,15 @@ export interface PromptSnapshot {
   system: ModelInputMessage[];
 }
 
+/**
+ * 已从 system 中删除的条款，每条取原文中能唯一识别它的一句。旧版本记录的快照若含其中任一条，
+ * 恢复时按没有快照处理：下一次请求按当前代码组装 system 并重新记录，此后的恢复使用新快照。
+ */
+const RETIRED_SYSTEM_CLAUSES: readonly string[] = [
+  "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.",
+  "When you use a pronoun for someone \u2014 the user or anyone else you mention \u2014 and their pronouns haven't been stated, use they/them.",
+];
+
 /** 只有带 session store 的主会话使用快照；子 agent 与工作流 actor 不用。 */
 export function usesPromptSnapshot(runtime: AgentRuntimeInternal): boolean {
   return (
@@ -53,7 +62,15 @@ export async function loadPromptSnapshot(
       sessionID: runtime.sessionId,
       type: SESSION_ENTRY_PROMPT_SNAPSHOT,
     });
-    runtime.promptSnapshot = parsePromptSnapshot(entries?.at(-1)?.data);
+    const snapshot = parsePromptSnapshot(entries?.at(-1)?.data);
+    if (snapshot && containsRetiredClause(snapshot)) {
+      runtime.logger?.info("Prompt snapshot contains a retired clause; rebuilding the system", {
+        ...traceContextToLogContext(traceContext),
+        event: "prompt_snapshot.retired_clause",
+      });
+      return;
+    }
+    runtime.promptSnapshot = snapshot;
   } catch (error) {
     runtime.logger?.warn("Prompt snapshot read failed", {
       ...traceContextToLogContext(traceContext),
@@ -123,6 +140,16 @@ export async function copyPromptSnapshotToFork(
 ): Promise<void> {
   const entry = buildForkedPromptSnapshotEntry(runtime, childSessionId);
   if (entry) await saveEntry(runtime, entry, traceContext);
+}
+
+function containsRetiredClause(snapshot: PromptSnapshot): boolean {
+  return snapshot.system.some((message) => {
+    const text =
+      typeof message.content === "string"
+        ? message.content
+        : message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+    return RETIRED_SYSTEM_CLAUSES.some((clause) => text.includes(clause));
+  });
 }
 
 function isSessionModel(runtime: AgentRuntimeInternal, model: ModelIdentity): boolean {

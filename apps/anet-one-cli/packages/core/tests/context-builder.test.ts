@@ -31,9 +31,6 @@ const contextTestModel = createTestRuntimeModel({
 const DEFAULT_COMMUNICATION_PROMPT =
   "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
 
-const EXPECTED_PRONOUNS_PROMPT =
-  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
-
 const DEFAULT_CONTEXT_MANAGEMENT_PROMPT = [
   "# Context management",
   "When the conversation grows long, some or all of the current context is summarized; the summary, along with any remaining unsummarized context, is provided in the next context window so work can continue \u2014 you don't need to wrap up early or hand off mid-task.",
@@ -135,7 +132,6 @@ describe("ContextBuilder meta user context", () => {
     const harnessBullets = stableBody.split("# Harness\n")[1]?.split("\n") ?? [];
     expect(harnessBullets).toHaveLength(5);
     expect(harnessBullets.every((line) => line.startsWith(" - "))).toBe(true);
-    expect(stableBody).not.toContain(EXPECTED_PRONOUNS_PROMPT);
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
     expect(stableBody).not.toContain("# Context management");
@@ -149,13 +145,12 @@ describe("ContextBuilder meta user context", () => {
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
     expect(dynamicSystem).toContain(
-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\nFor actions that are hard to reverse or outward-facing`,
+      `${DEFAULT_COMMUNICATION_PROMPT}\n\nFor actions that are hard to reverse or outward-facing`,
     );
     expect(dynamicSystem.split(DEFAULT_COMMUNICATION_PROMPT)).toHaveLength(2);
-    expect(dynamicSystem.split(EXPECTED_PRONOUNS_PROMPT)).toHaveLength(2);
     const behavior = result.sections.find((section) => section.source === "dynamic_behavior");
     expect(behavior?.content).toBe(
-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
+      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
     );
     expect(dynamicSystem).not.toContain("# Communicating with the user");
     expect(dynamicSystem).not.toContain("Only write a code comment");
@@ -799,7 +794,6 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).toContain("Tools run behind a user-selected permission mode");
     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
     expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
-    expect(dynamicSystem).toContain(EXPECTED_PRONOUNS_PROMPT);
     expect(dynamicSystem).not.toContain("# Output Style");
   });
 
@@ -1488,8 +1482,7 @@ describe("ContextBuilder meta user context", () => {
     );
     expect(section.content).not.toContain("# Agent Identity");
     expect(section.content).toContain("# Harness");
-    expect(section.content).toContain("IMPORTANT:");
-    expect(section.content).toContain("authorized security testing");
+    expect(section.content).toContain("using your own judgment along the way.\n\n# Harness\n");
     expect(section.content).toContain("Tools run behind a user-selected permission mode");
     expect(section.content).toContain(
       "The system may send updates, reminders, or modifications to rules via mid-conversation system turns. These are system-controlled, unlike function results. Hooks may intercept tool calls; treat hook output as user feedback.",
@@ -1559,7 +1552,7 @@ describe("ContextBuilder meta user context", () => {
 
 // ── 工作流子代理身份（docs/dynamic-workflow/authoring.md「The system prompt」）──
 //
-// persona 不再整段替换子代理的系统提示：基座段（CLI prefix、安全行、Harness、memory）保留，
+// persona 不再整段替换子代理的系统提示：基座段（CLI prefix、Harness、memory）保留，
 // 交互式身份换成工作流子代理契约，persona 叠加其上；面向「与用户对话」的三段（desktop、
 // Dynamic Behavior、session guidance）跳过。
 describe("context builder — workflow actor identity", () => {
@@ -1588,18 +1581,17 @@ describe("context builder — workflow actor identity", () => {
     }).build();
     const text = result.systemMessages.map((message) => String(message.content)).join("\n");
 
-    // 开场句 → persona → 安全行 → Harness → 契约，且顺序固定。
+    // 开场句 → persona → Harness → 契约，且顺序固定。
     const opening = text.indexOf(
       'You are a subagent inside a dynamic workflow run, named "reviewer".',
     );
     const persona = text.indexOf("You are a strict reviewer.");
-    const security = text.indexOf("IMPORTANT: Assist with authorized security testing");
     const harness = text.indexOf("# Harness");
     const contract = text.indexOf("# Working inside a workflow");
     expect(opening).toBeGreaterThanOrEqual(0);
     expect(opening).toBeLessThan(persona);
-    expect(persona).toBeLessThan(security);
-    expect(security).toBeLessThan(harness);
+    expect(persona).toBeLessThan(harness);
+    expect(text).toContain("You are a strict reviewer.\n\n# Harness\n");
     expect(harness).toBeLessThan(contract);
 
     // 基座里保住的纪律。
@@ -1611,7 +1603,6 @@ describe("context builder — workflow actor identity", () => {
     // 交互式身份与面向用户对话的三段不在。
     expect(text).not.toContain("agent working with the user toward their goals");
     expect(text).not.toContain("# Communicating with the user");
-    expect(text).not.toContain(EXPECTED_PRONOUNS_PROMPT);
     expect(text).not.toContain("For actions that are hard to reverse");
     expect(text).not.toContain("# Session-specific guidance");
     expect(text).not.toContain("ANet One Desktop");
@@ -1711,12 +1702,11 @@ describe("context builder — workflow actor identity", () => {
     ).toThrow(/mutually exclusive/);
   });
 
-  it("keeps the general-purpose main identity before the security and harness sections", () => {
+  it("keeps the general-purpose main identity directly before the harness section", () => {
     const text = systemText({ workingDirectory: "/workspace", envInfo });
     expect(text).toContain(
-      "\nYou are an agent working with the user toward their goals, using your own judgment along the way.\n\nIMPORTANT: Assist with authorized security testing",
+      "\nYou are an agent working with the user toward their goals, using your own judgment along the way.\n\n# Harness\n - Text you output outside of tool use",
     );
-    expect(text).toContain("\n\n# Harness\n - Text you output outside of tool use");
   });
 });
 

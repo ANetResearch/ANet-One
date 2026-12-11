@@ -111,6 +111,13 @@ which the application shows as a refusal with a retry action. The public share
 page requests previews anonymously from the configured share origin, or from
 its own origin when none is set.
 
+The protocol has no moderation step. The upload acknowledgement carries no
+review status, publishing sends a single confirm request and does not wait for
+a review result, and a refusal with a code the application does not recognise
+is shown as a generic failure that can be retried. Any content policy belongs to
+whoever operates the share service. The privacy confirmation before publishing
+and the structural, path and SVG checks on shared content remain.
+
 Remote control
 ==============
 

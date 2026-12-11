@@ -188,8 +188,8 @@ function readRetryAfterMs(headers: Headers): number | undefined {
 const MAX_DISPLAYED_RATE_LIMIT_RETRY_AFTER_MS = 10 * 60_000;
 
 /**
- * 修复原因：此前只为 3215 解析 Retry-After，429 / 3002 的错误永远没有 retryAfterMs，
- * UI 的“请 N 秒后重试”分支不可达。限流等待只用于提示，超过上限的值丢弃，不截断成错误秒数。
+ * 限流（429 / 3002）时解析 Retry-After，供 UI 显示“请 N 秒后重试”。
+ * 限流等待只用于提示，超过上限的值丢弃，不截断成错误秒数。
  */
 function readRateLimitRetryAfterMs(headers: Headers): number | undefined {
   const retryAfterMs = readRetryAfterMs(headers);
@@ -199,9 +199,8 @@ function readRateLimitRetryAfterMs(headers: Headers): number | undefined {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
-// confirm 期间服务端同步跑安全检查，单次请求会被挂住远超 30s（实测 50s+ 被 abort）。只放宽这一个
-// 端点：全局抬到 2min 会让断网时的能力发现也僵 2min。与 confirmUntilReady 的轮询超时无关——
-// 后者管的是服务端已返回 pending 之后的重试窗口，救不了请求本身。
+// confirm 期间服务端同步校验并发布，单次请求可能远超 30s（实测 50s+ 被 abort）。只放宽这一个
+// 端点：全局抬到 2min 会让断网时的能力发现也僵 2min。
 const CONFIRM_TIMEOUT_MS = 120_000;
 // uploadArtifact 不能沿用 30s 默认超时——confirm 单请求会被挂 50s+，更大的
 // artifact 在慢速上行上必然超时，且上传无自动重试，超时即整个发布失败。按体积动态放宽：
@@ -526,11 +525,7 @@ export class ConversationShareHttpClient {
         const { code, data: rejection, logid } = parsedError.data;
         const kind = classifyConversationShareError(response.status, code);
         const retryAfterMs =
-          code === 3215
-            ? readRetryAfterMs(response.headers)
-            : kind === "rate_limited"
-              ? readRateLimitRetryAfterMs(response.headers)
-              : undefined;
+          kind === "rate_limited" ? readRateLimitRetryAfterMs(response.headers) : undefined;
         const requestId = responseRequestId ?? logid;
         log.warn(undefined, "conversation share API request rejected", {
           path,
@@ -595,7 +590,6 @@ export class ConversationShareHttpClient {
         "artifact_id",
         "size_bytes",
         "sha256",
-        "safety_status",
         "projection",
         "rows",
         "artifacts",
