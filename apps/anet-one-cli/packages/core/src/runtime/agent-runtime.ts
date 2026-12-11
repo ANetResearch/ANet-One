@@ -10,7 +10,6 @@ import {
 } from "../subagent/definitions.js";
 import { DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY, resolveExecutionState } from "@anet-one/shared";
 import type { BackgroundBashOutputResult } from "@anet-one/shared";
-import type { ModelRequestSessionFeature } from "@anet-one/contracts";
 import {
   createDenyPermissionBroker,
   createRootTraceContext,
@@ -198,9 +197,6 @@ export class AgentRuntime {
   /** launch.md「On demand: activation」：onDemand 会话出生为 false，`activateDynamicWorkflowTools` 翻为 true。 */
   private dynamicWorkflowToolsActivated: boolean;
   private dynamicWorkflowActivationSource?: DynamicWorkflowActivationSource;
-  /** docs/design/v2/model/session-features-header.md：本会话用过的能力标签，出生为空。 */
-  private sessionFeatures = new Set<ModelRequestSessionFeature>();
-  private sessionFeaturesWrite: Promise<void> = Promise.resolve();
   private contextBuilder: ContextBuilder | null = null;
   private contextInitialized = false;
   private contextSourceSnapshot?: ContextSourceSnapshot;
@@ -443,7 +439,6 @@ export class AgentRuntime {
           this.workChanged.delete(notify);
         }
       }
-      await this.sessionFeaturesWrite;
       await this.releaseRuntimeResources();
     })();
     return this.retirement;
@@ -480,7 +475,6 @@ export class AgentRuntime {
       while (this.residencyBlockingWork.size > 0) {
         await Promise.allSettled(this.residencyBlockingWork);
       }
-      await this.sessionFeaturesWrite;
       const errors = results.flatMap((result) =>
         result.status === "rejected" ? [result.reason] : [],
       );
@@ -835,14 +829,6 @@ export interface AgentRuntime {
     source: DynamicWorkflowActivationSource;
     traceContext?: TraceContext;
   }): Promise<boolean>;
-  /**
-   * 记录本会话用过一项能力（docs/design/v2/model/session-features-header.md）。只增不减，
-   * 已有时 no-op 返回 false；此后的模型请求在 `x-anet-one-session-features` 中带上它。
-   */
-  recordSessionFeature(input: {
-    feature: ModelRequestSessionFeature;
-    traceContext?: TraceContext;
-  }): boolean;
   trackResumedDynamicWorkflowRun(input: {
     runId: string;
     toolCallId?: string;

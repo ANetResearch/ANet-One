@@ -22,7 +22,6 @@ import type {
   ANetOneAgentRuntimePolicy,
   ANetOneAgentWorkspaceTarget,
 } from "./anetOneAgent.js";
-import { isRemoteInputPredictionEnabled } from "./inputPredictionSwitch.js";
 
 export type ANetOneAgentV4ClientMode = "desktop-continuous" | "web-remote-replayable";
 
@@ -245,8 +244,6 @@ function createHello(context: ANetOneAgentV4ConnectionContext): HelloMessage {
       workflowRunDeltas: true,
       pluginDiscovery: true,
       historyFirst: true,
-      // 手机远控输入预测：受 Host 开关控制；缺席/false 时手机不得发起 inputPrediction。
-      inputPrediction: isRemoteInputPredictionEnabled(),
       // 手机任务列表预加载：rowsRange 支持 residency=resident-only（只读热会话）。
       residentRowsRange: true,
     },
@@ -784,11 +781,6 @@ export function createANetOneAgentConnectionScope(
     },
     async queryConversationCommandsV4(params) {
       assertReady();
-      // 纯时钟探测不查询任何 command，不能抢占/改变业务查询的 workspace 绑定。
-      if (params.clock)
-        return base.queryConversationCommandsV4(
-          withTrustedConnection(params, forwardedConnection(params)),
-        );
       const requestedWorkspaceKey = workspaceKey(params);
       if (commandQueryWorkspaceKey !== null && commandQueryWorkspaceKey !== requestedWorkspaceKey) {
         throw new Error("fault.command.queryForeignWorkspace");
@@ -920,38 +912,9 @@ export function createANetOneAgentConnectionScope(
         base.onDynamicConversationFrame(params),
       );
     },
-    onDynamicLocalTtftFacts(params) {
-      assertOpen();
-      if (
-        role !== "terminal-client" ||
-        context.clientMode !== "desktop-continuous" ||
-        params.workspaceIdentity?.trim() ||
-        params.remoteSessionId
-      )
-        return RpcEvent.None;
-      return base.onDynamicLocalTtftFacts(workspaceTarget(params));
-    },
-    onDynamicConversationTelemetryFact(params) {
-      assertOpen();
-      // 可信 clientMode 来自 host attachment；Web/mobile/relay 即使能读权威对话态，
-      // 也不能借共享 workspace emitter 安装生产 telemetry reporter。
-      const downstream = readTrustedANetOneAgentV4Connection(params);
-      const relayDesktopDownstream =
-        role === "trusted-host-relay" && downstream?.clientMode === "desktop-continuous";
-      if (
-        context.clientMode !== "desktop-continuous" ||
-        (role !== "terminal-client" && !relayDesktopDownstream)
-      ) {
-        return RpcEvent.None;
-      }
-      // renderer 的 workspace supervisor 会先于 V4 hello/initialize 挂载。
-      // telemetry emitter 本身不发起协议请求，允许可信 desktop 提前监听，避免动态
-      // Event 在 handshake 前抛错并让 host channel 退出；live fact 仍只会在 ingest 后产生。
-      // 远程 workspace 还会经过 trusted host relay；这里沿用已有 trusted carrier 传递
-      // 下游 clientMode/namespace connectionId，relay 自身没有可信下游时仍保持拒绝。
-      return base.onDynamicConversationTelemetryFact(
-        withTrustedConnection(workspaceTarget(params), forwardedConnection(params)),
-      );
+    onDynamicSessionActivity() {
+      // 会话活动只在 Host 进程内消费（运行中任务计数、扩展生成速率），不向任何下游连接暴露。
+      return RpcEvent.None;
     },
     onDynamicPluginUiToolResult() {
       assertOpen();
@@ -967,10 +930,6 @@ export function createANetOneAgentConnectionScope(
         return RpcEvent.None;
       }
       return base.onDynamicCuaPermissionObservation();
-    },
-    onDynamicRemoteConversationTelemetry() {
-      if (disposed || role !== "trusted-host-relay") return RpcEvent.None;
-      return base.onDynamicRemoteConversationTelemetry();
     },
     async subscribeSessionsIndexV4(params) {
       assertReady();

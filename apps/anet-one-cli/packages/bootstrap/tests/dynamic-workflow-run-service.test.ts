@@ -281,8 +281,6 @@ interface HarnessOptions {
    * **缺省不接**：本文件其余全部用例因此同时充当「宿主无常驻概念时行为不变」的回归。
    */
   registerResidencyBlockingWork?: (work: Promise<unknown>) => void;
-  /** 发起锚点解析（apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md「Token telemetry for subagents」）：缺省即宿主没有活动轮。 */
-  resolveLaunchInputId?: (trace: { turnId?: string }) => string | undefined;
   /** 让 resumeFromStore 抛 SessionNotFound（会话被清理的回退用例）。 */
   resumeSessionMissing?: boolean;
   /**
@@ -505,9 +503,6 @@ function makeHarness(options: HarnessOptions = {}): Harness {
   const service = createDynamicWorkflowRunService({
     ...(options.availableParallelism ? { availableParallelism: options.availableParallelism } : {}),
     ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
-    ...(options.resolveLaunchInputId === undefined
-      ? {}
-      : { resolveLaunchInputId: options.resolveLaunchInputId }),
     ...(options.sessionStore === undefined ? {} : { actorTranscriptStore: options.sessionStore }),
     ...(options.artifactStore === undefined ? {} : { artifactStore: options.artifactStore }),
     // 只为把「会话静默」的有界等待缩到毫秒级（amend 接续在飞 ask 的闸门，见
@@ -2527,62 +2522,20 @@ describe("dynamic workflow run service — 本 run 的脚本文件", () => {
   });
 });
 
-describe("dynamic workflow run service — 发起锚点（apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md「Token telemetry for subagents」）", () => {
-  const anchoredEvents = (harness: Harness) =>
-    harness.runEvents.filter(
-      (event) => event.eventType === "actor-created" || event.eventType === "run-settled",
-    );
-
-  it("活动轮命中 → journal 首条 run-launched 与 actor-created / run-settled 载荷带同一锚点", async () => {
-    const trace = traceFor("anchor-active");
-    const harness = makeHarness({
-      resolveLaunchInputId: (candidate) =>
-        candidate.turnId === trace.turnId ? "launch-input-active" : undefined,
-    });
-    const runId = await submitRun(harness, {
-      cwd: TEST_CWD,
-      parentSessionId: createSessionId("anchor-parent"),
-      scriptText: TYPED_SCRIPT,
-      toolCallId: "tool-anchor",
-      trace,
-    });
-    await settle(harness, runId);
-
-    const events = harness.journal.listEvents(runId, { types: "all", reportItems: "all" });
-    expect(events.slice(0, 2).map((stored) => stored.event.type)).toEqual([
-      "run-started",
-      "run-launched",
-    ]);
-    expect(events[1]?.event).toMatchObject({
-      inputId: "launch-input-active",
-      toolCallId: "tool-anchor",
-    });
-    const anchored = anchoredEvents(harness);
-    expect(anchored.map((event) => event.eventType)).toEqual(["actor-created", "run-settled"]);
-    expect(anchored.every((event) => event.launchInputId === "launch-input-active")).toBe(true);
-    // 其余事件不带派生字段：锚点只在归属的两个时刻需要。
-    expect(
-      harness.runEvents
-        .filter((event) => event.eventType === "node-queued")
-        .every((event) => event.launchInputId === undefined),
-    ).toBe(true);
-  });
-
+describe("dynamic workflow run service — run-launched 元数据", () => {
   it("submit 的 phaseNames 落进 run-launched（journal 是唯一副本，冷重放免费重建）", async () => {
     const harness = makeHarness();
     const runId = await submitRun(harness, {
       cwd: TEST_CWD,
-      launchInputId: "launch-input-phases",
       phaseNames: ["Research", "Write"],
       scriptText: TYPED_SCRIPT,
-      trace: traceFor("anchor-phases"),
+      trace: traceFor("launch-phases"),
     });
     await settle(harness, runId);
     expect(
       harness.journal.listEvents(runId, { types: "all", reportItems: "all" })[1]?.event,
     ).toEqual({
       type: "run-launched",
-      inputId: "launch-input-phases",
       phaseNames: ["Research", "Write"],
     });
   });
@@ -2591,58 +2544,36 @@ describe("dynamic workflow run service — 发起锚点（apps/anet-one-cli/pack
     const harness = makeHarness();
     const runId = await submitRun(harness, {
       cwd: TEST_CWD,
-      launchInputId: "launch-input-alongside",
       phaseNames: ["A", "B", "C"],
       phaseAlongside: [[], [0], []],
       scriptText: TYPED_SCRIPT,
-      trace: traceFor("anchor-alongside"),
+      trace: traceFor("launch-alongside"),
     });
     await settle(harness, runId);
     expect(
       harness.journal.listEvents(runId, { types: "all", reportItems: "all" })[1]?.event,
     ).toEqual({
       type: "run-launched",
-      inputId: "launch-input-alongside",
       phaseNames: ["A", "B", "C"],
       phaseAlongside: [[], [0], []],
     });
   });
 
-  it("显式 launchInputId（中枢直接启动）优先于活动轮解析", async () => {
-    const harness = makeHarness({ resolveLaunchInputId: () => "active-should-lose" });
-    const runId = await submitRun(harness, {
-      cwd: TEST_CWD,
-      launchInputId: "launch-input-direct",
-      scriptText: TYPED_SCRIPT,
-      trace: traceFor("anchor-direct"),
-    });
-    await settle(harness, runId);
-    expect(
-      harness.journal.listEvents(runId, { types: "all", reportItems: "all" })[1]?.event,
-    ).toMatchObject({
-      inputId: "launch-input-direct",
-    });
-    expect(
-      anchoredEvents(harness).every((event) => event.launchInputId === "launch-input-direct"),
-    ).toBe(true);
-  });
-
-  it("没有解析器也没有显式值 → 铸 UUID v7 锚点", async () => {
+  it("actor-created 与 run-settled 进度载荷不带发起锚点", async () => {
     const harness = makeHarness();
     const runId = await submitRun(harness, {
       cwd: TEST_CWD,
+      parentSessionId: createSessionId("launch-parent"),
       scriptText: TYPED_SCRIPT,
-      trace: traceFor("anchor-minted"),
+      toolCallId: "tool-launch",
+      trace: traceFor("launch-no-anchor"),
     });
     await settle(harness, runId);
     const launched = harness.journal.listEvents(runId, { types: "all", reportItems: "all" })[1]
       ?.event;
-    expect(launched?.type).toBe("run-launched");
-    const inputId = launched?.type === "run-launched" ? launched.inputId : "";
-    expect(inputId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
-    );
-    expect(anchoredEvents(harness).every((event) => event.launchInputId === inputId)).toBe(true);
+    expect(launched).toMatchObject({ type: "run-launched", toolCallId: "tool-launch" });
+    expect(launched).not.toHaveProperty("inputId");
+    expect(harness.runEvents.every((event) => !("launchInputId" in event))).toBe(true);
   });
 });
 

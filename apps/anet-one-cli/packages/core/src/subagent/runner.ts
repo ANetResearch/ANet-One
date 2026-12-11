@@ -2772,7 +2772,7 @@ function enqueueBackgroundNotification(
         title: task.description.trim() || taskId,
         workId: taskId,
         // 通知文本与结构化终态出自同一份输入，App 不解析文本。中间通知（parked）不是终态，不带
-        // subagentResult，也不计入「消费了后台 Agent 结果」的埋点（见 isBackgroundSubagentNotice）。
+        // subagentResult（见 isBackgroundSubagentNotice）。
         ...(notification.status === "parked"
           ? { subagentInterim: true as const }
           : {

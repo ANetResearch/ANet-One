@@ -60,8 +60,6 @@ export function toProgressPayload(input: {
   runId: string;
   sequence: number;
   toolCallId?: string;
-  /** run 的锚点 inputId；只在 actor-created / run-settled 上派生（子代理归属的两个时刻）。 */
-  launchInputId?: string;
   /** 修订 run 的前驱；只在 `run-started` 上派生（卡片的「调整自 run X」）。 */
   resumedFrom?: string;
   /**
@@ -111,7 +109,6 @@ export function toProgressPayload(input: {
     runId,
     sequence,
     toolCallId,
-    launchInputId,
     resumedFrom,
     concurrencyCeiling,
     subagentModel,
@@ -168,12 +165,6 @@ export function toProgressPayload(input: {
                   : protocolEvent.payload,
     ...(protocolEvent.truncated ? { truncated: true } : {}),
     ...(actorRef === undefined ? {} : { actorSessionId: mintActorSessionId(runId, actorRef) }),
-    // 第三个派生字段（apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md「Token telemetry for subagents」）：埋点事实层只在这两种事件上
-    // 需要锚点——actor-created 登记子代理归属，run-settled 结算该 run 全部子代理。
-    ...((event.type === "actor-created" || event.type === "run-settled") &&
-    launchInputId !== undefined
-      ? { launchInputId }
-      : {}),
   };
 }
 

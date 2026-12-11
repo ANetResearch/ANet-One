@@ -1950,14 +1950,10 @@ describe("AgentRuntime tool loop", () => {
     expect(secondRequestText).toContain("tool-ok");
     expect(secondRequestText).toContain("<task-notification>");
     expect(secondRequestText).toContain("<task-id>active-loop-bg</task-id>");
-    const completedTurns = (await eventStore.getEvents(sessionId))
-      .filter((event) => event.type === SessionEventType.TurnComplete)
-      .map(
-        (event) =>
-          (event.payload as { backgroundSubagentResultConsumed?: boolean })
-            .backgroundSubagentResultConsumed,
-      );
-    expect(completedTurns).toContain(true);
+    const completedTurns = (await eventStore.getEvents(sessionId)).filter(
+      (event) => event.type === SessionEventType.TurnComplete,
+    );
+    expect(completedTurns).toHaveLength(1);
   });
 
   it("drains a subagent message before the next active tool-loop model request", async () => {

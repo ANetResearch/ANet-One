@@ -411,7 +411,6 @@ export const PlatformChannels = {
   RendererActionTraceConfigChanged: "anet-one:renderer-action-trace-config-changed",
   /** Renderer → Main：发送已结束的 ui_action batch。 */
   ReportRendererActionTraceBatch: "anet-one:report-renderer-action-trace-batch",
-  ReportLocalTtftBatch: "anet-one:report-local-ttft-batch",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
   ShowTaskNotification: "anet-one:show-task-notification",
   /** Main → Preload：通知 renderer 播放任务通知提示音 */

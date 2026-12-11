@@ -1,6 +1,5 @@
 /* eslint-disable max-lines -- Desktop renderer bridge 聚合平台、远端 attachment 与启动编排契约。 */
 import { DatabaseStartupAdmission } from "./databaseStartupAdmission.js";
-import { initializeDesktopLocalTtft } from "./local-ttft/contract.js";
 import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
 import {
@@ -158,7 +157,6 @@ const desktopPlatform = createDesktopPlatform({
 });
 const restartAfterCrash = () =>
   desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
-initializeDesktopLocalTtft(desktopPlatform);
 initializeDesktopUserActionTrace({
   platform: desktopPlatform,
   isLocalDevelopmentRuntime,

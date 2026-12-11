@@ -46,7 +46,6 @@ import type {
 } from "../model/index.js";
 import { createModelUsageSummary } from "../model/index.js";
 import type { CheckpointCreatedPayload, RewindTriggeredPayload } from "../rewind/index.js";
-import type { SkillTelemetryMetadata } from "../skills/index.js";
 import type {
   ModelApiErrorPhase,
   ModelFailureExceptionKind,
@@ -132,7 +131,6 @@ export const SessionEventType = {
   StreamRecoveryRetryStarted: "stream_recovery_retry_started",
   StreamRecoveryBlocked: "stream_recovery_blocked",
   ModelNetworkStatus: "model_network_status",
-  ModelAnomalyWarning: "model_anomaly_warning",
   NetworkRequestStatus: "network_request_status",
   ModelComplete: "model_complete",
   ModelError: "model_error",
@@ -509,12 +507,6 @@ export function boundWorkflowLaunchMeta(input: WorkflowLaunchMeta): WorkflowLaun
 }
 
 export interface TurnStartedPayloadBase {
-  /** 由持久化接纳历史确认；旧历史无法确认时缺省。 */
-  isFirstMessage?: boolean;
-  /** 当前输入/后台因果链的客户端来源，仅用于统计。 */
-  inputOrigin?: "desktop" | "mobile";
-  /** 执行入口的单调 epoch 毫秒；hooks/持久化发生在 TurnStarted 发布前，不能据发布时间反推执行开始。 */
-  executionStartedAt?: number;
   turnNumber: number;
   input: string;
   /**
@@ -678,10 +670,6 @@ export interface TurnCompletePayload {
   duration: number;
   inputId?: string;
   resultType: TurnResultType;
-  /** 当前 turn 是否消费过来源为 subagent 的后台结果通知。 */
-  backgroundSubagentResultConsumed?: boolean;
-  /** 当前 turn 是否消费过来源为 workflow（dynamic-workflow run）的后台通知。 */
-  workflowResultConsumed?: boolean;
   /** 内部抢占（如 sendQueuedNow）只终止当前 turn，不等价于用户手动 Stop 队列。 */
   preserveQueueAutoDrainOnCancel?: boolean;
 }
@@ -690,10 +678,6 @@ export interface TurnErrorPayload {
   error: ErrorPayload;
   turnPhase: string;
   inputId?: string;
-  /** 当前 turn 是否消费过来源为 subagent 的后台结果通知。 */
-  backgroundSubagentResultConsumed?: boolean;
-  /** 当前 turn 是否消费过来源为 workflow（dynamic-workflow run）的后台通知。 */
-  workflowResultConsumed?: boolean;
 }
 
 export type TurnResultType =
@@ -816,27 +800,6 @@ export interface ModelStreamingPayload {
 }
 
 export type ModelNetworkStatusPayload = ModelNetworkStatusEvent;
-
-export type ModelAnomalyWarningCategory =
-  | "tool_call_budget"
-  | "repeated_tool_call"
-  | "repeated_tool_result"
-  | "repetition_loop"
-  | "provider_finish_mismatch"
-  | "malformed_tool_call";
-
-export type ModelAnomalyWarningSeverity = "info" | "warning";
-
-export interface ModelAnomalyWarningPayload {
-  category: ModelAnomalyWarningCategory;
-  severity: ModelAnomalyWarningSeverity;
-  observedCount?: number;
-  threshold?: number;
-  toolName?: string;
-  toolCallId?: ToolCallId;
-  warningInjected: boolean;
-  modelVisibleMessageId?: MessageId;
-}
 
 export type NetworkRequestSource = "http_client" | "model" | "tool" | "mcp" | "plugin" | "unknown";
 
@@ -968,8 +931,6 @@ export interface ToolCallResultPayload {
   toolCallId: ToolCallId;
   result: ToolResultPayload;
   duration: number;
-  /** Skill metadata 仅用于 telemetry，不进入模型可见的 result.content。 */
-  skillMetadata?: SkillTelemetryMetadata;
   /** 执行时 ToolEntry 的插件归属，不从工具名称推断。 */
   pluginId?: string;
 }
@@ -977,8 +938,6 @@ export interface ToolCallResultPayload {
 export interface ToolCallErrorPayload {
   toolCallId: ToolCallId;
   error: ErrorPayload;
-  /** Skill metadata 仅用于 telemetry，不进入模型可见的错误正文。 */
-  skillMetadata?: SkillTelemetryMetadata;
   /** 执行时 ToolEntry 的插件归属，不从工具名称推断。 */
   pluginId?: string;
 }
@@ -1060,11 +1019,6 @@ export interface DynamicWorkflowRunProgressPayload {
   truncated?: boolean;
   /** 派生字段（toProgressPayload）：`actor-created` 上该子代理会话的 id（driver 铸的 `sess_dwf-…`）。 */
   actorSessionId?: string;
-  /**
-   * 派生字段（与 `actorSessionId` 同类，见 toProgressPayload）：该 run 的 `run-launched.inputId`。
-   * 只挂在 `actor-created` / `run-settled` 两种事件上，供下游把子代理归到发起 run 的那一轮。升级前的 run 没有 `run-launched`，字段缺席。
-   */
-  launchInputId?: string;
 }
 
 export interface PermissionRequestedPayload {
@@ -1228,7 +1182,6 @@ export interface ToolResultPayload {
   success: boolean;
   content: string;
   display?: ToolResultDisplayPayload;
-  perf?: import("../tools/performance.js").ToolExecutionTelemetry;
   error?: ErrorPayload;
   truncated?: boolean;
   originalBytes?: number;
@@ -1365,7 +1318,6 @@ export type SessionEventPayload =
   | StreamRecoveryRetryStartedPayload
   | StreamRecoveryBlockedPayload
   | ModelNetworkStatusPayload
-  | ModelAnomalyWarningPayload
   | NetworkRequestStatusPayload
   | ModelCompletePayload
   | TargetCompletionVerificationPayload

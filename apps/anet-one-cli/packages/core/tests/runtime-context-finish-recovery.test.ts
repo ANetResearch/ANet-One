@@ -152,10 +152,7 @@ describe("context-limit failure recovery", () => {
       const test = createContextRecovery({
         result: { ...EMPTY_CONTEXT_RESULT, usage },
         onCompact() {
-          expect(test.recordModelUsage.mock.calls[0]?.[0]).toMatchObject({
-            status: "error",
-            rawUsage: usage,
-          });
+          expect(test.recordModelUsage.mock.calls[0]?.[0]).toMatchObject({ status: "error" });
           expect((test.runtime as any).lastAssistantCompletedAtMs).toBe(completedAt);
         },
       });
@@ -172,7 +169,6 @@ describe("context-limit failure recovery", () => {
         status: "error",
         contextExceeded: true,
         errorType: "context_exceeded",
-        retryable: false,
       });
       expect(facts.slice(1)).toMatchObject([
         { status: "completed", contextExceeded: false },

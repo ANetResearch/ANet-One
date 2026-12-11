@@ -5,10 +5,7 @@ import {
   type GenerationMetrics,
   type WorkspaceRef,
 } from "@anet-one/shared/extension-host";
-import type {
-  ConversationTelemetryInput,
-  ModelRequestMetricsFact,
-} from "@anet-one/shared/anet-one-protocol-v4";
+import type { SessionActivity } from "@anet-one/shared/anet-one-protocol-v4";
 import type { IANetOneAgentService } from "#src/anet-one-agent/anetOneAgent.js";
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
 import {
@@ -16,19 +13,19 @@ import {
   type WorkbenchState,
 } from "#src/extensions/workbenchState.js";
 
-// 生成速率（docs/plugins/extension-host.md §10）：Window Host 是唯一聚合点。
-// - 流式估算：stream.chunk 字符数 ÷ 除数常量 ÷ 距本请求首个 chunk 的时间，每个请求最多每 500ms 推一次。
-// - 准确值：model.request.metrics 的服务商 output tokens ÷（durationMs − timeToFirstContentMs）。
-// - 只统计主轮请求；没有扩展订阅时不聚合。
-
-/** 主轮请求的 querySource；标题生成、compact、子代理等旁路请求不计入。 */
-const MAIN_TURN_QUERY_SOURCE = "main_turn";
+// 生成速率（docs/plugins/extension-host.md §10）：Window Host 是唯一聚合点，数据来自 `v4/session/activity`
+// 的主轮 generation 活动（Agent 只为主轮请求发出）。
+// - 流式估算：streaming 字符数累计 ÷ 除数常量 ÷ 距本请求首个 streaming 的时间，每个请求最多每 500ms 推一次。
+// - 准确值：completed 的服务商 output tokens ÷（完成时间 − 首个 streaming 时间）。
+// - 没有扩展订阅时不聚合。
 
 interface StreamState {
   requestId: string;
   workspace: WorkspaceRef;
   model: { providerId: string; modelId: string };
-  /** 本请求首个 chunk 的时间（CLI 记录的 occurredAt）。stream.chunk 的 firstChunk 按 part 判定，不能用。 */
+  /** 本次尝试开始的时间（Agent 记录的 occurredAt）。 */
+  startedAt: number;
+  /** 本请求首个 streaming 活动的时间（Agent 记录的 occurredAt）。 */
   firstChunkAt?: number;
   chars: number;
   /** 本地时钟：上一次推送的时间，用于每请求 500ms 节流。 */
@@ -41,51 +38,49 @@ export interface GenerationPump {
 }
 
 export function createGenerationPump(deps: {
-  agent: Pick<
-    IANetOneAgentService,
-    "onDynamicConversationTelemetryFact" | "onDynamicModelRequestMetrics"
-  >;
+  agent: Pick<IANetOneAgentService, "onDynamicSessionActivity">;
   workbench: WorkbenchState;
   logger: Pick<ServiceLogger, "debug" | "info">;
   now?: () => number;
 }): GenerationPump {
   const now = deps.now ?? Date.now;
-  /** stream.chunk 不带 requestId：按会话记当前进行中的主轮请求（来自 model.request.status）。 */
+  /** streaming 活动不带模型身份：按会话记当前进行中的主轮请求（来自 started）。 */
   const streams = new Map<string, StreamState>();
 
-  const handleFact = (workspace: WorkspaceRef, fact: ConversationTelemetryInput) => {
-    if (fact.kind === "model.request.status") {
-      const current = streams.get(fact.sessionId);
-      if (fact.status === "model_request_started") {
-        if (fact.querySource === MAIN_TURN_QUERY_SOURCE) {
-          streams.set(fact.sessionId, {
-            requestId: fact.requestId,
-            workspace,
-            model: { providerId: fact.providerId, modelId: fact.modelId },
-            chars: 0,
-            lastPushAt: Number.NEGATIVE_INFINITY,
-          });
-        }
-        return;
-      }
-      if (current?.requestId !== fact.requestId) return;
-      if (fact.status === "model_retry_scheduled") {
-        // 重试从头流：首个 chunk 时间与字符数作废。
-        delete current.firstChunkAt;
-        current.chars = 0;
-        return;
-      }
-      if (fact.status === "model_request_completed" || fact.status === "model_request_failed") {
-        streams.delete(fact.sessionId);
-      }
+  const handleActivity = (workspace: WorkspaceRef, activity: SessionActivity) => {
+    if (activity.kind !== "generation") return;
+    const { sessionId } = activity;
+    if (activity.phase === "started") {
+      streams.set(sessionId, {
+        requestId: activity.requestId,
+        workspace,
+        model: { providerId: activity.providerId ?? "", modelId: activity.modelId ?? "" },
+        startedAt: activity.occurredAt,
+        chars: 0,
+        lastPushAt: Number.NEGATIVE_INFINITY,
+      });
       return;
     }
-    if (fact.kind !== "stream.chunk" || fact.parentToolCallId) return;
-    const stream = streams.get(fact.sessionId);
-    if (!stream) return;
-    stream.firstChunkAt ??= fact.occurredAt;
-    stream.chars += fact.chunkLength;
-    const elapsedMs = fact.occurredAt - stream.firstChunkAt;
+    const stream = streams.get(sessionId);
+    if (stream?.requestId !== activity.requestId) return;
+    if (activity.phase === "retry") {
+      // 重试从头流：首个 chunk 时间与字符数作废。
+      delete stream.firstChunkAt;
+      stream.chars = 0;
+      return;
+    }
+    if (activity.phase === "failed") {
+      streams.delete(sessionId);
+      return;
+    }
+    if (activity.phase === "completed") {
+      streams.delete(sessionId);
+      emitFinal(stream, activity);
+      return;
+    }
+    stream.firstChunkAt ??= activity.occurredAt;
+    stream.chars += activity.chars ?? 0;
+    const elapsedMs = activity.occurredAt - stream.firstChunkAt;
     // 回放或批量到达的流可能同一时刻到达：没有经过时间就没有速率。
     if (elapsedMs <= 0) return;
     const pushedAt = now();
@@ -93,7 +88,7 @@ export function createGenerationPump(deps: {
     stream.lastPushAt = pushedAt;
     const outputTokensPerSecond = (stream.chars / ESTIMATED_TOKEN_CHAR_DIVISOR / elapsedMs) * 1000;
     emitter.fire({
-      sessionId: fact.sessionId,
+      sessionId,
       workspace: stream.workspace,
       requestId: stream.requestId,
       model: stream.model,
@@ -103,63 +98,65 @@ export function createGenerationPump(deps: {
     // 每请求每秒最多 2 次，和消息流同数量级：只记 debug。
     deps.logger.debug(
       undefined,
-      `generation streaming sessionId=${fact.sessionId} requestId=${stream.requestId} tps=${outputTokensPerSecond.toFixed(2)}`,
+      `generation streaming sessionId=${sessionId} requestId=${stream.requestId} tps=${outputTokensPerSecond.toFixed(2)}`,
     );
   };
 
-  const handleMetrics = (workspace: WorkspaceRef, fact: ModelRequestMetricsFact) => {
-    if (fact.querySource !== MAIN_TURN_QUERY_SOURCE) return;
-    if (streams.get(fact.sessionId)?.requestId === fact.requestId) streams.delete(fact.sessionId);
-    const firstContentMs = fact.timeToFirstContentMs;
-    // 与开发者工具面板同一定义：生成时长 = durationMs − timeToFirstContentMs，两者都有且前者更大时才有准确值。
+  const emitFinal = (
+    stream: StreamState,
+    activity: Extract<SessionActivity, { kind: "generation" }>,
+  ) => {
+    const firstChunkAt = stream.firstChunkAt;
+    // 生成时长 = 完成时间 − 首个 streaming 时间；没有正文或推理输出时没有准确值。
     const generationMs =
-      firstContentMs !== undefined && fact.durationMs > firstContentMs
-        ? fact.durationMs - firstContentMs
+      firstChunkAt !== undefined && activity.occurredAt > firstChunkAt
+        ? activity.occurredAt - firstChunkAt
         : null;
-    const outputTokensPerSecond = calculateOutputTps(fact.outputTokens, generationMs);
+    const outputTokensPerSecond = calculateOutputTps(activity.outputTokens, generationMs);
     if (outputTokensPerSecond === null) return;
+    const timeToFirstTokenMs =
+      firstChunkAt !== undefined && firstChunkAt >= stream.startedAt
+        ? firstChunkAt - stream.startedAt
+        : undefined;
     emitter.fire({
-      sessionId: fact.sessionId,
-      workspace,
-      requestId: fact.requestId,
-      model: { providerId: fact.providerId, modelId: fact.modelId },
+      sessionId: activity.sessionId,
+      workspace: stream.workspace,
+      requestId: activity.requestId,
+      model: {
+        providerId: activity.providerId ?? stream.model.providerId,
+        modelId: activity.modelId ?? stream.model.modelId,
+      },
       phase: "final",
       outputTokensPerSecond,
-      ...(fact.outputTokens !== undefined ? { outputTokens: fact.outputTokens } : {}),
-      ...(firstContentMs !== undefined ? { timeToFirstTokenMs: firstContentMs } : {}),
+      ...(activity.outputTokens !== undefined ? { outputTokens: activity.outputTokens } : {}),
+      ...(timeToFirstTokenMs !== undefined ? { timeToFirstTokenMs } : {}),
     });
     deps.logger.debug(
       undefined,
-      `generation final sessionId=${fact.sessionId} requestId=${fact.requestId} tps=${outputTokensPerSecond.toFixed(2)}`,
+      `generation final sessionId=${activity.sessionId} requestId=${activity.requestId} tps=${outputTokensPerSecond.toFixed(2)}`,
     );
   };
 
-  const telemetry = createWorkspaceSubscriptions(
-    (workspace) => deps.agent.onDynamicConversationTelemetryFact(workspace),
-    handleFact,
+  const activities = createWorkspaceSubscriptions(
+    (workspace) => deps.agent.onDynamicSessionActivity(workspace),
+    handleActivity,
     (workspaceKey) => deps.logger.info(undefined, `generation pump subscribed ${workspaceKey}`),
-  );
-  const metrics = createWorkspaceSubscriptions(
-    (workspace) => deps.agent.onDynamicModelRequestMetrics?.(workspace),
-    handleMetrics,
   );
   let active = false;
   const sync = () => {
     const workspaces = deps.workbench.workspaces();
-    telemetry.sync(workspaces);
-    metrics.sync(workspaces);
+    activities.sync(workspaces);
   };
   const emitter = new Emitter<GenerationMetrics>({
     // 没有扩展订阅 models.onDidGenerate 时不做聚合。
     onWillAddFirstListener: () => {
       active = true;
       sync();
-      deps.logger.info(undefined, `generation pump started workspaces=${telemetry.size()}`);
+      deps.logger.info(undefined, `generation pump started workspaces=${activities.size()}`);
     },
     onDidRemoveLastListener: () => {
       active = false;
-      telemetry.disposeAll();
-      metrics.disposeAll();
+      activities.disposeAll();
       streams.clear();
       deps.logger.info(undefined, "generation pump stopped");
     },
@@ -172,8 +169,7 @@ export function createGenerationPump(deps: {
     onDidGenerate: emitter.event,
     dispose() {
       reportSubscription.dispose();
-      telemetry.disposeAll();
-      metrics.disposeAll();
+      activities.disposeAll();
       streams.clear();
       emitter.dispose();
     },

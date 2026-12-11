@@ -15,7 +15,6 @@ export type PermissionFlowResult =
   | {
       allowed: true;
       executionInput: unknown;
-      permissionWaitMs?: number;
       /** 确认窗里的调整中实际生效的那部分（applyInputAdjustments 的 applied）。 */
       inputAdjustments?: Readonly<Record<string, unknown>>;
     }

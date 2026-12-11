@@ -3376,9 +3376,6 @@ describe("AgentRuntime session persistence", () => {
     await waitFor(async () =>
       store.modelUsages.some((usage) => usage.querySource === "session_title"),
     );
-    expect(
-      store.modelUsages.find((usage) => usage.querySource === "session_title")?.reasoningLevel,
-    ).toBe("low");
   });
 
   it("requests the lowest-reasoning Model for session title generation", async () => {

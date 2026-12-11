@@ -37,7 +37,6 @@ import { createJournalSequenceCapture } from "./dynamic-workflow-run-sequence-ca
 import type { CompiledHole } from "./dynamic-workflow-run-holes.js";
 import { toProgressPayload } from "./dynamic-workflow-run-progress-payload.js";
 import {
-  readRunLaunchAnchor,
   readRunModelBindings,
   readRunSubagentModel,
   readRunSubagentPermissionMode,
@@ -123,11 +122,9 @@ interface LaunchDynamicWorkflowRunInput {
    */
   inheritedTokens?: number;
   /**
-   * 发起 run 那一轮的锚点。submit 路径给出（引擎在建 run
-   * 那一世记 `run-launched`）；resume 路径缺席，本函数从 journal 读回——两条路径都用同一个值给
-   * `actor-created` / `run-settled` 进度事件派生 `launchInputId`。submit 路径还随车带脚本声明的
-   * 阶段表（`phaseNames`）与本 run 的子代理模型（`subagentModel`，规范 picker 串），三者同样
-   * 只在建 run 那一世落 journal，resume 路径一概从那条事件读回。
+   * 建 run 的宿主元数据。submit 路径给出（引擎在建 run 那一世记 `run-launched`）：脚本声明的
+   * 阶段表（`phaseNames`）与本 run 的子代理模型（`subagentModel`，规范 picker 串）等，
+   * 只在建 run 那一世落 journal；resume 路径缺席，一概从那条事件读回。
    */
   launch?: RunLaunch;
   /**
@@ -194,9 +191,6 @@ export function launchDynamicWorkflowRun(
   // retune 经控制面落到这里，与座位闸门同一刻换值，三处（调度器、闸门、治理器）不会各执一词。
   deps.concurrency?.setRunBound(runId, caps.maxConcurrency);
   control?.bindSeatGate(runBoundTarget(seatGate, deps.concurrency, runId));
-  // 锚点：submit 给的（本次建 run）或 journal 里的（resume）。升级前的 run 两边都没有 → 缺席，
-  // 进度事件不带 launchInputId，子代理不上报。
-  const launch = input.launch ?? readRunLaunchAnchor(deps.journal, runId);
   // lineage 指针：submit/amend 路径由入参给出；resume 路径入参缺席（createRun 早已写死），从
   // journal 行读回——两条路径的 `run-started` 载荷因此同形。
   const lineageFrom = resumedFrom ?? deps.journal.getRun(runId)?.resumedFrom;
@@ -204,8 +198,8 @@ export function launchDynamicWorkflowRun(
   // 算一次而不是每条事件算一次——它是进程事实，一个 run 跑到一半核数不会变，而
   // `availableParallelism()` 是系统调用。
   const defaultConcurrency = resolveWorkflowDefaultConcurrency(deps.availableParallelism);
-  // 子代理模型：submit 给的（随锚点同车）或 journal 里的（resume 从同一条 run-launched 读回）。
-  // 与锚点同一条论证，两条路径因此同形；升级前的 run 两边都没有 → 缺席 = 跑在会话模型上。
+  // 子代理模型：submit 给的或 journal 里的（resume 从同一条 run-launched 读回）。
+  // 两条路径因此同形；升级前的 run 两边都没有 → 缺席 = 跑在会话模型上。
   const subagentModel = input.launch?.subagentModel ?? readRunSubagentModel(deps.journal, runId);
   // 字符串 → 选择，每次 launch 解析一次。进度载荷走原串（下面的 toProgressPayload），
   // actor runtime 工厂要的是结构化选择（含 reasoning 档位，pin 的两段身份带不回来）。
@@ -250,7 +244,6 @@ export function launchDynamicWorkflowRun(
               const reachedAt = sequenceCapture.timeCreatedOf(event);
               return reachedAt === undefined ? {} : { reachedAt };
             })(),
-            ...(launch === undefined ? {} : { launchInputId: launch.inputId }),
             ...(lineageFrom === undefined ? {} : { resumedFrom: lineageFrom }),
             concurrencyCeiling: defaultConcurrency,
             ...(subagentModel === undefined ? {} : { subagentModel }),
@@ -421,8 +414,8 @@ export function launchDynamicWorkflowRun(
     ...(importedCache === undefined ? {} : { importedCache }),
     // 用量起点与缓存同车：引擎在 createRun 时把它写成 spent_tokens 的初值，命中既有行时忽略。
     ...(input.inheritedTokens === undefined ? {} : { inheritedTokens: input.inheritedTokens }),
-    // 锚点只在建 run 那一世落 journal（引擎侧的门），resume 时传它无害。
-    ...(launch === undefined ? {} : { launch }),
+    // 建 run 元数据只在建 run 那一世落 journal（引擎侧的门），resume 时传它无害。
+    ...(input.launch === undefined ? {} : { launch: input.launch }),
     signal,
     // 控制面与 signal 同一条缝：那个是「停下这个 run」，这个是「改这个 run 的一项设置」。
     // harness 在引擎构造好的同一同步片里 bind（harness.ts），所以 run 从第一条事件起就可被改。

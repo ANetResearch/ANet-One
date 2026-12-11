@@ -10,7 +10,7 @@ tools/call 结束 → close()：之后带这个 token 的请求一律拒绝
 ```
 
 - 账本是本次调用可信事实的唯一来源；Worker 发来的结果消息只当作内容，不当作事实。
-- 事实包括 CUA 目标应用、浏览器截图，以及会话能力标签用的 `browserUse` / `computerUse`：broker 收到带有效 token 的请求就记，不论成败（`docs/design/v2/model/session-features-header.md`）。
+- 事实包括 CUA 目标应用与浏览器截图。
 - token 每次调用一个，只在条目打开期间有效；cell 只拿得到自己的 token。
 - broker 只用条目的 `requestMeta`（来自 core 的 MCP 请求）构造会话信息，不采信 Worker 自报的值。
 - 浏览器代理只转发、记录成功截图，不改上游的校验与错误；读行开销随数据量线性增长（主线程为所有会话共用）。

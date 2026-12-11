@@ -50,7 +50,6 @@ export function resolveRuntimeConfig(
   config: RendererActionTraceConfigV1,
   env: Record<string, string | undefined>,
 ): RendererActionTraceConfigV1 {
-  if (isTruthy(env.ANET_ONE_LOCAL_TTFT_ENABLED)) config = { ...config, localTtftEnabled: true };
   if (!isTruthy(env.ANET_ONE_RENDERER_ACTION_TRACE_ENABLED)) return config;
   return {
     ...config,

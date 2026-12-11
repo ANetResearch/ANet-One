@@ -13,7 +13,6 @@ import {
 } from "../src/anet-one-agent-policy";
 import { ANET_ONE_AGENT_RUNTIME } from "../src/anet-one-agent-runtime";
 import { botCurrentOptionsSchema, botDraftOptionsSchema } from "../src/bots";
-import { resolveLegacyRuntimeModelValue } from "../src/conversation-telemetry/runtimeModelTelemetry";
 import { ANET_ONE_PROVIDERS } from "../src/providers";
 import {
   ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS,
@@ -161,13 +160,5 @@ describe("存量数据读取：旧值进，结果与当前值相同", () => {
     expect(hostAgentProcessExitedResponseSchema.parse(exited(LEGACY)).provider).toBe(
       ANET_ONE_AGENT_RUNTIME_ID,
     );
-  });
-
-  it("模型选择以运行时标识作 provider 时按裸模型值处理", () => {
-    for (const configProvider of [LEGACY, ANET_ONE_AGENT_RUNTIME_ID]) {
-      expect(resolveLegacyRuntimeModelValue({ configProvider, modelName: "model-a" })).toBe(
-        "model-a",
-      );
-    }
   });
 });

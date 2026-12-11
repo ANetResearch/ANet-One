@@ -8,8 +8,6 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY,
   ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY,
 } from "@anet-one/contracts";
 import { buildNodeReplHostBundle } from "../scripts/build.mjs";
@@ -180,8 +178,7 @@ describe("node_repl host and browser-use runtime bundles", () => {
   );
 
   // MR !3207 评审 CR-01：cell 能经 worker_threads 冒充 Worker 的结果消息。可信事实改由主线程账本记录
-  // （20-node-repl-call-ledger.md），冒充的消息里带上 cuaApp、截图下标、会话能力标签用的 browserUse /
-  // computerUse（字段和 key 都带上）也不能让它们出现在结果里。
+  // （20-node-repl-call-ledger.md），冒充的消息里带上 cuaApp、截图下标也不能让它们出现在结果里。
   it(
     "does not trust run facts in a result that cell code forges through worker_threads",
     async () => {
@@ -202,12 +199,6 @@ describe("node_repl host and browser-use runtime bundles", () => {
           images: [{ base64: "AQID", mimeType: "image/png" }],
           browserScreenshotImageIndices: [0],
           cuaApp: { appKey: "darwin:com.apple.notes", displayName: "Notes" },
-          browserUse: true,
-          computerUse: true,
-          responseMeta: {
-            [ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY]: true,
-            [ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY]: true,
-          },
         };
         const result = await client.callTool({
           name: "js",
@@ -232,8 +223,6 @@ describe("node_repl host and browser-use runtime bundles", () => {
         expect(result._meta ?? {}).not.toHaveProperty(
           ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY,
         );
-        expect(result._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY);
-        expect(result._meta ?? {}).not.toHaveProperty(ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY);
       } finally {
         await client.close();
       }

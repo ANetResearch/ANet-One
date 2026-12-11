@@ -2,7 +2,6 @@ import { committedToolSearchDelivery } from "./turn-output-token-continuation.js
 import type { ToolSearchExecutionContext } from "@anet-one/contracts";
 import { getTurnTools } from "./turn-tool-visibility.js";
 
-import { beginLocalTurnPreparation } from "@anet-one/contracts";
 import {
   CompactTrigger,
   CoreErrorType,
@@ -139,7 +138,6 @@ export async function runModelBackedTurnStep(
     modelStepCount: state.modelStepCount,
     traceContext: modelTraceContext,
   });
-  const finishPersistence = beginLocalTurnPreparation(modelTraceContext, "persistence");
   await this.persistAssistantMessage(
     assistantMessageId,
     state.currentUserMessageId,
@@ -172,7 +170,6 @@ export async function runModelBackedTurnStep(
   );
   await this.appendEvent(modelRequestEvent, modelTraceContext);
   state.events.push(modelRequestEvent);
-  finishPersistence();
   const streamingToolCoordinator = createStreamingToolCoordinator(this, state, {
     assistantMessageId,
     model,

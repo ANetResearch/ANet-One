@@ -55,14 +55,8 @@ export interface DynamicWorkflowRunSubmitRequest {
   /** 发起这次 run 的 CreateWorkflow 工具调用（工具卡→详情页的关联键）。 */
   toolCallId?: ToolCallId | string;
   /**
-   * 发起 run 那一轮的 inputId：子代理的
-   * `agent_step` 归到这个 message 下。只有中枢直接启动填它（`startSavedWorkflowRun` 铸的
-   * UUID v7，与 controlOnly 启动轮共用）；聊天路径缺席，由 run service 从父 runtime 的活动轮解析。
-   */
-  launchInputId?: string;
-  /**
    * 脚本声明的阶段表（因果图有名阶段，声明序，≤ 32 × 128；`createWorkflowPhaseNames`）。引擎把它
-   * 与锚点一起记进 `run-launched`，sessions-index 投影据此给侧栏迷你轨道画出前方的站点。纯展示元数据：不参与执行、
+   * 记进 `run-launched`，sessions-index 投影据此给侧栏迷你轨道画出前方的站点。纯展示元数据：不参与执行、
    * 不参与 resume 校验；脚本没有 `phase()` 标记时缺席。
    */
   phaseNames?: string[];

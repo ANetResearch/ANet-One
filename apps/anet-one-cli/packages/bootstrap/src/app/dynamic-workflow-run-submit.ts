@@ -14,7 +14,6 @@ import type {
   DynamicWorkflowRunResumeResult,
   DynamicWorkflowRunSubmitRequest,
   DynamicWorkflowRunSubmitResult,
-  TraceContext,
 } from "@anet-one/contracts";
 import {
   collectDiagnostics,
@@ -42,11 +41,9 @@ import {
 } from "./dynamic-workflow-run-holes.js";
 import { launchDynamicWorkflowRun } from "./dynamic-workflow-run-launch.js";
 import {
-  readRunLaunchAnchor,
   readRunModelBindings,
   readRunScriptPath,
   readRunSubagentModel,
-  resolveLaunchAnchor,
   type RunLaunch,
 } from "./dynamic-workflow-run-launch-anchor.js";
 import { isResumableRecord, type RunRegistryEntry } from "./dynamic-workflow-run-observation.js";
@@ -90,7 +87,6 @@ export async function submitDynamicWorkflowRun(
     ...(request.args === undefined ? {} : { args: request.args }),
     ...(request.parentSessionId === undefined ? {} : { parentSessionId: request.parentSessionId }),
     ...(request.toolCallId === undefined ? {} : { toolCallId: request.toolCallId }),
-    ...(request.launchInputId === undefined ? {} : { launchInputId: request.launchInputId }),
     ...(request.phaseNames === undefined ? {} : { phaseNames: request.phaseNames }),
     ...(request.maxConcurrency === undefined ? {} : { maxConcurrency: request.maxConcurrency }),
     ...(request.subagentModel === undefined ? {} : { subagentModel: request.subagentModel }),
@@ -99,7 +95,6 @@ export async function submitDynamicWorkflowRun(
     // 端口不做任何推断——写没写下草稿是工具侧的事实，缺席就是真的没有文件。
     ...(request.scriptPath === undefined ? {} : { scriptPath: request.scriptPath }),
     ...(request.phaseAlongside === undefined ? {} : { phaseAlongside: request.phaseAlongside }),
-    trace: request.trace,
   });
   return { ok: true, runId };
 }
@@ -233,7 +228,6 @@ export async function amendDynamicWorkflowRun(
     // 那个文件，内联提交就是刚写下的草稿）。沿用前驱的路径等于让模型下次去编辑旧脚本。
     ...(request.scriptPath === undefined ? {} : { scriptPath: request.scriptPath }),
     ...(request.phaseAlongside === undefined ? {} : { phaseAlongside: request.phaseAlongside }),
-    trace: request.trace,
     imported: { cache: built.cache, resumedFrom: built.resumedFrom },
   });
   return { ok: true, runId, ...(supersededRunId === undefined ? {} : { supersededRunId }) };
@@ -247,7 +241,6 @@ interface StartNewRunInput {
   args?: Record<string, unknown>;
   parentSessionId?: string;
   toolCallId?: string;
-  launchInputId?: string;
   /** 脚本声明的阶段表（submit 与 amend 都传：修订用**新脚本**的阶段表）。 */
   phaseNames?: string[];
   /** 请求的并发上界；缺席即默认并发。归一在 {@link DynamicWorkflowRunEntryContext.caps} 里。 */
@@ -266,7 +259,6 @@ interface StartNewRunInput {
   scriptPath?: string;
   /** 与 `phaseNames` 对齐的「同时在跑」表；下标指向的就是上面这张表，两者同来同走。 */
   phaseAlongside?: number[][];
-  trace: TraceContext;
   /**
    * 本 run 的用量起点（前驱结算后的 `spentTokens`）。amend 路径给出，全新 submit 缺席（= 0）。
    */
@@ -276,7 +268,7 @@ interface StartNewRunInput {
 }
 
 /**
- * submit 与 amend 共用的启动尾：编译 → 锚点 → 注册表条目 → fire-and-forget launch。
+ * submit 与 amend 共用的启动尾：编译 → 启动元数据 → 注册表条目 → fire-and-forget launch。
  * 返回 runId（同步：注册表条目在本函数返回前就已存在，见下面的注释）。
  */
 function startNewRun(ctx: DynamicWorkflowRunEntryContext, input: StartNewRunInput): string {
@@ -294,34 +286,19 @@ function startNewRun(ctx: DynamicWorkflowRunEntryContext, input: StartNewRunInpu
   // 绑定表同一个归一点：结构化选择 → 规范串，记进 `run-launched` 与条目的是同一张表。
   const modelBindings = formatModelBindings(input.modelBindings);
 
-  // 发起锚点：修订沿用前驱、直接启动用显式值、聊天用活动轮，
-  // 都没有就铸一个。引擎在建 run 那一世把它记成 run-launched。
-  // 脚本声明的阶段表与本 run 的子代理模型和锚点并列合入：修订续跑沿用前驱的 inputId，
-  // 却用**新脚本**的阶段表、也绝不继承前驱的模型，所以两者都不进 resolveLaunchAnchor。
+  // 引擎在建 run 那一世把这些元数据记成 run-launched。修订用**新脚本**的阶段表，
+  // 也绝不继承前驱的模型。
   const launch: RunLaunch = {
-    ...resolveLaunchAnchor({
-      ...(input.launchInputId === undefined ? {} : { requested: input.launchInputId }),
-      trace: input.trace,
-      ...(deps.resolveLaunchInputId === undefined
-        ? {}
-        : { resolveLaunchInputId: deps.resolveLaunchInputId }),
-      ...(imported === undefined
-        ? {}
-        : (() => {
-            const predecessor = readRunLaunchAnchor(deps.journal, imported.resumedFrom);
-            return predecessor === undefined ? {} : { predecessor };
-          })()),
-    }),
     ...(input.phaseNames === undefined ? {} : { phaseNames: input.phaseNames }),
-    // 子代理模型与阶段表并列同车（同样不进 resolveLaunchAnchor：修订绝不继承前驱的模型）。
+    // 子代理模型与阶段表并列同车（修订绝不继承前驱的模型）。
     // 零 SQL——它活在这条事件里，`dwf_run` 上没有对应的列（刻意不做迁移）。
     ...(subagentModel === undefined ? {} : { subagentModel }),
-    // 脚本点名的模型与子代理模型并列同车（同样不进 resolveLaunchAnchor）。零 SQL。
+    // 脚本点名的模型与子代理模型并列同车。零 SQL。
     ...(modelBindings === undefined ? {} : { modelBindings }),
     // 子代理权限模式：读**建 run 这一刻**会话的模式（docs/dynamic-workflow/launch.md「Permissions
-    // inside a run」）。不进 resolveLaunchAnchor——修订是新 run，绝不沿用前驱的；resume 不走这里。
+    // inside a run」）。修订是新 run，绝不沿用前驱的；resume 不走这里。
     ...workflowSubagentPermissionModeField(deps.permissionMode?.()),
-    // 脚本文件与子代理模型并列同车（同样不进 resolveLaunchAnchor：修订记的是新脚本的文件）。
+    // 脚本文件与子代理模型并列同车（修订记的是新脚本的文件）。
     // 零 SQL——它活在这条事件里，`dwf_run` 上没有对应的列。
     ...(input.scriptPath === undefined ? {} : { scriptPath: input.scriptPath }),
     ...(input.phaseAlongside === undefined ? {} : { phaseAlongside: input.phaseAlongside }),
@@ -557,7 +534,7 @@ export async function resumeDynamicWorkflowRun(
       // 所以这里唯一的来源就是 journal 记录；没有这一列的老行（缺席 → 沙箱
       // 读作 `{}`）。换实参 = 一次新的 run = 一次新的确认窗。
       ...(record.args === undefined ? {} : { args: record.args }),
-      // 子代理模型也不下传：它与锚点同住 `run-launched`，建 run 那一世就写死了，launch 侧
+      // 子代理模型也不下传：它住在 `run-launched` 里，建 run 那一世就写死了，launch 侧
       // 自己从 journal 的事件头读回（上面抄进条目的是同一个读）。与 caps / args 同一条纪律
       // ——一次 run 的身份包含它跑在哪个模型上，resume 重放存下来的那一份、永不接受新的。
       ...(record.parentSessionId === undefined ? {} : { parentSessionId: record.parentSessionId }),

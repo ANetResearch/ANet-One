@@ -2296,7 +2296,7 @@ describe("WorkflowEngine — node-dispatched 重复出生事实", () => {
   });
 });
 
-describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.md「Token telemetry for subagents」）", () => {
+describe("run-launched：建 run 那一世的宿主元数据", () => {
   const make = (journal: InMemoryJournalStore) =>
     new WorkflowEngine({
       runId: RUN,
@@ -2306,10 +2306,10 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       validate: () => [],
       toolCallId: "tool-1",
       parentSessionId: "parent-1",
-      launch: { inputId: "launch-input-1" },
+      launch: {},
     });
 
-  it("建 run 那一世紧跟首条 run-started 记一条 run-launched，携 inputId / toolCallId / parentSessionId", () => {
+  it("建 run 那一世紧跟首条 run-started 记一条 run-launched，携 toolCallId / parentSessionId", () => {
     const journal = new InMemoryJournalStore();
     make(journal);
     expect(
@@ -2319,7 +2319,6 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
     ).toEqual(["run-started", "run-launched"]);
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-1",
       toolCallId: "tool-1",
       parentSessionId: "parent-1",
     });
@@ -2336,7 +2335,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
     ).toEqual(["run-started", "run-launched", "run-started"]);
   });
 
-  it("没有 launch 入参就不记锚点（CLI / 旧宿主装配）", () => {
+  it("没有 launch 入参就不记 run-launched（CLI / 旧宿主装配）", () => {
     const journal = new InMemoryJournalStore();
     new WorkflowEngine({
       runId: RUN,
@@ -2360,16 +2359,15 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       caps: { maxConcurrency: 16 },
       askSpecs: untypedSpecs("ask#1"),
       validate: () => [],
-      launch: { inputId: "launch-input-2", phaseNames: ["Research", "Write"] },
+      launch: { phaseNames: ["Research", "Write"] },
     });
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-2",
       phaseNames: ["Research", "Write"],
     });
   });
 
-  // 本 run 的子代理模型（docs/dynamic-workflow/launch.md）与锚点、阶段表同车：零 SQL，只在建 run
+  // 本 run 的子代理模型（docs/dynamic-workflow/launch.md）与阶段表同车：零 SQL，只在建 run
   // 那一世记进这条事件。引擎**不读它**——子代理会话的模型面整个在宿主侧（bootstrap 的
   // workflow-actor-model.ts），宿主从事件头读回同一个规范串，resume 与两条读面都据此还原。
   it("launch 携 subagentModel 时 run-launched 原样带上规范串（档位段在内），resume 不再记第二条", () => {
@@ -2381,17 +2379,16 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
         caps: { maxConcurrency: 16 },
         askSpecs: untypedSpecs("ask#1"),
         validate: () => [],
-        launch: { inputId: "launch-input-3", subagentModel: "example/model-a-lite$high" },
+        launch: { subagentModel: "example/model-a-lite$high" },
       });
     withModel();
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-3",
       // 档位段原样带着走：`$high` 是用户说出口的那一半，引擎逐字转录、不解析。
       subagentModel: "example/model-a-lite$high",
     });
 
-    // 续跑那一世不再记（与锚点同一道门）：同一个 run 的子代理模型因此跨生命周期唯一。
+    // 续跑那一世不再记（与 run-launched 同一道门）：同一个 run 的子代理模型因此跨生命周期唯一。
     withModel();
     expect(
       journal
@@ -2415,12 +2412,11 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
         caps: { maxConcurrency: 16 },
         askSpecs: untypedSpecs("ask#1"),
         validate: () => [],
-        launch: { inputId: "launch-input-4", modelBindings: bindings },
+        launch: { modelBindings: bindings },
       });
     withBindings();
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-4",
       modelBindings: bindings,
     });
     withBindings();
@@ -2461,18 +2457,16 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
         askSpecs: untypedSpecs("ask#1"),
         validate: () => [],
         launch: {
-          inputId: "launch-input-4",
           scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
         },
       });
     withPath();
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-4",
       scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
     });
 
-    // 续跑那一世不再记（与锚点、子代理模型同一道门）：一个 run 的脚本文件跨生命周期唯一。
+    // 续跑那一世不再记（与子代理模型同一道门）：一个 run 的脚本文件跨生命周期唯一。
     withPath();
     expect(
       journal
@@ -2500,7 +2494,6 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       askSpecs: untypedSpecs("ask#1"),
       validate: () => [],
       launch: {
-        inputId: "launch-input-5",
         phaseNames: ["Research"],
         subagentModel: "example/model-a-lite$high",
         scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
@@ -2508,7 +2501,6 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
     });
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-5",
       phaseNames: ["Research"],
       subagentModel: "example/model-a-lite$high",
       scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
@@ -2524,14 +2516,12 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       askSpecs: untypedSpecs("ask#1"),
       validate: () => [],
       launch: {
-        inputId: "launch-input-3",
         phaseNames: ["A", "B", "C"],
         phaseAlongside: [[], [0], []],
       },
     });
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
-      inputId: "launch-input-3",
       phaseNames: ["A", "B", "C"],
       phaseAlongside: [[], [0], []],
     });
@@ -2543,7 +2533,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       caps: { maxConcurrency: 16 },
       askSpecs: untypedSpecs("ask#1"),
       validate: () => [],
-      launch: { inputId: "launch-input-4", phaseNames: ["A"] },
+      launch: { phaseNames: ["A"] },
     });
     expect(
       Object.hasOwn(
@@ -2561,7 +2551,7 @@ describe("用量沿 lineage 累计（docs/execution-engine.md「Usage across the
       .map((stored) => stored.event.type);
   const make = (
     journal: InMemoryJournalStore,
-    opts: { inheritedTokens?: number; launch?: { inputId: string } } = {},
+    opts: { inheritedTokens?: number; launch?: { phaseNames?: string[] } } = {},
   ) => {
     const driver = new FakeDriver(journal);
     const engine = new WorkflowEngine({
@@ -2590,9 +2580,9 @@ describe("用量沿 lineage 累计（docs/execution-engine.md「Usage across the
     expect(driver.events.at(-1)).toEqual({ type: "usage-updated", spentTokens: 300 });
   });
 
-  it("带 launch 时顺序是 run-started → run-launched → usage-updated（锚点仍紧跟首条 run-started）", () => {
+  it("带 launch 时顺序是 run-started → run-launched → usage-updated（run-launched 仍紧跟首条 run-started）", () => {
     const journal = new InMemoryJournalStore();
-    make(journal, { inheritedTokens: 300, launch: { inputId: "launch-1" } });
+    make(journal, { inheritedTokens: 300, launch: { phaseNames: ["A"] } });
     expect(eventTypes(journal)).toEqual(["run-started", "run-launched", "usage-updated"]);
   });
 

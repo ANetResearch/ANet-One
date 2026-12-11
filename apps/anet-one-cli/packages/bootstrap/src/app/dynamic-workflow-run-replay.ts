@@ -92,15 +92,12 @@ export function replayRunProgressFromEvents(
   // 对行里的（有效）脚本重建一次站点表——**只在这批事件里真有留白到达时**才付这笔编译，绝大多数
   // run 没有留白，冷回放因此与从前逐字相同。行里脚本缺席（老行）即不补。
   const holeTypeOf = coldHoleTypeOf(row.scriptText, stored);
-  // 发起锚点：与 live 同一条铸造链，派生字段也要一致——
-  // 冷回放载荷与 live 载荷逐字节相等是本模块的契约（测试钉住）。锚点就在这批事件里（首条
-  // run-launched），不必再查一次 journal；升级前的 run 没有它，字段缺席。
+  // 建 run 的宿主元数据就在这批事件里（首条 run-launched），不必再查一次 journal；
+  // 冷回放载荷与 live 载荷逐字节相等是本模块的契约（测试钉住）。
   const launched = stored.find((entry) => entry.event.type === "run-launched")?.event;
-  const launchInputId =
-    launched?.type === "run-launched" ? { launchInputId: launched.inputId } : {};
   // lineage 指针与 live 同源（launch 侧从入参或 journal 行读，这里直接是行）。
   const resumedFrom = row.resumedFrom === undefined ? {} : { resumedFrom: row.resumedFrom };
-  // 子代理模型与锚点**同源**：同一条 `run-launched` 事件（零 SQL，dwf_run 上没有这一列）。
+  // 子代理模型来自同一条 `run-launched` 事件（零 SQL，dwf_run 上没有这一列）。
   // live 侧从 launch 入参或同一条事件读回同一个规范串，所以两侧载荷仍然逐字节相等。设过才在场。
   const subagentModel =
     launched?.type === "run-launched" && launched.subagentModel !== undefined
@@ -124,7 +121,6 @@ export function replayRunProgressFromEvents(
       runId: row.runId,
       sequence: entry.sequence,
       ...toolCallId,
-      ...launchInputId,
       ...resumedFrom,
       ...subagentModel,
       ...modelBindings,
@@ -153,7 +149,6 @@ export function replayRunProgressFromEvents(
       // 合成结算不能预占 N+1，否则恢复后的真实启动事件会与它碰撞。
       sequence: trailingSettle?.sequence ?? last?.sequence ?? 0,
       ...toolCallId,
-      ...launchInputId,
       ...resumedFrom,
       ...subagentModel,
       ...modelBindings,

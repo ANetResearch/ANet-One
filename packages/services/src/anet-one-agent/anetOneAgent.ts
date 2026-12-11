@@ -10,7 +10,7 @@ import type { PluginUiToolResultNotification } from "@anet-one/shared/mcp-apps";
 import type {
   ContextComposition,
   ContextCompositionChangedEvent,
-  ModelRequestMetricsFact,
+  SessionActivity,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ANetOneAgentContextCompositionParams } from "#src/anet-one-agent/contextCompositionClient.js";
 import type {
@@ -23,7 +23,6 @@ import type {
   ANetOneSessionContentProfile,
 } from "@anet-one/shared";
 /* eslint-disable max-lines -- ANet One agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
-import type { RemoteConversationTelemetryEvent } from "@anet-one/shared/conversation-telemetry";
 import type { Event, IDisposable } from "@anet-one/rpc";
 import { ServiceChannels } from "@anet-one/shared";
 import type { AppUsageRange, AppUsageSnapshot, ANetOneTaskTokenUsageResult } from "@anet-one/shared";
@@ -111,7 +110,6 @@ import type {
   CommandKey,
   CommandsQueryResult,
   ConversationTopicWireCandidate,
-  ConversationTelemetryInput,
   CuaPermissionObservation,
   ConversationRowTarget,
   HelloMessage,
@@ -127,7 +125,6 @@ import type {
   V4ConnectionFlowState,
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
-  V4ConversationInputPredictionResult,
   V4ConversationPlansResult,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunArtifactDataResult,
@@ -481,16 +478,6 @@ export interface ANetOneAgentConversationRowsRangeParams extends ANetOneAgentSes
 /** 当前有效分支里的终态 ExitPlanMode 目录。 */
 export type ANetOneAgentConversationPlansParams = ANetOneAgentSessionTarget;
 
-/** 手机远控输入预测（ghost hint）；线格式见 docs/web-remote-control/mobile-input-prediction.md。 */
-export interface ANetOneAgentConversationInputPredictionParams extends ANetOneAgentSessionTarget {
-  /** 手机当前看到的会话 revision；参与 CLI 侧缓存键，回包据此丢弃过期结果。 */
-  revision: number;
-  /** 当前草稿；缺省/空 = 预测下一条输入，非空 = 续写草稿。 */
-  draft?: string;
-  /** 手机侧请求 id，原样回声，用于丢弃过期回包。 */
-  requestId?: string;
-}
-
 /** workflow run 的事件日志分页（详情页审计面）；cursor = journal sequence。 */
 export interface ANetOneAgentConversationWorkflowRunEventsParams extends ANetOneAgentSessionTarget {
   runId: string;
@@ -576,7 +563,6 @@ export interface ANetOneAgentConversationCommandParams extends ANetOneAgentWorks
 }
 
 export interface ANetOneAgentCommandsQueryParams extends ANetOneAgentWorkspaceTarget {
-  clock?: true;
   commands: CommandKey[];
 }
 
@@ -985,8 +971,6 @@ export interface IANetOneAgentService {
   onDynamicSessionRuntimePreferencesRequest(): Event<ANetOneAgentSessionRuntimePreferencesRequest>;
   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;
-  /** 仅 trusted Host relay 订阅；手机统计不依赖 renderer 生命周期。 */
-  onDynamicRemoteConversationTelemetry(): Event<RemoteConversationTelemetryEvent>;
   /**
    * @deprecated 旧协议订阅面（session/subscribe + session/event + state.updated）。
    * task-index syncer 已迁 v4 sessions-index/workspace-config 帧；
@@ -1015,10 +999,6 @@ export interface IANetOneAgentService {
   conversationPlansV4(
     params: ANetOneAgentConversationPlansParams,
   ): Promise<V4ConversationPlansResult>;
-  /** 输入预测：只读、无状态；Host 开关关闭 / 无运行时 / 失败一律回空结果，不抛错。 */
-  conversationInputPredictionV4(
-    params: ANetOneAgentConversationInputPredictionParams,
-  ): Promise<V4ConversationInputPredictionResult>;
   /** workflow run 事件日志分页；与 plans 同族（只读、无状态、超时重发安全）。 */
   conversationWorkflowRunEventsV4(
     params: ANetOneAgentConversationWorkflowRunEventsParams,
@@ -1090,13 +1070,11 @@ export interface IANetOneAgentService {
   onDynamicConversationFrame(
     params: ANetOneAgentWorkspaceTarget,
   ): Event<ConversationTopicWireCandidate>;
-  /** workspace 级 live telemetry 事实；connection facade 仅向可信 desktop-continuous 下游暴露。 */
-  onDynamicLocalTtftFacts(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<import("@anet-one/shared").LocalTtftFacts>;
-  onDynamicConversationTelemetryFact(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ConversationTelemetryInput>;
+  /**
+   * workspace 级会话活动（v4/session/activity）：轮次起止与主轮生成进度，live-only。
+   * 只在 Host 进程内消费（运行中任务计数、扩展生成速率）；connection facade 不向下游暴露。
+   */
+  onDynamicSessionActivity(params: ANetOneAgentWorkspaceTarget): Event<SessionActivity>;
   /**
    * context 组成（apps/anet-one-cli/docs/design/v2/model/context-composition.md §3.6）。
    * existing-only：工作区没有运行中的 CLI、会话不在内存、旧 CLI（method-not-found）都返回 null，不启动 CLI。
@@ -1120,11 +1098,6 @@ export interface IANetOneAgentService {
   onDynamicContextCompositionChanged?(
     target: ANetOneAgentWorkspaceTarget,
   ): Event<ContextCompositionChangedEvent>;
-  /**
-   * 模型请求指标（docs/monitoring/conversation-telemetry-v4.md「模型请求指标」）：每个完成的请求一条，
-   * 带 usage 与首内容时间；按 querySource 区分主轮与旁路。旧 CLI 不发。
-   */
-  onDynamicModelRequestMetrics?(target: ANetOneAgentWorkspaceTarget): Event<ModelRequestMetricsFact>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<ANetOneAgentCuaPermissionObservation>;
   /** 本地桌面窗口创建插件页面，不依赖 conversation 订阅。 */

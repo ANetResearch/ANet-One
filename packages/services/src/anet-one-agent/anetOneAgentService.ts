@@ -19,16 +19,6 @@ import {
   ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR,
   anetOneProviderRuntimeHeadersErrorCode,
 } from "@anet-one/shared";
-import { RemoteConversationTelemetry } from "#src/conversation-telemetry/remoteConversationTelemetry.js";
-import { toAgentPluginDiscoveryTelemetry } from "#src/plugins/pluginManagementService.js";
-import {
-  remoteConversationTelemetryEventSchema,
-  type RemoteConversationTelemetryEvent,
-} from "@anet-one/shared/conversation-telemetry";
-import {
-  resolveWorkspaceTelemetryDetail,
-  type RendererTelemetryEventPayload,
-} from "@anet-one/shared";
 import { isAuxiliarySessionKind } from "@anet-one/shared";
 import { createAppControlReverseRpc } from "#src/app-control/index.js";
 import type { AppControlService } from "#src/app-control/contract.js";
@@ -58,14 +48,9 @@ import {
   type ChannelReplyResult,
 } from "@anet-one/shared";
 import { requestPluginReferenceCatalog } from "#src/anet-one-agent/pluginReferenceCatalogRequest.js";
-import {
-  localTtftFactsSchema,
-  sessionDebugSnapshotSchema,
-  type LocalTtftFacts,
-} from "@anet-one/shared";
+import { sessionDebugSnapshotSchema } from "@anet-one/shared";
 /* oxlint-disable eslint(max-lines) -- ANet One Protocol transport、通知 wiring 和 app-facing session 方法必须共享同一个 client/emitter 上下文。 */
 import { ensureIndependentPlanSupport } from "./independentPlanSupport.js";
-import { isRemoteInputPredictionEnabled } from "./inputPredictionSwitch.js";
 import { randomUUID } from "node:crypto";
 import { createTopicResourceBridge } from "./topicResourceBridge.js";
 import { uploadTopicResourceToClient } from "./topicResourceUpload.js";
@@ -300,7 +285,6 @@ import type {
   ANetOneAgentConversationFileRewindPreviewParams,
   ANetOneAgentConversationRowsRangeParams,
   ANetOneAgentConversationPlansParams,
-  ANetOneAgentConversationInputPredictionParams,
   ANetOneAgentConversationWorkflowRunEventsParams,
   ANetOneAgentConversationWorkflowRunArtifactDataParams,
   ANetOneAgentConversationWorkflowRunArtifactReadParams,
@@ -337,10 +321,8 @@ import {
   parseSessionsIndexTopic,
   parseWorkspaceConfigTopic,
   conversationTopicWireCandidateSchema,
-  conversationTelemetryFactSchema,
-  turnAdmissionTelemetrySchema,
-  turnFailureTelemetrySchema,
   cuaPermissionObservationSchema,
+  sessionActivitySchema,
   sessionsIndexTopic,
   sessionsIndexReconcileResultSchema,
   sessionsIndexTopicWireCandidateSchema,
@@ -364,8 +346,6 @@ import {
   v4ConversationFileRewindPreviewResultSchema,
   v4ConversationRowsRangeResultSchema,
   v4ConversationPlansResultSchema,
-  v4ConversationInputPredictionResultSchema,
-  emptyInputPredictionResult,
   v4ConversationWorkflowRunEventsResultSchema,
   v4ConversationWorkflowRunArtifactDataResultSchema,
   v4ConversationWorkflowRunArtifactReadResultSchema,
@@ -388,7 +368,7 @@ import {
   ANetOneAttachmentFaultError,
   type CommandAck,
   type ConversationTopicWireCandidate,
-  type ConversationTelemetryInput,
+  type SessionActivity,
   type SessionsIndexTopicWireCandidate,
   type WorkspaceConfigTopicWireCandidate,
   type CommandEnvelope,
@@ -1095,8 +1075,6 @@ interface CreateANetOneAgentServiceOptions extends Omit<
    * 不改变权限请求的应答路径；不经 RPC 暴露。
    */
   permissionRequestObserver?: ANetOneAgentPermissionRequestObserver;
-  /** Desktop Host 注入：Agent 插件推荐事实在此单点转成插件业务埋点。 */
-  reportPluginTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
   /** 请求期验证配置；未注入时按缺少配置处理。 */
   readRequestVerificationConfig?: () => Promise<RequestVerificationConfig | null>;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
@@ -1308,13 +1286,8 @@ export function createANetOneAgentService(
     snapshot: SessionLifecycleSnapshot;
   }>();
   const conversationFrameEmitters = new Map<string, Emitter<ConversationTopicWireCandidate>>();
-  const localTtftFactsEmitter = new Emitter<{ workspaceKey: string; facts: LocalTtftFacts }>();
-  const conversationTelemetryFactEmitters = new Map<string, Emitter<ConversationTelemetryInput>>();
+  const sessionActivityEmitters = new Map<string, Emitter<SessionActivity>>();
   const contextComposition = createContextCompositionClient({
-    onModelRequestMetrics: (workspace, fact) => {
-      if (!collectRemoteConversationFact(workspace, fact))
-        getConversationTelemetryFactEmitter(workspace).fire(fact);
-    },
     getExistingClient: (target) => getReadOnlyClient(target, "existing-only"),
     isRuntimeUnavailableError: (error) =>
       error instanceof Error &&
@@ -1328,28 +1301,6 @@ export function createANetOneAgentService(
     getPluginManagementClient: () => getPluginManagementClient(),
     getExistingClient: (target) => getReadOnlyClient(target, "existing-only"),
   });
-  const remoteConversationTelemetryEmitter = new Emitter<RemoteConversationTelemetryEvent>();
-  const remoteConversationTelemetry = new Map<string, RemoteConversationTelemetry>();
-  function collectRemoteConversationFact(
-    workspace: ANetOneAgentWorkspaceTarget,
-    fact: ConversationTelemetryInput,
-  ): boolean {
-    const key = resolveWorkspaceKey(workspace);
-    let collector = remoteConversationTelemetry.get(key);
-    if (!collector) {
-      collector = new RemoteConversationTelemetry({
-        workspaceScopeKey: `${v4ConnectionId}\0${key}`,
-        workspaceTelemetryDetail: resolveWorkspaceTelemetryDetail(workspace),
-        report: async (event) =>
-          remoteConversationTelemetryEmitter.fire(
-            remoteConversationTelemetryEventSchema.parse(event),
-          ),
-      });
-      remoteConversationTelemetry.set(key, collector);
-    }
-    return collector.acceptFact(fact);
-  }
-
   const pluginUiToolResultEmitter = new Emitter<
     PluginUiToolResultNotification & ANetOneAgentWorkspaceTarget
   >();
@@ -1870,12 +1821,12 @@ export function createANetOneAgentService(
     return created;
   }
 
-  function getConversationTelemetryFactEmitter(workspace: ANetOneAgentWorkspaceTarget) {
+  function getSessionActivityEmitter(workspace: ANetOneAgentWorkspaceTarget) {
     const key = resolveWorkspaceKey(workspace);
-    const existing = conversationTelemetryFactEmitters.get(key);
+    const existing = sessionActivityEmitters.get(key);
     if (existing) return existing;
-    const created = new Emitter<ConversationTelemetryInput>();
-    conversationTelemetryFactEmitters.set(key, created);
+    const created = new Emitter<SessionActivity>();
+    sessionActivityEmitters.set(key, created);
     return created;
   }
 
@@ -2384,60 +2335,14 @@ export function createANetOneAgentService(
           return;
         }
 
-        if (message.method === V4_NOTIFICATIONS.localTtftFacts) {
-          const parsed = localTtftFactsSchema.safeParse(message.params);
-          if (parsed.success && !workspace.remoteSessionId && !workspace.workspaceIdentity?.trim())
-            localTtftFactsEmitter.fire({
-              workspaceKey: resolveWorkspaceKey(workspace),
-              facts: parsed.data,
-            });
-          return;
-        }
-        if (message.method === V4_NOTIFICATIONS.turnAdmissionTelemetry) {
-          const parsed = turnAdmissionTelemetrySchema.safeParse(message.params);
-          if (parsed.success) {
-            if (!collectRemoteConversationFact(workspace, parsed.data))
-              getConversationTelemetryFactEmitter(workspace).fire(parsed.data);
-          } else logger.debug(undefined, "丢弃无效会话接纳遥测通知");
-          return;
-        }
-        if (message.method === V4_NOTIFICATIONS.turnFailureTelemetry) {
-          const parsed = turnFailureTelemetrySchema.safeParse(message.params);
-          if (parsed.success) {
-            if (!collectRemoteConversationFact(workspace, parsed.data))
-              getConversationTelemetryFactEmitter(workspace).fire(parsed.data);
-          } else logger.debug(undefined, "丢弃无效失败轮归因遥测通知");
+        if (message.method === V4_NOTIFICATIONS.sessionActivity) {
+          const parsed = sessionActivitySchema.safeParse(message.params);
+          if (parsed.success) getSessionActivityEmitter(workspace).fire(parsed.data);
+          // 每个主轮请求每秒数条，和消息流同数量级：只记 debug。
+          else logger.debug(undefined, "丢弃无效会话活动通知");
           return;
         }
         if (contextComposition.handleNotification(workspace, message)) return;
-        if (message.method === V4_NOTIFICATIONS.conversationTelemetryFact) {
-          const parsed = conversationTelemetryFactSchema.safeParse(message.params);
-          if (parsed.success && parsed.data.kind === "plugin.discovery") {
-            // 插件推荐事实只在 Host 上报一次，不进 renderer / 远控引擎，避免多窗口或手机重复计数。
-            try {
-              options?.reportPluginTelemetryEvent?.(
-                toAgentPluginDiscoveryTelemetry(parsed.data, workspace),
-              );
-            } catch {
-              /* 观测端故障与会话主链路隔离。 */
-            }
-          } else if (parsed.success) {
-            // 远控事实由执行服务独占，避免桌面同时打开该会话时重复计 step。
-            if (!collectRemoteConversationFact(workspace, parsed.data))
-              getConversationTelemetryFactEmitter(workspace).fire(parsed.data);
-          } else {
-            // 严格丢弃未知字段，避免 CLI runtime 新字段未经审计穿透到 renderer reporter。
-            logger.warn(undefined, "丢弃无效 v4 conversation telemetry fact", {
-              issues: parsed.error.issues.map((issue) => ({
-                code: issue.code,
-                message: issue.message,
-                path: issue.path.join("."),
-              })),
-              workspaceKey: resolveWorkspaceKey(workspace),
-            });
-          }
-          return;
-        }
         if (message.method === V4_NOTIFICATIONS.pluginUiToolResult) {
           const parsed = pluginUiToolResultNotificationSchema.safeParse(message.params);
           // 只接受当前本地 runtime；旧进程迟到结果和远程客户端不能在本窗口创建 UI。
@@ -3671,15 +3576,11 @@ export function createANetOneAgentService(
     }
     conversationFrameEmitters.clear();
     sessionLifecycleEmitter.dispose();
-    for (const emitter of conversationTelemetryFactEmitters.values()) {
+    for (const emitter of sessionActivityEmitters.values()) {
       emitter.dispose();
     }
-    conversationTelemetryFactEmitters.clear();
+    sessionActivityEmitters.clear();
     contextComposition.dispose();
-    for (const collector of remoteConversationTelemetry.values()) collector.dispose();
-    remoteConversationTelemetry.clear();
-    remoteConversationTelemetryEmitter.dispose();
-    localTtftFactsEmitter.dispose();
     cuaPermissionObservationEmitter.dispose();
     pluginUiToolResultEmitter.dispose();
     for (const emitter of workspaceConfigFrameEmitters.values()) {
@@ -6280,49 +6181,7 @@ export function createANetOneAgentService(
     },
 
     async sendConversationCommandV4(params: ANetOneAgentConversationCommandParams) {
-      const ttft =
-        !params.workspaceIdentity?.trim() &&
-        !params.remoteSessionId &&
-        (readTrustedANetOneAgentV4Connection(params)?.clientMode ??
-          params.clientMode ??
-          "desktop-continuous") === "desktop-continuous"
-          ? params.envelope.ttft
-          : undefined;
-      const logStage = (phase: string, status: string, at: number, durationMs?: number) => {
-        if (!ttft) return;
-        try {
-          logger.info(undefined, "[ttft]", {
-            event: "ttft.phase",
-            observationId: ttft.observationId,
-            commandId: params.envelope.commandId,
-            sessionId: params.envelope.sessionId,
-            phase,
-            status,
-            source: "host",
-            at,
-            durationMs,
-            pid: process.pid,
-          });
-        } catch {
-          /* 观测失败不改变命令裁决。 */
-        }
-      };
-      const measure = async <T>(phase: string, operation: () => Promise<T>): Promise<T> => {
-        if (!ttft) return operation();
-        const start = performance.timeOrigin + performance.now();
-        logStage(phase, "started", start);
-        try {
-          const result = await operation();
-          const end = performance.timeOrigin + performance.now();
-          logStage(phase, "completed", end, end - start);
-          return result;
-        } catch (error) {
-          const end = performance.timeOrigin + performance.now();
-          logStage(phase, "failed", end, end - start);
-          throw error;
-        }
-      };
-      const client = await measure("host.runtime", () => getClient(params));
+      const client = await getClient(params);
       // 新 Host 可能连接旧 CLI；先检查执行端，避免 z.object 静默丢弃状态后仍执行用户输入。
       const genUiContext = (params.envelope.payload as { genUiContext?: unknown } | null)
         ?.genUiContext;
@@ -6343,7 +6202,7 @@ export function createANetOneAgentService(
         planPayload.config?.planEnabled ||
         planPayload.firstInput?.planEnabled
       ) {
-        await measure("host.plan_support", () => ensureIndependentPlanSupport(client));
+        await ensureIndependentPlanSupport(client);
       }
       // RPC facade 会清掉调用方可伪造的顶层 clientMode，再用 trusted carrier 注入 host
       // 真值；host 内部 adapter 直调仍兼容显式 clientMode。
@@ -6352,7 +6211,7 @@ export function createANetOneAgentService(
         params.clientMode ??
         "desktop-continuous";
       let envelope = {
-        ...(await measure("host.envelope", () => buildConversationCommandEnvelope(params, client))),
+        ...(await buildConversationCommandEnvelope(params, client)),
         inputOrigin:
           commandClientMode === "web-remote-replayable"
             ? ("mobile" as const)
@@ -6384,16 +6243,7 @@ export function createANetOneAgentService(
         }
       }
       if (requiresProviderRegistryRefresh(envelope.type)) {
-        await measure("host.provider_sync", () => refreshProviderRegistry(client, "v4_command"));
-      }
-      // TTFT 首版只允许可信桌面本地 continuous，手机/远端透传不能开启本地观测。
-      if (
-        commandClientMode !== "desktop-continuous" ||
-        params.workspaceIdentity?.trim() ||
-        params.remoteSessionId
-      ) {
-        const { ttft: _ttft, ...withoutTtft } = envelope;
-        envelope = withoutTtft;
+        await refreshProviderRegistry(client, "v4_command");
       }
       if (envelope.type === "sendText" && envelope.sessionId) {
         const sessionId = envelope.sessionId;
@@ -6405,14 +6255,15 @@ export function createANetOneAgentService(
               : ("desktop" as const),
         };
         envelope = { ...envelope, payload };
-        const browserAmbientContext = await measure("host.browser_context", () =>
-          collectBrowserAmbientContext(options?.browserControlExecutor, {
+        const browserAmbientContext = await collectBrowserAmbientContext(
+          options?.browserControlExecutor,
+          {
             sessionId,
             workspacePath: params.workspacePath,
             ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
             ...(params.remoteSessionId ? { remoteSessionId: params.remoteSessionId } : {}),
             clientMode: commandClientMode,
-          }),
+          },
         );
         if (browserAmbientContext) {
           envelope = {
@@ -6426,10 +6277,7 @@ export function createANetOneAgentService(
         if (payload.sessionId) rememberClientTarget(client, params, payload.sessionId);
       }
       envelope = { ...envelope, ...coldResumeWorkspace(params) };
-      // ACK 往返可与执行重叠，诊断单列，不能与六个 TTFT 主阶段相加。
-      const ack: CommandAck = await measure("host.cli_ack", () =>
-        client.request(V4_METHODS.command, envelope, commandAckSchema),
-      );
+      const ack: CommandAck = await client.request(V4_METHODS.command, envelope, commandAckSchema);
       if (
         envelope.type === "forkAssistant" &&
         envelope.sessionId &&
@@ -6457,10 +6305,7 @@ export function createANetOneAgentService(
       if (!readTrustedANetOneAgentV4Connection(params)) {
         throw new Error("fault.command.queryConnectionUntrusted");
       }
-      const query = commandsQueryParamsSchema.parse({
-        commands: params.commands,
-        ...(params.clock ? { clock: true } : {}),
-      });
+      const query = commandsQueryParamsSchema.parse({ commands: params.commands });
       const client = await getReadOnlyClient(params);
       return client.request(V4_METHODS.commandsQuery, query, commandsQueryResultSchema);
     },
@@ -6654,29 +6499,6 @@ export function createANetOneAgentService(
         { ...coldResumeWorkspace(params), sessionId: params.sessionId },
         v4ConversationPlansResultSchema,
       );
-    },
-
-    // 输入预测：只读 query；绝不为它拉起运行时（existing-only）。开关关闭、无运行时、
-    // 旧 CLI 不认识方法、模型失败都降级为空结果——ghost hint 是可有可无的建议。
-    async conversationInputPredictionV4(params: ANetOneAgentConversationInputPredictionParams) {
-      if (!isRemoteInputPredictionEnabled()) {
-        return emptyInputPredictionResult("unavailable", params.requestId);
-      }
-      try {
-        const client = await getReadOnlyClient(params, "existing-only");
-        return await client.request(
-          V4_METHODS.conversationInputPrediction,
-          {
-            sessionId: params.sessionId,
-            revision: params.revision,
-            ...(params.draft !== undefined ? { draft: params.draft } : {}),
-            ...(params.requestId !== undefined ? { requestId: params.requestId } : {}),
-          },
-          v4ConversationInputPredictionResultSchema,
-        );
-      } catch {
-        return emptyInputPredictionResult("unavailable", params.requestId);
-      }
     },
 
     // workflow run 事件日志：同样是只读 query，沿现有 workspace attachment 透传。
@@ -6893,22 +6715,12 @@ export function createANetOneAgentService(
       return getConversationFrameEmitter(params).event;
     },
 
-    onDynamicLocalTtftFacts(params: ANetOneAgentWorkspaceTarget) {
-      return (listener: (facts: LocalTtftFacts) => void) =>
-        localTtftFactsEmitter.event((event) => {
-          if (event.workspaceKey === resolveWorkspaceKey(params)) listener(event.facts);
-        });
-    },
-    onDynamicRemoteConversationTelemetry() {
-      return remoteConversationTelemetryEmitter.event;
-    },
-    onDynamicConversationTelemetryFact(params: ANetOneAgentWorkspaceTarget) {
-      return getConversationTelemetryFactEmitter(params).event;
+    onDynamicSessionActivity(params: ANetOneAgentWorkspaceTarget) {
+      return getSessionActivityEmitter(params).event;
     },
     getContextComposition: (params) => contextComposition.getContextComposition(params),
     getPluginMentionItems: (params) => pluginHostQueries.getPluginMentionItems(params),
     onDynamicContextCompositionChanged: (target) => contextComposition.onDidChange(target),
-    onDynamicModelRequestMetrics: (target) => contextComposition.onModelRequestMetrics(target),
 
     onDynamicPluginUiToolResult() {
       return pluginUiToolResultEmitter.event;
@@ -7129,8 +6941,6 @@ export function createANetOneAgentService(
         // 该入口被 restartWorkspaceProcess 用作 runtime invalidation，并非
         // workspace/service 真 teardown。销毁 workspace emitter 会让既有 UI/task-index
         // listener 永久绑在死对象上；emitters 只由 disposeLocalState/disposeAll 释放。
-        remoteConversationTelemetry.get(workspaceKey)?.dispose();
-        remoteConversationTelemetry.delete(workspaceKey);
       }
       await processManager.disposeWorkspace(params);
     },

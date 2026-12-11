@@ -30,7 +30,6 @@ import { emitNestedModelUsageEvents } from "./turn-nested-model-usage.js";
 import { commitTurnRequestEntries } from "./turn-output-token-continuation.js";
 import { persistAnnouncements } from "./context-refresh.js";
 import { recordToolUsageFromResult } from "./turn-tool-usage.js";
-import { recordSessionFeaturesFromToolResults } from "../session-features/contract.js";
 
 export interface ToolResultPart {
   partID: PartId;
@@ -136,8 +135,6 @@ export async function settleToolResults(
         turnId: state.turnId,
       });
     }
-    // 结果已进入历史后同步打能力标签，下一次模型请求就带上（session-features 只读结果）。
-    recordSessionFeaturesFromToolResults.call(this, results, options.modelTraceContext);
     await emitNestedModelUsageEvents(this, {
       events: state.events,
       results,

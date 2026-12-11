@@ -521,14 +521,13 @@ export type RunStopReason = "user" | "model" | "provider" | "interrupted" | "sup
 export type RunEvent =
   | { type: "run-started"; runId: string; caps: Caps }
   /**
-   * 发起 run 的那一轮：`inputId` 是父会话里发起这次
-   * run 的 turn 的 inputId（中枢直接启动为铸出的 UUID v7）。**只在建 run 那一世记一次**，紧跟第一条
-   * `run-started`；resume 再发 `run-started` 时不再发它——同 run 的子代理 step 因此永远挂在同一个
-   * message 下。零 SQL：锚点活在 journal 事件里，不在 dwf_run 列上（刻意不做迁移）。
+   * 建 run 的宿主元数据。**只在建 run 那一世记一次**，紧跟第一条 `run-started`；resume 再发
+   * `run-started` 时不再发它。零 SQL：元数据活在 journal 事件里，不在 dwf_run 列上（刻意不做迁移）。
+   * 早于本版本的 journal 里这条事件可能还带 `inputId`，读侧一概忽略。
    * `phaseNames` 是脚本声明的阶段表（声明序），由提交方从因果图填入；侧栏迷你轨道据此画出前方
    * 的站点。同样只记一次，
    * 冷重放免费重建；脚本没有 `phase()` 标记时缺席。
-   * `subagentModel` 是本 run 的子代理跑在哪个模型上，规范形 `providerId/modelId[$reasoningLevel]`。与锚点、阶段表同一路宿主元数据：引擎**从不读它**，
+   * `subagentModel` 是本 run 的子代理跑在哪个模型上，规范形 `providerId/modelId[$reasoningLevel]`。与阶段表同一路宿主元数据：引擎**从不读它**，
    * 只在建 run 那一世随这条事件记一次；宿主在 resume 与两条读面上从事件头读回同一个串
    * （子代理会话按「本字段 > resume pin > 父会话模型」定选型，bootstrap 的
    * workflow-actor-model.ts）。同样零 SQL——不在 `dwf_run` 列上。缺席即子代理跑在会话模型上。
@@ -545,7 +544,6 @@ export type RunEvent =
    */
   | {
       type: "run-launched";
-      inputId: string;
       toolCallId?: string;
       parentSessionId?: string;
       phaseNames?: string[];

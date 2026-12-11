@@ -1,21 +1,20 @@
 // ============================================================
 // run-launched：发起 run 那一轮的宿主元数据 → 事件
 // ============================================================
-// 引擎不读这些元数据（锚点、阶段表、并行表、子代理选型），只在建 run 那一世紧跟首条
+// 引擎不读这些元数据（阶段表、并行表、子代理选型），只在建 run 那一世紧跟首条
 // `run-started` 逐字转录一次（engine.ts）。构造独立成模块，engine.ts 与 types.ts 才都留在
 // 400 行的 lint 上限之内——它们是两侧同时增长的文件。
 
 import type { RunEvent } from "./types.js";
 
 /**
- * 发起 run 那一轮随 `run-launched` 同车的宿主元数据（EngineConfig.launch）：锚点 `inputId`、
+ * 发起 run 那一轮随 `run-launched` 同车的宿主元数据（EngineConfig.launch）：
  * 脚本声明的阶段表 `phaseNames`、与之按位置对齐的 `phaseAlongside`、本 run 子代理的选型
  * `subagentModel` 与权限模式 `subagentPermissionMode`、脚本点名的模型绑定表 `modelBindings`、脚本来自
- * 哪个文件 `scriptPath`，以及留白下标表 `holes`。八者引擎都不读——字段语义见 types.ts 里
+ * 哪个文件 `scriptPath`，以及留白下标表 `holes`。七者引擎都不读——字段语义见 types.ts 里
  * `run-launched` 的注释。
  */
 export interface RunLaunchConfig {
-  inputId: string;
   phaseNames?: string[];
   subagentModel?: string;
   /** 脚本点名的模型名（逐字）→ 规范串（docs/dynamic-workflow/launch.md「Models the script names」）。 */
@@ -41,7 +40,6 @@ export function runLaunchedEvent(
   origin: { toolCallId?: string | undefined; parentSessionId?: string | undefined },
 ): RunEvent {
   const {
-    inputId,
     phaseNames,
     subagentModel,
     subagentPermissionMode,
@@ -52,7 +50,6 @@ export function runLaunchedEvent(
   } = launch;
   return {
     type: "run-launched",
-    inputId,
     ...(origin.toolCallId === undefined ? {} : { toolCallId: origin.toolCallId }),
     ...(origin.parentSessionId === undefined ? {} : { parentSessionId: origin.parentSessionId }),
     ...(phaseNames === undefined ? {} : { phaseNames }),

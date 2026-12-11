@@ -42,7 +42,6 @@ import {
 } from "@anet-one/core";
 import {
   createRootTraceContext,
-  ModelRequestSessionFeature,
   traceContextToLogContext,
   type TraceContext,
   type SessionId,
@@ -950,15 +949,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             registerResidencyBlockingWork: (work) => {
               void getRuntime().trackResidencyBlockingWork(work);
             },
-            // 发起锚点：CreateWorkflow 在父会话的活动轮里执行，
-            // 那一轮的 inputId 就是子代理 agent_step 要挂的 message。trace.turnId 对不上活动轮
-            // （理论上不该发生）就交回 submit 侧兜底铸值，绝不把别的轮的 id 记成锚点。
-            resolveLaunchInputId: (trace) => {
-              const active = getRuntime().getActiveTurnInfo();
-              return active !== undefined && active.turnId === trace.turnId
-                ? active.inputId
-                : undefined;
-            },
             ...(isDynamicWorkflowTaskLinkStore(sessionStore)
               ? { taskLinkStore: sessionStore }
               : {}),
@@ -1098,12 +1088,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             // 问的是 runtime 而不是闭包里的 runtimeConfig——构造时 config 被拷贝，闭包看不到翻转。
             await runtime?.activateDynamicWorkflowTools({
               source: "command",
-              traceContext: resolverOptions?.traceContext ?? traceContext,
-            });
-            // 同一展开点打会话能力标签（docs/design/v2/model/session-features-header.md）；
-            // 灰度关闭时命令不展开、不进入本分支，所以不打。
-            runtime?.recordSessionFeature({
-              feature: ModelRequestSessionFeature.WorkflowCmd,
               traceContext: resolverOptions?.traceContext ?? traceContext,
             });
           }

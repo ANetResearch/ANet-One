@@ -207,27 +207,6 @@ modules:
       - packages/shared/src/feedback-privacy/contract.ts
     layers: {app: "."}
     owner: desktop
-  - id: conversation-telemetry-engine
-    roots: [packages/shared/src/conversation-telemetry, packages/shared/vitest.config.ts]
-    managed: true
-    requires: [shared]
-    publicEntrypoints:
-      - packages/shared/src/conversation-telemetry/index.ts
-      - packages/shared/src/conversation-telemetry/contract.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-      - packages/shared/src/conversation-telemetry/providerTelemetryIdentity.ts
-      - packages/shared/src/conversation-telemetry/remoteTelemetryEvent.ts
-    layers: {app: "."}
-    owner: conversation
-  - id: conversation-telemetry-service
-    roots: [packages/services/src/conversation-telemetry]
-    managed: true
-    requires: [shared, services, rpc, conversation-telemetry-engine]
-    publicEntrypoints:
-      - packages/services/src/conversation-telemetry/remoteConversationTelemetry.ts
-      - packages/services/src/conversation-telemetry/contract.ts
-    layers: {app: "."}
-    owner: conversation
   - id: sqlite-migrations
     roots:
       - packages/shared/src/sqlite-migrations
@@ -837,30 +816,13 @@ modules:
       - apps/anet-one-cli/packages/core/src/runtime/methods/tool-result-settlement.ts
       - apps/anet-one-cli/packages/core/tests/tool-result-settlement
     managed: true
-    requires: [anet-one-cli, session-features]
+    requires: [anet-one-cli]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/runtime/methods/tool-result-settlement.ts
       - apps/anet-one-cli/packages/core/src/runtime/tool-result-settlement/contract.ts
     layers: {app: .}
     owner: agent
 
-  # remote-input-prediction：手机远控输入预测（v4 线格式、Host 侧开关、CLI 只读查询）。
-  # 规格：docs/web-remote-control/mobile-input-prediction.md。
-  - id: remote-input-prediction
-    roots:
-      - packages/shared/src/anet-one-protocol-v4/input-prediction
-      - packages/services/src/anet-one-agent/inputPredictionSwitch.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/input-prediction-handler.ts
-      - apps/anet-one-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts
-    managed: true
-    requires: [shared, anet-one-cli]
-    publicEntrypoints:
-      - packages/shared/src/anet-one-protocol-v4/input-prediction/contract.ts
-      - packages/services/src/anet-one-agent/inputPredictionSwitch.ts
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/input-prediction-handler.ts
-      - apps/anet-one-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts
-    layers: {app: .}
-    owner: remote
   # context-composition：context 组成（扩展进程 P1）：v4 线格式、CLI 分类/预演/修订号/协议处理、App 侧查询与通知。
   # 规格：apps/anet-one-cli/docs/design/v2/model/context-composition.md。
   - id: context-composition
@@ -996,16 +958,6 @@ modules:
     publicEntrypoints:
       - apps/anet-one-cli/packages/node-repl-host/src/call-ledger/contract.ts
     layers: {adapters: .}
-    owner: agent
-  - id: session-features
-    roots:
-      - apps/anet-one-cli/packages/core/src/runtime/session-features
-      - apps/anet-one-cli/packages/core/tests/session-features
-    managed: true
-    requires: [anet-one-cli]
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/core/src/runtime/session-features/contract.ts
-    layers: {app: .}
     owner: agent
   - id: provider-tool-rounds
     roots:
@@ -1438,52 +1390,6 @@ modules:
     layers: {adapters: .}
     owner: request-security
 
-  # local-ttft-contract：由 architecture:adopt 登记
-  - id: local-ttft-contract
-    roots:
-      - packages/shared/src/local-ttft
-    managed: true
-    requires: []
-    publicEntrypoints:
-      - packages/shared/src/local-ttft/contract.ts
-    layers:
-      contract: .
-  # local-ttft-renderer：由 architecture:adopt 登记
-  - id: local-ttft-renderer
-    roots:
-      - packages/ui/src/v4/telemetry/local-ttft
-    managed: true
-    requires:
-      - shared
-      - ui
-    publicEntrypoints:
-      - packages/ui/src/v4/telemetry/local-ttft/contract.ts
-    layers:
-      ui: .
-  # local-ttft-desktop：由 architecture:adopt 登记
-  - id: local-ttft-desktop
-    roots:
-      - packages/desktop/src/renderer/src/local-ttft
-    managed: true
-    requires:
-      - shared
-      - ui
-    publicEntrypoints:
-      - packages/desktop/src/renderer/src/local-ttft/contract.ts
-    layers:
-      ui: .
-  # local-ttft-cli：由 architecture:adopt 登记
-  - id: local-ttft-cli
-    roots:
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/local-ttft
-    managed: true
-    requires:
-      - shared
-      - anet-one-cli
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/local-ttft/contract.ts
-    layers:
-      adapters: .
   # file-open-apps：由 architecture:adopt 登记
   - id: file-open-apps
     roots:
@@ -2124,10 +2030,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/adapters/src/model/runner-attribution.ts]
     reason: 已准入的归因头构造器只追加 x-anet-one-session-features（docs/design/v2/model/session-features-header.md）；它仍是全部归因头的唯一写入点，签名与模块边界不变，接管整个 adapters 包不在本次范围内。
-  - id: session-features-workflow-command-pattern-edit
-    rule: unmanaged-new-file
-    paths: [apps/anet-one-cli/packages/core/src/runtime/methods/dynamic-workflow-activation.ts]
-    reason: 已准入的动态工作流激活只导出既有 `/workflow` 历史判据常量，供 session-features 的历史推导复用同一判据；激活行为、owner 与模块边界不变。
   - id: node-repl-call-ledger-cua-bridge-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/cua-bridge.ts]
@@ -2135,11 +2037,11 @@ exceptions:
   - id: node-repl-call-ledger-cua-broker-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/cua-broker.ts]
-    reason: 已准入的 node_repl CUA broker 改为只认 node-repl-call-ledger 签发的本次调用 token，按账本条目构造会话信息并把目标应用身份记进账本（20-node-repl-call-ledger.md「CUA broker」）；MR !3207 再在 token 校验之后把会话能力标签用的 computerUse 记进账本（docs/design/v2/model/session-features-header.md）；runtime 调用与响应格式不变。
+    reason: 已准入的 node_repl CUA broker 改为只认 node-repl-call-ledger 签发的本次调用 token，按账本条目构造会话信息并把目标应用身份记进账本（20-node-repl-call-ledger.md「CUA broker」）；runtime 调用与响应格式不变。
   - id: node-repl-call-ledger-result-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/node-repl-host/src/result.ts]
-    reason: 已准入的 node_repl 结果组装改为只从账本 facts 取可信 key，忽略 Worker 结果消息里的同名字段（20-node-repl-call-ledger.md「结果组装」）；MR !3207 按同样处置追加 anet-one/nodeReplBrowserUse、anet-one/nodeReplComputerUse 两个 key（docs/design/v2/model/session-features-header.md）；结果内容与其他 meta 处置不变。
+    reason: 已准入的 node_repl 结果组装改为只从账本 facts 取可信 key，忽略 Worker 结果消息里的同名字段（20-node-repl-call-ledger.md「结果组装」）；结果内容与其他 meta 处置不变。
   - id: multi-cursor-badge-title-passthrough-edit
     rule: unmanaged-new-file
     paths:
@@ -2456,18 +2358,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/core/src/tool/handlers/workflow-skill-gate.ts]
     reason: 已入库的工作流技能门只更新一句注释，跟随 compaction 后读取状态改为只留补回的文件；门的判据、代码与 Core 模块边界不变，接管整个 tool 目录不在本次范围内。
-  - id: conversation-telemetry-existing-state-machine-size
-    rule: max-file-lines
-    paths:
-      - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-    reason: Relocate the existing renderer state machine and builders unchanged so desktop and execution share token/step semantics; retain one lifecycle owner instead of splitting state to meet line counts.
-  - id: conversation-telemetry-existing-state-machine-lint
-    rule: disable-count
-    paths:
-      - packages/shared/src/conversation-telemetry/conversationTelemetryEngine.ts
-      - packages/shared/src/conversation-telemetry/messageTelemetry.ts
-    reason: Preserve the two original file-length annotations while relocating the existing implementation.
   - id: browser-device-presets-export-unmanaged-new-files
     rule: unmanaged-new-file
     paths:

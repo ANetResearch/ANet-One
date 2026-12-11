@@ -200,7 +200,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
   });
 
   // ── 本 run 的子代理模型（docs/dynamic-workflow/launch.md）───────────────────
-  // 它与发起锚点同住 `run-launched`（零 SQL，dwf_run 上没有这一列）：live 侧从 launch 入参拿到
+  // 它与阶段表同住 `run-launched`（零 SQL，dwf_run 上没有这一列；旧 journal 里的 inputId 由读端忽略）：live 侧从 launch 入参拿到
   // 规范串并挂在 `run-started` 载荷上，冷回放从同一条事件读回。两侧必须给出同一个键，
   // 否则重启前后的投影就不再逐字节一致。
   it("run-launched 上的 subagentModel 进 run-started 载荷；冷回放与 live 逐字节相等", () => {
@@ -240,7 +240,6 @@ describe("replayRunProgress — 结算按行铸造", () => {
           runId: row.runId,
           sequence: entry.sequence,
           toolCallId: row.toolCallId!,
-          launchInputId: "input-origin",
           concurrencyCeiling: CEILING,
           subagentModel: SUBAGENT,
         }),
@@ -304,7 +303,6 @@ describe("replayRunProgress — 结算按行铸造", () => {
           runId: row.runId,
           sequence: entry.sequence,
           toolCallId: row.toolCallId!,
-          launchInputId: "input-origin",
           concurrencyCeiling: CEILING,
           modelBindings: BINDINGS,
         }),

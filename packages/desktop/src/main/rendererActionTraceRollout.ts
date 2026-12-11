@@ -23,7 +23,6 @@ export function resolveRendererActionTraceConfig(
       configs?: {
         rendererActionTrace?: {
           enabled?: unknown;
-          localTtftEnabled?: unknown;
           sample_ratio?: unknown;
           sampleRatio?: unknown;
           enabled_groups?: unknown;
@@ -50,7 +49,6 @@ export function resolveRendererActionTraceConfig(
     : enabledGroupsInput;
   const candidate = {
     enabled: config.enabled,
-    ...(config.localTtftEnabled !== undefined ? { localTtftEnabled: config.localTtftEnabled } : {}),
     sampleRatio: config.sample_ratio ?? config.sampleRatio,
     enabledGroups,
     configVersion: config.config_version ?? config.configVersion,

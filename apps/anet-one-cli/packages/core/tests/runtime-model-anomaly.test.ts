@@ -396,22 +396,10 @@ describe("AgentRuntime model anomaly guards", () => {
     );
 
     const result = await runtime.executeTurn("trigger repeated tool calls");
-    const events = await eventStore.getEvents(sessionId);
-    const warningEvents = events.filter(
-      (event) => event.type === SessionEventType.ModelAnomalyWarning,
-    );
 
     expect(result.response).toBe("done");
     expect(executedToolCount).toBe(3);
-    expect(warningEvents).toHaveLength(1);
-    expect(warningEvents[0]?.payload).toMatchObject({
-      category: "repeated_tool_call",
-      observedCount: 3,
-      threshold: 3,
-      toolCallId: "noop-3",
-      toolName: "Noop",
-      warningInjected: true,
-    });
+    expect(requestContexts[2]).not.toContain("You have called Noop with the same input");
     expect(requestContexts[3]).toContain(
       "You have called Noop with the same input 3 times in a row.",
     );
@@ -421,6 +409,7 @@ describe("AgentRuntime model anomaly guards", () => {
     const sessionId = createSessionId("runtime-repeated-tool-call-reset");
     const eventStore = createTestSessionEventStore();
     const registry = createToolRegistry();
+    const requestContexts: string[] = [];
     let executedToolCount = 0;
     let modelCallCount = 0;
 
@@ -451,6 +440,11 @@ describe("AgentRuntime model anomaly guards", () => {
         modelFactory: createTestModelFactory({
           async generateText(request: any) {
             modelCallCount += 1;
+            requestContexts.push(
+              request.messages
+                .map((message: { content: unknown }) => modelMessageContentToText(message.content))
+                .join("\n---\n"),
+            );
             if (modelCallCount === 1) {
               return toolCallResponse({
                 id: "noop-a1",
@@ -494,18 +488,11 @@ describe("AgentRuntime model anomaly guards", () => {
     );
 
     await runtime.executeTurn("reset repeated tool call streak");
-    const events = await eventStore.getEvents(sessionId);
-    const warningEvents = events.filter(
-      (event) => event.type === SessionEventType.ModelAnomalyWarning,
-    );
 
     expect(executedToolCount).toBe(5);
-    expect(warningEvents).toHaveLength(1);
-    expect(warningEvents[0]?.payload).toMatchObject({
-      observedCount: 3,
-      toolCallId: "noop-b3",
-      toolName: "Noop",
-    });
+    const warning = "You have called Noop with the same input 3 times in a row.";
+    expect(requestContexts.slice(0, 5).some((context) => context.includes(warning))).toBe(false);
+    expect(requestContexts[5]).toContain(warning);
   });
 
   it("injects a tool call budget warning when the configured threshold is crossed", async () => {
@@ -568,19 +555,9 @@ describe("AgentRuntime model anomaly guards", () => {
     );
 
     await runtime.executeTurn("trigger tool call budget warning");
-    const events = await eventStore.getEvents(sessionId);
-    const warningEvents = events.filter(
-      (event) => event.type === SessionEventType.ModelAnomalyWarning,
-    );
 
     expect(executedToolCount).toBe(2);
-    expect(warningEvents).toHaveLength(1);
-    expect(warningEvents[0]?.payload).toMatchObject({
-      category: "tool_call_budget",
-      observedCount: 2,
-      threshold: 2,
-      warningInjected: true,
-    });
+    expect(requestContexts[1]).not.toContain("This turn has already made");
     expect(requestContexts[2]).toContain("This turn has already made 2 tool calls.");
   });
 });

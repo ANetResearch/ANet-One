@@ -6,10 +6,9 @@ import {
   readLastSelectedAgentProvider,
 } from "@/lib/anetOneProviderPreference.js";
 import { filterSkillsForProvider } from "@/lib/skillSourceFilter.js";
-import { resolveLegacyConversationModelValue } from "@/v4/telemetry/conversationPromptTelemetry.js";
 
-/* 内置 Agent 运行时标识改名：界面侧读取的旧值（localStorage、旧运行时生成的技能 id、
-   以运行时标识作 provider 的模型选择）按当前运行时处理，写入只用当前标识。 */
+/* 内置 Agent 运行时标识改名：界面侧读取的旧值（localStorage、旧运行时生成的技能 id）
+   按当前运行时处理，写入只用当前标识。 */
 const LEGACY = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -41,13 +40,5 @@ describe("界面侧的运行时标识兼容", () => {
     expect(
       filterSkillsForProvider(skills, ANET_ONE_AGENT_PROVIDER).map((skill) => skill.path),
     ).toEqual(["/repo/skill-a/SKILL.md", "/home/skill-b/SKILL.md"]);
-  });
-
-  it("以运行时标识作 provider 的模型选择按裸模型值处理", () => {
-    for (const configProvider of [LEGACY, ANET_ONE_AGENT_PROVIDER]) {
-      expect(resolveLegacyConversationModelValue({ configProvider, modelName: "model-a" })).toBe(
-        "model-a",
-      );
-    }
   });
 });

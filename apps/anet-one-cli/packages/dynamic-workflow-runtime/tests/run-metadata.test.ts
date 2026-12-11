@@ -59,7 +59,7 @@ describe("run metadata through the real entry point", () => {
   });
 
   it("carries the run's subagent model on the journaled run-launched event, reasoning segment included", async () => {
-    // 子代理模型零 SQL 地活在 `run-launched` 里（docs/dynamic-workflow/launch.md），与发起锚点、
+    // 子代理模型零 SQL 地活在 `run-launched` 里（docs/dynamic-workflow/launch.md），与
     // 阶段表同车：harness 只把 launch 整块 verbatim 转交 EngineConfig，不读、不解析、不加工。
     const journal = new InMemoryJournalStore();
     const driver = new AutoDriver(journal, {
@@ -78,7 +78,7 @@ describe("run metadata through the real entry point", () => {
         return driver;
       },
       timeoutMs: 20000,
-      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
+      launch: { subagentModel: "example/model-a-lite$high" },
     });
 
     const launched = journal
@@ -86,7 +86,6 @@ describe("run metadata through the real entry point", () => {
       .find((stored) => stored.event.type === "run-launched");
     expect(launched?.event).toEqual({
       type: "run-launched",
-      inputId: "input-origin",
       // 档位段原样带着走：`$high` 是选择的一部分，宿主从这条事件读回整串。
       subagentModel: "example/model-a-lite$high",
     });
@@ -114,7 +113,7 @@ describe("run metadata through the real entry point", () => {
         return driver;
       },
       timeoutMs: 20000,
-      launch: { inputId: "input-origin" },
+      launch: {},
     });
 
     const launched = journal

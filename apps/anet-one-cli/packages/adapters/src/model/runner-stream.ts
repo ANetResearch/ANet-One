@@ -70,7 +70,6 @@ import {
   createAttemptStatusContext,
   createStatusContext,
   publishModelStatus,
-  logLocalModelMilestone,
 } from "./runner-status.js";
 import { StreamingToolCallAssembler } from "./streaming-tool-call-assembler.js";
 import type { ResolvedAiSdkModelRetryOptions } from "./retry-policy.js";
@@ -159,7 +158,6 @@ export async function* runStreamText(input: {
   ) {
     const retryBudgetAttempt = attempt - Number(signatureRepairAttempted) - authRetry.extraAttempts;
     const startedAt = Date.now();
-    const localAttemptStartedAt = performance.now();
     // SSE idle timeout 后的重试如果仍固定首请求窗口，容易被同一段 provider 静默窗口反复打断；
     // core recovery 和 adapter 内部 retry 都统一按重试次数每次增加 30s。
     const streamIdleTimeoutMs = resolveModelStreamIdleTimeoutMs({
@@ -200,8 +198,6 @@ export async function* runStreamText(input: {
     let timeToFirstProviderEventMs: number | undefined;
     let timeToFirstContentMs: number | undefined;
     let timeToFirstTextMs: number | undefined;
-    let localFirstContent = false;
-    let localFirstText = false;
     let streamMaxIdleMs = 0;
     let streamStallCount = 0;
     let streamOutputCommitted = false;
@@ -236,30 +232,7 @@ export async function* runStreamText(input: {
       });
       return true;
     };
-    const publishVisibleMilestones = async (observation: {
-      textMs?: number;
-      outputKind?: "text" | "reasoning" | "tool";
-    }): Promise<void> => {
-      if (
-        observation.outputKind &&
-        (statusContext.querySource === "main_turn" || statusContext.querySource === "compact")
-      ) {
-        if (!localFirstContent) {
-          localFirstContent = true;
-          logLocalModelMilestone(input.logger, statusContext, "first_content", {
-            attempt,
-            outputKind: observation.outputKind,
-            durationMs: performance.now() - localAttemptStartedAt,
-          });
-        }
-        if (observation.outputKind === "text" && !localFirstText) {
-          localFirstText = true;
-          logLocalModelMilestone(input.logger, statusContext, "first_text", {
-            attempt,
-            durationMs: performance.now() - localAttemptStartedAt,
-          });
-        }
-      }
+    const publishVisibleMilestones = async (observation: { textMs?: number }): Promise<void> => {
       // 接口接收时间独立于业务事件释放；缺少线协议观测时不能回退到缓冲后的时间。
       const firstContentAt = resolved.streamTiming?.firstContentAt;
       if (timeToFirstContentMs === undefined && firstContentAt !== undefined) {
@@ -1665,32 +1638,15 @@ function observeVisibleStreamEvent(
 ): {
   textMs?: number;
   outputCommitted: boolean;
-  outputKind?: "text" | "reasoning" | "tool";
 } {
   switch (event.type) {
     case "text_delta":
-      return {
-        textMs: event.text ? elapsed : undefined,
-        outputKind: event.text.trim() ? "text" : undefined,
-        outputCommitted: true,
-      };
+      return { textMs: event.text ? elapsed : undefined, outputCommitted: true };
     case "reasoning_delta":
-      return {
-        outputCommitted: true,
-        outputKind: event.text.trim() ? "reasoning" : undefined,
-      };
     case "tool_input_delta":
-      return {
-        outputCommitted: true,
-        outputKind: event.delta.trim() ? "tool" : undefined,
-      };
     case "tool_call":
-      return {
-        outputCommitted: true,
-        outputKind: event.toolCall.name.trim() ? "tool" : undefined,
-      };
     case "provider_tool_result":
-      return { outputCommitted: true, outputKind: "tool" };
+      return { outputCommitted: true };
     case "text_start":
     case "reasoning_start":
     case "tool_input_start":

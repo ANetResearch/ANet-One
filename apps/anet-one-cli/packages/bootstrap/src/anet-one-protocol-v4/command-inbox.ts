@@ -62,10 +62,7 @@ interface InFlightEntry extends CommandEntry {
   resolveFinal: (ack: CommandAck) => void;
 }
 
-type CommandFinal = Pick<
-  CommandAck,
-  "status" | "reasonCode" | "message" | "result" | "memoryEnabled"
->;
+type CommandFinal = Pick<CommandAck, "status" | "reasonCode" | "message" | "result">;
 
 interface LiveInputEntry extends CommandEntry {
   intent: ConversationInputIntent;

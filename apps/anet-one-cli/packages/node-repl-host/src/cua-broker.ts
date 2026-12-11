@@ -95,9 +95,6 @@ async function handleSocket(
     // context，cell 绕过 bridge 就能冒充别的会话，或在 subagent 里冒充主会话。
     const entry = ledger.resolve(payload.token);
     if (!entry) throw new Error("Computer Use broker request is not authorized");
-    // 会话能力标签 computer_use 按「真实尝试」记：记在校验请求和 subagent 检查之前，broker 侧的拒绝、
-    // runtime 的失败都算（session-features-header.md「BUA/CUA 标签的补充规则」）。
-    entry.facts.computerUse = true;
     if (typeof payload.id !== "string" || typeof payload.method !== "string") {
       throw new Error("Computer Use broker request is invalid");
     }

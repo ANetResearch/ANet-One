@@ -436,9 +436,6 @@ describe("subagent background notifications", () => {
     const scenarios: Array<{
       expectedBackgroundSource?: "bash" | "subagent" | "workflow";
       expectedOriginMeta?: BackgroundResultOriginMeta;
-      expectedBackgroundSubagentResultConsumed?: boolean;
-      /** 批里有 dynamic-workflow run 的通知（apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md「Token telemetry for subagents」）。 */
-      expectedWorkflowResultConsumed?: boolean;
       id: string;
       originMetas: Array<BackgroundResultOriginMeta | undefined>;
     }> = [
@@ -450,7 +447,6 @@ describe("subagent background notifications", () => {
           title: "Nightly report · Weekly digest",
           workId: "dwfrun-title-1",
         },
-        expectedWorkflowResultConsumed: true,
         id: "all-workflow",
         originMetas: [
           { backgroundSource: "workflow", title: "Nightly report", workId: "dwfrun-title-1" },
@@ -464,8 +460,6 @@ describe("subagent background notifications", () => {
           title: "Nightly report · Inspect service",
           workId: "dwfrun-title-3",
         },
-        expectedBackgroundSubagentResultConsumed: true,
-        expectedWorkflowResultConsumed: true,
         id: "workflow-and-subagent",
         originMetas: [
           { backgroundSource: "workflow", title: "Nightly report", workId: "dwfrun-title-3" },
@@ -482,7 +476,6 @@ describe("subagent background notifications", () => {
           title: "Inspect renderer · Run tests · Inspect service · +1",
           workId: "agent-title-1",
         },
-        expectedBackgroundSubagentResultConsumed: true,
         id: "complete-metadata",
         originMetas: [
           {
@@ -505,7 +498,6 @@ describe("subagent background notifications", () => {
           title: "Run tests · Inspect renderer · Run lint · +1",
           workId: "bash-title-1",
         },
-        expectedBackgroundSubagentResultConsumed: true,
         id: "complete-metadata-reversed",
         originMetas: [
           { backgroundSource: "bash", title: "Run tests", workId: "bash-title-1" },
@@ -529,7 +521,6 @@ describe("subagent background notifications", () => {
           title: "Inspect renderer · Inspect service",
           workId: "agent-title-5",
         },
-        expectedBackgroundSubagentResultConsumed: true,
         id: "all-subagent",
         originMetas: [
           {
@@ -558,7 +549,6 @@ describe("subagent background notifications", () => {
         ],
       },
       {
-        expectedBackgroundSubagentResultConsumed: true,
         id: "missing-metadata",
         originMetas: [
           {
@@ -645,20 +635,10 @@ describe("subagent background notifications", () => {
       expect(turnStarts[0]?.backgroundSource).toBe(scenario.expectedBackgroundSource);
       const turnCompletes = (await eventStore.getEvents(sessionId))
         .filter((event) => event.type === SessionEventType.TurnComplete)
-        .map(
-          (event) =>
-            event.payload as {
-              backgroundSubagentResultConsumed?: boolean;
-              workflowResultConsumed?: boolean;
-            },
-        );
+        .map((event) => event.payload);
       expect(turnCompletes).toHaveLength(1);
-      expect(turnCompletes[0]?.backgroundSubagentResultConsumed).toBe(
-        scenario.expectedBackgroundSubagentResultConsumed,
-      );
-      expect(turnCompletes[0]?.workflowResultConsumed).toBe(
-        scenario.expectedWorkflowResultConsumed,
-      );
+      expect(turnCompletes[0]).not.toHaveProperty("backgroundSubagentResultConsumed");
+      expect(turnCompletes[0]).not.toHaveProperty("workflowResultConsumed");
     }
   });
 
@@ -808,57 +788,6 @@ describe("subagent background notifications", () => {
     const requestMessages = await firstRequest.promise;
     expect(providerMessagesToText(requestMessages)).toContain("<task-id>agent_idle_ref</task-id>");
     expect(timeoutRecorder.calls).toEqual([]);
-  });
-
-  it("保留 loopState 初始化前取消的 background subagent composition 标记", async () => {
-    const sessionId = createSessionId("background-notification-pre-loop-cancel");
-    const eventStore = createTestSessionEventStore();
-    const setupStarted = createDeferred<void>();
-    const setupMayFinish = createDeferred<void>();
-    const abortController = new AbortController();
-    const runtime = createTestAgentRuntime(
-      sessionId,
-      { workingDirectory: "/tmp/anet-one-background-notification-pre-loop-cancel" },
-      {
-        eventStore,
-        modelAdapter: {
-          async generateText() {
-            throw new Error("provider request must not start");
-          },
-        } as never,
-      },
-    );
-    (runtime as any).runUserPromptSubmitHooks = async (...args: any[]) => {
-      setupStarted.resolve();
-      await setupMayFinish.promise;
-      throw args[3]?.reason ?? new Error("cancelled before loop state");
-    };
-
-    const turn = (runtime as any).executeTurnCommand("consume background result", undefined, {
-      abortSignal: abortController.signal,
-      backgroundSubagentResultConsumed: true,
-      inputSource: "background_task",
-      inputVisibility: "model-only",
-      recordedInputMessageId: "background-result-message",
-      skipInputRecord: true,
-      traceContext: {
-        sessionId,
-        spanId: "span_background_notification_pre_loop_cancel",
-        traceId: "trace_background_notification_pre_loop_cancel",
-      },
-    });
-    await setupStarted.promise;
-    abortController.abort(new Error("user stopped before model loop"));
-    setupMayFinish.resolve();
-
-    await expect(turn).rejects.toBeDefined();
-    const cancelled = (await eventStore.getEvents(sessionId)).find(
-      (event) => event.type === SessionEventType.TurnComplete,
-    );
-    expect(cancelled?.payload).toMatchObject({
-      backgroundSubagentResultConsumed: true,
-      resultType: "cancelled",
-    });
   });
 
   it("drains active-loop background notifications into model-only history without starting a turn", async () => {

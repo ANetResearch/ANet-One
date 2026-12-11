@@ -1,4 +1,4 @@
-import { SessionEventType, traceContextToLogContext } from "../deps.js";
+import { traceContextToLogContext } from "../deps.js";
 import type { ModelAnomalyGuardMarker, ModelToolCall, TraceContext } from "../deps.js";
 import {
   createModelRepetitionLoopError,
@@ -59,7 +59,7 @@ export function createModelStepRepetitionGuard(
 }
 
 /**
- * 模型请求失败时调用：是重复循环就发事件、记日志、占用一次重发预算，并为下一次（重发的）请求
+ * 模型请求失败时调用：是重复循环就记日志、占用一次重发预算，并为下一次（重发的）请求
  * 打上 header 标记；重发本身交给 stream recovery。
  */
 export async function recordRepetitionLoopFailure(
@@ -83,19 +83,6 @@ export async function recordRepetitionLoopFailure(
     toolName: detection.toolName,
     unitPreview: detection.unitPreview,
   });
-  const warningEvent = runtime.createEvent(
-    SessionEventType.ModelAnomalyWarning,
-    {
-      category: "repetition_loop",
-      severity: "warning",
-      observedCount: state.repetitionLoopResendCount,
-      ...(detection.toolName ? { toolName: detection.toolName } : {}),
-      warningInjected: false,
-    },
-    traceContext,
-  );
-  await runtime.appendEvent(warningEvent, traceContext);
-  state.events.push(warningEvent);
   addPendingAnomalyGuardMarker(state, "repetition_loop_resend");
 }
 

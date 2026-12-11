@@ -29,7 +29,7 @@ import type {
   CommandKey,
   CommandResult,
   ConversationTopicFrame,
-  ConversationTelemetryFact,
+  SessionActivity,
   RoutedTopicWireFrame,
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
@@ -100,8 +100,7 @@ function textDelta(log: EventLog, text: string): SessionEvent {
 
 interface HostStub {
   frames: ConversationTopicFrame[];
-  telemetryFacts: ConversationTelemetryFact[];
-  telemetryNotifications: Array<{ channel: string; value: unknown }>;
+  activities: SessionActivity[];
   executed: CommandEnvelope[];
   errors: Array<{ scope: string; error: unknown }>;
   sessions: Set<string>;
@@ -120,7 +119,6 @@ interface HostStub {
   }>;
   /** R-19 config 种子打桩：sessionId → runtime 真值（缺省 = 钩子返回 null）。 */
   configSeeds: Map<string, SessionConfigSeed>;
-  memorySettings?: Map<string, boolean>;
   fileChangeCalls: Array<{ sessionId: string; targetRowId: number; messageIds: string[] }>;
   fileChangesResult: V4ConversationFileChangesResult;
   fileRewindPreviewCalls: Array<{ sessionId: string; targetRowId: number; messageIds: string[] }>;
@@ -140,8 +138,7 @@ interface HostStub {
 function makeHost(): HostStub {
   return {
     frames: [],
-    telemetryFacts: [],
-    telemetryNotifications: [],
+    activities: [],
     executed: [],
     errors: [],
     sessions: new Set(["session-1"]),
@@ -183,15 +180,8 @@ function makeGateway(host: HostStub): ConversationV4Gateway {
         return { status: host.resumeOutcome };
       },
       emitWireFrame: (wire) => collectCompleteConversationFrame(host.frames, wire),
-      emitConversationTelemetryFact: (fact) => {
-        host.telemetryFacts.push(fact);
-        host.telemetryNotifications.push({ channel: "fact", value: fact });
-      },
-      emitTurnAdmissionTelemetry: (value) => {
-        host.telemetryNotifications.push({ channel: "admission", value });
-      },
-      emitTurnFailureTelemetry: (value) => {
-        host.telemetryNotifications.push({ channel: "failure", value });
+      emitSessionActivity: (activity) => {
+        host.activities.push(activity);
       },
       onTargetCompleted: (sessionId, event) => {
         host.projectionEvents.push({ sessionId, event });
@@ -233,7 +223,6 @@ function makeGateway(host: HostStub): ConversationV4Gateway {
           synthesized: host.synthesizedSessions.has(sessionId),
         },
       getSessionConfigSeed: (sessionId) => host.configSeeds.get(sessionId) ?? null,
-      getSessionMemoryEnabled: (sessionId) => host.memorySettings?.get(sessionId),
       getConversationFileChanges: async (sessionId, targetRowId, messageIds) => {
         host.fileChangeCalls.push({ sessionId, targetRowId, messageIds });
         return host.fileChangesResult;
@@ -349,1335 +338,6 @@ describe("订阅与帧调度", () => {
     expect(result.initialFrame?.payload.kind).toBe("snapshot");
     // 初始帧只进入 server 内部 dispatch result，不走 online notification 出口。
     expect(host.frames).toHaveLength(0);
-  });
-
-  it("失败轮先发送同 eventId 的独立归因通知，再发送兼容旧 App 的 turn.terminal", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        { turnNumber: 1, inputId: "command-1" },
-        { turnId: "turn-1" },
-      ),
-    );
-    const failed = log.push(
-      SessionEventType.TurnError,
-      {
-        turnPhase: "model",
-        inputId: "command-1",
-        error: {
-          type: "unknown_error",
-          code: "model_request_failed",
-          message: "Model request failed.",
-          attribution: { source: "provider", reason: "server_error", statusCode: 502 },
-        },
-      },
-      { turnId: "turn-1" },
-    );
-    gateway.ingest("session-1", failed);
-    gateway.ingest("session-1", failed);
-
-    expect(host.telemetryNotifications.map(({ channel }) => channel)).toEqual([
-      "fact",
-      "failure",
-      "fact",
-    ]);
-    expect(host.telemetryNotifications[1]?.value).toMatchObject({
-      kind: "turn.failure",
-      eventId: String(failed.id),
-      sourceCommandId: "command-1",
-      errorReason: "server_error",
-      errorStatusCode: 502,
-    });
-    expect(host.telemetryNotifications[2]?.value).toMatchObject({
-      kind: "turn.terminal",
-      eventId: String(failed.id),
-      sourceCommandId: "command-1",
-      status: "failed",
-    });
-    expect(host.telemetryNotifications[2]?.value).not.toHaveProperty("errorReason");
-    gateway.dispose();
-  });
-
-  it("先发送兼容旧 App 的 started，再发送同 eventId 的独立接纳通知", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    const started = log.push(
-      SessionEventType.TurnStarted,
-      {
-        turnNumber: 1,
-        inputId: "command-1",
-        isFirstMessage: true,
-        intent: { admittedDelivery: "queue" },
-      },
-      { turnId: "turn-1" },
-    );
-    gateway.ingest("session-1", started);
-    gateway.ingest("session-1", started);
-
-    expect(host.telemetryNotifications.map(({ channel }) => channel)).toEqual([
-      "fact",
-      "admission",
-    ]);
-    expect(host.telemetryFacts[0]).not.toHaveProperty("isFirstMessage");
-    expect(host.telemetryFacts[0]).not.toHaveProperty("sendMode");
-    expect(host.telemetryNotifications[1]?.value).toMatchObject({
-      kind: "turn.admission",
-      eventId: String(started.id),
-      sourceCommandId: "command-1",
-      isFirstMessage: true,
-      sendMode: "queued",
-    });
-    gateway.dispose();
-  });
-
-  it("只从 live ingest 发送 telemetry fact，并按 eventId 有界入口去重", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    const started = log.push(
-      SessionEventType.TurnStarted,
-      { turnNumber: 1, input: "不可进入 fact 的正文", inputId: "command-1" },
-      { turnId: "turn-1" },
-    );
-    gateway.ingest("session-1", started);
-    gateway.ingest("session-1", started);
-
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "turn.started",
-        eventId: String(started.id),
-        sourceCommandId: "command-1",
-      }),
-    ]);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("不可进入 fact 的正文");
-  });
-
-  it.each([
-    {
-      detailKind: "command",
-      toolName: "Bash",
-      perf: {
-        totalMs: 130,
-        permissionWaitMs: 20,
-        detail: {
-          kind: "command",
-          command: {
-            runMs: 100,
-            firstOutputMs: 10,
-            noOutputMs: 0,
-            exitCode: 0,
-            timedOut: false,
-            outputBytes: 64,
-            category: "git",
-            name: "git",
-            count: 1,
-            status: "completed",
-            hash: "0123456789abcdef",
-          },
-        },
-      },
-      expected: {
-        totalMs: 130,
-        permissionWaitMs: 20,
-        commandRunMs: 100,
-        firstOutputMs: 10,
-        noOutputMs: 0,
-        exitCode: 0,
-        timedOut: false,
-        outputBytes: 64,
-        commandCategory: "git",
-        commandName: "git",
-        commandCount: 1,
-        commandStatus: "completed",
-      },
-    },
-    {
-      detailKind: "filesystem",
-      toolName: "Write",
-      perf: {
-        totalMs: 80,
-        detail: {
-          kind: "filesystem",
-          filesystem: {
-            readMs: 5,
-            writeMs: 60,
-            fileCount: 1,
-            totalBytes: 256,
-            maxFileBytes: 256,
-            workspaceKind: "local",
-          },
-        },
-      },
-      expected: {
-        totalMs: 80,
-        fsReadMs: 5,
-        fsWriteMs: 60,
-        fileCount: 1,
-        totalBytes: 256,
-        maxFileBytes: 256,
-        workspaceKind: "local",
-      },
-    },
-    {
-      detailKind: "patch",
-      toolName: "Edit",
-      perf: {
-        totalMs: 90,
-        detail: {
-          kind: "patch",
-          filesystem: {
-            readMs: 6,
-            writeMs: 20,
-            fileCount: 1,
-            totalBytes: 512,
-            maxFileBytes: 512,
-            workspaceKind: "remote",
-          },
-          patch: { matchMs: 12, hunkCount: 2, matchAttempts: 3 },
-        },
-      },
-      expected: {
-        totalMs: 90,
-        fsReadMs: 6,
-        fsWriteMs: 20,
-        fileCount: 1,
-        totalBytes: 512,
-        maxFileBytes: 512,
-        workspaceKind: "remote",
-        patchMatchMs: 12,
-        hunkCount: 2,
-        matchAttempts: 3,
-      },
-    },
-    {
-      detailKind: "common-only",
-      toolName: "Read",
-      perf: { totalMs: 40, permissionWaitMs: 7 },
-      expected: { totalMs: 40, permissionWaitMs: 7 },
-    },
-  ])("将 $detailKind runtime perf 映射为扁平工具终态 fact", ({ toolName, perf, expected }) => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        { turnNumber: 1, input: "private prompt", inputId: "command-1" },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-1",
-          toolName,
-          input: { private: "must-not-leak" },
-          schedule: { parallelGroups: [["tool-1"]], executionOrder: ["tool-1"] },
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool-1",
-          duration: 123,
-          result: { success: true, content: "private tool output", perf },
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-
-    const terminalFact = host.telemetryFacts.find(
-      (fact) =>
-        fact.kind === "tool.lifecycle" &&
-        fact.toolCallId === "tool-1" &&
-        fact.phase === "completed",
-    );
-    expect(terminalFact).toMatchObject({
-      kind: "tool.lifecycle",
-      phase: "completed",
-      toolName,
-      durationMs: 123,
-      performance: expected,
-    });
-    const serializedPerformance = JSON.stringify(
-      terminalFact?.kind === "tool.lifecycle" ? terminalFact.performance : undefined,
-    );
-    expect(serializedPerformance).not.toContain("detail");
-    expect(serializedPerformance).not.toContain("hash");
-    expect(serializedPerformance).not.toContain("commandHash");
-    expect(host.errors.filter((entry) => entry.scope === "v4.telemetry.normalize")).toEqual([]);
-  });
-
-  it("失败 ToolCallResult 同样保留扁平 performance 与错误事实", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        { turnNumber: 1, input: "private prompt", inputId: "command-1" },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-1",
-          toolName: "Bash",
-          input: { command: "private command" },
-          schedule: { parallelGroups: [["tool-1"]], executionOrder: ["tool-1"] },
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool-1",
-          duration: 50,
-          result: {
-            success: false,
-            content: "private failure output",
-            error: { type: "ToolExecutionFailed", code: "EXIT_2", message: "exit 2" },
-            perf: {
-              totalMs: 70,
-              detail: {
-                kind: "command",
-                command: { runMs: 50, exitCode: 2, status: "failed" },
-              },
-            },
-          },
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-
-    expect(host.telemetryFacts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: "tool.lifecycle",
-          phase: "failed",
-          toolName: "Bash",
-          durationMs: 50,
-          errorCode: "EXIT_2",
-          errorMessage: "exit 2",
-          performance: {
-            totalMs: 70,
-            commandRunMs: 50,
-            exitCode: 2,
-            commandStatus: "failed",
-          },
-        }),
-      ]),
-    );
-    expect(host.errors.filter((entry) => entry.scope === "v4.telemetry.normalize")).toEqual([]);
-  });
-
-  it("automation admission 与 CronCreate 成功结果只透传稳定关联 ID", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        {
-          turnNumber: 1,
-          input: "定时任务正文不能进入 fact",
-          inputId: "automation-1:1700000000000",
-          automationId: "automation-1",
-        },
-        { turnId: "turn-automation" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-cron",
-          toolName: "CronCreate",
-          schedule: { parallelGroups: [], executionOrder: [] },
-        },
-        { turnId: "turn-automation" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool-cron",
-          duration: 10,
-          result: {
-            success: true,
-            content: JSON.stringify({
-              automation: { automationId: "automation-created", prompt: "不能透传" },
-            }),
-          },
-        },
-        { turnId: "turn-automation" },
-      ),
-    );
-
-    expect(host.telemetryFacts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: "turn.started",
-          automationId: "automation-1",
-          taskTrigger: "schedule",
-          scheduledAt: 1_700_000_000_000,
-        }),
-        expect.objectContaining({
-          kind: "tool.lifecycle",
-          phase: "completed",
-          toolName: "CronCreate",
-          automationId: "automation-created",
-        }),
-      ]),
-    );
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("定时任务正文");
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("不能透传");
-  });
-
-  it.each([{ skill: "requested-skill" }, { name: "legacy-skill" }])(
-    "Skill 调度不提取任何请求名称: %#",
-    (input) => {
-      const host = makeHost();
-      const gateway = makeGateway(host);
-      const log = new EventLog();
-      gateway.ingest("session-1", sessionCreated(log));
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ToolCallScheduled,
-          {
-            toolCallId: "tool-skill-request",
-            toolName: "Skill",
-            input: { ...input, args: "private-arguments" },
-            schedule: { parallelGroups: [], executionOrder: [] },
-          },
-          { turnId: "turn-skill" },
-        ),
-      );
-      const fact = host.telemetryFacts.find((fact) => fact.kind === "tool.lifecycle");
-      expect(fact).toMatchObject({ toolName: "Skill", phase: "scheduled" });
-      expect(fact).not.toHaveProperty("skillName");
-      expect(JSON.stringify(host.telemetryFacts)).not.toContain("private-arguments");
-      const name = "skill" in input ? input.skill : input.name;
-      if (typeof name === "string") expect(JSON.stringify(host.telemetryFacts)).not.toContain(name);
-    },
-  );
-
-  it.each(["/Users/FAKE_USER/private", "demo\nsecret", "sk-" + "a".repeat(49), "a".repeat(5000)])(
-    "Skill 已解析 metadata 仍需名称校验: %#",
-    (name) => {
-      const host = makeHost();
-      const gateway = makeGateway(host);
-      const log = new EventLog();
-      gateway.ingest("session-1", sessionCreated(log));
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ToolCallScheduled,
-          {
-            toolCallId: "skill-private",
-            toolName: "Skill",
-            input: { skill: "demo" },
-            schedule: { parallelGroups: [], executionOrder: [] },
-          },
-          { turnId: "turn-skill" },
-        ),
-      );
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ToolCallResult,
-          {
-            toolCallId: "skill-private",
-            duration: 10,
-            skillMetadata: { name, source: "anetone" },
-            result: { success: true, content: "not-for-telemetry" },
-          },
-          { turnId: "turn-skill" },
-        ),
-      );
-      expect(
-        host.telemetryFacts.find(
-          (fact) => fact.kind === "tool.lifecycle" && fact.phase === "completed",
-        ),
-      ).toMatchObject({ skillName: "unknown", skillSource: "anetone" });
-      expect(JSON.stringify(host.telemetryFacts)).not.toContain(name);
-    },
-  );
-
-  it("Skill tool result 只透传受限 metadata", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-skill",
-          toolName: "Skill",
-          input: { skill: "document-skills:pptx", args: "" },
-          schedule: { parallelGroups: [], executionOrder: [] },
-        },
-        { turnId: "turn-skill" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool-skill",
-          duration: 10,
-          skillMetadata: {
-            name: "pptx",
-            qualifiedName: "document-skills:pptx",
-            pluginId: "document-skills@anet-one-plugins-official",
-            source: "plugin",
-          },
-          result: { success: true, content: "<skill_content>正文不进入 fact</skill_content>" },
-        },
-        { turnId: "turn-skill" },
-      ),
-    );
-
-    const skillFact = host.telemetryFacts.find(
-      (fact) => fact.kind === "tool.lifecycle" && fact.phase === "completed",
-    );
-    expect(skillFact).toMatchObject({
-      toolName: "Skill",
-      skillName: "pptx",
-      skillQualifiedName: "document-skills:pptx",
-      skillPluginId: "document-skills@anet-one-plugins-official",
-      skillSource: "plugin",
-    });
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("正文不进入 fact");
-  });
-
-  it("Skill tool error 保留已解析的 metadata", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-skill-error",
-          toolName: "Skill",
-          input: { skill: "document-skills:pptx", args: "" },
-          schedule: { parallelGroups: [], executionOrder: [] },
-        },
-        { turnId: "turn-skill-error" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallError,
-        {
-          toolCallId: "tool-skill-error",
-          skillMetadata: {
-            name: "pptx",
-            qualifiedName: "document-skills:pptx",
-            pluginId: "document-skills@anet-one-plugins-official",
-            source: "plugin",
-          },
-          error: { type: "SERIALIZATION_ERROR", message: "post hook failed" },
-        },
-        { turnId: "turn-skill-error" },
-      ),
-    );
-
-    expect(host.telemetryFacts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: "tool.lifecycle",
-          phase: "failed",
-          toolName: "Skill",
-          skillName: "pptx",
-          skillQualifiedName: "document-skills:pptx",
-          skillPluginId: "document-skills@anet-one-plugins-official",
-          skillSource: "plugin",
-        }),
-      ]),
-    );
-  });
-
-  it("TurnStarted 上已下线的闲时任务字段不进入 strict telemetry fact，也不透传正文", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest("session-1", sessionCreated(log));
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        {
-          turnNumber: 1,
-          input: "旧任务 prompt 不能进入 fact",
-          inputId: "message-legacy-run-1",
-          offPeakTaskId: "offpeak-stable-1",
-          offPeakRunType: "init",
-        },
-        { turnId: "turn-legacy" },
-      ),
-    );
-
-    const started = host.telemetryFacts.find((fact) => fact.kind === "turn.started");
-    expect(started).toMatchObject({ sourceCommandId: "message-legacy-run-1" });
-    expect(started).not.toHaveProperty("offPeakTaskId");
-    expect(started).not.toHaveProperty("offPeakRunType");
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("旧任务 prompt 不能进入 fact");
-  });
-
-  it("manual run 无调度字段；非 runId 输入与 CronCreate 解析失败只降级不误标", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        {
-          turnNumber: 1,
-          input: "manual 正文",
-          inputId: "automation-1:manual:run-1",
-          automationId: "automation-1",
-        },
-        { turnId: "turn-manual" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        {
-          turnNumber: 2,
-          input: "普通输入",
-          inputId: "cmd-1700000000000",
-          automationId: "automation-2",
-        },
-        { turnId: "turn-mismatch" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool-cron-bad",
-          toolName: "CronCreate",
-          schedule: { parallelGroups: [], executionOrder: [] },
-        },
-        { turnId: "turn-manual" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool-cron-bad",
-          duration: 10,
-          result: { success: true, content: "created (not json)" },
-        },
-        { turnId: "turn-manual" },
-      ),
-    );
-
-    const manualStart = host.telemetryFacts.find(
-      (fact) =>
-        fact.kind === "turn.started" && fact.sourceCommandId === "automation-1:manual:run-1",
-    );
-    expect(manualStart).toMatchObject({ automationId: "automation-1", taskTrigger: "manual" });
-    expect(manualStart).not.toHaveProperty("scheduledAt");
-
-    // inputId 不是该 automation 的 runId：只保留关联 ID，不猜触发方式，也不切出伪 scheduledAt。
-    const mismatchStart = host.telemetryFacts.find(
-      (fact) => fact.kind === "turn.started" && fact.sourceCommandId === "cmd-1700000000000",
-    );
-    expect(mismatchStart).toMatchObject({ automationId: "automation-2" });
-    expect(mismatchStart).not.toHaveProperty("taskTrigger");
-    expect(mismatchStart).not.toHaveProperty("scheduledAt");
-
-    const cronResult = host.telemetryFacts.find(
-      (fact) => fact.kind === "tool.lifecycle" && fact.phase === "completed",
-    );
-    expect(cronResult).toMatchObject({ toolName: "CronCreate" });
-    expect(cronResult).not.toHaveProperty("automationId");
-  });
-
-  it("model request fact 只保留 URL 解析后的 hostname", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    const network = log.push(
-      SessionEventType.ModelNetworkStatus,
-      {
-        type: "model_request_started",
-        timestamp: "2026-07-17T00:00:00.000Z",
-        traceId: "trace-1",
-        requestId: "request-1",
-        providerId: "provider-1",
-        modelId: "model-1",
-        baseURL: "https://user:secret@example.com/private/path?token=secret#fragment",
-        transport: "sse",
-        attempt: 1,
-        maxAttempts: 3,
-        requestHeaders: { authorization: "Bearer secret" },
-        responseHeaders: { "set-cookie": "secret" },
-      },
-      { turnId: "turn-1" },
-    );
-
-    gateway.ingest("session-1", network);
-
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "model.request.status",
-        providerHostname: "example.com",
-      }),
-    ]);
-    const serialized = JSON.stringify(host.telemetryFacts);
-    expect(serialized).not.toContain("private/path");
-    expect(serialized).not.toContain("token=secret");
-    expect(serialized).not.toContain("authorization");
-    expect(serialized).not.toContain("set-cookie");
-
-    const failed = log.push(
-      SessionEventType.ModelNetworkStatus,
-      {
-        type: "model_request_failed",
-        timestamp: "2026-07-17T00:00:01.000Z",
-        traceId: "trace-1",
-        requestId: "request-1",
-        providerId: "provider-1",
-        modelId: "model-1",
-        baseURL: "https://example.com/v1/messages",
-        transport: "sse",
-        attempt: 1,
-        maxAttempts: 3,
-        durationMs: 10,
-        reason: "server_error",
-        retryable: true,
-        message: "上游响应正文不能穿过 fact",
-        statusCode: 503,
-      },
-      { turnId: "turn-1" },
-    );
-    gateway.ingest("session-1", failed);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("上游响应正文不能穿过 fact");
-  });
-
-  it("准入等待的两端不产出 model.request.status fact，也不让 schema 抛出（v3 决策 44）", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    const base = {
-      timestamp: "2026-09-08T00:00:00.000Z",
-      traceId: "trace-1",
-      requestId: "request-q",
-      model: { providerId: "provider-1", modelId: "model-1" },
-      transport: "sse",
-      attempt: 1,
-      maxAttempts: 0,
-    };
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ModelNetworkStatus,
-        { ...base, type: "model_request_queued" },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ModelNetworkStatus,
-        { ...base, type: "model_request_admitted", queuedMs: 800 },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts.filter((fact) => fact.kind === "model.request.status")).toEqual([]);
-  });
-
-  it("usage fact 的 totalTokens fallback 与 contracts 公式一致，不重复加 reasoning", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ModelComplete,
-        {
-          content: "done",
-          stopReason: "stop",
-          querySource: "main_turn",
-          usage: {
-            inputTokens: 10,
-            outputTokens: 4,
-            reasoningTokens: 3,
-            cacheReadTokens: 2,
-            cacheWriteTokens: 1,
-          },
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "usage.delta",
-        totalTokens: 14,
-        reasoningTokens: 3,
-      }),
-    ]);
-  });
-
-  it("usage fact 不把标题 sidecar、compact 或 tool_internal 累加到 prompt", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    for (const [querySource, stopReason] of [
-      ["session_title", "end_turn"],
-      ["compact", "end_turn"],
-    ] as const) {
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ModelComplete,
-          {
-            content: "sidecar private content",
-            ...(querySource ? { querySource } : {}),
-            stopReason,
-            usage: { inputTokens: 64, outputTokens: 8 },
-          },
-          { turnId: "turn-1" },
-        ),
-      );
-    }
-
-    for (const requestId of ["request-tool-internal", "request-main"]) {
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ModelNetworkStatus,
-          {
-            type: "model_request_completed",
-            timestamp: "2026-07-24T00:00:00.000Z",
-            traceId: `trace-${requestId}`,
-            requestId,
-            providerId: "provider-1",
-            modelId: "model-1",
-            baseURL: "https://example.com/v1/messages",
-            transport: "sse",
-            attempt: 1,
-            maxAttempts: 1,
-            durationMs: 20,
-          },
-          { turnId: "turn-1" },
-        ),
-      );
-      gateway.ingest(
-        "session-1",
-        log.push(
-          SessionEventType.ModelComplete,
-          {
-            content: "private content",
-            stopReason: requestId === "request-tool-internal" ? "tool_internal" : "stop",
-            usage: { inputTokens: 64, outputTokens: 8 },
-          },
-          { turnId: "turn-1" },
-        ),
-      );
-    }
-
-    expect(host.telemetryFacts.filter((fact) => fact.kind === "usage.delta")).toEqual([
-      expect.objectContaining({
-        requestId: "request-main",
-        totalTokens: 72,
-      }),
-    ]);
-  });
-
-  it("main/subagent ModelComplete 关联最近完成 request 的真实模型与 usage", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const mainLog = new EventLog("session-1");
-    gateway.ingest(
-      "session-1",
-      mainLog.push(
-        SessionEventType.ModelNetworkStatus,
-        {
-          type: "model_request_completed",
-          timestamp: "2026-07-24T00:00:00.000Z",
-          traceId: "trace-main",
-          requestId: "request-main",
-          providerId: "main-provider",
-          modelId: "main-model",
-          baseURL: "https://main.example.com/v1/messages?secret=1",
-          transport: "sse",
-          querySource: "main_turn",
-          attempt: 1,
-          maxAttempts: 1,
-          durationMs: 20,
-        },
-        { turnId: "turn-main" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      mainLog.push(
-        SessionEventType.ModelComplete,
-        {
-          content: "main private content",
-          stopReason: "stop",
-          querySource: "main_turn",
-          usage: { inputTokens: 10, outputTokens: 4, totalTokens: 14 },
-        },
-        { turnId: "turn-main" },
-      ),
-    );
-
-    const childLog = new EventLog("child-session");
-    gateway.ingestDetachedLiveSession(
-      "child-session",
-      childLog.push(
-        SessionEventType.ModelNetworkStatus,
-        {
-          type: "model_request_completed",
-          timestamp: "2026-07-24T00:00:01.000Z",
-          traceId: "trace-child",
-          requestId: "request-child",
-          providerId: "child-provider",
-          modelId: "child-model",
-          baseURL: "https://child.example.com/v1/messages?secret=1",
-          transport: "sse",
-          querySource: "subagent",
-          attempt: 1,
-          maxAttempts: 1,
-          durationMs: 30,
-        },
-        { turnId: "turn-child" },
-      ),
-    );
-    gateway.ingestDetachedLiveSession(
-      "child-session",
-      childLog.push(
-        SessionEventType.ModelComplete,
-        {
-          content: "child private content",
-          stopReason: "stop",
-          querySource: "subagent",
-          usage: { inputTokens: 20, outputTokens: 5, totalTokens: 25 },
-        },
-        { turnId: "turn-child" },
-      ),
-    );
-
-    expect(host.telemetryFacts.filter((fact) => fact.kind === "usage.delta")).toEqual([
-      expect.objectContaining({
-        sessionId: "session-1",
-        requestId: "request-main",
-        providerId: "main-provider",
-        modelId: "main-model",
-        providerHostname: "main.example.com",
-        totalTokens: 14,
-      }),
-      expect.objectContaining({
-        sessionId: "child-session",
-        requestId: "request-child",
-        providerId: "child-provider",
-        modelId: "child-model",
-        providerHostname: "child.example.com",
-        totalTokens: 25,
-      }),
-    ]);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("private content");
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("secret=1");
-  });
-
-  it("SubagentSpawned/Stopped 只透传父子关联和 background 状态", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnStarted,
-        { inputId: "command-1", input: "private prompt" },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.SubagentSpawned,
-        {
-          agentId: "agent-1",
-          agentType: "explore",
-          childSessionId: "child-session-1",
-          parentToolCallId: "tool-agent-1",
-          background: false,
-          status: "running",
-          prompt: "private child prompt",
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.SubagentStopped,
-        {
-          agentId: "agent-1",
-          agentType: "explore",
-          childSessionId: "child-session-1",
-          parentToolCallId: "tool-agent-1",
-          background: false,
-          status: "completed",
-          output: "private child output",
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-
-    expect(host.telemetryFacts.filter((fact) => fact.kind === "subagent.lifecycle")).toEqual([
-      expect.objectContaining({
-        phase: "spawned",
-        sourceCommandId: "command-1",
-        childSessionId: "child-session-1",
-        parentToolCallId: "tool-agent-1",
-        background: false,
-      }),
-      expect.objectContaining({
-        phase: "stopped",
-        sourceCommandId: "command-1",
-        childSessionId: "child-session-1",
-        background: false,
-      }),
-    ]);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("private child");
-  });
-
-  it("background stopped fact 保留既有 Runtime 错误但不透传结果正文", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(SessionEventType.SubagentStopped, {
-        agentId: "agent-bg",
-        childSessionId: "child-bg",
-        parentToolCallId: "tool-bg",
-        background: true,
-        status: "failed",
-        error: "provider returned 429",
-        output: "private child output",
-      }),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "subagent.lifecycle",
-        phase: "stopped",
-        background: true,
-        status: "failed",
-        errorMessage: "provider returned 429",
-      }),
-    ]);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("private child output");
-  });
-
-  it("镜像 Subagent 工具从 payload 顶层透传 agent_id 与 child 关联", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog("parent-session");
-    gateway.ingest(
-      "parent-session",
-      log.push(
-        SessionEventType.TurnStarted,
-        { inputId: "parent-command", input: "private prompt" },
-        { turnId: "parent-turn" },
-      ),
-    );
-    const relation = {
-      agentId: "agent-child",
-      agentType: "Explore",
-      childSessionId: "child-session",
-      childToolCallId: "toolu-child",
-      parentToolCallId: "call-parent-agent",
-      source: "subagent",
-      background: true,
-    };
-    gateway.ingest(
-      "parent-session",
-      log.push(
-        SessionEventType.ToolCallScheduled,
-        {
-          toolCallId: "tool_subagent_agent-child_toolu-child",
-          toolName: "WebFetch",
-          input: { secret: "must-not-leak" },
-          schedule: { parallelGroups: [], executionOrder: [] },
-          ...relation,
-        },
-        { turnId: "parent-turn" },
-      ),
-    );
-    gateway.ingest(
-      "parent-session",
-      log.push(
-        SessionEventType.ToolCallResult,
-        {
-          toolCallId: "tool_subagent_agent-child_toolu-child",
-          duration: 42,
-          result: { success: true, content: "private child tool output" },
-          ...relation,
-        },
-        { turnId: "parent-turn" },
-      ),
-    );
-
-    const toolFacts = host.telemetryFacts.filter(
-      (fact) => fact.kind === "tool.lifecycle" && fact.toolName === "WebFetch",
-    );
-    expect(toolFacts).toEqual([
-      expect.objectContaining({
-        phase: "scheduled",
-        agentId: "agent-child",
-        childSessionId: "child-session",
-        childToolCallId: "toolu-child",
-        parentToolCallId: "call-parent-agent",
-        background: true,
-      }),
-      expect.objectContaining({
-        phase: "completed",
-        agentId: "agent-child",
-        childSessionId: "child-session",
-        childToolCallId: "toolu-child",
-        parentToolCallId: "call-parent-agent",
-        background: true,
-      }),
-    ]);
-    expect(JSON.stringify(toolFacts)).not.toContain("must-not-leak");
-    expect(JSON.stringify(toolFacts)).not.toContain("private child tool output");
-  });
-
-  it("stream fact 保留 parentToolCallId 供主对话统计排除子代理正文", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.ModelStreaming,
-        {
-          kind: "text_delta",
-          delta: "child private content",
-          done: false,
-          parentToolCallId: "parent-agent-tool",
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "stream.chunk",
-        chunkLength: 21,
-        parentToolCallId: "parent-agent-tool",
-      }),
-    ]);
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("child private content");
-  });
-
-  it("cancelled turn fact 保留旧 user interrupt 固定错误字段", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnComplete,
-        {
-          resultType: "cancelled",
-          response: "",
-          duration: 10,
-          tokenCount: 0,
-          toolCallCount: 0,
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "turn.terminal",
-        status: "interrupted",
-        errorCode: "USER_INTERRUPT",
-        errorMessage: "User stopped generation",
-      }),
-    ]);
-  });
-
-  it("turn terminal fact 保留 active-loop 消费的 subagent 来源标记", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnComplete,
-        {
-          resultType: "success",
-          response: "",
-          duration: 10,
-          tokenCount: 0,
-          toolCallCount: 0,
-          backgroundSubagentResultConsumed: true,
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "turn.terminal",
-        backgroundSubagentResultConsumed: true,
-      }),
-    ]);
-  });
-
-  it("turn error fact 保留 active-loop 消费的 subagent 来源标记", () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    gateway.ingest(
-      "session-1",
-      log.push(
-        SessionEventType.TurnError,
-        {
-          error: { type: "MODEL_ERROR", message: "failed" },
-          turnPhase: "regular_turn_loop",
-          backgroundSubagentResultConsumed: true,
-        },
-        { turnId: "turn-1" },
-      ),
-    );
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "turn.terminal",
-        backgroundSubagentResultConsumed: true,
-      }),
-    ]);
-  });
-
-  it("compact terminal 在尚无 network status 时回落 session config 模型", () => {
-    const host = makeHost();
-    host.configSeeds.set("session-1", {
-      provider: "provider-from-config",
-      model: "model-from-config",
-    });
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    const compact = log.push(SessionEventType.CompactFailed, {
-      operationId: "compact-1",
-      messageId: "compact-message-1",
-      status: "failed",
-      trigger: "manual",
-      reason: "api_error",
-      attempt: 1,
-      startedAt: 100,
-      endedAt: 200,
-    });
-
-    gateway.ingest("session-1", compact);
-
-    expect(host.telemetryFacts).toEqual([
-      expect.objectContaining({
-        kind: "compaction.terminal",
-        modelName: "model-from-config",
-        modelProvider: "provider-from-config",
-      }),
-    ]);
-  });
-
-  it("persisted hydration 与 initial snapshot 不产生 telemetry fact", async () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    host.persistedEvents.set("session-1", [
-      sessionCreated(log),
-      log.push(
-        SessionEventType.TurnStarted,
-        { turnNumber: 1, input: "历史正文", inputId: "historical-command" },
-        { turnId: "turn-history" },
-      ),
-    ]);
-
-    await gateway.subscribe(subscribeParams());
-    expect(host.telemetryFacts).toEqual([]);
-  });
-
-  it("hydration await 窗口里的真实 live event 只发一次 fact", async () => {
-    const host = makeHost();
-    const gateway = makeGateway(host);
-    const log = new EventLog();
-    const created = sessionCreated(log);
-    let releaseLoad!: () => void;
-    let loadStarted = false;
-    const loadGate = new Promise<void>((resolve) => {
-      releaseLoad = resolve;
-    });
-    host.loadPersistedEventsImpl = async () => {
-      loadStarted = true;
-      await loadGate;
-      return { events: [created], synthesized: false, sourceEventSeq: created.sequenceNumber };
-    };
-
-    const subscribing = gateway.subscribe(subscribeParams());
-    await vi.waitFor(() => expect(loadStarted).toBe(true));
-    const live = log.push(
-      SessionEventType.TurnStarted,
-      { turnNumber: 1, input: "live", inputId: "live-command" },
-      { turnId: "turn-live" },
-    );
-    gateway.ingest("session-1", live);
-    releaseLoad();
-    await subscribing;
-
-    expect(host.telemetryFacts).toHaveLength(1);
-    expect(host.telemetryFacts[0]).toMatchObject({
-      kind: "turn.started",
-      eventId: String(live.id),
-      sourceCommandId: "live-command",
-    });
   });
 
   it("subscribes an existing live child publisher without cold-resuming a second runtime", async () => {
@@ -2838,6 +1498,100 @@ describe("订阅与帧调度", () => {
   });
 });
 
+describe("会话活动通知", () => {
+  function modelStatus(
+    log: EventLog,
+    type: string,
+    requestId: string,
+    extra: Record<string, unknown> = {},
+  ): SessionEvent {
+    return log.push(
+      SessionEventType.ModelNetworkStatus,
+      {
+        type,
+        requestId,
+        querySource: "main_turn",
+        providerId: "provider-a",
+        modelId: "model-a",
+        attempt: 1,
+        maxAttempts: 3,
+        ...extra,
+      },
+      { turnId: "turn-1" },
+    );
+  }
+
+  it("只从 live ingest 发出轮次起止与主轮生成进度，同一事件只发一次", () => {
+    const host = makeHost();
+    const gateway = makeGateway(host);
+    const log = new EventLog();
+    gateway.ingest("session-1", sessionCreated(log));
+    const started = log.push(
+      SessionEventType.TurnStarted,
+      { inputId: "cmd-1" },
+      { turnId: "turn-1" },
+    );
+    gateway.ingest("session-1", started);
+    gateway.ingest("session-1", started);
+    gateway.ingest("session-1", modelStatus(log, "model_request_started", "req-1"));
+    gateway.ingest("session-1", textDelta(log, "正文不进入活动通知"));
+    gateway.ingest(
+      "session-1",
+      log.push(
+        SessionEventType.ModelStreaming,
+        { kind: "text_delta", delta: "child output", done: false, parentToolCallId: "agent-1" },
+        { turnId: "turn-1" },
+      ),
+    );
+    gateway.ingest(
+      "session-1",
+      modelStatus(log, "model_request_completed", "req-1", {
+        durationMs: 2_000,
+        usage: { inputTokens: 10, outputTokens: 42, totalTokens: 52 },
+      }),
+    );
+    gateway.ingest(
+      "session-1",
+      modelStatus(log, "model_request_started", "req-title", { querySource: "session_title" }),
+    );
+    gateway.ingest(
+      "session-1",
+      log.push(SessionEventType.TurnComplete, { resultType: "success" }, { turnId: "turn-1" }),
+    );
+
+    expect(host.activities.map((activity) => activity.kind)).toEqual([
+      "turn.started",
+      "generation",
+      "generation",
+      "generation",
+      "turn.ended",
+    ]);
+    expect(host.activities.filter((activity) => activity.kind === "generation")).toEqual([
+      expect.objectContaining({ phase: "started", requestId: "req-1", modelId: "model-a" }),
+      expect.objectContaining({ phase: "streaming", requestId: "req-1", chars: 9 }),
+      expect.objectContaining({ phase: "completed", requestId: "req-1", outputTokens: 42 }),
+    ]);
+    expect(JSON.stringify(host.activities)).not.toContain("正文不进入活动通知");
+    expect(JSON.stringify(host.activities)).not.toContain("child output");
+    gateway.dispose();
+  });
+
+  it("persisted hydration 与 initial snapshot 不产生会话活动", async () => {
+    const host = makeHost();
+    const gateway = makeGateway(host);
+    const log = new EventLog();
+    host.persistedEvents.set("session-1", [
+      sessionCreated(log),
+      log.push(SessionEventType.TurnStarted, { inputId: "cmd-1" }, { turnId: "turn-1" }),
+      log.push(SessionEventType.TurnComplete, { resultType: "success" }, { turnId: "turn-1" }),
+    ]);
+
+    await gateway.subscribe(subscribeParams());
+    expect(host.activities).toEqual([]);
+    gateway.dispose();
+  });
+});
+
 describe("文件摘要 query", () => {
   it("reads a live child projection without cold-resuming the child", async () => {
     const host = makeHost();
@@ -3843,61 +2597,6 @@ describe("v4/command 收口", () => {
     });
     restarted.dispose();
   });
-
-  it.each(["createSession", "createSelectionSideSession"] as const)(
-    "%s ACK 采用结果会话 Memory 而非父会话",
-    async (type) => {
-      const host = makeHost();
-      host.memorySettings = new Map([
-        ["session-1", false],
-        ["child-1", true],
-      ]);
-      host.executeImpl = async () => ({ type, sessionId: "child-1" });
-      const gateway = makeGateway(host);
-      gateway.ingest("session-1", sessionCreated(new EventLog()));
-      const ack = await gateway.handleCommand(
-        commandParams({
-          type,
-          sessionId: type === "createSession" ? null : "session-1",
-          payload: type === "createSession" ? { workspaceId: "/work" } : {},
-        }),
-      );
-      expect(ack).toMatchObject({
-        status: "accepted",
-        memoryEnabled: true,
-        result: { sessionId: "child-1" },
-      });
-      gateway.dispose();
-    },
-  );
-
-  it.each([true, false, undefined])(
-    "ACK 与 live turn fact 复用会话 Memory %s",
-    async (memoryEnabled) => {
-      const host = makeHost();
-      host.memorySettings = new Map(
-        memoryEnabled === undefined ? [] : [["session-1", memoryEnabled]],
-      );
-      const gateway = makeGateway(host);
-      const log = new EventLog();
-      gateway.ingest("session-1", sessionCreated(log));
-      const ack = await gateway.handleCommand(commandParams());
-      expect(ack.status).toBe("accepted");
-      expect(ack.memoryEnabled).toBe(memoryEnabled);
-      gateway.ingest(
-        "session-1",
-        log.push(SessionEventType.TurnStarted, { inputId: "cmd-1" }, { turnId: "turn-1" }),
-      );
-      expect(host.telemetryFacts.find((fact) => fact.kind === "turn.started")).toMatchObject(
-        memoryEnabled === undefined ? { kind: "turn.started" } : { memoryEnabled },
-      );
-      host.memorySettings.set("session-1", !memoryEnabled);
-      const duplicate = await gateway.handleCommand(commandParams());
-      expect(duplicate.status).toBe("duplicate");
-      expect(duplicate.memoryEnabled).toBe(memoryEnabled);
-      gateway.dispose();
-    },
-  );
 
   it("resident 回收纯预检在 CommandInbox pin 期间拒绝且不消费 pin", async () => {
     const gateway = makeGateway(makeHost());

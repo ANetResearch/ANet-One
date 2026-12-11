@@ -182,14 +182,6 @@ R3A-REC-08 的证据分两层：桌面 E2E 扣留真实 SSH 回包，让 Source 
 
 转正回放的 MOB 与双端 soak 使用既有本地账号/Relay V2 fixture 和真实 Web 页面，Desktop、Web 指向同一隔离服务。仅替换外部登录与 relay 服务；真实 SSH、Source Server、Host attachment、端到端加密与 continuous/replayable 链路仍由产品实现完成。不依赖开发者登录态，也不将其当作线上 relay 可用性验收。共享固定 Web 端口的用例必须串行执行。
 
-### 使用量与对话来源回归
-
-| ID         | 级别/档位 | Setup                                                                                  | Action                                     | Assertions                                                                                                                               | 层 / 证据 |
-| ---------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| R3A-TEL-01 | P1        | 隔离report捕获器；local/SSH task与connection lifecycle；远端conversation telemetry合同 | 各自发送、连接/重连，切tab并重建attachment | agent_step等事件的workspace_kind/remote_kind与实际来源一致；不串分类、不重复上报；上报失败不阻断产品；日志/事件不含host/secret等越界字段 | E+I/URNL  |
-
-该行对应合并前R3的远端事实转发与local/remote分类修复，复用SSH P0中的report inventory断言；使用当前 `docs/monitoring/conversation-telemetry-v4.md` 合同，不把较早使用量文档的“尚无自动恢复”历史表述作为当前行为。
-
 ## I. 真实模型与长稳
 
 | ID          | 级别/档位 | Setup                                                  | Action                                     | Assertions                                                                              | 层 / 证据 |

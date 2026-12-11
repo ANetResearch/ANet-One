@@ -396,8 +396,8 @@ function mapSessionEventPayload(event: SessionEvent): unknown {
   const payload = event.payload;
   switch (event.type) {
     case SessionEventType.TurnStarted: {
-      // 首条归因只走独立 V4 遥测；透传到旧协议会让 App 的 strict schema 拒绝整页事件。
-      // 只改映射副本，保留内部事件，避免影响持久化与 V4 admission。
+      // 旧版本持久化的 TurnStarted 可能带 isFirstMessage；旧协议 App 的 strict schema 不认识它，
+      // 透传会拒绝整页事件。只改映射副本，存储的原始事件不动。
       const legacyPayload = { ...asRecord(payload) };
       delete legacyPayload.isFirstMessage;
       return legacyPayload;

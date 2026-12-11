@@ -299,11 +299,7 @@ export class AiSdkModelExecution {
     const apiKey = this.resolveApiKey(providerConfig);
     // SDK 会合并 factory 默认 header；必须在这里去掉静态来源，才能保证缺失时真正省略。
     const headers = withoutContextOwnedModelHeaders(providerConfig.headers);
-    const networkTransport = observeProviderFetch(
-      this.resolveProviderTransport(providerId),
-      this.logger,
-      providerId,
-    );
+    const networkTransport = this.resolveProviderTransport(providerId);
     const providerTransport = this.endpointRoutingPort
       ? createProviderEndpointRoutingFetch({
           fetch: networkTransport,
@@ -588,55 +584,6 @@ export function createProviderBusinessErrorFetch(
       throw businessError;
     }
     return response;
-  };
-}
-
-/** 位于请求安全处理以内的网络边界；只读关联头，不记录 URL 或消费响应 body。 */
-export function observeProviderFetch(
-  fetch: ProviderFetch,
-  logger: Logger | undefined,
-  providerId: string,
-): ProviderFetch {
-  if (!logger) return fetch;
-  return async (input, init) => {
-    const headers = new Headers(
-      init?.headers ?? (input instanceof Request ? input.headers : undefined),
-    );
-    const requestId = headers.get("x-request-id");
-    const querySource = headers.get("x-anet-one-query-source");
-    if (!requestId || (querySource !== "main_turn" && querySource !== "compact"))
-      return fetch(input, init);
-    const start = performance.timeOrigin + performance.now();
-    const log = (name: string, statusCode?: number) => {
-      const at = performance.timeOrigin + performance.now();
-      try {
-        logger.info("Model transport diagnostic", {
-          event: `ttft.model.${name}`,
-          requestId,
-          querySource,
-          providerId,
-          queryId: headers.get("x-query-id") ?? undefined,
-          sessionId: headers.get("x-session-id") ?? undefined,
-          traceId: (headers.get("x-anet-one-trace-id") ?? undefined) as
-            | import("@anet-one/contracts").TraceId
-            | undefined,
-          at,
-          durationMs: at - start,
-          statusCode,
-        });
-      } catch {
-        /* 日志异常不能改变网络返回值。 */
-      }
-    };
-    log("fetch_started");
-    try {
-      const response = await fetch(input, init);
-      log("response_headers", response.status);
-      return response;
-    } catch (error) {
-      log("fetch_failed");
-      throw error;
-    }
   };
 }
 

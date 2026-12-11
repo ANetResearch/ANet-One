@@ -436,58 +436,6 @@ describe("bashHandler", () => {
     expect(executionRequests[0]?.bashPrelude).toBeUndefined();
   });
 
-  it("adds sanitized Bash performance attribution to structured output", async () => {
-    const executionPort: ExecutionPort = {
-      async run(_request, options) {
-        await options?.onEvent?.({
-          type: "progress",
-          timestamp: new Date(),
-          elapsedMs: 42,
-          stdoutBytes: 5,
-          stderrBytes: 0,
-          stdoutTail: "hello",
-          stderrTail: "",
-        });
-        return {
-          ...executionResult({
-            status: "completed",
-            exitCode: 0,
-            stdout: "hello",
-          }),
-          durationMs: 1234,
-        };
-      },
-    };
-
-    const output = (await bashHandler(
-      { command: "npm test -- --runInBand" },
-      contextWith(executionPort),
-    )) as BashOutput;
-
-    expect(output).toMatchObject({
-      stdout: "hello",
-      perf: {
-        detail: {
-          kind: "command",
-          command: {
-            runMs: 1234,
-            firstOutputMs: 42,
-            noOutputMs: 42,
-            exitCode: 0,
-            timedOut: false,
-            outputBytes: 5,
-            category: "test",
-            count: 1,
-            name: "npm",
-            status: "completed",
-          },
-        },
-      },
-    });
-    expect((output as any).perf.detail.command.hash).toMatch(/^[a-f0-9]{16}$/u);
-    expect(JSON.stringify((output as any).perf)).not.toContain("npm test");
-  });
-
   it("accepts semantic timeout and boolean values from model input", async () => {
     let capturedRequest: ExecutionRequest | undefined;
     const executionPort: ExecutionPort = {

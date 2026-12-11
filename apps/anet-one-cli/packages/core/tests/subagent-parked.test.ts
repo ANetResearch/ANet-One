@@ -172,7 +172,7 @@ describe("subagent background work at the end of a run", () => {
     expect((await harness.backgroundTaskInfo())?.parked).toBe(false);
     await waitForAsync(async () => (await harness.metadataStatus()) === "completed");
 
-    // main 消费通知的两轮：中间通知那一轮不带来源、不计入「消费了后台 Agent 结果」；终态那一轮计入。
+    // main 消费通知的两轮：中间通知那一轮不带来源；终态那一轮带 subagent 来源。
     let turns: Awaited<ReturnType<typeof harness.backgroundTurns>> = [];
     await waitForAsync(async () => {
       turns = await harness.backgroundTurns();
@@ -184,14 +184,12 @@ describe("subagent background work at the end of a run", () => {
         completed: true,
         interim: true,
         backgroundSource: undefined,
-        consumed: undefined,
         subagentResult: undefined,
       },
       {
         completed: true,
         interim: false,
         backgroundSource: "subagent",
-        consumed: true,
         subagentResult: { status: "completed" },
       },
     ]);
@@ -1142,8 +1140,6 @@ async function createHarness(scenario: Scenario) {
             completed: complete !== undefined,
             interim: payload.originMeta?.subagentInterim === true,
             backgroundSource: payload.backgroundSource,
-            consumed: (complete?.payload as { backgroundSubagentResultConsumed?: boolean })
-              ?.backgroundSubagentResultConsumed,
             subagentResult: payload.originMeta?.subagentResult,
           };
         });

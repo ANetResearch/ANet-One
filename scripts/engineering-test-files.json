@@ -220,5 +220,8 @@
   "packages/desktop/test/credential-keyring-assets.test.ts",
   "packages/desktop/test/stdioTapCredentialRedaction.test.ts",
   "scripts/preinstalled-tools/catalog.test.ts",
-  "scripts/test/audit-conversation-session-json-out.test.mjs"
+  "scripts/test/audit-conversation-session-json-out.test.mjs",
+  "packages/shared/test/sessionActivityProtocol.test.ts",
+  "packages/services/test/generationPump.test.ts",
+  "packages/anet-one-server-cli/test/taskActivityTracker.test.ts"
 ]

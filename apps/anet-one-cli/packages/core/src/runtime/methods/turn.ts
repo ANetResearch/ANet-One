@@ -1,9 +1,5 @@
 import { settleTurnFileChanges } from "./workspace-checkpoint-persistence.js";
-import {
-  PLUGIN_DISCOVERY_INPUT,
-  beginLocalTurnPreparation,
-  type LocalTtftDetail,
-} from "@anet-one/contracts";
+import { PLUGIN_DISCOVERY_INPUT } from "@anet-one/contracts";
 import { runtimeInputMetadata } from "../../agent/runtime-input-presentation.js";
 import {
   buildLifecycleHookContextEntry,
@@ -12,12 +8,7 @@ import {
 } from "./hooks.js";
 import { refreshWorkspaceTrustAdmission } from "./mcp.js";
 import { withConversationQuotes } from "../helpers/conversation-quotes.js";
-import {
-  ensureGroupTaskPermissionScope,
-  readFirstMessageAttribution,
-  telemetryInputOrigin,
-  TELEMETRY_INPUT_ORIGIN_ATTRIBUTE,
-} from "./input-intent-persistence.js";
+import { ensureGroupTaskPermissionScope } from "./input-intent-persistence.js";
 import {
   CoreErrorType,
   HookEventName,
@@ -153,8 +144,7 @@ export async function executeTurnCommand(
   const turnId = startReservation?.turnId ?? createTurnId();
   const queryId = options?.queryId ?? (options?.inputId as QueryId | undefined) ?? createQueryId();
   const displayInput = options?.displayInput ?? input;
-  const inputOrigin = telemetryInputOrigin(options?.intent, options?.traceContext?.attributes);
-  const baseTurnTraceContext =
+  const turnTraceContext =
     startReservation?.traceContext ??
     createChildTraceContext(options?.traceContext ?? this.rootTraceContext, {
       queryId,
@@ -164,15 +154,6 @@ export async function executeTurnCommand(
         turnNumber: this.turnNumber,
       },
     });
-  const turnTraceContext = inputOrigin
-    ? {
-        ...baseTurnTraceContext,
-        attributes: {
-          ...baseTurnTraceContext.attributes,
-          [TELEMETRY_INPUT_ORIGIN_ATTRIBUTE]: inputOrigin,
-        },
-      }
-    : baseTurnTraceContext;
   const traceId = turnTraceContext.traceId;
   const turnStartedAtMs = Date.now();
   const targetRunInputID = options?.inputId ?? String(turnId);
@@ -193,21 +174,7 @@ export async function executeTurnCommand(
   // 拒绝直接穿出。记录当前阶段并区分是否已被内层处理，便于生产日志还原卡点。
   let turnPhase = "queued";
   let turnFailureHandled = false;
-  let finishPreparation: () => void = () => {};
-  const preparationStages: Record<string, LocalTtftDetail["stage"]> = {
-    context_initialization: "context",
-    session_start_hooks: "hooks",
-    user_prompt_hooks: "hooks",
-    session_persistence: "persistence",
-    turn_started_event: "persistence",
-    target_accounting: "persistence",
-  };
   const startTurnPhase = (phase: string): number => {
-    const stage = preparationStages[phase];
-    finishPreparation =
-      stage && stage !== "attempt" && stage !== "retry_wait" && stage !== "user_confirmation"
-        ? beginLocalTurnPreparation(turnTraceContext, stage)
-        : () => {};
     turnPhase = phase;
     const startedAt = Date.now();
     this.logger?.info("Turn phase started", {
@@ -220,7 +187,6 @@ export async function executeTurnCommand(
     return startedAt;
   };
   const completeTurnPhase = (phase: string, startedAt: number): void => {
-    finishPreparation();
     this.logger?.info("Turn phase completed", {
       ...traceContextToLogContext(turnTraceContext),
       durationMs: Date.now() - startedAt,
@@ -232,8 +198,6 @@ export async function executeTurnCommand(
   };
   const execute = () =>
     runWithContextAsync(turnTraceContext, async () => {
-      const executionStartedAt = performance.timeOrigin + performance.now();
-      beginLocalTurnPreparation(turnTraceContext, "execution")();
       throwIfTurnAborted(turnAbortSignal);
       let admittedModel: Model | undefined;
       // 普通轮创建模型失败后仍要保留已接纳输入；这里只记下原始错误，由主生命周期落库并收尾。
@@ -385,25 +349,9 @@ export async function executeTurnCommand(
       // workspace checkpoint 挂在 user messageId 上；先生成 id 再发 TurnStarted，
       // v4 投影才能用 turn rowId 找回该轮文件 checkpoint，避免摘要有计数但展开查空。
       const attachmentMetas = summarizeTurnAttachmentsForEvent(attachments);
-      const isFirstMessage = await readFirstMessageAttribution(
-        this.sessionStore,
-        this.sessionId,
-        options?.intent?.queueItemId ?? options?.inputId,
-        this.turnNumber,
-      ).catch((error: unknown) => {
-        this.logger?.warn("First message telemetry attribution unavailable", {
-          ...traceContextToLogContext(turnTraceContext),
-          event: "telemetry.first_message.unavailable",
-          module: "core.runtime",
-          errorMessage: error instanceof Error ? error.message : String(error),
-        });
-        return undefined;
-      });
       const turnStartedEvent = this.createEvent(
         SessionEventType.TurnStarted,
         {
-          isFirstMessage,
-          executionStartedAt,
           turnNumber: this.turnNumber,
           input: displayInput,
           messageId: userMessageId,
@@ -412,7 +360,6 @@ export async function executeTurnCommand(
           foregroundExecutionId: this.activeForegroundExecution?.foregroundExecutionId,
           queryId,
           inputSource: options?.inputSource,
-          ...(inputOrigin ? { inputOrigin } : {}),
           inputVisibility: options?.inputVisibility,
           originMeta: options?.originMeta,
           ...(options?.epilogueStart === undefined ? {} : { epilogueStart: options.epilogueStart }),
@@ -609,9 +556,9 @@ export async function executeTurnCommand(
               {
                 browserAmbientContext: options?.browserAmbientContext,
                 genUiContext: options?.intent?.genUiContext,
-                // 设计模式能力信号只认 Host 在 v4 命令里可信注入的 intent.inputOrigin，不用 trace 属性兜底：
+                // 设计模式能力信号只认 Host 在 v4 命令里可信注入的 intent.inputOrigin：
                 // 旧版 session/send（Bot 带附件时的回退路径）没有 intent.inputOrigin，也没有 Bot clientId，
-                // 将来即使有人往 trace 里写 telemetry.inputOrigin，也不会对 IM 用户声明设计模式。
+                // 不会对 IM 用户声明设计模式。
                 ...(options?.intent?.inputOrigin
                   ? { inputOrigin: options.intent.inputOrigin }
                   : {}),
@@ -697,8 +644,6 @@ export async function executeTurnCommand(
           activeTurn,
           ...(options?.automationId ? { automationId: options.automationId } : {}),
           anomalyWarningsInjected: 0,
-          backgroundSubagentResultConsumed: options?.backgroundSubagentResultConsumed === true,
-          workflowResultConsumed: options?.workflowResultConsumed === true,
           completedRealToolResultBatch: false,
           normalInputPreparationPending: "turn_input",
           // 只解析真实持久化输入一次，不把命令展开或 model-only 续跑当作用户引用。
@@ -795,10 +740,6 @@ export async function executeTurnCommand(
             historyRoundCount: loopState.historyRoundCount,
             duration: Date.now() - turnMachine.state.startedAt.getTime(),
             resultType: "success",
-            ...(loopState.backgroundSubagentResultConsumed
-              ? { backgroundSubagentResultConsumed: true }
-              : {}),
-            ...(loopState.workflowResultConsumed ? { workflowResultConsumed: true } : {}),
             cacheStats: this.messageHistory.getCacheStats(),
             inputId: options?.inputId,
           },
@@ -813,7 +754,6 @@ export async function executeTurnCommand(
           status: "completed",
           traceContext: turnTraceContext,
           turnId,
-          userMessageId,
         });
         if (shouldRetryTitleGenerationAfterTurn && userMessageId) {
           // 需要请求前刷新 provider runtime headers 的模型
@@ -934,12 +874,6 @@ export async function executeTurnCommand(
           this.queueExternalDrainActive = false;
         }
 
-        // background wake 可能在 loopState 初始化前取消；此时仍要保留已 dequeue 的结果事实。
-        const backgroundSubagentResultConsumed =
-          options?.backgroundSubagentResultConsumed === true ||
-          loopState?.backgroundSubagentResultConsumed === true;
-        const workflowResultConsumed =
-          options?.workflowResultConsumed === true || loopState?.workflowResultConsumed === true;
         await appendTurnOutcomeEvent(this, {
           coreError,
           events,
@@ -951,8 +885,6 @@ export async function executeTurnCommand(
           logEvent: "turn.failed",
           logLabel: "Turn",
           preserveQueueAutoDrainOnCancel,
-          backgroundSubagentResultConsumed,
-          workflowResultConsumed,
           historyRoundCount: loopState?.historyRoundCount,
         });
         await recordTurnUsageFact(this, {
@@ -963,7 +895,6 @@ export async function executeTurnCommand(
           status: coreError.type === CoreErrorType.TurnCancelled ? "cancelled" : "error",
           traceContext: turnTraceContext,
           turnId,
-          userMessageId,
         });
         throw coreError;
       }

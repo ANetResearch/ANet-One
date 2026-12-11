@@ -18,7 +18,6 @@ export type RendererActionTraceGroup = z.infer<typeof rendererActionTraceGroupSc
 export const rendererActionTraceConfigSchema = z
   .object({
     enabled: z.boolean(),
-    localTtftEnabled: z.boolean().optional(),
     sampleRatio: z.number().finite().min(0).max(RENDERER_ACTION_TRACE_MAX_SAMPLE_RATIO),
     enabledGroups: z.array(rendererActionTraceGroupSchema).max(6),
     configVersion: z.string().trim().min(1).max(128),

@@ -1,7 +1,7 @@
 import type { AgentRuntime } from "./agent-runtime.js";
 import type { McpSession } from "../mcp/runtime/session.js";
 import { PermissionService, ToolScheduler } from "./deps.js";
-import type { ModelRequestSessionFeature, ToolSearchMcpState } from "@anet-one/contracts";
+import type { ToolSearchMcpState } from "@anet-one/contracts";
 import type { PromptSnapshot } from "./helpers/prompt-snapshot.js";
 import type { TotalTokensBudgetState } from "./helpers/total-tokens-budget.js";
 import type { InstructionRefreshReason } from "../context/types.js";
@@ -116,10 +116,6 @@ export interface AgentRuntimeInternal
   /** 工作流工具面是否已注册（launch.md「On demand: activation」）；非 onDemand 会话出生即 true。 */
   dynamicWorkflowToolsActivated: boolean;
   dynamicWorkflowActivationSource?: DynamicWorkflowActivationSource;
-  /** 本会话用过的能力标签（session-features 模块是唯一写入方）；只增不减。 */
-  sessionFeatures: Set<ModelRequestSessionFeature>;
-  /** session-features entry 写入队列的尾部；串行写，避免旧集合覆盖新集合。 */
-  sessionFeaturesWrite: Promise<void>;
   contextBuilder: ContextBuilder | null;
   contextInitialized: boolean;
   contextSourceSnapshot?: ContextSourceSnapshot;

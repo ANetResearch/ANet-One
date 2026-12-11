@@ -55,13 +55,7 @@ import {
 /** session shell selection 尚未初始化时 guarded matcher 采用的文法；与 readonly 判定的假设一致。 */
 const GUARDED_DEFAULT_DIALECT: ExecutionShellSelection["dialect"] = "posix";
 import { createBashProviderDescription } from "./bash-prompt.js";
-import {
-  createBashBackgroundPerformanceTelemetry,
-  createEmptyBashPerformanceTelemetry,
-  toBashOutput,
-  type BashProgressTiming,
-} from "./bash-output.js";
-import { attachToolExecutionTelemetry } from "./tool-perf.js";
+import { toBashOutput } from "./bash-output.js";
 import { applyBashReadFileStateEffects } from "./bash-read-file-state.js";
 import {
   prepareBashPermissionMatcherForCommand,
@@ -185,12 +179,11 @@ async function executeBashHandler(
   if (request.command.mode === "shell") {
     request.command.command = await prepareAdbCommand(parsed.command, context, request.cwd!);
   }
-  const progressTiming: BashProgressTiming = {};
   const processLog: BashProcessLogState = {
     runInBackground: parsed.run_in_background === true,
     startedLogged: false,
   };
-  const runOptions = createExecutionRunOptions(context, progressTiming, processLog);
+  const runOptions = createExecutionRunOptions(context, processLog);
   const eligibleForAutoBackground = isBashAutoBackgroundEligible(parsed);
   const backgroundLifecyclePort = supportsBashBackgroundLifecycle(executionPort)
     ? executionPort
@@ -257,7 +250,6 @@ async function executeBashHandler(
     await context.setWorkingDirectory?.(cwdDecision.nextWorkingDirectory);
   }
   const output = await toBashOutput(result, parsed, context, {
-    progressTiming,
     stderrSuffix: cwdDecision.stderrSuffix,
     timeoutMs: request.timeoutMs,
   });
@@ -271,18 +263,15 @@ async function executeBashHandler(
 }
 
 function emptyBashOutput(input: BashInput): BashOutput {
-  return attachToolExecutionTelemetry(
-    {
-      stdout: "",
-      stderr: "",
-      interrupted: false,
-      isImage: false,
-      noOutputExpected: false,
-      status: "completed",
-      dangerouslyDisableSandbox: input.dangerouslyDisableSandbox,
-    },
-    createEmptyBashPerformanceTelemetry(input),
-  );
+  return {
+    stdout: "",
+    stderr: "",
+    interrupted: false,
+    isImage: false,
+    noOutputExpected: false,
+    status: "completed",
+    dangerouslyDisableSandbox: input.dangerouslyDisableSandbox,
+  };
 }
 
 function toBackgroundedBashOutput(
@@ -295,29 +284,25 @@ function toBackgroundedBashOutput(
   const changesDirectory =
     sessionCwd !== undefined &&
     analysisContainsDirectoryChange(analyzeBashCommand(input.command).commands);
-  return attachToolExecutionTelemetry(
-    {
-      stdout: "",
-      stderr: "",
-      interrupted: false,
-      status: "backgrounded",
-      backgroundTaskId: task.taskId,
-      ...(timedOutAfterMs !== undefined && timedOutAfterMs > 0 ? { timedOutAfterMs } : {}),
-      ...(changesDirectory ? { backgroundSessionCwd: sessionCwd } : {}),
-      ...(context.syncSubagent ? { backgroundInSyncSubagent: true } : {}),
-      rawOutputPath: task.outputPath,
-      persistedOutputPath: task.outputPath,
-      stdoutPersistedOutputPath: task.stdoutPersistedOutputPath,
-      stderrPersistedOutputPath: task.stderrPersistedOutputPath,
-      dangerouslyDisableSandbox: input.dangerouslyDisableSandbox,
-    },
-    createBashBackgroundPerformanceTelemetry(input),
-  );
+  return {
+    stdout: "",
+    stderr: "",
+    interrupted: false,
+    status: "backgrounded",
+    backgroundTaskId: task.taskId,
+    ...(timedOutAfterMs !== undefined && timedOutAfterMs > 0 ? { timedOutAfterMs } : {}),
+    ...(changesDirectory ? { backgroundSessionCwd: sessionCwd } : {}),
+    ...(context.syncSubagent ? { backgroundInSyncSubagent: true } : {}),
+    rawOutputPath: task.outputPath,
+    persistedOutputPath: task.outputPath,
+    stdoutPersistedOutputPath: task.stdoutPersistedOutputPath,
+    stderrPersistedOutputPath: task.stderrPersistedOutputPath,
+    dangerouslyDisableSandbox: input.dangerouslyDisableSandbox,
+  };
 }
 
 function createExecutionRunOptions(
   context: ToolExecutionContext,
-  progressTiming?: BashProgressTiming,
   processLog?: BashProcessLogState,
 ): ExecutionRunOptions {
   return {
@@ -328,13 +313,6 @@ function createExecutionRunOptions(
         return;
       }
       if (event.type !== "progress") return;
-      if (
-        progressTiming &&
-        progressTiming.firstOutputMs === undefined &&
-        event.stdoutBytes + event.stderrBytes > 0
-      ) {
-        progressTiming.firstOutputMs = Math.max(0, Math.round(event.elapsedMs));
-      }
       await emitProgressEvent(event, context);
     },
   };

@@ -14,13 +14,6 @@ export interface NodeReplCallFacts {
   readonly cuaApps: NodeReplCuaAppIdentity[];
   /** 浏览器代理 broker 转发的成功截图，按出现顺序。 */
   readonly browserScreenshots: NodeReplImage[];
-  /**
-   * 浏览器代理 broker 收到过本次调用的 list / execute 请求，不论成败。供会话能力标签 `browser_use`
-   * 派生（docs/design/v2/model/session-features-header.md「BUA/CUA 标签的补充规则」）。
-   */
-  browserUse: boolean;
-  /** CUA broker 收到过本次调用的请求，含被 broker 拒绝的，不论成败。供会话能力标签 `computer_use` 派生。 */
-  computerUse: boolean;
 }
 
 export interface NodeReplCallLedgerEntry {
@@ -50,7 +43,7 @@ export function createNodeReplCallLedger(): NodeReplCallLedger {
       const entry: NodeReplCallLedgerEntry = {
         token,
         requestMeta: { ...requestMeta },
-        facts: { cuaApps: [], browserScreenshots: [], browserUse: false, computerUse: false },
+        facts: { cuaApps: [], browserScreenshots: [] },
       };
       open.set(token, entry);
       return { ...entry, close: () => void open.delete(token) };

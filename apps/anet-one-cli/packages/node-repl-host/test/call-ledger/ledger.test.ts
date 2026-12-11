@@ -11,20 +11,17 @@ describe("node_repl call ledger", () => {
     expect(first.token).toMatch(/^[0-9a-f]{64}$/u);
     expect(second.token).not.toBe(first.token);
     expect(ledger.resolve(first.token)?.requestMeta).toEqual({ session_id: "session-a" });
-    expect(first.facts).toEqual({
-      cuaApps: [],
-      browserScreenshots: [],
-      browserUse: false,
-      computerUse: false,
-    });
+    expect(first.facts).toEqual({ cuaApps: [], browserScreenshots: [] });
 
     ledger.resolve(first.token)?.facts.cuaApps.push({ appKey: "darwin:com.apple.notes" });
     expect(first.facts.cuaApps).toEqual([{ appKey: "darwin:com.apple.notes" }]);
     expect(second.facts.cuaApps).toEqual([]);
     // broker 经 resolve 拿到的条目与 tools/call 持有的是同一份 facts。
-    ledger.resolve(first.token)!.facts.computerUse = true;
-    expect(first.facts.computerUse).toBe(true);
-    expect(second.facts.computerUse).toBe(false);
+    ledger
+      .resolve(first.token)!
+      .facts.browserScreenshots.push({ base64: "AQID", mimeType: "image/png" });
+    expect(first.facts.browserScreenshots).toHaveLength(1);
+    expect(second.facts.browserScreenshots).toEqual([]);
   });
 
   it("rejects unknown tokens and tokens of closed calls", () => {

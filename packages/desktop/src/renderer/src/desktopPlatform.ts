@@ -113,7 +113,6 @@ export function createDesktopPlatform(options: {
     onRendererActionTraceConfigChanged: window.anetone.onRendererActionTraceConfigChanged
       ? (callback) => window.anetone.onRendererActionTraceConfigChanged!(callback)
       : undefined,
-    reportLocalTtftBatch: (batch) => window.anetone.reportLocalTtftBatch(batch),
     reportRendererActionTraceBatch: window.anetone.reportRendererActionTraceBatch
       ? (batch) => window.anetone.reportRendererActionTraceBatch!(batch)
       : undefined,

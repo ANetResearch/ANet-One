@@ -346,3 +346,7 @@ Current patches
      - The desktop has no telemetry exporters, resource sampling pipelines or
        periodic metric log lines; the Resource Manager samples only while its
        window is open.
+   * - ``0077-session-activity.patch``
+     - Agent conversation facts are removed; a slim ``v4/session/activity``
+       notification (turn start and end, generation progress) carries what the
+       interface and extensions need.

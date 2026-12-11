@@ -163,20 +163,6 @@ export type {
   ContextCompositionMeasurement,
   ContextCompositionQuery,
 } from "./runtime/context-composition/index.js";
-// 手机远控输入预测：bootstrap 的 v4 inputPrediction 处理器直接消费这些纯函数。
-export {
-  decideInputPrediction,
-  generateInputPredictionCandidates,
-  normalizeInputPredictionDraft,
-  inputPredictionMinTurns,
-  INPUT_PREDICTION_QUERY_SOURCE,
-} from "./runtime/methods/input-prediction-sidecar.js";
-export type {
-  InputPredictionCandidate,
-  InputPredictionModelCall,
-  InputPredictionOutcome,
-  InputPredictionTurnContext,
-} from "./runtime/methods/input-prediction-sidecar.js";
 export type {
   ChildClientPortsContext,
   ClientFacingPorts,

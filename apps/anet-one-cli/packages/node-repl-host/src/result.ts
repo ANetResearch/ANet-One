@@ -1,7 +1,5 @@
 import {
   ANET_ONE_MCP_BROWSER_SCREENSHOT_CONTENT_INDICES_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY,
-  ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY,
   ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY,
 } from "@anet-one/contracts/mcp";
 import {
@@ -104,8 +102,6 @@ function keepLatestCuaFrame(results: NodeReplStructuredResult[]) {
 const NO_CALL_FACTS: NodeReplCallFacts = {
   cuaApps: [],
   browserScreenshots: [],
-  browserUse: false,
-  computerUse: false,
 };
 
 // 裸引用提醒的触发名单。每次 js 调用都是新 kernel，模型却把别的调用里的绑定当成还在，直接写
@@ -159,12 +155,6 @@ export function toMcpRunResult(
   delete responseMeta[ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY];
   const cuaApp = facts.cuaApps.at(-1);
   if (cuaApp) responseMeta[ANET_ONE_MCP_NODE_REPL_CUA_APP_META_KEY] = cuaApp;
-  // 同款处置：core 据这两个键给会话打 browser_use / computer_use 标签。cell 经可写 meta 通道写的同名键
-  // 一律丢弃，只按两个 broker 记进账本的事实写回（session-features-header.md「BUA/CUA 标签的补充规则」）。
-  delete responseMeta[ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY];
-  delete responseMeta[ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY];
-  if (facts.browserUse) responseMeta[ANET_ONE_MCP_NODE_REPL_BROWSER_USE_META_KEY] = true;
-  if (facts.computerUse) responseMeta[ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY] = true;
   const { content: structuredContent, frameIntegrity } = keepLatestCuaFrame(structuredResults);
   // 静默截图也带校验信息，按调用顺序合并会覆盖可见帧；只取和保留图片同一结果的校验信息。
   if (frameIntegrity !== undefined && !run.error) {

@@ -4507,12 +4507,6 @@ RPN-16 回归（2026-09-16）：`remoteWorkspacePreparation.test.ts` 覆盖真�
 
 范围与 MODE-01～07 用例见 [模式验证矩阵](testing/general-coding-mode-verification.md)。新增桌面用例位于 `packages/desktop/test/e2e/ui-shell/navigation/general-coding-mode.test.ts`，覆盖设置偏好、入口隐藏和已有面板保留；已人工验收并转为 ui-shell 正式用例，尚未加入 Docker preset。对话展示由组件单测补充，验证状态以该矩阵为准。
 
-## TTFT03 — 生产本地发送诊断
-
-accepted：不启用云端 TTFT，真实 Enter 提交仍在 App/CLI 本地文件生成关联阶段日志、
-首正文接收、Store 应用、DOM 提交与绘制估计；准备和模型等待可区分，正文不进入日志。候选为
-`conversation-session/telemetry/manual-review/pending/conversation-session-ttft-local-logs.test.ts`。
-
 ## MFH：Composer Host 文件搜索（2026-09-16）
 
 | ID          | Setup / Action                                                         | Assertions                                                                                   | Status   |
@@ -6228,12 +6222,6 @@ AAP01 扩展已有 `task-list-archive-confirmation.test.ts`；AAP02 扩展已有
 `conversation-session-auto-archived-task-closes-side-pane-tabs.test.ts`；AAP04 的手机配对归档扩展
 `conversation-session-archive-management.test.ts`。其余边界使用真实 SQLite 运行验收；手机与
 独立 Source 传输覆盖须单独记录，不能以数据库隔离代替。
-
-### Message TTFT attribution（2026-11-10）
-
-TDP-CORE：新会话首条/direct、tool/thought/text 首响、工具多请求首响 input=96；
-v4-sendnow：同会话首条/direct 与后续/queued，晋升不改归属，中断且无输出时
-两个首响 Token 为空。运行证据见[覆盖矩阵](testing/conversation-session-e2e-coverage-matrix.md#message-ttft-attribution2026-11-10)。
 
 ## 2026-11-11 待审用例验收范围调整
 
