@@ -1620,21 +1620,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       targetWorkspacePath: string,
       targetWorkspaceIdentity?: string,
       targetWorkspacePurpose?: import("@anet-one/shared").WorkspacePurpose,
-      createSource?: import("@anet-one/shared").SessionCreateSource,
     ) => {
       showChatMainView();
       handleStartDraftInWorkspace(
         targetWorkspacePath,
         targetWorkspaceIdentity,
         targetWorkspacePurpose,
-        createSource,
       );
     },
     [handleStartDraftInWorkspace, showChatMainView],
   );
   const handleCreateProjectDraft = useCallback(
-    (path: string, identity?: string) =>
-      handleStartDraftInWorkspaceInChat(path, identity, undefined, "project"),
+    (path: string, identity?: string) => handleStartDraftInWorkspaceInChat(path, identity),
     [handleStartDraftInWorkspaceInChat],
   );
   const activeWorkspacePurpose = currentWorkspaceTab?.workspacePurpose ?? "project";
@@ -2508,7 +2505,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   readOnlyReason={workspaceReadOnlyReason}
                   workspacePath={workspaceAbsPath}
                   workspaceIdentity={workspaceIdentity}
-                  isDesktop={isDesktop === true}
                   compactForRemoteControl={isWebRemoteControlShell}
                   sessionId={activeTaskId}
                   provider={activeTaskProvider ?? undefined}
@@ -2996,7 +2992,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                   foregroundEnabled={isWorkspaceVisible}
                                   workspacePath={workspaceAbsPath}
                                   workspaceIdentity={workspaceIdentity}
-                                  isDesktop={isDesktop === true}
                                   remoteSessionId={workspaceRemoteSessionId}
                                   compactForRemoteControl={isWebRemoteControlShell}
                                   sessionId={activeTaskId}

@@ -160,7 +160,9 @@ export function parseModelPickerValue(value: string): ModelSelection {
   return parseSharedModelSelection(value);
 }
 
-export function toANetOneTaskMode(mode: ANetOneTaskMode | undefined): ANetOneSessionMode | undefined {
+export function toANetOneTaskMode(
+  mode: ANetOneTaskMode | undefined,
+): ANetOneSessionMode | undefined {
   switch (mode) {
     case "plan":
       return "plan";
@@ -356,7 +358,9 @@ export function anetOneSessionSnapshotToANetOneTaskSnapshot(
         contextUsageFromProjection(snapshot.projection) ??
         undefined,
       pendingPermissions,
-      backgroundBashJobs: parseANetOneBackgroundTaskControlItems(snapshot.projection.backgroundJobs),
+      backgroundBashJobs: parseANetOneBackgroundTaskControlItems(
+        snapshot.projection.backgroundJobs,
+      ),
       pendingElicitations: snapshot.projection.pendingPermissions
         .filter((permission) => isUserInputBackedPermissionToolName(permission.toolName))
         .map((permission) =>
@@ -785,7 +789,9 @@ function sessionTodoGroupsToRuntime(
   }));
 }
 
-export function anetOneSessionSnapshotToTaskMeta(snapshot: ANetOneSessionStateSnapshot): ANetOneTaskMeta {
+export function anetOneSessionSnapshotToTaskMeta(
+  snapshot: ANetOneSessionStateSnapshot,
+): ANetOneTaskMeta {
   return {
     taskId: snapshot.session.sessionId,
     traceId: generateTraceId(snapshot.session.sessionId),
@@ -1045,8 +1051,8 @@ export function anetOneSessionEventToANetOneStreamEvents(params: {
           ),
         ];
       }
-      // 修复原因：旧 turn.failed → task_error 投影只保留文案/code/detail，live telemetry
-      // 无法看到 adapter 已确认的 provider/network 事实；校验后透传安全归因字段。
+      // 修复原因：旧 turn.failed → task_error 投影只保留文案/code/detail，界面看不到
+      // adapter 已确认的 provider/network 事实；校验后透传安全归因字段。
       const attribution = errorAttributionSchema.safeParse(errorPayload.attribution);
       return [
         {
@@ -3128,7 +3134,9 @@ function apiRetryFromSessionInfoPayload(
     return runtimeRetry;
   }
 
-  const metaRetry = normalizeANetOneApiRetryStatus(asRecord(asRecord(payload._meta).anetone).apiRetry);
+  const metaRetry = normalizeANetOneApiRetryStatus(
+    asRecord(asRecord(payload._meta).anetone).apiRetry,
+  );
   if (metaRetry !== undefined) {
     return metaRetry;
   }
@@ -3316,7 +3324,8 @@ function textFromParts(parts: readonly ANetOneMessagePart[]): string {
 function reasoningFromParts(parts: readonly ANetOneMessagePart[]): string | undefined {
   const text = parts
     .filter(
-      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> => part.type === "reasoning",
+      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> =>
+        part.type === "reasoning",
     )
     .map((part) => part.text)
     .join("");
@@ -3484,7 +3493,9 @@ function goalVerificationTimelineStatusValue(
     : undefined;
 }
 
-function goalVerificationFromRecord(record: Record<string, unknown>): ANetOneGoalVerification | null {
+function goalVerificationFromRecord(
+  record: Record<string, unknown>,
+): ANetOneGoalVerification | null {
   const reason = stringValue(record.reason)?.trim();
   if (!reason) {
     return null;

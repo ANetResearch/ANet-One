@@ -50,8 +50,6 @@ import type {
   RemoteSessionClosedEvent,
   RemoteTarget,
   SSHConfigAliasOption,
-  RendererActionTraceBatchV1,
-  RendererActionTraceConfigV1,
   TaskNotificationPayload,
   WindowScreenshotResult,
   EmbeddedBrowserDataClearResult,
@@ -290,14 +288,6 @@ declare global {
       onPaymentCallback(cb: (url: string) => void): () => void;
       /** 通知 main process renderer 已就绪 */
       notifyRendererReady(): void;
-      /** 读取 Desktop Renderer 用户操作 Trace 灰度配置。 */
-      getRendererActionTraceConfig?(): Promise<RendererActionTraceConfigV1>;
-      /** 订阅 Renderer 用户操作 Trace 灰度配置变化。 */
-      onRendererActionTraceConfigChanged?(
-        callback: (config: RendererActionTraceConfigV1) => void,
-      ): () => void;
-      /** 发送已结束的 ui_action batch；Main 不返回业务结果。 */
-      reportRendererActionTraceBatch?(batch: RendererActionTraceBatchV1): void;
       /** 触发任务状态对应的系统通知 */
       showTaskNotification(payload: TaskNotificationPayload): void;
       /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */

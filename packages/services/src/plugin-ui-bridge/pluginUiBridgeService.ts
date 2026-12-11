@@ -1,8 +1,3 @@
-import {
-  collectTelemetryRendererContext,
-  resolveWorkspaceTelemetryDetail,
-  type RendererTelemetryEventPayload,
-} from "@anet-one/shared";
 import type {
   ANetOneMcpReadResourceResult,
   ANetOneMcpUiCallToolResult,
@@ -36,7 +31,6 @@ import type {
 } from "./contract.js";
 
 export interface PluginUiBridgeServiceDependencies {
-  reportTelemetryEvent?: (event: RendererTelemetryEventPayload) => void | Promise<void>;
   recycleInstance?: (params: import("./contract.js").PluginUiPluginScope) => Promise<boolean>;
   validateInstance?: (params: import("./contract.js").PluginUiPluginScope) => Promise<void>;
   openInstance?: (
@@ -235,42 +229,7 @@ export function createPluginUiBridgeService(
           "Plugin UI tool calls are unavailable in this runtime",
         );
       }
-      const startedAt = Date.now();
-      const report = (result: "success" | "failure" | "cancelled") => {
-        try {
-          void Promise.resolve(
-            dependencies.reportTelemetryEvent?.({
-              elementName: "plugin_usage",
-              eventRegion: "app",
-              eventType: "result",
-              context: collectTelemetryRendererContext(),
-              eventExtraDetail: {
-                schema_version: "1",
-                action: "ui_tool_call",
-                result,
-                plugin_id: params.pluginId,
-                plugin_component: "ui",
-                duration_ms: String(Math.max(0, Date.now() - startedAt)),
-                ...resolveWorkspaceTelemetryDetail(params),
-              },
-            }),
-          ).catch(() => {});
-        } catch {
-          /* 观测失败不能改变工具调用结果。 */
-        }
-      };
-      try {
-        const result = await dependencies.callMcpToolForUi(params, options);
-        report(result.isError ? "failure" : "success");
-        return result;
-      } catch (error) {
-        report(
-          options?.signal?.aborted || (error instanceof Error && error.name === "AbortError")
-            ? "cancelled"
-            : "failure",
-        );
-        throw error;
-      }
+      return dependencies.callMcpToolForUi(params, options);
     },
     async cancelToolCall(params) {
       // 没有 agent 依赖（web / 远程）时视为无可取消，不报错：取消是 best effort 的收尾动作。
@@ -324,7 +283,10 @@ function unavailable(feature: string): PluginUiBridgeError {
  * 8 MiB 总量守卫：结果经 MessagePort 结构化克隆进沙箱，
  * agent 侧已按同一常量限流，这里再算一次解码后大小（text 按 UTF-8、blob 按 base64 解码长度）防止旧 agent 漏检。
  */
-export function assertUiReadResourceSize(result: ANetOneMcpUiReadResourceResult, uri: string): void {
+export function assertUiReadResourceSize(
+  result: ANetOneMcpUiReadResourceResult,
+  uri: string,
+): void {
   let total = 0;
   for (const content of result.contents) {
     if (typeof content.text === "string") total += Buffer.byteLength(content.text, "utf8");

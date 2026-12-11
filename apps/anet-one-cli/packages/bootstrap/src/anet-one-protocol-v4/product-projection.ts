@@ -15,7 +15,6 @@ import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@anet-one/shared/anet-one-prot
 // compact marker、goal 状态机、fork marker。传输外壳（TopicFrame/subscribe）在后续片。
 import { pluginInstallRequestPayloadSchema } from "@anet-one/shared/anet-one-protocol-v4";
 import type {
-  AssistantFeedbackUpdatedPayload,
   CompactLifecyclePayload,
   DynamicWorkflowRunProgressPayload,
   HookRunLifecyclePayload,
@@ -392,8 +391,7 @@ export type ConversationRowTargetAction =
   | "retryTurn"
   | "applyFileRewind"
   | "fileChanges"
-  | "fileRewindPreview"
-  | "setAssistantFeedback";
+  | "fileRewindPreview";
 
 export type ConversationRowTargetResolution =
   | {
@@ -1275,17 +1273,6 @@ export class ProductProjection {
       }
       return { ok: true, action, row, messageId };
     }
-    if (action === "setAssistantFeedback") {
-      const messageId = this.messageIdByRowId.get(row.rowId);
-      if (row.kind !== "assistantText" || !messageId) {
-        return {
-          ok: false,
-          status: "rejected",
-          reasonCode: "guard.actionUnavailable",
-        };
-      }
-      return { ok: true, action, row, messageId };
-    }
     if (row.kind !== "turnHeader") {
       return {
         ok: false,
@@ -1530,16 +1517,14 @@ export class ProductProjection {
       event.type === SessionEventType.CheckpointCreated ||
       event.type === SessionEventType.WorkspaceFileChangeSummary
         ? this.onFileChanges(event)
-        : event.type === SessionEventType.AssistantFeedbackUpdated
-          ? this.onAssistantFeedbackUpdated(event)
-          : (() => {
-              const fact = normalizeConversationEvent(event, {
-                productTurnId,
-                openAssistantSegments: this.openAssistantSegments(),
-              });
-              this.normalizationDiagnostics.push(...fact.diagnostics);
-              return this.reduce(fact);
-            })();
+        : (() => {
+            const fact = normalizeConversationEvent(event, {
+              productTurnId,
+              openAssistantSegments: this.openAssistantSegments(),
+            });
+            this.normalizationDiagnostics.push(...fact.diagnostics);
+            return this.reduce(fact);
+          })();
     // 只有真实输入已接纳才收起上一轮结束明细；保留权威记录和运行项，供目录与冷恢复使用。
     // Goal/Todo 属于会话常驻状态，不随 Activity 的展示阶段变化。
     const hasNewUserInput = reduced.some(
@@ -3480,7 +3465,6 @@ export class ProductProjection {
       const {
         actions: _actions,
         assistantResponseId: _assistantResponseId,
-        feedback: _feedback,
         ...continuedBase
       } = continuationRow;
       const row: AssistantTextRow = {
@@ -3528,24 +3512,6 @@ export class ProductProjection {
     this.streamingTextRowId = null;
     if (row?.kind !== "assistantText") return [];
     return [{ op: "row.upserted", row: { ...row, state } }];
-  }
-
-  private onAssistantFeedbackUpdated(event: SessionEvent): ConversationDelta[] {
-    const payload = event.payload as AssistantFeedbackUpdatedPayload;
-    // 一条消息有多个文字块时，live 与冷恢复都是一块一行；UI 从最后一个文字行读反馈，
-    // 写到第一行会让反馈在多行时不显示（docs/chat/assistant-latest-part-actions.md）。
-    const row = this.snapshot.rows.window.findLast(
-      (candidate): candidate is AssistantTextRow =>
-        candidate.kind === "assistantText" && candidate.entityId === payload.entityId,
-    );
-    if (!row) return [];
-    if (payload.feedback === null) {
-      if (row.feedback === undefined) return [];
-      const { feedback: _removedFeedback, ...withoutFeedback } = row;
-      return [{ op: "row.upserted", row: withoutFeedback }];
-    }
-    if (row.feedback === payload.feedback) return [];
-    return [{ op: "row.upserted", row: { ...row, feedback: payload.feedback } }];
   }
 
   private openReasoningRow(

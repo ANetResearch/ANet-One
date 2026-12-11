@@ -13,21 +13,6 @@ export interface ANetOneAgentWorkspaceTarget {
   remoteSessionId?: string;
 }
 
-export interface ANetOneAgentPluginMutationTarget extends ANetOneAgentWorkspaceTarget {
-  /** 仅 Host 观测使用；不会传给 CLI。 */
-  telemetry?: {
-    entry?:
-      | "store_list"
-      | "store_detail"
-      | "side_pane_market"
-      | "recommended_prompt"
-      | "recommended_ui"
-      | "component_settings";
-    client_kind?: "desktop" | "mobile";
-    trigger?: "user" | "automatic" | "dependency" | "restore" | "sync";
-  };
-}
-
 export interface ANetOneAgentPluginViewParams extends ANetOneAgentWorkspaceTarget {
   configScope?: "user" | "workspace";
 }
@@ -37,22 +22,22 @@ export interface ANetOneAgentListMcpServerStatusesParams extends ANetOneAgentWor
   mode?: ANetOneMcpListMode;
 }
 
-export interface ANetOneAgentAddPluginMarketplaceParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentAddPluginMarketplaceParams extends ANetOneAgentWorkspaceTarget {
   dryRun?: boolean;
   operationId?: string;
   source: string;
 }
 
-export interface ANetOneAgentRemovePluginMarketplaceParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentRemovePluginMarketplaceParams extends ANetOneAgentWorkspaceTarget {
   marketplace: string;
 }
 
-export interface ANetOneAgentUpdatePluginMarketplaceParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentUpdatePluginMarketplaceParams extends ANetOneAgentWorkspaceTarget {
   marketplace?: string;
   operationId?: string;
 }
 
-export interface ANetOneAgentInstallPluginParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentInstallPluginParams extends ANetOneAgentWorkspaceTarget {
   dryRun?: boolean;
   marketplace: string;
   operationId?: string;
@@ -64,23 +49,23 @@ export interface ANetOneAgentCancelPluginOperationParams {
   operationId: string;
 }
 
-export interface ANetOneAgentUninstallPluginParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentUninstallPluginParams extends ANetOneAgentWorkspaceTarget {
   marketplace?: string;
   pluginId?: string;
   pluginName?: string;
   removeCache?: boolean;
 }
 
-export interface ANetOneAgentUpdatePluginParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentUpdatePluginParams extends ANetOneAgentWorkspaceTarget {
   pluginId?: string;
   marketplace?: string;
 }
 
-export interface ANetOneAgentRestoreBuiltinPluginParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentRestoreBuiltinPluginParams extends ANetOneAgentWorkspaceTarget {
   pluginId: string;
 }
 
-export interface ANetOneAgentConfigurePluginParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentConfigurePluginParams extends ANetOneAgentWorkspaceTarget {
   clearOptionKeys?: string[];
   dryRun?: boolean;
   options: Record<string, unknown>;
@@ -88,7 +73,7 @@ export interface ANetOneAgentConfigurePluginParams extends ANetOneAgentPluginMut
   scope?: "user" | "workspace";
 }
 
-export interface ANetOneAgentResetPluginConfigParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentResetPluginConfigParams extends ANetOneAgentWorkspaceTarget {
   pluginId: string;
   scope?: "user" | "workspace";
 }
@@ -104,7 +89,7 @@ export interface ANetOneAgentDescribePluginParams extends ANetOneAgentWorkspaceT
   pluginName: string;
 }
 
-export interface ANetOneAgentSetPluginEnabledParams extends ANetOneAgentPluginMutationTarget {
+export interface ANetOneAgentSetPluginEnabledParams extends ANetOneAgentWorkspaceTarget {
   enabled: boolean;
   operationId?: string;
   pluginId: string;

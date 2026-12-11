@@ -18,7 +18,6 @@ import { prepareServerCredentialStorage } from "@anet-one/shared/credential-secu
 import { createStdioServer } from "./stdio.js";
 import { registerStdioProcessLifecycle } from "./stdio-lifecycle.js";
 import { createStdioServices } from "./stdioServices.js";
-import { ensureRemoteServerDeviceMid } from "./stdioDeviceMid.js";
 import {
   materializeBundledANetOneBuiltinProviderConfig,
   readBundledANetOneBuiltinProviderConfig,
@@ -59,20 +58,18 @@ async function main() {
   const ack = await waitForAck();
   log(`client connected: ${ack.clientId} (v${ack.version})`);
 
-  // 远端主机没有 Desktop main，没人写 telemetry-state.json，services 发往 ANet One endpoint
-  // 的请求缺 X-Device-Mid，Start Plan 的 billing/balance 被拒。远端 server 是本机设备身份的
-  // 生命周期所有者，必须在 services 创建前确保 deviceMid 存在（详见 stdioDeviceMid.ts）。
-  await ensureRemoteServerDeviceMid({ log });
   if (process.argv.includes("--prepare-credentials")) {
     await prepareServerCredentialStorage({ filePath: getCredentialsFilePath() });
   }
 
   // Phase 3: Initialize services and start stdio RPC server
   let topicResourceChannel: IChannel | undefined;
-  const anetOneBuiltinProviderConfigFilePath = await materializeBundledANetOneBuiltinProviderConfig({
-    environmentConfigRoot: getAppConfigDir(),
-    content: readBundledANetOneBuiltinProviderConfig(),
-  });
+  const anetOneBuiltinProviderConfigFilePath = await materializeBundledANetOneBuiltinProviderConfig(
+    {
+      environmentConfigRoot: getAppConfigDir(),
+      content: readBundledANetOneBuiltinProviderConfig(),
+    },
+  );
   await migrateApplicationStorage(await createSettingService().get());
   const { authorityModeParseResult, services } = await createStdioServices({
     env: process.env,

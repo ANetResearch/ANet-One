@@ -40,7 +40,6 @@ export function PluginStoreListView({
   loading,
   query,
   onQueryChange,
-  onSearchSubmit,
   segment,
   onSegmentChange,
 }: {
@@ -50,7 +49,6 @@ export function PluginStoreListView({
   actions: PluginStoreActions;
   loading: boolean;
   query: string;
-  onSearchSubmit?: () => void;
   onQueryChange: (query: string) => void;
   segment: PluginStoreSegment;
   onSegmentChange: (segment: PluginStoreSegment) => void;
@@ -167,9 +165,6 @@ export function PluginStoreListView({
           containerClassName="ml-auto min-w-0 flex-[1_1_14rem] sm:max-w-xs"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) onSearchSubmit?.();
-          }}
           placeholder={intl.formatMessage({ id: "settings.plugins.store.searchPlaceholder" })}
         />
       </div>

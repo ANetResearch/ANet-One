@@ -50,7 +50,6 @@ import {
   anetOneTaskNetworkDebugStatusFromPayload,
   shouldMaterializeANetOneStreamingToolInputPreview,
   type ANetOneApiRetryStatus,
-  type ANetOneAssistantMessageFeedback,
   type ANetOneBackgroundTaskNotificationInfo,
   type ANetOneBackgroundTaskControlItem,
   type ANetOneBackgroundTurnAttribution,
@@ -69,7 +68,6 @@ import {
   type ANetOnePersistedToolCall,
   type ANetOnePromptAttachment,
   type ANetOneProvider,
-  type ANetOneSessionFile,
   type ANetOneTaskGoal,
   type ANetOneTaskGoalStats,
   type ANetOneTaskMode,
@@ -244,7 +242,10 @@ export function createANetOneTaskServiceAdapter(
 ): IANetOneTaskService {
   // Bot 原来绕过连接 facade，导致真实附件 admission 缺少可信身份；复用既有 scope，
   // 同一 Bot 接入的附件、命令及对账共用连接，不改变桌面与手机各自的传输模式。
-  const botConnectionScopes = new Map<string, ReturnType<typeof createANetOneAgentConnectionScope>>();
+  const botConnectionScopes = new Map<
+    string,
+    ReturnType<typeof createANetOneAgentConnectionScope>
+  >();
   function botAgent(workspace: ANetOneAgentWorkspaceTarget) {
     const key = JSON.stringify([resolveWorkspaceKey(workspace), workspace.remoteSessionId ?? ""]);
     let scope = botConnectionScopes.get(key);
@@ -2683,19 +2684,6 @@ export function createANetOneTaskServiceAdapter(
       return snapshot.settings.model.current ?? null;
     },
 
-    async setAssistantMessageFeedback(params): Promise<ANetOneSessionFile> {
-      const snapshot = await service.getTaskSnapshot(params);
-      if (!snapshot) {
-        unsupported("setAssistantMessageFeedback");
-      }
-      const assistantMessages = snapshot.messages.filter((message) => message.role === "assistant");
-      const targetMessage = assistantMessages[params.turnIndex];
-      if (targetMessage) {
-        targetMessage.feedback = params.feedback as ANetOneAssistantMessageFeedback | undefined;
-      }
-      return snapshot;
-    },
-
     async syncTaskSessionBinding(): Promise<ANetOneSyncTaskSessionBindingResult> {
       unsupported("syncTaskSessionBinding");
     },
@@ -3873,7 +3861,8 @@ function textFromParts(parts: readonly ANetOneMessagePart[]): string {
 function reasoningFromParts(parts: readonly ANetOneMessagePart[]): string | undefined {
   const text = parts
     .filter(
-      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> => part.type === "reasoning",
+      (part): part is Extract<ANetOneMessagePart, { type: "reasoning" }> =>
+        part.type === "reasoning",
     )
     .map((part) => part.text)
     .join("");
@@ -5505,7 +5494,9 @@ function apiRetryFromSessionInfoPayload(
     return runtimeRetry;
   }
 
-  const metaRetry = normalizeANetOneApiRetryStatus(asRecord(asRecord(payload._meta).anetone).apiRetry);
+  const metaRetry = normalizeANetOneApiRetryStatus(
+    asRecord(asRecord(payload._meta).anetone).apiRetry,
+  );
   if (metaRetry !== undefined) {
     return metaRetry;
   }

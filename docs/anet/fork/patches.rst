@@ -350,3 +350,6 @@ Current patches
      - Agent conversation facts are removed; a slim ``v4/session/activity``
        notification (turn start and end, generation progress) carries what the
        interface and extensions need.
+   * - ``0078-no-app-events.patch``
+     - Application event producers, installation identifiers, and Like and
+       Dislike are removed; the onboarding record keeps only its outcome.

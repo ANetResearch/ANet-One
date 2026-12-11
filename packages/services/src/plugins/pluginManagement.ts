@@ -76,18 +76,24 @@ export interface IPluginManagementService {
   cancelPluginOperation(
     params: ANetOneAgentCancelPluginOperationParams,
   ): Promise<ANetOnePluginsCancelOperationResult>;
-  uninstallPlugin(params: ANetOneAgentUninstallPluginParams): Promise<ANetOnePluginsUninstallResult>;
+  uninstallPlugin(
+    params: ANetOneAgentUninstallPluginParams,
+  ): Promise<ANetOnePluginsUninstallResult>;
   updatePlugin(params: ANetOneAgentUpdatePluginParams): Promise<ANetOnePluginsInstallResult>;
   restoreBuiltinPlugin(
     params: ANetOneAgentRestoreBuiltinPluginParams,
   ): Promise<ANetOnePluginsRestoreBuiltinResult>;
-  configurePlugin(params: ANetOneAgentConfigurePluginParams): Promise<ANetOnePluginsConfigureResult>;
+  configurePlugin(
+    params: ANetOneAgentConfigurePluginParams,
+  ): Promise<ANetOnePluginsConfigureResult>;
   resetPluginConfig(
     params: ANetOneAgentResetPluginConfigParams,
   ): Promise<ANetOnePluginsConfigureResult>;
   validatePlugin(params: ANetOneAgentValidatePluginParams): Promise<ANetOnePluginsValidateResult>;
   describePlugin(params: ANetOneAgentDescribePluginParams): Promise<ANetOnePluginsDescribeResult>;
-  setPluginEnabled(params: ANetOneAgentSetPluginEnabledParams): Promise<ANetOnePluginsSetEnabledResult>;
+  setPluginEnabled(
+    params: ANetOneAgentSetPluginEnabledParams,
+  ): Promise<ANetOnePluginsSetEnabledResult>;
   /** 信任项目目录插件：只写目标 Host 的用户域记录，对之后新建的会话生效。 */
   setWorkspacePluginTrust(
     params: ANetOneAgentSetWorkspacePluginTrustParams,
@@ -97,31 +103,3 @@ export interface IPluginManagementService {
 export const IPluginManagementService = createServiceDescriptor<IPluginManagementService>(
   ServiceChannels.PluginManagement,
 );
-
-/** 入口只附加观测上下文；RPC 方法由 Proxy 动态提供，不能通过对象展开复制。 */
-export function withPluginTelemetry(
-  service: IPluginManagementService,
-  telemetry: NonNullable<ANetOneAgentInstallPluginParams["telemetry"]>,
-): IPluginManagementService {
-  const mutations = new Set<PropertyKey>([
-    "addPluginMarketplace",
-    "removePluginMarketplace",
-    "updatePluginMarketplace",
-    "installPlugin",
-    "uninstallPlugin",
-    "updatePlugin",
-    "restoreBuiltinPlugin",
-    "configurePlugin",
-    "resetPluginConfig",
-    "setPluginEnabled",
-  ]);
-  return new Proxy(service, {
-    get(target, property) {
-      const method = Reflect.get(target, property, target);
-      if (typeof method !== "function") return method;
-      if (!mutations.has(property)) return method.bind(target);
-      return (params: ANetOneAgentInstallPluginParams) =>
-        method.call(target, { ...params, telemetry });
-    },
-  });
-}

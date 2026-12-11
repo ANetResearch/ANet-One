@@ -71,11 +71,7 @@ import {
   ConversationAssistantTextActions,
   type UserInputEditHandler,
 } from "@/v4/ConversationRowView.js";
-import { readAssistantFeedback } from "@/v4/ConversationRowView.js";
-import type {
-  AssistantFeedbackHandler,
-  EditWorkspaceRewindAvailability,
-} from "@/v4/ConversationRowView.js";
+import type { EditWorkspaceRewindAvailability } from "@/v4/ConversationRowView.js";
 import { type ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 import type {
   AssistantWorkRow,
@@ -94,7 +90,6 @@ interface ConversationTurnGroupProps {
   context: ConversationRowRenderContext;
   onFork?: (target: ConversationRowTarget) => void;
   onRetry?: (target: ConversationRowTarget) => void;
-  onFeedbackChange?: AssistantFeedbackHandler;
   onEdit?: UserInputEditHandler;
 }
 
@@ -1026,7 +1021,6 @@ function ConversationTurnGroupImpl({
   context,
   onFork,
   onRetry,
-  onFeedbackChange,
   onEdit,
 }: ConversationTurnGroupProps) {
   const isOfficeMode = useIsOfficeMode();
@@ -1148,7 +1142,7 @@ function ConversationTurnGroupImpl({
     ...unit.visibleUserInputs.flatMap((row) => (row.sourceCommandId ? [row.sourceCommandId] : [])),
   ];
   const hasHookActions =
-    // Hook action 与 copy/feedback/fork 共用 turn eligibility；
+    // Hook action 与 copy/fork 共用 turn eligibility；
     // timelineOnly 维护 turn（compact/modelChange marker 轮）即使带历史遗留的
     // didExecute=true Hook row 也不得露出图标，否则 /compact 轮会凭 SessionStart
     // Hook 误挂出一个不可解释的操作栏。
@@ -1326,15 +1320,11 @@ function ConversationTurnGroupImpl({
                 text={assistantCopyText}
                 createdAt={latestAssistantTextRow.createdAt}
                 compactForRemoteControl={context.compactForRemoteControl}
-                feedback={readAssistantFeedback(latestAssistantTextRow)}
-                sessionId={context.sessionId}
                 onFork={canForkLatestAssistant ? onFork : undefined}
                 onRetry={canRetryLatestAssistant ? onRetry : undefined}
-                onFeedbackChange={onFeedbackChange}
                 hookInvocations={unit.hookInvocations}
                 turnId={unit.turnId}
                 sourceCommandIds={deliverySourceCommandIds}
-                sourceMessageId={unit.header?.sourceCommandId}
                 className={cn(
                   "flex items-center gap-1",
                   context.compactForRemoteControl

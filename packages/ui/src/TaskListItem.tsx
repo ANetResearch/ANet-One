@@ -57,7 +57,6 @@ import { TaskTitleOverflowText } from "@/components/TaskTitleOverflowText.js";
 import { createTaskWorkbenchDragPreview } from "@/lib/taskWorkbenchDragPreview.js";
 import { resolveTaskSourceLabel } from "@/lib/taskSourceAttribution.js";
 import { logger } from "@/logger.js";
-import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { TaskWorkflowRunLines } from "@/components/workflow-run-line/TaskWorkflowRunLines.js";
 
@@ -106,7 +105,9 @@ function areJsonFieldsEqual(left: unknown, right: unknown) {
 }
 
 function getTaskAutomationIdentity(task: ANetOneTaskMeta): string | undefined {
-  return task.cronAutomationId ?? (task as ANetOneTaskMeta & { automationId?: string }).automationId;
+  return (
+    task.cronAutomationId ?? (task as ANetOneTaskMeta & { automationId?: string }).automationId
+  );
 }
 
 function areTaskListItemTaskFieldsEqual(left: ANetOneTaskMeta, right: ANetOneTaskMeta) {
@@ -284,12 +285,7 @@ export const MemoTaskItem = memo(function TaskListItem({
       id: task.forkedFromTaskId ? "taskList.forkedUntitled" : "taskList.untitled",
     });
   const handleSelect = useCallback(() => {
-    runUserAction({
-      input: { featureId: "task.lifecycle", action: "open", trigger: "button" },
-      operation: () => onSelectTask(task.taskId),
-      completed: { resultSource: "optimistic_projection" },
-      failureStage: "task_open",
-    });
+    onSelectTask(task.taskId);
   }, [onSelectTask, task.taskId]);
   const handleRowClick = useCallback(
     (event: React.MouseEvent<HTMLLIElement>) => {
@@ -381,12 +377,7 @@ export const MemoTaskItem = memo(function TaskListItem({
         event.stopPropagation();
         return;
       }
-      runUserAction({
-        input: { featureId: "task.lifecycle", action: "archive", trigger: "button" },
-        operation: () => onArchiveTaskInline(event, task.taskId),
-        completed: { resultSource: "optimistic_projection" },
-        failureStage: "task_archive",
-      });
+      onArchiveTaskInline(event, task.taskId);
     },
     [archiveDisabledReason, onArchiveTaskInline, task.taskId, workspaceActionsDisabled],
   );
@@ -545,12 +536,7 @@ export const MemoTaskItem = memo(function TaskListItem({
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void runUserActionAsync({
-            input: { featureId: "workbench.file", action: "open_tree", trigger: "button" },
-            operation: async () => onOpenFileTree?.(),
-            completed: { resultSource: "local_commit" },
-            failureStage: "file_tree_open",
-          }).catch((cause) => {
+          void (async () => onOpenFileTree?.())().catch((cause) => {
             logger.error("[task-list] 查看文件失败", cause);
             toast(String(cause));
           });

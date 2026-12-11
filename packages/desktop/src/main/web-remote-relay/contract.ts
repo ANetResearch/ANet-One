@@ -10,6 +10,12 @@ export interface WebRemoteControlDeviceStorage {
   clearLegacy(): Promise<void>;
 }
 
+/** 在 relay 注册的设备身份：deviceMid 是注册时生成的 relay 范围随机标识，不复用本机其他标识。 */
+export interface WebRemoteControlRelayDeviceIdentity {
+  deviceSid: string;
+  deviceMid: string;
+}
+
 export interface WebRemoteControlLogin {
   userId: string;
   jwt: string;
@@ -26,10 +32,12 @@ export type WebRemoteControlDeviceTransportState =
 
 export interface WebRemoteControlDeviceTransportOptions {
   relayWsUrl: string;
-  deviceMid: string;
   meta: WebRemoteControlRelayV2Meta;
   getToken(signal: AbortSignal): Promise<string>;
-  resolveDeviceSid(signal: AbortSignal, forceRegistration: boolean): Promise<string>;
+  resolveDevice(
+    signal: AbortSignal,
+    forceRegistration: boolean,
+  ): Promise<WebRemoteControlRelayDeviceIdentity>;
   logger: {
     info: (...args: unknown[]) => void;
     warn: (...args: unknown[]) => void;

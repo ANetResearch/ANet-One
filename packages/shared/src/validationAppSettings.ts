@@ -29,25 +29,6 @@ import {
   sourceServerWorkspaceHistoryEntrySchema,
 } from "./source-server/contracts.js";
 
-/** 引导职业枚举；单独导出供 onboarding 记录回填 settings 时做窄化校验。 */
-const appSettingsOccupationSchema = z.enum([
-  "office",
-  "developer",
-  "independent",
-  "infrastructure",
-  "product",
-  "design",
-  "student",
-  "creator",
-  "operations",
-  "marketing",
-  "finance",
-  "accounting",
-  "legal",
-  "other",
-]);
-export const appSettingsOccupationEnum = appSettingsOccupationSchema;
-
 const nonEmptyStringSchema = z.string().trim().min(1);
 
 export const localeSchema = z.enum(SUPPORTED_LOCALES);
@@ -159,6 +140,8 @@ const appWorkspaceSessionEntrySchema = z.discriminatedUnion("kind", [
 
 const webRemoteControlRelayV2DeviceSchema = z.object({
   deviceSid: z.string().min(1),
+  /** 注册时生成的 relay 范围随机标识；旧记录没有该字段，下次连接时重新注册。 */
+  deviceMid: z.string().min(1).optional(),
   userId: z.string().min(1),
   endpointOrigin: z.url(),
 });
@@ -592,7 +575,6 @@ const appSettingsObjectSchema = z.object({
   toolSearchMode: appToolSearchModeSchema.default(DEFAULT_APP_TOOL_SEARCH_MODE),
   totalTokensReminderEnabled: z.boolean().default(false),
   agentAlwaysBackgroundEnabled: z.boolean().default(true),
-  onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
   // 手改出的非法值（空串、超长）按未设置处理，不能让这一项把整份设置读坏。
@@ -692,24 +674,6 @@ export const appSettingsPatchSchema = z.object({
   toolSearchMode: appToolSearchModeSchema.optional(),
   totalTokensReminderEnabled: z.boolean().optional(),
   agentAlwaysBackgroundEnabled: z.boolean().optional(),
-  onboardingOccupation: z
-    .enum([
-      "office",
-      "developer",
-      "independent",
-      "infrastructure",
-      "product",
-      "design",
-      "student",
-      "creator",
-      "operations",
-      "marketing",
-      "finance",
-      "accounting",
-      "legal",
-      "other",
-    ])
-    .nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
   replyLanguage: replyLanguageSchema.optional(),

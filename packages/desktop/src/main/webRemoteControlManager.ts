@@ -9,10 +9,6 @@ import {
 } from "@anet-one/client";
 import {
   buildWebRemoteControlExternalQrUrl,
-  buildWebRemoteControlBridgeResultTelemetry,
-  buildWebRemoteControlPairResultTelemetry,
-  classifyRemoteUsageError,
-  parseRemoteWorkspaceIdentity,
   WEB_REMOTE_CONTROL_OUTBOUND_PAYLOAD_BUFFER_TIMEOUT_MS,
   type ANetOneEndpointUrls,
   type HostPreparedProjectWorkspace,
@@ -41,8 +37,6 @@ import {
   type WebRemoteControlWorkspaceBridgeOpenPayload,
   type WebRemoteControlWorkspaceListResult,
   type WebRemoteControlWorkspaceTarget,
-  type RemoteUsageRemoteKind,
-  type TelemetryEventPayload,
   measureWebRemoteControlRpcRelayEnvelopeBytes,
 } from "@anet-one/shared";
 import { WebRemoteControlV2ConnectionError } from "@anet-one/shared/web-remote-relay";
@@ -52,7 +46,9 @@ import {
   type WebRemoteControlDeviceTransportOptions,
   type WebRemoteControlDeviceTransportState,
   buildWebRemoteControlClientLanguageHeader,
+  createRelayDeviceMid,
   createWebRemoteControlV2Http,
+  reusableRelayDeviceIdentity,
   type WebRemoteControlLogin,
   createMobileLogPullCoordinator,
   MobileLogPullError,
@@ -61,7 +57,10 @@ import {
   type MobileLogPullSummary,
   type MobileLogSink,
 } from "#src/main/web-remote-relay/index.js";
-import type { WebRemoteControlDeviceStorage } from "#src/main/web-remote-relay/index.js";
+import type {
+  WebRemoteControlDeviceStorage,
+  WebRemoteControlRelayDeviceIdentity,
+} from "#src/main/web-remote-relay/index.js";
 
 import type { WebRemoteControlFeatureGate } from "./webRemoteControlFeatureGate.js";
 import {
@@ -75,7 +74,6 @@ interface WebRemoteControlHostAttachmentHandle {
   attachmentId: string;
   process: ElectronUtilityProcess;
   port: MessagePortMain;
-  remoteKind?: RemoteUsageRemoteKind;
 }
 
 interface WorkspaceBridgeRuntime {
@@ -139,7 +137,6 @@ interface WindowControlRuntime {
   error?: string;
   failure?: WebRemoteControlFailure;
   deviceSid: string;
-  deviceMid: string;
   connectUrl: string;
   qrUrl: string;
   transport: WebRemoteControlDeviceTransportLike;
@@ -176,7 +173,6 @@ interface WebRemoteControlManagerDependencies {
   getEndpointUrls?: () => Promise<ANetOneEndpointUrls> | ANetOneEndpointUrls;
   relayWsUrl: string;
   mobileRemoteControlUrl: string;
-  deviceMid: string;
   deviceName: string;
   appVersion: string;
   getLogin(): Promise<WebRemoteControlLogin | undefined>;
@@ -209,7 +205,6 @@ interface WebRemoteControlManagerDependencies {
     requestId: string,
   ) => Promise<HostPreparedProjectWorkspace>;
   cancelProjectPreparation?: (windowId: number, requestId: string) => void;
-  reportRemoteUsageEvent?: (windowId: number, event: TelemetryEventPayload) => void;
   onStatusChanged?: (windowId: number, status: WebRemoteControlStatus) => void;
   attachWorkspaceHost: (
     windowId: number,
@@ -346,46 +341,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     shardTimeoutMs: dependencies.mobileLogPullShardTimeoutMs,
   });
 
-  function reportRemoteUsageEvent(windowId: number, event: TelemetryEventPayload): void {
-    try {
-      dependencies.reportRemoteUsageEvent?.(windowId, event);
-    } catch (error) {
-      // 埋点是旁路能力，任何异常都不能改变远控配对和 bridge 的业务结果。
-      dependencies.logger.warn("[web-remote-control] remote usage telemetry failed", {
-        elementName: event.elementName,
-        error,
-      });
-    }
-  }
-
-  function resolveRemoteKind(
-    target: WebRemoteControlWorkspaceTarget,
-    acquired?: WebRemoteControlHostAttachmentHandle,
-  ): RemoteUsageRemoteKind | undefined {
-    if (target.kind !== "remote") {
-      return undefined;
-    }
-    return (
-      acquired?.remoteKind ??
-      (target.workspaceIdentity
-        ? parseRemoteWorkspaceIdentity(target.workspaceIdentity)?.kind
-        : undefined)
-    );
-  }
-
-  function resolveRuntimeWorkspaceDimensions(runtime: WindowControlRuntime): {
-    workspaceKind: "local" | "remote";
-    remoteKind?: RemoteUsageRemoteKind;
-  } {
-    const remoteKind = runtime.workspaceIdentity
-      ? parseRemoteWorkspaceIdentity(runtime.workspaceIdentity)?.kind
-      : undefined;
-    return {
-      workspaceKind:
-        runtime.workspaceIdentity?.trim() || runtime.remoteSessionId ? "remote" : "local",
-      remoteKind,
-    };
-  }
   /**
    * Bugfix: 401 只否定发起请求时用的 JWT。旧实现直接把在途旧 JWT 的 401 当成当前登录失效，
    * 同账号刚重新登录（signed-in 已处理完）后旧请求才返回，远控就停在 auth-required，需要第二次登录通知。
@@ -419,8 +374,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       const current = await currentLogin();
       const stored = await dependencies.deviceStorage.load();
       registrationSignal.throwIfAborted();
-      if (!force && stored?.userId === current.userId && stored.endpointOrigin === origin)
-        return stored.deviceSid;
+      const reusable = force ? null : reusableRelayDeviceIdentity(stored, current.userId, origin);
+      if (reusable) return reusable;
       if (stored?.endpointOrigin === origin) {
         try {
           await http.delete(stored.deviceSid, current.jwt, registrationSignal);
@@ -429,14 +384,16 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         }
       }
       registrationSignal.throwIfAborted();
+      const deviceMid = createRelayDeviceMid();
       const deviceSid = await retryIfJwtReplaced(currentLogin, current, () =>
-        http.register(dependencies.deviceMid, current.jwt, registrationSignal),
+        http.register(deviceMid, current.jwt, registrationSignal),
       );
       await currentLogin();
       registrationSignal.throwIfAborted();
       try {
         await dependencies.deviceStorage.save({
           deviceSid,
+          deviceMid,
           userId: current.userId,
           endpointOrigin: origin,
         });
@@ -456,7 +413,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       }
       registrationSignal.throwIfAborted();
       dependencies.logger.info("[web-remote-control] V2 device registered");
-      return deviceSid;
+      return { deviceSid, deviceMid };
     });
     registrationQueue = operation.catch(() => {});
     return operation;
@@ -517,10 +474,10 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       report: async (event, reportSignal) => {
         // 总预算覆盖设备注册与同步推送，不能在注册后重新开始计时。
         const requestSignal = AbortSignal.any([signal, reportSignal, AbortSignal.timeout(20_000)]);
-        const sid = await resolveRegistration(currentLogin, origin, false, requestSignal);
+        const { deviceSid } = await resolveRegistration(currentLogin, origin, false, requestSignal);
         const current = await currentLogin();
         requestSignal.throwIfAborted();
-        return http.reportNotification(sid, event, current.jwt, requestSignal);
+        return http.reportNotification(deviceSid, event, current.jwt, requestSignal);
       },
       supported,
       status,
@@ -1356,28 +1313,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       dependencies.logger.info(
         `[web-remote-control] workspace bridge active window=${runtime.windowId} session=${runtime.deviceSid} bridgeSession=${request.bridgeSessionId}`,
       );
-      reportRemoteUsageEvent(
-        runtime.windowId,
-        buildWebRemoteControlBridgeResultTelemetry({
-          result: "success",
-          workspaceKind: target.kind,
-          remoteKind: resolveRemoteKind(target, acquired),
-          entryKind: request.taskId ? "task" : "home",
-        }),
-      );
-
       return toExternalBridge(bridgeRuntime);
     } catch (error) {
-      reportRemoteUsageEvent(
-        runtime.windowId,
-        buildWebRemoteControlBridgeResultTelemetry({
-          result: "failure",
-          workspaceKind: target.kind,
-          remoteKind: resolveRemoteKind(target, acquired),
-          entryKind: request.taskId ? "task" : "home",
-          errorCategory: classifyRemoteUsageError(error),
-        }),
-      );
       if (acquired) {
         dependencies.releaseWorkspaceHostAttachment(acquired.attachmentId);
       }
@@ -1730,17 +1667,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       return;
     }
     if (state === "paired") {
-      if (previousTransportState !== "paired") {
-        const workspaceDimensions = resolveRuntimeWorkspaceDimensions(runtime);
-        reportRemoteUsageEvent(
-          runtime.windowId,
-          buildWebRemoteControlPairResultTelemetry({
-            result: "success",
-            pairKind: runtime.hasEverPaired ? "reconnect" : "initial",
-            ...workspaceDimensions,
-          }),
-        );
-      }
       runtime.hasEverPaired = true;
       clearMobileDisconnectGraceTimer(runtime);
       runtime.status = "active";
@@ -1754,18 +1680,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       return;
     }
     if (state === "kicked") {
-      if (previousTransportState !== "kicked") {
-        const workspaceDimensions = resolveRuntimeWorkspaceDimensions(runtime);
-        reportRemoteUsageEvent(
-          runtime.windowId,
-          buildWebRemoteControlPairResultTelemetry({
-            result: "failure",
-            pairKind: runtime.hasEverPaired ? "reconnect" : "initial",
-            ...workspaceDimensions,
-            errorCategory: "relay",
-          }),
-        );
-      }
       preserveWindowRuntimeFailure(
         runtime.windowId,
         runtime,
@@ -1775,28 +1689,19 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       return;
     }
     if (state === "error") {
-      if (previousTransportState !== "error") {
-        const workspaceDimensions = resolveRuntimeWorkspaceDimensions(runtime);
-        reportRemoteUsageEvent(
-          runtime.windowId,
-          buildWebRemoteControlPairResultTelemetry({
-            result: "failure",
-            pairKind: runtime.hasEverPaired ? "reconnect" : "initial",
-            ...workspaceDimensions,
-            errorCategory: "relay",
-          }),
-        );
-      }
       runtime.status = "error";
       emitRuntimeStatus(runtime);
     }
   }
 
-  function createQrUrl(deviceSid: string, mobileRemoteControlUrl: string): string {
+  function createQrUrl(
+    device: WebRemoteControlRelayDeviceIdentity,
+    mobileRemoteControlUrl: string,
+  ): string {
     return buildWebRemoteControlExternalQrUrl({
       baseUrl: mobileRemoteControlUrl,
-      deviceSid,
-      deviceMid: dependencies.deviceMid,
+      deviceSid: device.deviceSid,
+      deviceMid: device.deviceMid,
       deviceName: dependencies.deviceName,
       appVersion: dependencies.appVersion,
     });
@@ -1884,7 +1789,10 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
             force,
             AbortSignal.any([signal, transportSignal]),
           );
-        let deviceSid = "";
+        let registeredDevice: WebRemoteControlRelayDeviceIdentity = {
+          deviceSid: "",
+          deviceMid: "",
+        };
         let runtime: WindowControlRuntime;
         let readySettled = false;
         let persistEnabled: Promise<void> | undefined;
@@ -1908,7 +1816,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
           );
           const transport = createTransport({
             relayWsUrl,
-            deviceMid: dependencies.deviceMid,
             meta: {
               platform: process.platform,
               version: dependencies.appVersion,
@@ -1923,19 +1830,22 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
               dependencies.logger.info("[web-remote-control] V2 device token acquired");
               return token;
             },
-            resolveDeviceSid: async (transportSignal, forceRegistration) => {
-              deviceSid = await register(forceRegistration, transportSignal);
+            resolveDevice: async (transportSignal, forceRegistration) => {
+              registeredDevice = await register(forceRegistration, transportSignal);
               if (runtimes.get(windowId) === runtime) {
-                runtime.deviceSid = deviceSid;
+                runtime.deviceSid = registeredDevice.deviceSid;
                 runtime.qrUrl = runtime.connectUrl = "";
               }
-              return deviceSid;
+              return registeredDevice;
             },
             logger: dependencies.logger,
             onStateChange: (state) => {
               if (runtimes.get(windowId) !== runtime) return;
               if (state === "waiting_terminal" || state === "paired") {
-                runtime.qrUrl = runtime.connectUrl = createQrUrl(deviceSid, mobileRemoteControlUrl);
+                runtime.qrUrl = runtime.connectUrl = createQrUrl(
+                  registeredDevice,
+                  mobileRemoteControlUrl,
+                );
               }
               mapTransportState(runtime, state);
               if (state === "waiting_terminal" || state === "paired") {
@@ -1997,8 +1907,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
             initialTaskId: context.initialTaskId,
             theme: context.theme,
             status: "starting",
-            deviceSid,
-            deviceMid: dependencies.deviceMid,
+            deviceSid: registeredDevice.deviceSid,
             connectUrl: "",
             qrUrl: "",
             transport,
@@ -2017,8 +1926,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         assertActive();
         return {
           status: runtime!.status === "active" ? "active" : "running",
-          sessionId: deviceSid,
-          windowControlSessionId: deviceSid,
+          sessionId: registeredDevice.deviceSid,
+          windowControlSessionId: registeredDevice.deviceSid,
           qrUrl: runtime!.qrUrl,
           connectUrl: runtime!.connectUrl,
           workspacePath: context.workspacePath,

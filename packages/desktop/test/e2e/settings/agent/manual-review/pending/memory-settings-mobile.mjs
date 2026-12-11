@@ -12,12 +12,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { WebSocketServer } from "ws";
 import { ChannelServer, Emitter, Event, SocketProtocol, VSBuffer } from "@anet-one/rpc";
-import {
-  ISettingService,
-  IMemoryService,
-  IOnboardingRecordService,
-  ServiceCollection,
-} from "@anet-one/services";
+import { ISettingService, IMemoryService, ServiceCollection } from "@anet-one/services";
 import { createSettingService } from "@anet-one/services/node";
 
 const repoRoot = fileURLToPath(new URL("../../../../../../../../", import.meta.url));
@@ -53,7 +48,7 @@ import { MemorySettingsPage } from '@/settings/MemorySettingsSection.js';
 import '@/styles.css';
 const services = await connectViaWebSocket('ws://' + location.host + '/memory-rpc?target=' + new URLSearchParams(location.search).get('target'));
 const h = React.createElement;
-const platform = { getDeviceId: () => 'mobile-memory', reportTelemetryEvent: async () => {} };
+const platform = {};
 const broadcast = { onMessage: Event.None, send: async () => {} };
 createRoot(document.getElementById('root')).render(
   h(ServiceProvider, {services}, h(PlatformProvider, {platform},
@@ -106,7 +101,6 @@ websocket.on("connection", (socket, request) => {
   const server = new ChannelServer(protocol, "memory-mobile");
   new ServiceCollection()
     .register(ISettingService, targets[target])
-    .register(IOnboardingRecordService, { updateRecordPreferences: async () => {} })
     .register(IMemoryService, {
       listProjectMemories: async () => {
         catalogReads++;

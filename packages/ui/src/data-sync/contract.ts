@@ -7,7 +7,6 @@ import type {
   DataSyncWorkspaceMapping,
   DeviceSyncResult,
   ProviderProvisioningLaneStatus,
-  RemoteTarget,
   SourceServerWorkspaceHistoryEntry,
 } from "@anet-one/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
@@ -21,8 +20,6 @@ export interface DataSyncDeviceSummary {
   name: string;
   /** 「传输方式 · 目标地址」，例如 `SSH · dev@host:22`。 */
   description: string;
-  /** 传输方式，用于插件同步埋点的 remote_kind；与 description 取自同一份展示输入。 */
-  remoteKind?: RemoteTarget["kind"];
 }
 
 export interface DataSyncDialogProps {

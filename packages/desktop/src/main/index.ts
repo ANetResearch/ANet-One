@@ -18,7 +18,6 @@ import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
 } from "./databaseStartupRelay.js";
-import { ensureDesktopDeviceMidSync } from "./desktopDeviceMid.js";
 import {
   createDesktopContextPromptRollout,
   createElectronDesktopContextPromptConfigFetcher,
@@ -103,7 +102,6 @@ import {
   ANET_ONE_AGENT_PROVIDER,
 } from "@anet-one/shared";
 import { logger, webRemoteControlRelayLogger } from "./logger.js";
-import { markMainLaunchAppReady } from "./desktopLaunchMarks.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 import {
   acknowledgePostUpdateReleaseNotes,
@@ -119,8 +117,6 @@ import {
 } from "./autoUpdater.js";
 import { BroadcastHub } from "./broadcastHub.js";
 import { TaskRealtimeBus } from "./taskRealtimeBus.js";
-import { registerRendererActionTraceIpc } from "./rendererActionTraceIpc.js";
-import { createRendererActionTraceRollout } from "./rendererActionTraceRollout.js";
 import {
   resolveAppShutdownPolicy,
   selectAppShutdownPolicy,
@@ -991,8 +987,7 @@ app.on("browser-window-created", (_event, win) => {
 const remoteSessionManager = createRemoteWorkspaceSessionManager({
   logger,
   windowHostProcessMap,
-  resolveRemoteAssetDirs: () =>
-    resolveRemoteAssetDirs({}, hostProcessLocalEnv),
+  resolveRemoteAssetDirs: () => resolveRemoteAssetDirs({}, hostProcessLocalEnv),
   resolveWslTarget: resolveCanonicalWslTarget,
   webRemoteControlManagerRef,
 });
@@ -1002,9 +997,7 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
   attachRemoteWorkspaceSessionHost: remoteSessionManager.attachRemoteWorkspaceSessionHost,
   logger,
 });
-const deviceMid = ensureDesktopDeviceMidSync();
-// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数一致，
-// 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
+// /api/v1/client/configs fetcher 供桌面上下文提示灰度使用。
 // 配置服务地址（ANET_ONE_CONFIG_SERVICE_URL）与 Host 读同一组环境；为空时 fetcher 为 null，灰度用默认值。
 const configServiceUrl = resolveConfigServiceUrl({ ...hostProcessLocalEnv, ...process.env });
 const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
@@ -1016,11 +1009,6 @@ desktopContextPromptRollout = createDesktopContextPromptRollout({
   fetchConfig: electronClientConfigsFetcher,
   logger,
 });
-const rendererActionTraceRollout = createRendererActionTraceRollout({
-  fetchConfig: electronClientConfigsFetcher,
-  logger,
-});
-let disposeRendererActionTraceIpc: (() => void) | undefined;
 const webRemoteControlAppVersion = ANET_ONE_VERSION || app.getVersion();
 
 function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
@@ -1063,7 +1051,6 @@ const webRemoteControlManager = createWebRemoteControlManager({
   mobileRemoteControlUrl: webRemoteControlEndpoints?.remoteWebUrl ?? "",
   // 远控通知轮询在模块加载时就启动，界面语言确定前不带语言头（不拿默认中文冒充）。
   getClientLanguage: resolveKnownApplicationLocale,
-  deviceMid,
   deviceName: hostname(),
   appVersion: webRemoteControlAppVersion,
   // 中继凭据端口：不读取厂商 JWT 与用户 id。自托管中继的配对方案不在本分发范围内，
@@ -1356,8 +1343,6 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
   markForceQuit(reason);
   windowsCuaOperationIndicator.dispose();
   browserScreenshotSurfaceCoordinator.dispose();
-  disposeRendererActionTraceIpc?.();
-  disposeRendererActionTraceIpc = undefined;
 
   const preinstalledToolsToDispose = preinstalledToolsProcess;
   preinstalledToolsProcess = undefined;
@@ -1876,20 +1861,18 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
 }
 
 function rebuildMenu() {
-  void mainSettingService.get().then(
-    (settings) => {
-      rebuildApplicationMenu({
-        currentApplicationLocale,
-        executeDesktopCommand: executeDesktopCommandForApp,
-        currentZoomLevel: resolveFocusedDesktopZoomLevel(),
-        // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
-        shortcutBindings: settings.shortcutBindings,
-        // 快捷键录制态：摘掉可配置 accelerator，防止录制 menu 通道命令时按键直接触发原命令
-        // （macOS 系统菜单先于 renderer 吃掉按键，renderer 侧 preventDefault 拦不住）。
-        disableShortcutAccelerators: shortcutRecordingActive,
-      });
-    },
-  );
+  void mainSettingService.get().then((settings) => {
+    rebuildApplicationMenu({
+      currentApplicationLocale,
+      executeDesktopCommand: executeDesktopCommandForApp,
+      currentZoomLevel: resolveFocusedDesktopZoomLevel(),
+      // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
+      shortcutBindings: settings.shortcutBindings,
+      // 快捷键录制态：摘掉可配置 accelerator，防止录制 menu 通道命令时按键直接触发原命令
+      // （macOS 系统菜单先于 renderer 吃掉按键，renderer 侧 preventDefault 拦不住）。
+      disableShortcutAccelerators: shortcutRecordingActive,
+    });
+  });
   updateWindowsDesktopTrayMenu();
 }
 
@@ -2034,7 +2017,6 @@ function openUpdateStatusWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
-      additionalArguments: [`--device-id=${deviceMid}`],
     },
   });
   // 更新窗口要保留系统窗口控件，但不能允许缩放或全屏。
@@ -2236,7 +2218,6 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有
     // 已恢复 workspace 建立后台索引。始终注入 canonical fallback，才能覆盖非 active 历史目录已删除的情况。
     agentSpawnFallbackCwd: getConversationWorkspaceDir(),
-    deviceMid,
     remoteAssets: resolveRemoteAssetDirs({}, hostProcessLocalEnv),
     runtimeProcessEnvPatchPromise: runtimeProcessEnvPreparation.patchPromise,
     runtimeProcessEnvFallbackPatch: runtimeProcessEnvPreparation.fallbackPatch,
@@ -2380,7 +2361,6 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
 });
 
 app.whenReady().then(async () => {
-  markMainLaunchAppReady();
   installRequestSecurityDiagnostics(session.defaultSession.webRequest, logger);
   installLocalMediaPreviewProtocol(session.defaultSession.protocol, {
     isPathAuthorized: localMediaPreviewPathRegistry.isAuthorized,
@@ -2507,7 +2487,9 @@ app.whenReady().then(async () => {
     // 打包态必须与 NSIS 快捷方式使用同一 AUMID，否则 Shell 把它们当成不同应用。
     // 使用构建期产品身份，不依赖用户机器环境；开发态继续保持独立身份。
     app.setAppUserModelId(
-      resolveWindowsAppUserModelIdForFlavor(ANET_ONE_PRODUCT_FLAVOR, { isPackaged: app.isPackaged }),
+      resolveWindowsAppUserModelIdForFlavor(ANET_ONE_PRODUCT_FLAVOR, {
+        isPackaged: app.isPackaged,
+      }),
     );
   }
 
@@ -2771,13 +2753,6 @@ app.whenReady().then(async () => {
       };
     },
     setShortcutRecordingActive,
-    deviceMid,
-  });
-
-  disposeRendererActionTraceIpc = registerRendererActionTraceIpc({
-    rollout: rendererActionTraceRollout,
-    env: process.env,
-    logger,
   });
 
   registerRemoteIpcHandlers({

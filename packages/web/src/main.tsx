@@ -25,8 +25,6 @@ import {
   readComposerWorkspaceScope,
   Root,
   ANetOneIntlProvider,
-  generateMobileDeviceFingerprint,
-  setStreamClientId,
   setWebRemoteControlTerminalTransportState,
   type Theme,
   type WebRemoteControlTerminalTransportState as UiWebRemoteControlTerminalTransportState,
@@ -222,11 +220,6 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
 const root = createRoot(document.getElementById("root")!);
 let isPageUnloading = false;
 
-// 初始化 Web 端流式 clientId，确保所有 hook 在首次渲染前就使用稳定 ID
-{
-  setStreamClientId(generateMobileDeviceFingerprint());
-}
-
 window.addEventListener("beforeunload", () => {
   isPageUnloading = true;
 });
@@ -413,24 +406,6 @@ function isWebRemoteControlRoute(): boolean {
 
 function createWebRemoteControlRequestId(prefix: string): string {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
-}
-
-function seedStableWebRemoteControlClientId(deviceSid: string): void {
-  const storageKey = `anet-one-web-remote-client-id:${deviceSid}`;
-  try {
-    const existing = globalThis.localStorage?.getItem(storageKey)?.trim();
-    if (existing) {
-      setStreamClientId(existing);
-      return;
-    }
-    const nextId = globalThis.crypto?.randomUUID?.() ?? generateMobileDeviceFingerprint();
-    globalThis.localStorage?.setItem(storageKey, nextId);
-    setStreamClientId(nextId);
-  } catch {
-    // Bugfix: iOS private mode 等环境可能禁用 localStorage。
-    // 这里保留前面注入的物理指纹 fallback，避免远控首屏因 clientId 持久化失败而中断。
-    setStreamClientId(generateMobileDeviceFingerprint());
-  }
 }
 
 function createUnsupportedHomeOnlyService<T extends object>(serviceName: string): T {
@@ -759,7 +734,6 @@ async function bootstrapExternalRelayWebRemoteControl(
   if (connection.signal.aborted) return;
   const { params: relayParams, getToken } = connection;
   const terminalClientSessionId = createWebRemoteControlRequestId("terminal-page");
-  seedStableWebRemoteControlClientId(relayParams.deviceSid);
   // 平台只是展示偏好：取本机按 MID 记住的记录，扫码直连的陌生设备显示通用电脑图标。
   const connectingDevice: WebRemoteControlConnectingDevice = {
     name: relayParams.deviceName,

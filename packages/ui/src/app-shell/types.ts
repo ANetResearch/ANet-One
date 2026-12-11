@@ -3,7 +3,6 @@ import type { ComposerDraftHandoff } from "@/v4/composer/composerDraftWorkspaceT
 import type { RefObject } from "react";
 import type {
   ANetOneProvider,
-  SessionCreateSource,
   ANetOneTaskRuntimeStatus,
   ANetOneTaskMeta,
   GitChangeSourceId,
@@ -75,7 +74,6 @@ export interface CreateTaskOptions {
   /** 仅分组组织意图，不决定执行项目或 cwd。 */
   taskGroupId?: string | null;
   hostId?: string;
-  createSource?: SessionCreateSource;
   /** 新草稿输入框预填文本；只写草稿，不自动发送。 */
   initialPrompt?: string;
   /** 创建项目后的当前草稿交接，仅在 renderer 内存中传递。 */
@@ -323,7 +321,6 @@ export interface WorkspaceShellLayoutProps extends AppProps {
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
     targetWorkspacePurpose?: import("@anet-one/shared").WorkspacePurpose,
-    createSource?: SessionCreateSource,
   ) => void;
   handleOpenCommandCenter: () => void;
   handleRefreshGit: () => void;

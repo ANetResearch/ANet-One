@@ -2190,7 +2190,6 @@ async function resetE2EHome(specs: string[] = []) {
     enabled: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
     specs,
     appConfigDir: E2E_APP_CONFIG_DIR,
-    userId: E2E_USER_PROFILE.id,
   });
   if (workerSpecsContain(specs, PROJECT_UPGRADE_ORDER_SPEC)) {
     await seedProjectUpgradeOrderFixture(E2E_HOME_DIR, E2E_APP_SETTINGS_FILE);

@@ -227,10 +227,6 @@ export const commandPayloadSchemas = {
   retryTurn: z.object({ target: conversationRowTargetSchema }),
   // （2026-09-12）：原 setToolWidgetState / setSessionPluginUiState 已删除——插件 UI widgetState
   // 回退为宿主 renderer 内存保存，不再写 CLI 会话存储；模型可见信息改走 ui/update-model-context。
-  setAssistantFeedback: z.object({
-    target: conversationRowTargetSchema,
-    feedback: z.enum(["like", "dislike"]).nullable(),
-  }),
   sendQueuedNow: z.object({ queueItemId: z.string() }),
   // 冻结编辑（docs/ui/composer-edit-mode.md）：lock 只对 queued 且无锁的项成功；
   // editQueueItem 携带 editorId 时必须持有锁，原地替换后同一命令释放锁。
@@ -361,7 +357,6 @@ export const COMMANDS_REQUIRING_BASE_REVISION: ReadonlySet<CommandType> = new Se
   "forkAssistant",
   "editUserQuery",
   "retryTurn",
-  "setAssistantFeedback",
   "sendQueuedNow",
   // editQueueItem 不走 CAS：运行中 revision 随 control/queue 投影频繁递增，用户编辑排队消息的提交
   // 会被 proto.staleRevision 误拒。冻结编辑的并发保护是 CLI 编辑锁（editorId 必须仍持锁）。
@@ -380,7 +375,6 @@ export const ROW_TARGETING_COMMANDS: ReadonlySet<CommandType> = new Set([
   "forkAssistant",
   "editUserQuery",
   "retryTurn",
-  "setAssistantFeedback",
 ]);
 
 // ── 信封 ──

@@ -474,10 +474,9 @@ export async function getV4ConversationState(): Promise<V4ConversationStateSnaps
 export async function sendV4Prompt(prompt: string) {
   const resendOnDraftRegeneration = consumeDraftRegenerationResend();
   for (let attempt = 1; ; attempt += 1) {
-    const since = resendOnDraftRegeneration ? await readRendererNow() : 0;
     await submitV4Prompt(prompt);
     if (!resendOnDraftRegeneration || attempt >= DRAFT_REGENERATION_MAX_ATTEMPTS) return;
-    if (!(await isDraftRegenerationSendFailure(since))) return;
+    if (!(await isDraftRegenerationSendFailure(prompt))) return;
     console.warn(`[e2e][draft-regeneration] 第 ${attempt} 次发送遇到草稿换代，按产品提示重发`);
   }
 }
@@ -580,43 +579,60 @@ const DRAFT_REGENERATION_SEND_ERROR = "草稿会话已切换，请重新发送";
 const DRAFT_REGENERATION_MAX_ATTEMPTS = 3;
 const DRAFT_SEND_RESULT_TIMEOUT_MS = 30_000;
 
-/** 读 renderer 当前时钟，作为“本次点击之后”的 send 漏斗事件起点。 */
-function readRendererNow(): Promise<number> {
-  return browser.execute(() => Date.now());
+type DraftSendOutcome = "accepted" | "restored" | "pending";
+
+/** 读主 pane 中本次发送的去向：用户行出现即已接受；正文退回 composer 且出现失败横幅即失败。 */
+function readDraftSendOutcome(prompt: string): Promise<DraftSendOutcome> {
+  return browser.execute(
+    (paneTestId, inputTestId, timelineTestId, detailsTestId, text) => {
+      const pane = document.querySelector<HTMLElement>(`[data-testid="${paneTestId}"]`);
+      const input = pane?.querySelector<
+        HTMLElement & { __anetOneLexicalInputE2E?: { getText: () => string } }
+      >(`[data-testid="${inputTestId}"]`);
+      const composerText = input?.__anetOneLexicalInputE2E?.getText() ?? null;
+      const marker = text.trim().split("\n")[0]!.slice(0, 40);
+      const timeline = pane?.querySelector<HTMLElement>(`[data-testid="${timelineTestId}"]`);
+      const userRowSeen = Array.from(
+        timeline?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [],
+      ).some(
+        (row) =>
+          row.classList.contains("group/user-row") &&
+          (row.innerText || row.textContent || "").includes(marker),
+      );
+      if (userRowSeen && composerText === "") return "accepted";
+      const banner = Boolean(pane?.querySelector(`[data-testid="${detailsTestId}"]`));
+      if (banner && composerText === text) return "restored";
+      return "pending";
+    },
+    testId(TID_V4_SESSION_PANE, V4_MAIN_PANE_ID),
+    TID_V4_COMPOSER_INPUT,
+    TID_V4_TIMELINE,
+    TID_CHAT_ERROR_DETAILS_BUTTON,
+    prompt,
+  );
 }
 
-async function isDraftRegenerationSendFailure(since: number): Promise<boolean> {
-  // send_click 与 send_result 一一对应；按本次点击的 send_result 判定这次发送的结果。
-  // 不能只看错误横幅：失败横幅会一直留到下一次成功发送，分不清是哪一次发送失败。
-  let status: string | null = null;
+async function isDraftRegenerationSendFailure(prompt: string): Promise<boolean> {
+  // 失败横幅会一直留到下一次成功发送，单看横幅分不清是哪一次发送失败；先确认本次提交已
+  // 清空 composer，再以"正文退回 composer"作为本次失败的证据，避免把旧横幅当成本次结果重发。
+  const cleared = await browser
+    .waitUntil(async () => (await getV4ComposerText()) !== prompt, { timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!cleared) return false;
+  let outcome = "pending" as DraftSendOutcome;
   await browser
     .waitUntil(
       async () => {
-        status = await browser.execute((sinceMs) => {
-          type SendFunnelEvent = {
-            name: string;
-            recordedAt?: number;
-            properties?: Record<string, unknown>;
-          };
-          const events =
-            (window as Window & { __anetOneArmsCustomEventsE2E?: SendFunnelEvent[] })
-              .__anetOneArmsCustomEventsE2E ?? [];
-          const click = events.find(
-            (event) => event.name === "send_click" && (event.recordedAt ?? 0) >= sinceMs,
-          );
-          const clickId = click?.properties?.send_click_id;
-          if (!clickId) return null;
-          const result = events.find(
-            (event) => event.name === "send_result" && event.properties?.send_click_id === clickId,
-          );
-          return typeof result?.properties?.status === "string" ? result.properties.status : null;
-        }, since);
-        return status !== null;
+        outcome = await readDraftSendOutcome(prompt);
+        return outcome !== "pending";
       },
       { timeout: DRAFT_SEND_RESULT_TIMEOUT_MS },
     )
     .catch(() => undefined);
-  if (status !== "fail") return false;
+  if (outcome !== "restored") return false;
   // 横幅只显示通用的“发送失败”，原因只在详情弹窗里；必须确认是换代错误才重发。
   const paneTestId = testId(TID_V4_SESSION_PANE, V4_MAIN_PANE_ID);
   await $(`[data-testid="${paneTestId}"] [data-testid="${TID_CHAT_ERROR_DETAILS_BUTTON}"]`).click();
@@ -1342,7 +1358,8 @@ export function getV4DraftThoughtState(workspacePath: string): Promise<{
         };
       };
       const options =
-        e2eWindow.__anetOneSessionStoreE2E?.getState().getWorkspaceState?.(path).configOptions ?? [];
+        e2eWindow.__anetOneSessionStoreE2E?.getState().getWorkspaceState?.(path).configOptions ??
+        [];
       const model = options.find((option) => option.category === "model");
       const thought = options.find((option) => option.category === "thought_level");
       const v4Config = document.querySelector<HTMLElement>(`[data-testid="${modelTestId}"]`);

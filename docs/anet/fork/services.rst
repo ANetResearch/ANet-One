@@ -135,6 +135,11 @@ addresses configured, pairing reports that it is not available and no request
 reaches the relay. The phone page shows the same notice. The phone no longer
 sends usage reports to the desktop application.
 
+The desktop identifies itself to a relay with a random identifier created when
+it registers there and stored with that registration; no installation
+identifier is reused. A registration saved by an earlier version without such
+an identifier is replaced by a new one on the next connection.
+
 The Android shell (``packages/android``) has the application id
 ``chat.anet.one.mobile``. Its default remote control address is the Gradle
 property ``remoteControlDefaultUrl``, empty by default; only ``https``
@@ -250,10 +255,14 @@ named in each entry lists what it deletes.
      - What remains
    * - Telemetry transports: the Aliyun ARMS real-user monitoring SDK and the
        HTTP event report (``0015-no-telemetry-transports.patch``)
-     - Code that records events still calls the same functions, which now end
-       locally and send nothing. Crash dumps are written locally and never
-       uploaded. The desktop application has no OpenTelemetry exporter and
-       collects no process resource samples, heap samples, RPC timings or
+     - The application records no events. The platform has no event sink, and
+       nothing traces user actions or reports interface mode changes,
+       suggested prompt clicks, plugin operations, onboarding progress, remote
+       control use, launch and typing timings, session opening or sending
+       timings, or React errors; errors are still written to the local log.
+       Crash dumps are written locally and never uploaded. The desktop
+       application has no OpenTelemetry exporter and collects no process
+       resource samples, heap samples, RPC timings or
        periodic memory log lines; the resource manager reads process data
        only while its window requests it. A remote server advertises no
        telemetry capability. The command-line agent has no OpenTelemetry
@@ -337,6 +346,24 @@ named in each entry lists what it deletes.
        the tools that created off-peak tasks. The database table and column
        that held them stay, unused; stored tasks and conversations that refer
        to them load as ordinary history.
+   * - Installation identifier: the persistent device identifier that the
+       desktop application and remote servers created, the Help > Copy device
+       MID entry, the device ID row of source server settings, and the phone
+       page's stream identifier derived from screen and platform properties
+     - Nothing. The application creates no device identifier, and the phone
+       page derives none from the hardware.
+   * - Onboarding survey: the occupation question and the onboarding record
+       kept for upload with the device identifier and the account ID
+     - First-run onboarding asks for the interface mode and the preferences
+       only, and writes them to the settings. The local onboarding record
+       notes only whether onboarding was completed or closed. A record written
+       by an earlier version is converted on first read: any answer counts as
+       completed, and its occupation, account, device and upload fields are
+       dropped from the file. A stored occupation setting is ignored.
+   * - Like and Dislike on assistant replies, kept with the conversation for
+       the vendor's analytics
+     - Nothing. Ratings stored by earlier versions are ignored when a
+       conversation loads.
    * - Feedback upload, support tickets and the vendor's community links
        (``0028-no-vendor-feedback.patch``)
      - Help > Export logs still writes the logs to a local archive. Help >

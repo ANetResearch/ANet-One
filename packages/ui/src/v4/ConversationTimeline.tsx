@@ -28,7 +28,6 @@ import type {
   SessionPhase,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
-import { runUserAction } from "@/lib/userActionTelemetry.js";
 import { Button } from "@/components/ui/button.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
@@ -41,7 +40,7 @@ import {
   type PluginUiRowPinResolver,
 } from "@/plugin-ui/index.js";
 import { ConversationPendingGuideList } from "@/v4/ConversationPendingGuideList.js";
-import type { AssistantFeedbackHandler, UserInputEditHandler } from "@/v4/ConversationRowView.js";
+import type { UserInputEditHandler } from "@/v4/ConversationRowView.js";
 import { ConversationTurnNavigator } from "@/v4/ConversationTurnNavigator.js";
 import { syncConversationShareSelectionPanelLayout } from "@/v4/conversationShareSelectionPanelLayout.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
@@ -167,14 +166,7 @@ function ConversationBackToBottomButton({
         className,
       )}
       data-testid={TID_V4_TIMELINE_BOTTOM}
-      onClick={() =>
-        runUserAction({
-          input: { featureId: "conversation.navigation", action: "jump_bottom", trigger: "button" },
-          operation: onClick,
-          completed: { resultSource: "local_commit" },
-          failureStage: "timeline_scroll",
-        })
-      }
+      onClick={() => onClick()}
     >
       <ArrowDownIcon className="size-4" />
     </Button>
@@ -291,7 +283,6 @@ export interface ConversationTimelineProps {
   rowContext: ConversationRowRenderContext;
   onFork?: (target: ConversationRowTarget) => void;
   onRetry?: (target: ConversationRowTarget) => void;
-  onFeedbackChange?: AssistantFeedbackHandler;
   onEdit?: UserInputEditHandler;
   /** 还有更早历史可拉（窗口首行 > 全序首行）。 */
   canLoadOlder?: boolean;
@@ -392,7 +383,6 @@ function ConversationTimelineImpl({
   rowContext,
   onFork,
   onRetry,
-  onFeedbackChange,
   onEdit,
   canLoadOlder = false,
   loadingOlder = false,
@@ -2107,7 +2097,6 @@ function ConversationTimelineImpl({
                         context={rowContext}
                         onFork={onFork}
                         onRetry={onRetry}
-                        onFeedbackChange={onFeedbackChange}
                         onEdit={onEdit}
                       />
                     </div>
@@ -2132,7 +2121,6 @@ function ConversationTimelineImpl({
                     context={rowContext}
                     onFork={onFork}
                     onRetry={onRetry}
-                    onFeedbackChange={onFeedbackChange}
                     onEdit={onEdit}
                   />
                 </div>

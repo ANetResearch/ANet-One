@@ -22,7 +22,7 @@ export function createDeviceSwitchDesktopBridge(
       locale,
       theme,
       recentProjects: [],
-      onboardingOccupation: "other",
+      proactiveSuggestionsEnabled: false,
     },
     [`${contracts.IOAuthService.channelName}:getProviders`]: [],
     [`${contracts.IOAuthService.channelName}:getActiveProvider`]: null,
@@ -85,7 +85,6 @@ export function createDeviceSwitchDesktopBridge(
             autoRefreshWatchPaths: [],
           };
         if (command === "getWorkspacePath") return bridge.workspacePath;
-        if (command === "getDeviceId") return "e2e-desktop";
         if (command === "ensureDefaultProject")
           return { path: bridge.workspacePath, created: false };
         if (

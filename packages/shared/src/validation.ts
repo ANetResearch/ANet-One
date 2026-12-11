@@ -99,7 +99,6 @@ import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
 import { anetOneTaskModeSchema } from "./anet-one-task-mode-schema.js";
 
 export {
-  appSettingsOccupationEnum,
   appSettingsPatchSchema,
   appSettingsSchema,
   localeSchema,
@@ -687,7 +686,6 @@ export const hostInitLocalMessageSchema = z.object({
   databaseStartupId: z.string().min(1).max(128).optional(),
   hostId: nonEmptyStringSchema.optional(),
   deliveryKind: taskRealtimeHostDeliveryKindSchema.optional(),
-  deviceMid: z.string().optional(),
   workspacePath: nonEmptyStringSchema.optional(),
   workspaceIdentity: nonEmptyStringSchema.optional(),
   // 启动只预热 active workspace（desktop STARTUP_AGENT_WARMUP_LIMIT = 1），协议层同步收紧上限。

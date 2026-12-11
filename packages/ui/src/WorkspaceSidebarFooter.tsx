@@ -1,4 +1,3 @@
-import { useSetInterfaceModeWithTelemetry } from "@/lib/appTelemetry.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 /* oxlint-disable eslint(max-lines) -- footer 聚合偏好、主题、模式和快捷键菜单。 */
 import type { Locale } from "@anet-one/shared";
@@ -108,7 +107,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   const { intl } = useANetOneIntl();
   const platform = usePlatform();
   const interfaceMode = useANetOneStore((state) => state.interfaceMode);
-  const setInterfaceMode = useSetInterfaceModeWithTelemetry(platform, "app.profile");
+  const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
   const zoomOutShortcutLabel = useShortcutCommandLabel("zoomOut");
   const resetZoomShortcutLabel = useShortcutCommandLabel("resetZoom");

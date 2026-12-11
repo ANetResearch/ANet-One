@@ -384,22 +384,6 @@ export interface AppSettings {
   memoryEnabled?: boolean;
   /** Agent 回复语言（自由文本，未设置时跟随对话语言）；只由 Main 写入，见 docs/i18n/agent-reply-language.md。 */
   replyLanguage?: string;
-  onboardingOccupation?:
-    | "office"
-    | "developer"
-    | "independent"
-    | "infrastructure"
-    | "product"
-    | "design"
-    | "student"
-    | "creator"
-    | "operations"
-    | "marketing"
-    | "finance"
-    | "accounting"
-    | "legal"
-    | "other"
-    | null;
   proactiveSuggestionsEnabled?: boolean;
   /** 新版只保存活动执行目录；不表达项目/连接成员，null 表示明确清空。 */
   lastActiveWorkspace?: PersistedWorkspaceSessionEntry | null;
@@ -452,6 +436,8 @@ export interface AppSettings {
   /** V2 非敏感注册身份；JWT 和一次性 token 不持久化于 AppSettings。 */
   webRemoteControlRelayV2Device?: {
     deviceSid: string;
+    /** 注册时生成的 relay 范围随机标识；旧记录没有该字段，下次连接时重新注册。 */
+    deviceMid?: string;
     userId: string;
     endpointOrigin: string;
   };

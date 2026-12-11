@@ -5439,10 +5439,10 @@ lane 最近结果的记录与按 sourceServerId 查询、无 lane 返回「无 l
 
 | ID          | 场景与断言                                                                                                                                                                                                                                                                                           | 自动化                                                                                                 |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| DSYNC-16-01 | 设置侧栏没有 Onboarding（引导）入口 → 数据同步页标题右侧只有低强调「迁移数据」，短说明后的信息按钮可打开同步规则 → 点「迁移数据」直接进入迁移向导「会话」步骤（无欢迎页，左下角为「取消」）→「取消」关闭弹窗并停留在数据同步页 →「常规」页「打开引导」仍打开职业引导                                 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
+| DSYNC-16-01 | 设置侧栏没有 Onboarding（引导）入口 → 数据同步页标题右侧只有低强调「迁移数据」，短说明后的信息按钮可打开同步规则 → 点「迁移数据」直接进入迁移向导「会话」步骤（无欢迎页，左下角为「取消」）→「取消」关闭弹窗并停留在数据同步页 →「常规」页「打开引导」仍打开首次引导                                 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
 | DSYNC-16-02 | 本机 `~/.claude/skills` 有一个技能 → 打开设置后关闭全部 workspace tab（没有打开的项目，设置页单独显示）→ 数据同步页「迁移数据」打开向导 → 技能步骤全选、导入到全局 → 开始迁移 → 完成页「设置导入」已导入 1、失败 0，没有「需要导入到项目」提示；技能写入本机 `~/.anet-one/skills`；全程没有重新打开项目 | `conversation-session/remote/data-sync/conversation-session-data-sync-migration-entry.test.ts`，formal |
 
-首次启动自动检测到可迁移内容时直接进入「会话」步骤、没有 workspace 时进入「会话」步骤、其他步骤「上一步」不变由 `packages/ui/test/onboardingDialogEntry.test.ts` 覆盖；「迁移数据」按钮与操作行由 `packages/ui/test/dataSyncSection.test.ts` 覆盖；侧栏入口删除与「打开引导」仍打开职业引导由 `packages/ui/test/settingsPageIntegratedTerminalShell.test.ts` 覆盖。
+首次启动自动检测到可迁移内容时直接进入「会话」步骤、没有 workspace 时进入「会话」步骤、其他步骤「上一步」不变由 `packages/ui/test/onboardingDialogEntry.test.ts` 覆盖；「迁移数据」按钮与操作行由 `packages/ui/test/dataSyncSection.test.ts` 覆盖；侧栏入口删除与「打开引导」仍打开首次引导由 `packages/ui/test/settingsPageIntegratedTerminalShell.test.ts` 覆盖。
 
 历史记录：验证（2026-10-17）：macOS（Apple Silicon）本机桌面 E2E（`pnpm test:e2e:serial`，provider 回放 `common.json`）DSYNC-16-01 通过。保持 pending；未覆盖 Windows/Linux 桌面整机。
 

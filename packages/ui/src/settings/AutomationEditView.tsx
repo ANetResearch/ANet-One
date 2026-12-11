@@ -139,7 +139,6 @@ import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import { resolveModelThoughtOption } from "@/lib/modelThoughtOption.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { parseModelPickerValue } from "@/lib/anetOneSessionProjection.js";
-import { startUserAction } from "@/lib/userActionTelemetry.js";
 import { logger } from "@/logger.js";
 import {
   findAutomationWorkspaceOptionByKey,
@@ -992,7 +991,9 @@ function CustomRepeatDialog({
                       !ends ? "border-primary bg-primary" : "border-border",
                     )}
                   >
-                    {!ends ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+                    {!ends ? (
+                      <span className="size-1.5 rounded-full bg-primary-foreground" />
+                    ) : null}
                   </span>
                 </span>
                 {intl.formatMessage({
@@ -1765,26 +1766,9 @@ export function AutomationEditView({
           : null;
       // 只禁用按钮无法覆盖快捷键或异步回调；提交边界也必须拒绝无有效项目的新建。
       if (!target) return false;
-      const trace = startUserAction({
-        featureId: "automation.lifecycle",
-        action: editing ? "update" : "create",
-        trigger: "button",
-        workspaceKind: editing?.workspaceIdentity?.trim() ? "remote" : "local",
-        automationKind: "scheduled",
-      });
-      try {
-        const ok = await onSubmit({ input, ...target });
-        if (ok) {
-          trace.complete({ resultSource: "platform_result" });
-          if (options?.returnToList !== false) onBack();
-        } else {
-          trace.reject({ resultSource: "platform_result" });
-        }
-        return ok;
-      } catch (error) {
-        trace.fail({ failureStage: "automation_save" });
-        throw error;
-      }
+      const ok = await onSubmit({ input, ...target });
+      if (ok && options?.returnToList !== false) onBack();
+      return ok;
     },
     [
       buildSubmitInput,

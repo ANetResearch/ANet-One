@@ -2014,10 +2014,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/ui/src/app-shell/WorkflowRunFillFrames.tsx]
     reason: 上游已有的侧板补全框只修一处崩溃——框的 svg 不再按量到的尺寸定盒子，消除它与滚动条互相触发的无限更新（Maximum update depth）；不新增导入、不改模块边界，本次不接管整个 ui 未受管模块。
-  - id: removed-tool-grouping-action-catalog
-    rule: unmanaged-new-file
-    paths: [packages/ui/src/lib/userActionTraceCatalog.ts]
-    reason: 上游已有埋点目录仅删除已移除分组选项的三个事件声明；本次不接管整个 UI lib 目录。
   - id: assistant-block-order-tool-part-order-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/core/src/agent/tool-part-order.ts]

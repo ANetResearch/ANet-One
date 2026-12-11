@@ -38,7 +38,6 @@ export const SelectionSideChatPane = memo(function SelectionSideChatPane({
         paneId={tab.id}
         sessionId={tab.childSessionId}
         rootSessionId={tab.parentSessionId}
-        openTrigger="selection"
         selectionSideChat
         focused={focused}
         workspacePath={tab.workspacePath}

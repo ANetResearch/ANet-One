@@ -29,12 +29,18 @@ const artifacts = resolve(repoRoot, ".tmp/mobile-remote-onboarding-e2e");
 const dataDir = await mkdtemp(resolve(tmpdir(), "onboarding-remote-e2e-"));
 await mkdir(artifacts, { recursive: true });
 setDataBaseDir(dataDir);
-const localRecord = createOnboardingRecordService({
-  loadUserId: async () => "desktop-user",
-  hasExistingLocalTask: async () => false,
-});
+// 本机记录服务只记调用：远程集合一旦回落到本机记录，用例即失败。
+const localRecordCalls = [];
+const localRecord = new Proxy(
+  {},
+  {
+    get: (_target, method) => async () => {
+      localRecordCalls.push(String(method));
+      return true;
+    },
+  },
+);
 const sourceRecord = createOnboardingRecordService({
-  loadUserId: async () => "source-user",
   hasExistingLocalTask: async () => false,
 });
 const broadcastService = { onMessage: Event.None, send: async () => {} };
@@ -60,7 +66,7 @@ const collections = Object.fromEntries(
     }),
   ]),
 );
-// settings 故意没有 onboardingOccupation，确保通过来自真实记录 owner 的判定进入任务。
+// settings 故意没有引导写入的偏好，确保通过来自真实记录 owner 的判定进入任务。
 for (const services of Object.values(collections)) {
   services.register(ISettingService, {
     get: async () => ({ locale: "zh-CN" }),
@@ -82,7 +88,7 @@ import { ANetOneIntlProvider } from '@/i18n/IntlProvider.js';
 import { OccupationOnboarding } from '@/onboarding/OccupationOnboarding.js';
 import '@/styles.css';
 const h = React.createElement;
-const platform = { getDeviceId: () => 'browser-onboarding', reportTelemetryEvent: async () => {} };
+const platform = {};
 const broadcast = { onMessage: Event.None, send: async () => {} };
 function Fixture() {
   const [bridge, setBridge] = useState(null);
@@ -169,17 +175,9 @@ try {
   browser = await chromium.launch({ channel: "chrome", headless: true });
   for (const kind of targetKinds) {
     const owner = sourceRecord;
-    const other = localRecord;
     for (const completed of [true, false]) {
       await owner.clearRecords();
-      if (completed)
-        await owner.appendRecord("browser-onboarding", {
-          occupation: "developer",
-          interfaceMode: "coding",
-          memoryEnabled: false,
-          proactiveSuggestionsEnabled: false,
-          completedAt: "2026-10-09T00:00:00.000Z",
-        });
+      if (completed) await owner.completeOnboarding();
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 },
         locale: "zh-CN",
@@ -203,7 +201,7 @@ try {
         }
         await draft.waitFor();
         // 关闭的 RPC 已落盘后再重新挂载，避免把写入途中的第二次点击混进本次接线回归。
-        await assertEventually(async () => !(await owner.shouldOnboard("browser-onboarding")));
+        await assertEventually(async () => !(await owner.shouldOnboard()));
         const previousBridgeId = await draft.getAttribute("data-bridge-id");
         await page.getByRole("button", { name: "新建远程任务", exact: true }).click();
         await page.waitForFunction((previous) => {
@@ -214,11 +212,7 @@ try {
         }, previousBridgeId);
         await draft.waitFor();
         assert.equal(await onboarding.count(), 0);
-        assert.equal(
-          await other.shouldOnboard("browser-onboarding"),
-          true,
-          "不能写入另一侧身份的记录",
-        );
+        assert.deepEqual(localRecordCalls, [], "远程引导不能读写本机记录");
         assert.deepEqual(errors, []);
         await page.screenshot({
           path: resolve(artifacts, `${kind}-${completed ? "completed" : "dismissed"}.png`),

@@ -1089,7 +1089,6 @@ export type ANetOnePersistedMessagePart =
   | { type: "content"; content: string }
   | { type: "thought"; content: string }
   | { type: "tool-call"; toolIndex: number };
-export type ANetOneAssistantMessageFeedback = "like" | "dislike";
 export type ANetOneAssistantCheckpointState = "partial";
 export type ANetOneAssistantCheckpointReason = "tool_completed" | "part_boundary" | "periodic";
 export interface ANetOnePersistedMessage {
@@ -1110,8 +1109,6 @@ export interface ANetOnePersistedMessage {
   durationMs?: number;
   /** assistant 是否以用户主动停止或异常中断结束；用于抑制 latest 回复区的提升。 */
   interrupted?: boolean;
-  /** 用户对 assistant 回复的本地反馈；仅用于 ANet One 展示/统计，不注入 Agent 上下文。 */
-  feedback?: ANetOneAssistantMessageFeedback;
   attachments?: ANetOnePromptAttachment[];
   tools?: ANetOnePersistedToolCall[];
   thought?: string;

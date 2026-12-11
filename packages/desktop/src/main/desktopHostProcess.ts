@@ -19,9 +19,7 @@ import {
   hostResponseMessageSchema,
   HostResponseTypes,
   InternalChannels,
-  LAUNCH_MARKS_QUERY_KEY,
   RUNTIME_ANET_ONE_DEBUG,
-  serializeLaunchMarks,
   ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
 } from "@anet-one/shared";
 import type {
@@ -40,7 +38,6 @@ import { randomUUID } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { BroadcastHub } from "./broadcastHub.js";
 import { bindDatabaseStartupRelay } from "./databaseStartupRelay.js";
-import { getMainLaunchPartialMarks } from "./desktopLaunchMarks.js";
 import {
   buildHostProcessEnv,
   hostModulePath,
@@ -80,7 +77,6 @@ export interface HostInitMessage {
   hostId?: string;
   databaseStartupId?: string;
   deliveryKind?: TaskRealtimeHostDeliveryKind;
-  deviceMid?: string;
   workspacePath?: string;
   workspaceIdentity?: string;
   agentWarmupTargets?: Array<{
@@ -145,14 +141,6 @@ export function loadWindow(
           : String(bootstrap.webRemoteControlEnabled),
     }).filter((entry): entry is [string, string] => entry[1] != null),
   );
-
-  if (page === "index") {
-    const partial = getMainLaunchPartialMarks();
-    query[LAUNCH_MARKS_QUERY_KEY] = serializeLaunchMarks({
-      ...partial,
-      loadUrl: Date.now(), // T3
-    });
-  }
 
   // 生产包不能信任继承环境中的开发服务器地址，否则会被本机开发会话劫持为空白页。
   if (!app.isPackaged && process.env["ELECTRON_RENDERER_URL"]) {
@@ -274,9 +262,8 @@ export function spawnHostProcess(
       ...(process.platform === "darwin" ? { ANET_ONE_CUA_LAUNCHER_PID: String(process.pid) } : {}),
       ...(dependencies.desktopContextPromptEnabled
         ? {
-            [ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]: dependencies.desktopContextPromptEnabled()
-              ? "1"
-              : "0",
+            [ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV]:
+              dependencies.desktopContextPromptEnabled() ? "1" : "0",
           }
         : {}),
     },

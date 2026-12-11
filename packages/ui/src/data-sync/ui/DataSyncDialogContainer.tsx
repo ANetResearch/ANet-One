@@ -32,7 +32,6 @@ export function toDataSyncDeviceSummary(
     sourceServerId,
     name: formatRemoteDeviceName(input.target, input.displayName) ?? fallbackName ?? sourceServerId,
     description: formatRemoteConnectionDescription(input.target),
-    ...(input.target ? { remoteKind: input.target.kind } : {}),
   };
 }
 

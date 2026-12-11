@@ -61,8 +61,7 @@ async function dialogButton(
 async function completeInitialOnboarding() {
   const page = $('[data-testid="onboarding-page"]');
   await page.waitForDisplayed({ timeout: 30_000 });
-  // 合入首次职业引导后，隔离 profile 没有完成记录；先走真实保存链，后面的冷重载才能验证项目恢复。
-  await page.$("footer > div > button").click();
+  // 隔离 profile 没有完成记录；先走真实保存链，后面的冷重载才能验证项目恢复。
   const codingMode = page.$('.//button[.//span[text()="编程模式" or text()="Coding mode"]]');
   await codingMode.waitForDisplayed();
   await codingMode.click();

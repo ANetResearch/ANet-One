@@ -116,7 +116,6 @@ export const SessionEventType = {
   TurnError: "turn_error",
   UserMessage: "user_message",
   AssistantMessage: "assistant_message",
-  AssistantFeedbackUpdated: "assistant_feedback_updated",
   // （2026-09-12）：原 ToolWidgetStateUpdated / SessionPluginUiStateUpdated 已删除，
   // 插件 UI widgetState 回退 renderer 内存，不再经 CLI 事件流。
   SystemMessage: "system_message",
@@ -697,11 +696,6 @@ export interface UserMessagePayload {
 export interface AssistantMessagePayload {
   content: string;
   toolCalls?: ToolCallPayload[];
-}
-
-export interface AssistantFeedbackUpdatedPayload {
-  entityId: string;
-  feedback: "like" | "dislike" | null;
 }
 
 export interface SystemMessagePayload {
