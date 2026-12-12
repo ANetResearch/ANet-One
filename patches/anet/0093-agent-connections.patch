@@ -1,0 +1,3149 @@
+Subject: Agent connections for Claude Code
+
+The Components section gains an Agent connections card for Claude
+Code. Its state is ANet Inbox's own report (anet-inbox hooks status
+claude --json): Claude Code's path and version, the settings file,
+the hook profiles and the MCP registration, and whether ANet Inbox
+is running.
+
+Three switches stand for ANet Inbox's connections: decisions on the
+paired devices (profile decisions), progress and messages (profiles
+progress and messages) and tools for the agent (the MCP server,
+registered for the user). When installed entries differ from those
+of the installed ANet Inbox, an update is offered.
+
+Nothing is installed automatically and ANet One never edits a Claude
+Code settings file itself. A switch or an update first runs ANet
+Inbox's command with --dry-run --json and opens one confirmation that
+lists exactly that plan: the file, the backup, every entry removed
+and added with its command, and every command run. Applying plans
+again and runs the command with --yes only when the plan has the
+confirmed fingerprint; a plan that changed in the meantime is shown
+for a new confirmation and nothing is applied. The commands run
+without a shell, with CLAUDE_CONFIG_DIR passed through so that ANet
+Inbox reads the same files as Claude Code.
+
+Compatibility: without ANet Inbox the card says so; an ANet Inbox
+without these commands (0.1.0) is reported as too old. The card is
+not offered on a phone in remote control. The copy is translated
+into all ten locales.
+
+Tests: service tests with a temporary home, a temporary
+CLAUDE_CONFIG_DIR and a fake anet-inbox that prints ANet Inbox's JSON
+and records its arguments (state, preview equal to the dry run,
+apply with --yes, a changed plan, an empty plan, failures, invalid
+requests); interface tests that the confirmation renders exactly the
+planned entries and commands. No test touches ~/.claude or
+~/.claude.json.
+
+ANet Inbox 0.1.0 has no hooks status, stops at the unknown flags of
+hooks install, and serves MCP on stdio for any "mcp ..." command
+whatever follows. Previewing or applying an agent connection now
+reads the state first and runs no other command unless the state
+reads as available, so that a direct service call can never start
+0.1.0's MCP server or depend on how it parses flags.
+
+Tests: an ANet Inbox without agent connections runs nothing but the
+state for the state, a preview and an apply.
+
+
+Files: 20 modified, 17 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-components/CONTRACT.md b/packages/services/src/anet-components/CONTRACT.md
+index 31ec8573..e3c8de60 100644
+--- a/packages/services/src/anet-components/CONTRACT.md
++++ b/packages/services/src/anet-components/CONTRACT.md
+@@ -4,6 +4,7 @@
+ 
+ - `IANetComponentsService`（通道 `anet-components`）：
+   - 可安装的组件：`getStatus`、`getActivity`、`install`、`repair`、`uninstall`、`setAutomatic`。操作返回逐步结果，`outcome` 为 `done`、`unchanged`、`failed`、`busy` 或 `unavailable`。
++  - Agent 连接（`agentConnectionContract.ts`，经 `contract.ts` 导出）：`getAgentConnections`（`anet-inbox hooks status claude --json`）、`previewAgentConnection({ target: "hooks" | "mcp", action, profiles? })`（`--dry-run --json`，什么都不改）、`applyAgentConnection({ …, fingerprint })`（再次计划，指纹一致时以 `--yes --json` 执行；不一致时 `outcome: "changed"` 并返回新的计划）。实现在 `agentConnections.ts`。
+   - 本机核心：`getStatus().core`（状态 `not-included`、`stopped`、`starting`、`running`、`failed`、`needs-permission`、`unsupported`，版本、权限、最近一次运行、迁移备份）、`controlCore({ action: "start" | "stop" | "restart" })`、`setCoreKeepRunning({ enabled })`、`restoreStandalone()`（恢复迁移之前的独立版本）、`openCorePermissionSettings({ permission })`（只有 `local-network`）。
+ - `createANetComponentsService({ automaticRunDelayMs, core? })`（`node.ts`）：Host 侧实现；`createLocalServices` 只在 `desktop-local` 模式注册，并在后台排定启动时的自动运行（安装，以及每次启动都检查的本机核心设置与迁移）。`core` 为测试注入的核心接口端口。
+ - `quitLocalCoreOnAppQuit()`（`node.ts`）：Main 在 ANet One 退出时调用；本人关闭了「关闭 ANet One 后本机服务继续运行」时经本机接口请后台核心退出。
+@@ -18,5 +19,6 @@
+ - 不向任何进程发送信号：核心与独立应用经它们自己的退出路径（`POST /api/app/quit`，独立应用另有 Apple 事件）退出；核心不应答时由 launchd `bootout`。`kickstart` 不带 `-k`。对核心的每次探测都是完整的 HTTP 请求。
+ - 迁移逐步报告，可重复执行；随包核心通过 `--version` 校验之前什么都不移动；启动或身份校验失败时放回独立应用。对照一致时备份保留 30 天，不一致时一直保留。
+ - 不创建身份、不启动 anet 守护进程、不写 `~/.anet/config.json`；ANet Inbox 用它自己的 `install --service` 与 `uninstall`。
++- 从不自动安装 Claude Code 的 hooks 或 MCP 注册，也从不自己编辑 Claude Code 的设置文件：只运行 ANet Inbox 的 `hooks` 与 `mcp` 命令（不经 shell），先 `--dry-run` 给本人确认，确认的计划与重新计划一致才 `--yes`。
+ - 不需要管理员权限；目标不可写时报告并停止。
+ - 不进手机远控白名单，不在远端 Host 注册。
+diff --git a/packages/services/src/anet-components/agentConnectionContract.ts b/packages/services/src/anet-components/agentConnectionContract.ts
+new file mode 100644
+index 00000000..0fdd9ec0
+--- /dev/null
++++ b/packages/services/src/anet-components/agentConnectionContract.ts
+@@ -0,0 +1,131 @@
++/**
++ * Agent connections of the components service (contract.ts's IANetComponentsService;
++ * specs/anet-components.md, "Agent connections"): the ANet Inbox hooks and MCP server of Claude Code.
++ * Nothing is installed automatically. Every change is planned with ANet Inbox's own `--dry-run
++ * --json`, shown to the owner in full, and applied with `--yes` only when a fresh plan is the same.
++ * Exported only through contract.ts.
++ */
++
++/** Hook profiles of ANet Inbox (`anet-inbox hooks install claude --profile`). */
++export type ANetHookProfile = "decisions" | "progress" | "messages";
++export const ANET_HOOK_PROFILES: readonly ANetHookProfile[] = ["decisions", "progress", "messages"];
++
++export type ANetHookProfileState = "installed" | "partial" | "absent";
++
++/** An entry of ANet Inbox in the Claude Code settings file. */
++export interface ANetAgentHookEntry {
++  readonly event: string;
++  readonly matcher: string | null;
++  readonly command: string;
++}
++
++/** An entry a change adds, with its profile and limits. */
++export interface ANetAgentHookAddition extends ANetAgentHookEntry {
++  readonly profile: string;
++  readonly timeout: number;
++  readonly async: boolean;
++}
++
++export type ANetAgentConnectionsAvailability =
++  /** The state was read. */
++  | "available"
++  /** ANet Inbox is not installed in ~/.local/bin. */
++  | "inbox-missing"
++  /** The installed ANet Inbox has no agent connections (before 0.2.0). */
++  | "inbox-too-old"
++  /** Components are not offered on this system. */
++  | "unsupported"
++  /** The state could not be read (see detail). */
++  | "failed";
++
++/** `anet-inbox hooks status claude --json`. */
++export interface ANetAgentConnections {
++  readonly availability: ANetAgentConnectionsAvailability;
++  readonly detail: string | null;
++  /** Claude Code on this computer, or null when it is not found. */
++  readonly claude: { readonly path: string; readonly version: string | null } | null;
++  readonly settings: {
++    readonly path: string;
++    readonly exists: boolean;
++    readonly error: string | null;
++  } | null;
++  readonly profiles: Readonly<Record<ANetHookProfile, ANetHookProfileState>>;
++  readonly hooks: readonly ANetAgentHookEntry[];
++  /** The installed entries are exactly those this ANet Inbox installs. */
++  readonly hooksCurrent: boolean;
++  /** The program the hooks call, and whether it exists. */
++  readonly binary: string | null;
++  readonly binaryFound: boolean;
++  readonly mcp: {
++    readonly config: string;
++    readonly scope: string;
++    readonly registered: boolean;
++    readonly command: string | null;
++    readonly args: readonly string[];
++    readonly current: boolean;
++    readonly error: string | null;
++  } | null;
++  readonly inboxRunning: boolean;
++}
++
++export type ANetAgentConnectionTarget = "hooks" | "mcp";
++export type ANetAgentConnectionAction = "install" | "uninstall";
++
++export interface ANetAgentConnectionRequest {
++  readonly target: ANetAgentConnectionTarget;
++  readonly action: ANetAgentConnectionAction;
++  /** hooks install: the profiles to install (at least one). */
++  readonly profiles?: readonly ANetHookProfile[];
++}
++
++/** The exact change, as ANet Inbox plans it (`--dry-run --json`). */
++export interface ANetAgentConnectionPlan {
++  readonly target: ANetAgentConnectionTarget;
++  readonly action: ANetAgentConnectionAction;
++  readonly profiles: readonly ANetHookProfile[];
++  /** The file that changes: the Claude Code settings file, or the MCP configuration. */
++  readonly file: string;
++  /** A copy of the current file is kept beside it before the change. */
++  readonly backup: boolean;
++  /** hooks: the entries of ANet Inbox removed from the file. */
++  readonly remove: readonly ANetAgentHookEntry[];
++  /** hooks: the entries added. */
++  readonly add: readonly ANetAgentHookAddition[];
++  /** mcp: the scope of the registration. */
++  readonly scope: string | null;
++  /** mcp, user scope: the commands run, in order. */
++  readonly run: readonly (readonly string[])[];
++  /** Nothing changes (already so). */
++  readonly nothing: boolean;
++  /** Identifies the change: applying refuses when a fresh plan differs. */
++  readonly fingerprint: string;
++}
++
++export interface ANetAgentConnectionPreview {
++  readonly outcome: "ready" | "failed" | "unavailable";
++  readonly plan: ANetAgentConnectionPlan | null;
++  readonly detail: string | null;
++}
++
++export interface ANetAgentConnectionResult {
++  /**
++   * done: applied as previewed; changed: the files changed since the preview, nothing was applied
++   * and `plan` is the new plan to confirm; failed / unavailable / busy: nothing was confirmed done.
++   */
++  readonly outcome: "done" | "changed" | "failed" | "unavailable" | "busy";
++  readonly plan: ANetAgentConnectionPlan | null;
++  readonly detail: string | null;
++  readonly connections: ANetAgentConnections;
++}
++
++/** Agent connection operations; available on the desktop Host only. */
++export interface IANetAgentConnectionOperations {
++  /** Reads the state (`hooks status claude --json`); changes nothing. */
++  getAgentConnections(): Promise<ANetAgentConnections>;
++  /** Plans a change (`--dry-run --json`); changes nothing. */
++  previewAgentConnection(request: ANetAgentConnectionRequest): Promise<ANetAgentConnectionPreview>;
++  /** Applies the previewed change (`--yes`) when a fresh plan has the same fingerprint. */
++  applyAgentConnection(
++    request: ANetAgentConnectionRequest & { readonly fingerprint: string },
++  ): Promise<ANetAgentConnectionResult>;
++}
+diff --git a/packages/services/src/anet-components/agentConnections.ts b/packages/services/src/anet-components/agentConnections.ts
+new file mode 100644
+index 00000000..b1188a5d
+--- /dev/null
++++ b/packages/services/src/anet-components/agentConnections.ts
+@@ -0,0 +1,373 @@
++import { createHash } from "node:crypto";
++import { join } from "node:path";
++import type { ServiceLogger } from "../logger/serviceLogger.js";
++import {
++  ANET_HOOK_PROFILES,
++  type ANetAgentConnectionPlan,
++  type ANetAgentConnectionRequest,
++  type ANetAgentConnections,
++  type ANetAgentHookAddition,
++  type ANetAgentHookEntry,
++  type ANetHookProfile,
++  type ANetHookProfileState,
++  type IANetAgentConnectionOperations,
++} from "./agentConnectionContract.js";
++import { componentsSupportedOn, componentTarget, type ANetComponentsLayout } from "./layout.js";
++import type { ANetComponentsCommandResult, ANetComponentsSystem } from "./system.js";
++
++/**
++ * Agent connections (specs/anet-components.md, "Agent connections"): the components service runs
++ * ANet Inbox's own commands for Claude Code and never edits a settings file itself.
++ *
++ * - state: `anet-inbox hooks status claude --json`;
++ * - preview: `anet-inbox hooks install|uninstall claude [--profile …] --dry-run --json`, or
++ *   `anet-inbox mcp install|uninstall claude --scope user --dry-run --json`;
++ * - apply: the same command again with `--dry-run`; when its plan has the previewed fingerprint,
++ *   the command with `--yes --json`. A plan that differs is returned for a new confirmation.
++ *
++ * Every plan starts with the state: an ANet Inbox that does not report it (before 0.2.0) runs no
++ * other command.
++ *
++ * The commands run without a shell, with the components' command environment plus
++ * CLAUDE_CONFIG_DIR when the Host has it, so that they read the same files as Claude Code.
++ */
++
++const STATUS_TIMEOUT_MS = 20_000;
++const PLAN_TIMEOUT_MS = 20_000;
++const APPLY_TIMEOUT_MS = 90_000;
++const MAX_DETAIL_CHARACTERS = 400;
++
++function record(value: unknown): Record<string, unknown> {
++  return value !== null && typeof value === "object" && !Array.isArray(value)
++    ? (value as Record<string, unknown>)
++    : {};
++}
++const text = (value: unknown): string => (typeof value === "string" ? value : "");
++const textOrNull = (value: unknown): string | null =>
++  typeof value === "string" && value !== "" ? value : null;
++const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
++
++function invalidRequest(field: string): Error {
++  return new Error(`anet-components.invalid-request: ${field}`);
++}
++
++function hookEntryOf(value: unknown): ANetAgentHookEntry {
++  const entry = record(value);
++  return {
++    event: text(entry.event),
++    matcher: textOrNull(entry.matcher),
++    command: text(entry.command),
++  };
++}
++
++function profileStateOf(value: unknown): ANetHookProfileState {
++  return value === "installed" || value === "partial" ? value : "absent";
++}
++
++function detailOf(result: ANetComponentsCommandResult): string {
++  const raw = (result.stderr || result.stdout || result.error || "").trim();
++  const line = raw.split("\n").filter(Boolean).slice(-1)[0] ?? "";
++  return line.length > MAX_DETAIL_CHARACTERS
++    ? `${line.slice(0, MAX_DETAIL_CHARACTERS - 1)}…`
++    : line;
++}
++
++/** A command an older ANet Inbox does not know prints its usage or an unknown-command error. */
++function isUnknownCommand(result: ANetComponentsCommandResult): boolean {
++  const output = `${result.stderr}\n${result.stdout}`.toLowerCase();
++  return (
++    result.code !== 0 &&
++    (output.includes("unknown command") ||
++      output.includes("flag provided but not defined") ||
++      /usage: anet-inbox (?!hooks|mcp)/.test(output))
++  );
++}
++
++function parseJson(stdout: string): unknown {
++  // The JSON document is the printed output; anything before the first brace is ignored.
++  const start = stdout.indexOf("{");
++  if (start < 0) return null;
++  try {
++    return JSON.parse(stdout.slice(start));
++  } catch {
++    return null;
++  }
++}
++
++export function agentConnectionsOf(raw: unknown): ANetAgentConnections {
++  const status = record(raw);
++  const profiles = record(status.profiles);
++  const settings = text(status.settings);
++  const mcp = record(status.mcp);
++  const claude = status.claude === null ? null : record(status.claude);
++  return {
++    availability: "available",
++    detail: null,
++    claude:
++      claude && text(claude.path)
++        ? { path: text(claude.path), version: textOrNull(claude.version) }
++        : null,
++    settings: settings
++      ? { path: settings, exists: status.exists === true, error: textOrNull(status.error) }
++      : null,
++    profiles: Object.fromEntries(
++      ANET_HOOK_PROFILES.map((profile) => [profile, profileStateOf(profiles[profile])]),
++    ) as Record<ANetHookProfile, ANetHookProfileState>,
++    hooks: list(status.hooks).map(hookEntryOf),
++    hooksCurrent: status.current === true,
++    binary: textOrNull(status.binary),
++    binaryFound: status.binary_found === true,
++    mcp: text(mcp.config)
++      ? {
++          config: text(mcp.config),
++          scope: text(mcp.scope) || "user",
++          registered: mcp.registered === true,
++          command: textOrNull(mcp.command),
++          args: list(mcp.args).map(text),
++          current: mcp.current === true,
++          error: textOrNull(mcp.error),
++        }
++      : null,
++    inboxRunning: status.inbox_running === true,
++  };
++}
++
++function unavailableConnections(
++  availability: ANetAgentConnections["availability"],
++  detail: string | null,
++): ANetAgentConnections {
++  return {
++    availability,
++    detail,
++    claude: null,
++    settings: null,
++    profiles: { decisions: "absent", progress: "absent", messages: "absent" },
++    hooks: [],
++    hooksCurrent: false,
++    binary: null,
++    binaryFound: false,
++    mcp: null,
++    inboxRunning: false,
++  };
++}
++
++/** The fingerprint of a plan: every field that the change consists of, not the backup's time. */
++function fingerprintOf(plan: Omit<ANetAgentConnectionPlan, "fingerprint">): string {
++  const material = JSON.stringify([
++    plan.target,
++    plan.action,
++    plan.profiles,
++    plan.file,
++    plan.backup,
++    plan.remove,
++    plan.add,
++    plan.scope,
++    plan.run,
++    plan.nothing,
++  ]);
++  return createHash("sha256").update(material).digest("hex").slice(0, 32);
++}
++
++/** The JSON printed by `hooks … --json` or `mcp … --json` to a plan. */
++export function agentConnectionPlanOf(
++  request: Required<Pick<ANetAgentConnectionRequest, "target" | "action">> & {
++    readonly profiles: readonly ANetHookProfile[];
++  },
++  raw: unknown,
++): ANetAgentConnectionPlan | null {
++  const change = record(raw);
++  let plan: Omit<ANetAgentConnectionPlan, "fingerprint">;
++  if (request.target === "hooks") {
++    if (typeof change.settings !== "string") return null;
++    const commands = list(change.commands).map(text);
++    const add: ANetAgentHookAddition[] = list(change.add).map((value, index) => {
++      const entry = record(value);
++      return {
++        event: text(entry.event),
++        matcher: textOrNull(entry.matcher),
++        command: commands[index] ?? text(entry.sub),
++        profile: text(entry.profile),
++        timeout: typeof entry.timeout === "number" ? entry.timeout : 0,
++        async: entry.async === true,
++      };
++    });
++    const remove = list(change.remove).map(hookEntryOf);
++    plan = {
++      target: "hooks",
++      action: request.action,
++      profiles: request.action === "install" ? request.profiles : [],
++      file: change.settings,
++      backup: text(change.backup) !== "",
++      remove,
++      add,
++      scope: null,
++      run: [],
++      nothing: add.length === 0 && remove.length === 0,
++    };
++  } else {
++    if (typeof change.config !== "string") return null;
++    plan = {
++      target: "mcp",
++      action: request.action,
++      profiles: [],
++      file: change.config,
++      backup: text(change.backup) !== "",
++      remove: [],
++      add: [],
++      scope: text(change.scope) || "user",
++      run: list(change.run).map((command) => list(command).map(text)),
++      nothing: change.nothing === true,
++    };
++  }
++  return { ...plan, fingerprint: fingerprintOf(plan) };
++}
++
++function checkRequest(request: ANetAgentConnectionRequest): {
++  target: ANetAgentConnectionRequest["target"];
++  action: ANetAgentConnectionRequest["action"];
++  profiles: readonly ANetHookProfile[];
++} {
++  const target = request?.target;
++  const action = request?.action;
++  if (target !== "hooks" && target !== "mcp") throw invalidRequest("target");
++  if (action !== "install" && action !== "uninstall") throw invalidRequest("action");
++  let profiles: ANetHookProfile[] = [];
++  if (target === "hooks" && action === "install") {
++    if (!Array.isArray(request.profiles) || request.profiles.length === 0) {
++      throw invalidRequest("profiles");
++    }
++    profiles = ANET_HOOK_PROFILES.filter((profile) => request.profiles!.includes(profile));
++    if (profiles.length !== new Set(request.profiles).size) throw invalidRequest("profiles");
++  }
++  return { target, action, profiles };
++}
++
++function commandArgs(
++  request: ReturnType<typeof checkRequest>,
++  mode: "--dry-run" | "--yes",
++): string[] {
++  if (request.target === "hooks") {
++    return [
++      "hooks",
++      request.action,
++      "claude",
++      ...(request.action === "install" ? ["--profile", request.profiles.join(",")] : []),
++      mode,
++      "--json",
++    ];
++  }
++  return ["mcp", request.action, "claude", "--scope", "user", mode, "--json"];
++}
++
++export function createAgentConnections(options: {
++  readonly layout: ANetComponentsLayout;
++  readonly system: ANetComponentsSystem;
++  readonly env: NodeJS.ProcessEnv;
++  readonly inheritedEnv: NodeJS.ProcessEnv;
++  readonly logger: ServiceLogger;
++}): IANetAgentConnectionOperations {
++  const { layout, system, logger } = options;
++  const binary = componentTarget(layout, "anet-inbox");
++  // Claude Code's own local installation directory is searched as well (`claude mcp` runs it).
++  const env: NodeJS.ProcessEnv = {
++    ...options.env,
++    PATH: [options.env.PATH, join(layout.homeDir, ".claude", "local")].filter(Boolean).join(":"),
++    ...(options.inheritedEnv.CLAUDE_CONFIG_DIR
++      ? { CLAUDE_CONFIG_DIR: options.inheritedEnv.CLAUDE_CONFIG_DIR }
++      : {}),
++  };
++  let busy = false;
++
++  const run = (args: readonly string[], timeoutMs: number) =>
++    system.run(binary, args, { timeoutMs, env });
++
++  async function read(): Promise<ANetAgentConnections> {
++    if (!componentsSupportedOn(layout.platform)) return unavailableConnections("unsupported", null);
++    const result = await run(["hooks", "status", "claude", "--json"], STATUS_TIMEOUT_MS);
++    if (result.error === "ENOENT") return unavailableConnections("inbox-missing", null);
++    if (isUnknownCommand(result)) return unavailableConnections("inbox-too-old", null);
++    const parsed = result.code === 0 ? parseJson(result.stdout) : null;
++    if (!parsed) return unavailableConnections("failed", detailOf(result) || null);
++    return agentConnectionsOf(parsed);
++  }
++
++  async function plan(
++    request: ReturnType<typeof checkRequest>,
++  ): Promise<
++    | { readonly kind: "plan"; readonly plan: ANetAgentConnectionPlan }
++    | { readonly kind: "unavailable" | "failed"; readonly detail: string | null }
++  > {
++    if (!componentsSupportedOn(layout.platform)) return { kind: "unavailable", detail: null };
++    // An ANet Inbox without these commands may ignore their flags (0.1.0 serves MCP for any
++    // `mcp …`), so a change is planned only when the state reads as available.
++    const state = await read();
++    if (state.availability !== "available") {
++      return { kind: "unavailable", detail: state.detail };
++    }
++    const result = await run(commandArgs(request, "--dry-run"), PLAN_TIMEOUT_MS);
++    if (result.error === "ENOENT" || isUnknownCommand(result)) {
++      return { kind: "unavailable", detail: detailOf(result) || null };
++    }
++    const parsed =
++      result.code === 0 ? agentConnectionPlanOf(request, parseJson(result.stdout)) : null;
++    return parsed
++      ? { kind: "plan", plan: parsed }
++      : { kind: "failed", detail: detailOf(result) || null };
++  }
++
++  return {
++    getAgentConnections: read,
++    previewAgentConnection: async (raw) => {
++      const request = checkRequest(raw);
++      const planned = await plan(request);
++      return planned.kind === "plan"
++        ? { outcome: "ready", plan: planned.plan, detail: null }
++        : { outcome: planned.kind, plan: null, detail: planned.detail };
++    },
++    applyAgentConnection: async (raw) => {
++      const request = checkRequest(raw);
++      const fingerprint = raw?.fingerprint;
++      if (typeof fingerprint !== "string" || fingerprint === "")
++        throw invalidRequest("fingerprint");
++      if (busy) return { outcome: "busy", plan: null, detail: null, connections: await read() };
++      busy = true;
++      try {
++        const fresh = await plan(request);
++        if (fresh.kind !== "plan") {
++          return {
++            outcome: fresh.kind,
++            plan: null,
++            detail: fresh.detail,
++            connections: await read(),
++          };
++        }
++        if (fresh.plan.fingerprint !== fingerprint) {
++          return { outcome: "changed", plan: fresh.plan, detail: null, connections: await read() };
++        }
++        if (fresh.plan.nothing) {
++          return { outcome: "done", plan: fresh.plan, detail: null, connections: await read() };
++        }
++        const result = await run(commandArgs(request, "--yes"), APPLY_TIMEOUT_MS);
++        const applied =
++          result.code === 0 ? agentConnectionPlanOf(request, parseJson(result.stdout)) : null;
++        const connections = await read();
++        if (!applied) {
++          logger.warn(undefined, `Agent connection not changed: ${detailOf(result)}`);
++          return {
++            outcome: "failed",
++            plan: fresh.plan,
++            detail: detailOf(result) || null,
++            connections,
++          };
++        }
++        logger.info(
++          undefined,
++          `Agent connection ${request.target} ${request.action} applied (${applied.fingerprint === fingerprint ? "as previewed" : "plan differed"})`,
++        );
++        return { outcome: "done", plan: applied, detail: null, connections };
++      } finally {
++        busy = false;
++      }
++    },
++  };
++}
+diff --git a/packages/services/src/anet-components/anetComponentsService.ts b/packages/services/src/anet-components/anetComponentsService.ts
+index 5dfa923f..5a778d10 100644
+--- a/packages/services/src/anet-components/anetComponentsService.ts
++++ b/packages/services/src/anet-components/anetComponentsService.ts
+@@ -1,4 +1,5 @@
+ import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
++import { createAgentConnections } from "./agentConnections.js";
+ import { getAppConfigDir } from "../paths.js";
+ import { subscribeRecordState } from "@anet-one/shared";
+ import {
+@@ -593,7 +594,16 @@ export function createANetComponentsHost(
+     return { action, outcome: run.outcome, steps: run.steps, core: await coreStatus() };
+   }
+ 
++  const agentConnections = createAgentConnections({
++    layout,
++    system,
++    env: context.env,
++    inheritedEnv: options.inheritedEnv ?? process.env,
++    logger,
++  });
++
+   const service: IANetComponentsService = {
++    ...agentConnections,
+     getStatus: async () => {
+       const bundle = await loadBundle();
+       const choices = await readANetComponentsChoices(resolveStateDir());
+diff --git a/packages/services/src/anet-components/contract.ts b/packages/services/src/anet-components/contract.ts
+index b3a1b504..55f62190 100644
+--- a/packages/services/src/anet-components/contract.ts
++++ b/packages/services/src/anet-components/contract.ts
+@@ -1,15 +1,15 @@
+ import { ServiceChannels } from "@anet-one/shared";
+ import { createServiceDescriptor } from "../descriptors.js";
++import type { IANetAgentConnectionOperations } from "./agentConnectionContract.js";
++export type * from "./agentConnectionContract.js";
+ 
+ /**
+- * ANet 组件服务合同（specs/anet-components.md）。
+- *
+- * ANet One 随包携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。
+- * anet 与 ANet Inbox 由桌面本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、
+- * 修复、卸载。本机核心是 ANet One 的内置部分：留在 ANet One 的应用程序包内，由 launchd 按本人的
+- * LaunchAgent 在后台运行，不安装到 /Applications；分区可启动、停止、重新启动它。
+- * 已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只持久化三项本人选择
+- * （自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
++ * ANet 组件服务合同（specs/anet-components.md；Agent 连接见 agentConnectionContract.ts）。ANet One 随包
++ * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。anet 与 ANet Inbox 由桌面
++ * 本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。本机核心是 ANet One
++ * 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，不安装到 /Applications；
++ * 分区可启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只
++ * 持久化三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
+  */
+ 
+ /** 组件标识，也是 manifest 中的 id。anet-local 为本机核心（内置，不可安装或卸载）。 */
+@@ -261,7 +261,7 @@ export interface ANetCoreActionResult {
+   readonly core: ANetCoreStatus;
+ }
+ 
+-export interface IANetComponentsService {
++export interface IANetComponentsService extends IANetAgentConnectionOperations {
+   /** 读取 manifest、已安装版本与运行状态；只读，不改变任何东西。 */
+   getStatus(): Promise<ANetComponentsStatus>;
+   /** 只读内存中的活动，供首次启动提示轮询。 */
+diff --git a/packages/services/src/anet-components/index.ts b/packages/services/src/anet-components/index.ts
+index 28285cc3..13421058 100644
+--- a/packages/services/src/anet-components/index.ts
++++ b/packages/services/src/anet-components/index.ts
+@@ -4,7 +4,20 @@ export {
+   ANET_INSTALLABLE_COMPONENT_IDS,
+   IANetComponentsService,
+ } from "./contract.js";
++export { ANET_HOOK_PROFILES } from "./agentConnectionContract.js";
+ export type {
++  ANetAgentConnectionAction,
++  ANetAgentConnectionPlan,
++  ANetAgentConnectionPreview,
++  ANetAgentConnectionRequest,
++  ANetAgentConnectionResult,
++  ANetAgentConnections,
++  ANetAgentConnectionsAvailability,
++  ANetAgentConnectionTarget,
++  ANetAgentHookAddition,
++  ANetAgentHookEntry,
++  ANetHookProfile,
++  ANetHookProfileState,
+   ANetComponentAction,
+   ANetCoreAction,
+   ANetCoreActionResult,
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index d0fa517b..9d295c0e 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -268,10 +268,23 @@ export {
+ // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
+ export {
+   ANET_COMPONENT_IDS,
++  ANET_HOOK_PROFILES,
+   ANET_INSTALLABLE_COMPONENT_IDS,
+   IANetComponentsService,
+ } from "./anet-components/index.js";
+ export type {
++  ANetAgentConnectionAction,
++  ANetAgentConnectionPlan,
++  ANetAgentConnectionPreview,
++  ANetAgentConnectionRequest,
++  ANetAgentConnectionResult,
++  ANetAgentConnections,
++  ANetAgentConnectionsAvailability,
++  ANetAgentConnectionTarget,
++  ANetAgentHookAddition,
++  ANetAgentHookEntry,
++  ANetHookProfile,
++  ANetHookProfileState,
+   ANetComponentAction,
+   ANetCoreAction,
+   ANetCoreActionResult,
+diff --git a/packages/services/test/anetComponentsAgentConnections.test.ts b/packages/services/test/anetComponentsAgentConnections.test.ts
+new file mode 100644
+index 00000000..71578716
+--- /dev/null
++++ b/packages/services/test/anetComponentsAgentConnections.test.ts
+@@ -0,0 +1,421 @@
++import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { createANetComponentsHost } from "../src/anet-components/anetComponentsService.js";
++import type { IANetComponentsService } from "../src/anet-components/contract.js";
++import type { ServiceLogger } from "../src/logger/serviceLogger.js";
++
++/* Agent connections of the components service (specs/anet-components.md, "Agent connections"):
++   ANet Inbox's own hooks and MCP commands for Claude Code. Everything runs in a temporary home
++   with a fake anet-inbox script that prints the JSON of ANet Inbox 0.2.0 (internal/hooks: Status,
++   Change, MCPChange) and records its arguments. CLAUDE_CONFIG_DIR points into the temporary
++   directory; no test reads or writes ~/.claude, ~/.claude.json or the real ANet Inbox. */
++
++const isWindows = process.platform === "win32";
++
++const SILENT: ServiceLogger = {
++  debug: () => undefined,
++  info: () => undefined,
++  warn: () => undefined,
++  error: () => undefined,
++};
++
++/**
++ * The fake anet-inbox: `hooks status` prints fake/status.json; a change prints
++ * fake/<command>-<action>.json (or …-drift.json when fake/drift exists), with @STAMP@ replaced by
++ * the process id so that every run names another backup, as ANet Inbox's timestamped backups do.
++ * `--yes` leaves fake/applied-<command>-<action>.
++ */
++const FAKE_INBOX = [
++  "#!/bin/sh",
++  'echo "$* CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR" >> "$HOME/fake/calls.log"',
++  'if [ "$1 $2" = "hooks status" ]; then cat "$HOME/fake/status.json"; exit 0; fi',
++  'name="$1-$2"',
++  'file="$HOME/fake/$name.json"',
++  'if [ -f "$HOME/fake/drift" ]; then file="$HOME/fake/$name-drift.json"; fi',
++  'if [ ! -f "$file" ]; then echo "anet-inbox: cannot read the settings file" >&2; exit 1; fi',
++  'sed "s/@STAMP@/$$/g" "$file"',
++  'for arg in "$@"; do',
++  '  if [ "$arg" = "--yes" ]; then touch "$HOME/fake/applied-$name"; fi',
++  "done",
++  "exit 0",
++  "",
++].join("\n");
++
++const roots: string[] = [];
++let home: string;
++let claudeDir: string;
++let service: IANetComponentsService;
++
++async function fake(name: string, value: unknown): Promise<void> {
++  await writeFile(join(home, "fake", name), JSON.stringify(value, null, 2));
++}
++
++async function calls(): Promise<string[]> {
++  const log = await readFile(join(home, "fake", "calls.log"), "utf8").catch(() => "");
++  return log.split("\n").filter(Boolean);
++}
++
++function hooksChange(settings: string, extra: { add?: unknown[]; commands?: string[] } = {}) {
++  const binary = join(home, ".local", "bin", "anet-inbox");
++  return {
++    settings,
++    backup: `${settings}.anet-inbox-@STAMP@.bak`,
++    remove: [
++      {
++        event: "PermissionRequest",
++        matcher: "*",
++        command: `'${binary}' hook permission`,
++        sub: "permission",
++        timeout: 600,
++      },
++    ],
++    add: [
++      {
++        profile: "decisions",
++        event: "PermissionRequest",
++        matcher: "*",
++        sub: "permission",
++        timeout: 600,
++      },
++      {
++        profile: "decisions",
++        event: "PreToolUse",
++        matcher: "AskUserQuestion|ExitPlanMode",
++        sub: "ask",
++        timeout: 600,
++      },
++      ...(extra.add ?? []),
++    ],
++    commands: [`'${binary}' hook permission`, `'${binary}' hook ask`, ...(extra.commands ?? [])],
++  };
++}
++
++beforeEach(async () => {
++  const root = await mkdtemp(join(tmpdir(), "anet-agent-connections-"));
++  roots.push(root);
++  home = join(root, "home");
++  claudeDir = join(root, "claude-config");
++  await mkdir(join(home, ".local", "bin"), { recursive: true });
++  await mkdir(join(home, "fake"), { recursive: true });
++  await mkdir(claudeDir, { recursive: true });
++  service = createANetComponentsHost({
++    platform: "linux",
++    homeDir: home,
++    stateDir: join(root, "state"),
++    bundleDir: null,
++    inheritedEnv: { CLAUDE_CONFIG_DIR: claudeDir, LANG: "C" },
++    logger: SILENT,
++  }).service;
++});
++
++afterEach(async () => {
++  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
++});
++
++async function installFake(): Promise<void> {
++  const target = join(home, ".local", "bin", "anet-inbox");
++  await writeFile(target, FAKE_INBOX);
++  await chmod(target, 0o755);
++}
++
++describe.skipIf(isWindows)("agent connections", () => {
++  it("reports a missing ANet Inbox without running anything else", async () => {
++    expect(await service.getAgentConnections()).toMatchObject({
++      availability: "inbox-missing",
++      claude: null,
++      settings: null,
++    });
++  });
++
++  it("runs nothing but the state with an ANet Inbox that has no agent connections", async () => {
++    // ANet Inbox 0.1.0: `hooks` knows install and uninstall only and stops at an unknown flag;
++    // `mcp` serves MCP whatever follows, so it must never be run.
++    const target = join(home, ".local", "bin", "anet-inbox");
++    await writeFile(
++      target,
++      [
++        "#!/bin/sh",
++        'echo "$*" >> "$HOME/fake/calls.log"',
++        'if [ "$1" = "hooks" ]; then echo "flag provided but not defined: -json" >&2; exit 2; fi',
++        "exit 0",
++        "",
++      ].join("\n"),
++    );
++    await chmod(target, 0o755);
++    expect((await service.getAgentConnections()).availability).toBe("inbox-too-old");
++    expect(await service.previewAgentConnection({ target: "mcp", action: "install" })).toEqual({
++      outcome: "unavailable",
++      plan: null,
++      detail: null,
++    });
++    expect(
++      (await service.applyAgentConnection({ target: "mcp", action: "install", fingerprint: "f" }))
++        .outcome,
++    ).toBe("unavailable");
++    expect((await calls()).every((line) => line.startsWith("hooks status claude --json"))).toBe(
++      true,
++    );
++  });
++
++  it("reads the state from hooks status", async () => {
++    await installFake();
++    const settings = join(claudeDir, "settings.json");
++    await fake("status.json", {
++      agent: "claude",
++      settings,
++      exists: true,
++      profiles: { decisions: "installed", progress: "partial", messages: "absent" },
++      hooks: [
++        {
++          event: "PermissionRequest",
++          matcher: "*",
++          command: "anet-inbox hook permission",
++          sub: "permission",
++        },
++      ],
++      binary: join(home, ".local", "bin", "anet-inbox"),
++      binary_found: true,
++      current: false,
++      mcp: {
++        config: join(claudeDir, ".claude.json"),
++        scope: "user",
++        registered: false,
++        current: false,
++      },
++      claude: { path: "/usr/local/bin/claude", version: "2.1.0" },
++      inbox_running: true,
++    });
++    expect(await service.getAgentConnections()).toEqual({
++      availability: "available",
++      detail: null,
++      claude: { path: "/usr/local/bin/claude", version: "2.1.0" },
++      settings: { path: settings, exists: true, error: null },
++      profiles: { decisions: "installed", progress: "partial", messages: "absent" },
++      hooks: [{ event: "PermissionRequest", matcher: "*", command: "anet-inbox hook permission" }],
++      hooksCurrent: false,
++      binary: join(home, ".local", "bin", "anet-inbox"),
++      binaryFound: true,
++      mcp: {
++        config: join(claudeDir, ".claude.json"),
++        scope: "user",
++        registered: false,
++        command: null,
++        args: [],
++        current: false,
++        error: null,
++      },
++      inboxRunning: true,
++    });
++    // ANet Inbox reads the same files as Claude Code.
++    expect(await calls()).toEqual([`hooks status claude --json CLAUDE_CONFIG_DIR=${claudeDir}`]);
++  });
++
++  it("previews exactly the dry-run change and applies it with --yes", async () => {
++    await installFake();
++    const settings = join(claudeDir, "settings.json");
++    await fake("hooks-install.json", hooksChange(settings));
++    await fake("status.json", {
++      settings,
++      exists: true,
++      profiles: {},
++      hooks: [],
++      mcp: {},
++      claude: null,
++    });
++    const preview = await service.previewAgentConnection({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions"],
++    });
++    expect(preview.outcome).toBe("ready");
++    const plan = preview.plan!;
++    const binary = join(home, ".local", "bin", "anet-inbox");
++    expect(plan).toMatchObject({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions"],
++      file: settings,
++      backup: true,
++      remove: [
++        { event: "PermissionRequest", matcher: "*", command: `'${binary}' hook permission` },
++      ],
++      add: [
++        {
++          event: "PermissionRequest",
++          matcher: "*",
++          command: `'${binary}' hook permission`,
++          profile: "decisions",
++          timeout: 600,
++          async: false,
++        },
++        {
++          event: "PreToolUse",
++          matcher: "AskUserQuestion|ExitPlanMode",
++          command: `'${binary}' hook ask`,
++          profile: "decisions",
++          timeout: 600,
++          async: false,
++        },
++      ],
++      run: [],
++      nothing: false,
++    });
++    expect(await calls()).toEqual([
++      `hooks status claude --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++      `hooks install claude --profile decisions --dry-run --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++    ]);
++    const applied = await service.applyAgentConnection({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions"],
++      fingerprint: plan.fingerprint,
++    });
++    expect(applied.outcome).toBe("done");
++    // The backup's name differs on every run; the change itself is the one previewed.
++    expect(applied.plan?.fingerprint).toBe(plan.fingerprint);
++    expect((await calls()).slice(2)).toEqual([
++      `hooks status claude --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++      `hooks install claude --profile decisions --dry-run --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++      `hooks install claude --profile decisions --yes --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++      `hooks status claude --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++    ]);
++  });
++
++  it("applies nothing when the change differs from the preview", async () => {
++    await installFake();
++    const settings = join(claudeDir, "settings.json");
++    await fake("hooks-install.json", hooksChange(settings));
++    await fake(
++      "hooks-install-drift.json",
++      hooksChange(settings, {
++        add: [{ profile: "progress", event: "Stop", sub: "stop", timeout: 10, async: true }],
++        commands: ["'anet-inbox' hook stop"],
++      }),
++    );
++    await fake("status.json", {
++      settings,
++      exists: true,
++      profiles: {},
++      hooks: [],
++      mcp: {},
++      claude: null,
++    });
++    const preview = await service.previewAgentConnection({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions"],
++    });
++    await writeFile(join(home, "fake", "drift"), "");
++    const applied = await service.applyAgentConnection({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions"],
++      fingerprint: preview.plan!.fingerprint,
++    });
++    expect(applied.outcome).toBe("changed");
++    expect(applied.plan?.add).toHaveLength(3);
++    expect((await calls()).some((line) => line.includes("--yes"))).toBe(false);
++  });
++
++  it("registers the MCP server for the user with the commands ANet Inbox plans", async () => {
++    await installFake();
++    const config = join(claudeDir, ".claude.json");
++    const binary = join(home, ".local", "bin", "anet-inbox");
++    await fake("mcp-install.json", {
++      scope: "user",
++      config,
++      run: [
++        [
++          "/usr/local/bin/claude",
++          "mcp",
++          "add",
++          "--scope",
++          "user",
++          "anet-inbox",
++          "--",
++          binary,
++          "mcp",
++        ],
++      ],
++    });
++    await fake("status.json", {
++      settings: "",
++      profiles: {},
++      hooks: [],
++      mcp: { config, registered: true },
++      claude: null,
++    });
++    const preview = await service.previewAgentConnection({ target: "mcp", action: "install" });
++    expect(preview.plan).toMatchObject({
++      target: "mcp",
++      file: config,
++      scope: "user",
++      backup: false,
++      run: [
++        [
++          "/usr/local/bin/claude",
++          "mcp",
++          "add",
++          "--scope",
++          "user",
++          "anet-inbox",
++          "--",
++          binary,
++          "mcp",
++        ],
++      ],
++      nothing: false,
++    });
++    const applied = await service.applyAgentConnection({
++      target: "mcp",
++      action: "install",
++      fingerprint: preview.plan!.fingerprint,
++    });
++    expect(applied.outcome).toBe("done");
++    expect(applied.connections.mcp?.registered).toBe(true);
++    expect(await calls()).toContain(
++      `mcp install claude --scope user --yes --json CLAUDE_CONFIG_DIR=${claudeDir}`,
++    );
++  });
++
++  it("runs nothing more when there is nothing to change", async () => {
++    await installFake();
++    const config = join(claudeDir, ".claude.json");
++    await fake("mcp-uninstall.json", { scope: "user", config, remove: true, nothing: true });
++    await fake("status.json", { settings: "", profiles: {}, hooks: [], mcp: {}, claude: null });
++    const preview = await service.previewAgentConnection({ target: "mcp", action: "uninstall" });
++    expect(preview.plan?.nothing).toBe(true);
++    const applied = await service.applyAgentConnection({
++      target: "mcp",
++      action: "uninstall",
++      fingerprint: preview.plan!.fingerprint,
++    });
++    expect(applied.outcome).toBe("done");
++    expect((await calls()).some((line) => line.includes("--yes"))).toBe(false);
++  });
++
++  it("reports a failed plan and rejects malformed requests", async () => {
++    await installFake();
++    await fake("status.json", { settings: "", profiles: {}, hooks: [], mcp: {}, claude: null });
++    expect(await service.previewAgentConnection({ target: "hooks", action: "uninstall" })).toEqual({
++      outcome: "failed",
++      plan: null,
++      detail: "anet-inbox: cannot read the settings file",
++    });
++    await expect(
++      service.previewAgentConnection({ target: "hooks", action: "install", profiles: [] }),
++    ).rejects.toThrow("invalid-request");
++    await expect(
++      service.previewAgentConnection({
++        target: "hooks",
++        action: "install",
++        profiles: ["decisions", "everything" as never],
++      }),
++    ).rejects.toThrow("invalid-request");
++    await expect(
++      service.applyAgentConnection({ target: "mcp", action: "install", fingerprint: "" }),
++    ).rejects.toThrow("invalid-request");
++  });
++});
+diff --git a/packages/ui/src/anet-components/CONTRACT.md b/packages/ui/src/anet-components/CONTRACT.md
+index 74543247..3a42616f 100644
+--- a/packages/ui/src/anet-components/CONTRACT.md
++++ b/packages/ui/src/anet-components/CONTRACT.md
+@@ -4,6 +4,7 @@ ANet 页的「组件」分区与首次启动提示（`specs/anet-components.md`
+ 
+ - `useANetComponentsService()`：窗口 base attachment 上的 `IANetComponentsService`；连接未声明该能力时（Web、远端 workspace、手机远控）为 null，不挂载分区与提示。
+ - `ANetComponentsSection({ service, active })`：两张卡片。「本机核心」（macOS）：一句话说明本机服务作为 ANet One 的一部分在后台运行；状态、版本、位置，启动、停止、重新启动，「关闭 ANet One 后本机服务继续运行」开关，需要本人处理的权限（本地网络可打开系统设置），失败原因与最近一次的步骤，迁移备份的保留期限与「恢复早先的版本」（需确认，说明密钥与配对的后果）。「ANet 组件」：anet 与 ANet Inbox 的版本、状态、位置，安装或更新、修复、卸载（卸载需确认），以及「自动安装和更新 ANet 组件」开关。`active` 为分区可见；自动运行进行中或核心正在启动时每 2 秒重读状态。
++- `ANetAgentConnectionsCard`（分区的第三张卡片，`specs/anet-components.md`「Agent connections」）：Claude Code 与 ANet Inbox 的连接。三个开关——「在已配对的设备上决定」（`decisions`）、「进度与消息」（`progress` 与 `messages`）、「供 Agent 使用的工具」（MCP 服务器）——以及不一致时的更新。开关与更新只先计划（`previewAgentConnection`），确认对话框逐条列出计划的全部更改（`AgentConnectionChanges`），确认后才 `applyAgentConnection`；计划变化时显示新的计划。状态在分区可见时读取一次、每次更改后再读，不轮询。文案在 `messages/`（十种语言）。
+ - `ANetComponentsNotice({ service, onOpenComponents })`：每个窗口挂载一次；Host 自动运行时显示不阻塞的提示，链接到「组件」分区，结束后改为结果。本机核心的设置说成「ANet One 已设置好本机服务」，不列为一个应用。不渲染布局。
+ - `domain/`：纯函数——每行的状态、形状与可用操作，本机核心的视图与操作结果（`components.ts`），提示的轮询、内容与文案（`notice.ts`）。
+ - 挂载处：Shell（`app-shell/WorkspaceShellLayout.tsx`）经 `anet-link` 的 `sections` 扩展点把分区作为 ANet 页的最后一个分区「组件」，手机远控不添加；提示每个窗口挂载一次，操作经 `requestANetPageOpen("components")` 打开 ANet 页的该分区。
+diff --git a/packages/ui/src/anet-components/app/useANetAgentConnections.ts b/packages/ui/src/anet-components/app/useANetAgentConnections.ts
+new file mode 100644
+index 00000000..6cce2444
+--- /dev/null
++++ b/packages/ui/src/anet-components/app/useANetAgentConnections.ts
+@@ -0,0 +1,153 @@
++import { useCallback, useEffect, useRef, useState } from "react";
++import type {
++  ANetAgentConnectionPlan,
++  ANetAgentConnectionRequest,
++  ANetAgentConnections,
++  IANetComponentsService,
++} from "@/anet-components/contract.js";
++import { logger } from "@/logger.js";
++
++/** A planned change waiting for the owner's confirmation. */
++export interface ANetAgentConnectionPending {
++  readonly request: ANetAgentConnectionRequest;
++  /** The change brings installed entries up to date. */
++  readonly update: boolean;
++  readonly plan: ANetAgentConnectionPlan;
++  /** The files changed after the first preview; this is the new plan. */
++  readonly replanned: boolean;
++}
++
++export interface ANetAgentConnectionsOutcome {
++  readonly kind: "done" | "failed" | "unavailable" | "busy";
++  readonly detail: string | null;
++}
++
++export interface ANetAgentConnectionsController {
++  readonly connections: ANetAgentConnections | null;
++  readonly loadError: string | null;
++  readonly pending: ANetAgentConnectionPending | null;
++  /** A preview or an application is running. */
++  readonly working: boolean;
++  /** The outcome of the last change while the section is open. */
++  readonly outcome: ANetAgentConnectionsOutcome | null;
++  readonly refresh: () => void;
++  /** Plans a change and shows it for confirmation; changes nothing. */
++  readonly propose: (request: ANetAgentConnectionRequest, update: boolean) => Promise<void>;
++  readonly dismiss: () => void;
++  /** Applies the change on display. */
++  readonly confirm: () => Promise<void>;
++}
++
++function messageOf(error: unknown): string {
++  return error instanceof Error ? error.message : String(error);
++}
++
++/**
++ * The Agent connections card's state (specs/anet-components.md, "Agent connections"): read once
++ * when the section becomes visible and after every change; nothing is polled. A change is always
++ * previewed first, and applied only from the confirmation that shows the preview.
++ */
++export function useANetAgentConnections(
++  service: IANetComponentsService,
++  active: boolean,
++): ANetAgentConnectionsController {
++  const [connections, setConnections] = useState<ANetAgentConnections | null>(null);
++  const [loadError, setLoadError] = useState<string | null>(null);
++  const [pending, setPending] = useState<ANetAgentConnectionPending | null>(null);
++  const [working, setWorking] = useState(false);
++  const [outcome, setOutcome] = useState<ANetAgentConnectionsOutcome | null>(null);
++  const sequence = useRef(0);
++  const mounted = useRef(true);
++
++  useEffect(() => {
++    mounted.current = true;
++    return () => {
++      mounted.current = false;
++    };
++  }, []);
++
++  const load = useCallback(async () => {
++    const current = ++sequence.current;
++    try {
++      const next = await service.getAgentConnections();
++      if (!mounted.current || current !== sequence.current) return;
++      setConnections(next);
++      setLoadError(null);
++    } catch (error) {
++      if (!mounted.current || current !== sequence.current) return;
++      logger.warn("[anet-components] agent connections unavailable", { error: messageOf(error) });
++      setLoadError(messageOf(error));
++    }
++  }, [service]);
++
++  useEffect(() => {
++    if (active) void load();
++  }, [active, load]);
++
++  const propose = useCallback(
++    async (request: ANetAgentConnectionRequest, update: boolean) => {
++      setWorking(true);
++      setOutcome(null);
++      try {
++        const preview = await service.previewAgentConnection(request);
++        if (!mounted.current) return;
++        if (preview.outcome === "ready" && preview.plan) {
++          setPending({ request, update, plan: preview.plan, replanned: false });
++        } else {
++          setOutcome({
++            kind: preview.outcome === "unavailable" ? "unavailable" : "failed",
++            detail: preview.detail,
++          });
++        }
++      } catch (error) {
++        if (mounted.current) setOutcome({ kind: "failed", detail: messageOf(error) });
++      } finally {
++        if (mounted.current) setWorking(false);
++      }
++    },
++    [service],
++  );
++
++  const confirm = useCallback(async () => {
++    const current = pending;
++    if (!current) return;
++    setWorking(true);
++    try {
++      const result = await service.applyAgentConnection({
++        ...current.request,
++        fingerprint: current.plan.fingerprint,
++      });
++      if (!mounted.current) return;
++      sequence.current += 1;
++      setConnections(result.connections);
++      if (result.outcome === "changed" && result.plan) {
++        setPending({ ...current, plan: result.plan, replanned: true });
++        return;
++      }
++      setPending(null);
++      setOutcome({
++        kind: result.outcome === "changed" ? "failed" : result.outcome,
++        detail: result.detail,
++      });
++    } catch (error) {
++      if (!mounted.current) return;
++      setPending(null);
++      setOutcome({ kind: "failed", detail: messageOf(error) });
++      void load();
++    } finally {
++      if (mounted.current) setWorking(false);
++    }
++  }, [load, pending, service]);
++
++  return {
++    connections,
++    loadError,
++    pending,
++    working,
++    outcome,
++    refresh: () => void load(),
++    propose,
++    dismiss: () => setPending(null),
++    confirm,
++  };
++}
+diff --git a/packages/ui/src/anet-components/contract.ts b/packages/ui/src/anet-components/contract.ts
+index f133d8a3..5a3a809b 100644
+--- a/packages/ui/src/anet-components/contract.ts
++++ b/packages/ui/src/anet-components/contract.ts
+@@ -2,6 +2,13 @@ import type { IANetComponentsService } from "@anet-one/services";
+ 
+ /** 界面层经本合同取得组件服务的数据类型，不直接依赖服务包。 */
+ export type {
++  ANetAgentConnectionPlan,
++  ANetAgentConnectionRequest,
++  ANetAgentConnectionResult,
++  ANetAgentConnections,
++  ANetAgentHookAddition,
++  ANetAgentHookEntry,
++  ANetHookProfile,
+   ANetComponentAction,
+   ANetComponentActionResult,
+   ANetComponentId,
+diff --git a/packages/ui/src/anet-components/domain/agentConnections.ts b/packages/ui/src/anet-components/domain/agentConnections.ts
+new file mode 100644
+index 00000000..7f815448
+--- /dev/null
++++ b/packages/ui/src/anet-components/domain/agentConnections.ts
+@@ -0,0 +1,138 @@
++import type {
++  ANetAgentConnectionPlan,
++  ANetAgentConnectionRequest,
++  ANetAgentConnections,
++  ANetHookProfile,
++} from "@/anet-components/contract.js";
++
++/**
++ * The Agent connections card (pure functions; specs/anet-components.md, "Agent connections").
++ * Three switches stand for ANet Inbox's hook profiles and MCP server of Claude Code:
++ *
++ * - "Decisions on the paired devices": the decisions profile;
++ * - "Progress and messages": the progress and messages profiles together;
++ * - "Tools for the agent": the MCP server, registered for the user.
++ *
++ * A switch never changes anything by itself: it asks for a plan, and the owner confirms the exact
++ * change before it is applied.
++ */
++
++export type ANetConnectionSwitch = "decisions" | "progress" | "tools";
++
++export type ANetConnectionSwitchState = "on" | "partial" | "off";
++
++const PROFILES_OF: Record<Exclude<ANetConnectionSwitch, "tools">, readonly ANetHookProfile[]> = {
++  decisions: ["decisions"],
++  progress: ["progress", "messages"],
++};
++
++export function connectionSwitchStateOf(
++  connections: ANetAgentConnections,
++  name: ANetConnectionSwitch,
++): ANetConnectionSwitchState {
++  if (name === "tools") return connections.mcp?.registered ? "on" : "off";
++  const states = PROFILES_OF[name].map((profile) => connections.profiles[profile]);
++  if (states.every((state) => state === "installed")) return "on";
++  if (states.every((state) => state === "absent")) return "off";
++  return "partial";
++}
++
++/** The request that turns one switch on or off and keeps the others as they are. */
++export function connectionRequestOf(
++  connections: ANetAgentConnections,
++  name: ANetConnectionSwitch,
++  on: boolean,
++): ANetAgentConnectionRequest {
++  if (name === "tools") return { target: "mcp", action: on ? "install" : "uninstall" };
++  const included = (key: Exclude<ANetConnectionSwitch, "tools">) =>
++    key === name ? on : connectionSwitchStateOf(connections, key) !== "off";
++  const profiles = (["decisions", "progress"] as const).flatMap((key) =>
++    included(key) ? PROFILES_OF[key] : [],
++  );
++  return profiles.length === 0
++    ? { target: "hooks", action: "uninstall" }
++    : { target: "hooks", action: "install", profiles };
++}
++
++/** Installed entries that differ from those this ANet Inbox installs: the update to offer. */
++export function connectionUpdatesOf(
++  connections: ANetAgentConnections,
++): ANetAgentConnectionRequest[] {
++  const updates: ANetAgentConnectionRequest[] = [];
++  if (connections.hooks.length > 0 && !connections.hooksCurrent) {
++    const profiles = (["decisions", "progress"] as const).flatMap((key) =>
++      connectionSwitchStateOf(connections, key) !== "off" ? PROFILES_OF[key] : [],
++    );
++    if (profiles.length > 0) updates.push({ target: "hooks", action: "install", profiles });
++  }
++  if (connections.mcp?.registered && !connections.mcp.current) {
++    updates.push({ target: "mcp", action: "install" });
++  }
++  return updates;
++}
++
++export type ANetConnectionChangeRow =
++  | {
++      readonly kind: "remove";
++      readonly event: string;
++      readonly matcher: string | null;
++      readonly command: string;
++    }
++  | {
++      readonly kind: "add";
++      readonly event: string;
++      readonly matcher: string | null;
++      readonly command: string;
++      readonly profile: string;
++      readonly timeout: number;
++      readonly async: boolean;
++    }
++  | { readonly kind: "run"; readonly command: string };
++
++/** Quotes one word of a command as a POSIX shell would need it, for display only. */
++function shellWord(word: string): string {
++  return /^[A-Za-z0-9_./:=@,+-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
++}
++
++/**
++ * The rows of the confirmation: every entry the plan removes, every entry it adds with its command,
++ * and every command it runs, in the plan's order and nothing else.
++ */
++export function connectionChangeRowsOf(plan: ANetAgentConnectionPlan): ANetConnectionChangeRow[] {
++  return [
++    ...plan.remove.map(
++      (entry): ANetConnectionChangeRow => ({
++        kind: "remove",
++        event: entry.event,
++        matcher: entry.matcher,
++        command: entry.command,
++      }),
++    ),
++    ...plan.add.map(
++      (entry): ANetConnectionChangeRow => ({
++        kind: "add",
++        event: entry.event,
++        matcher: entry.matcher,
++        command: entry.command,
++        profile: entry.profile,
++        timeout: entry.timeout,
++        async: entry.async,
++      }),
++    ),
++    ...plan.run.map(
++      (command): ANetConnectionChangeRow => ({
++        kind: "run",
++        command: command.map(shellWord).join(" "),
++      }),
++    ),
++  ];
++}
++
++/** The localized key of the confirmation title for a request. */
++export function connectionChangeTitleOf(
++  request: Pick<ANetAgentConnectionRequest, "target" | "action">,
++  update: boolean,
++): string {
++  if (update) return `anetComponents.agents.confirm.title.${request.target}Update`;
++  return `anetComponents.agents.confirm.title.${request.target}${request.action === "install" ? "Install" : "Uninstall"}`;
++}
+diff --git a/packages/ui/src/anet-components/messages/en-US.ts b/packages/ui/src/anet-components/messages/en-US.ts
+new file mode 100644
+index 00000000..e396d282
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/en-US.ts
+@@ -0,0 +1,62 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"). English is the source. */
++export const anetAgentConnectionsMessagesEnUS: Record<string, string> = {
++  "anetComponents.agents.title": "Agent connections",
++  "anetComponents.agents.description":
++    "Connects Claude Code on this computer to ANet Inbox. Nothing is installed automatically: each change is shown in full and made only after confirmation.",
++  "anetComponents.agents.loading": "Reading the agent connections",
++  "anetComponents.agents.planning": "Preparing the change",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox is not installed. Install it in ANet components to connect agents.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "The installed ANet Inbox does not offer agent connections. Update ANet Inbox to version 0.2.0 or later.",
++  "anetComponents.agents.availability.failed": "The agent connections could not be read. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, at {path}.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, at {path}.",
++  "anetComponents.agents.claude.missing":
++    "Claude Code was not found on this computer. The settings can still be prepared for it.",
++  "anetComponents.agents.settings.error": "The settings file {path} could not be read: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "The installed hooks call a program that no longer exists. Update the hooks to repair them.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox is not running. Until it runs, Claude Code asks at the terminal.",
++  "anetComponents.agents.switch.decisions": "Decisions on the paired devices",
++  "anetComponents.agents.switch.decisions.description":
++    "Permission requests, questions and plan approvals of Claude Code go to the paired devices. Without an answer, Claude Code asks at the terminal.",
++  "anetComponents.agents.switch.progress": "Progress and messages",
++  "anetComponents.agents.switch.progress.description":
++    "Each turn of a Claude Code session becomes a task with its milestones and result, and the owner's messages reach the session.",
++  "anetComponents.agents.switch.tools": "Tools for the agent",
++  "anetComponents.agents.switch.tools.description":
++    "Registers the ANet Inbox MCP server for Claude Code, so that the agent can send notices, ask questions and report its tasks itself.",
++  "anetComponents.agents.partial": "Partly installed",
++  "anetComponents.agents.update.description":
++    "The installed connections differ from those of this ANet Inbox version.",
++  "anetComponents.agents.update.hooks": "Update hooks",
++  "anetComponents.agents.update.mcp": "Update MCP registration",
++  "anetComponents.agents.confirm.title.hooksInstall": "Install the ANet Inbox hooks",
++  "anetComponents.agents.confirm.title.hooksUninstall": "Remove the ANet Inbox hooks",
++  "anetComponents.agents.confirm.title.hooksUpdate": "Update the ANet Inbox hooks",
++  "anetComponents.agents.confirm.title.mcpInstall": "Register the ANet Inbox MCP server",
++  "anetComponents.agents.confirm.title.mcpUninstall": "Remove the ANet Inbox MCP server",
++  "anetComponents.agents.confirm.title.mcpUpdate": "Update the ANet Inbox MCP server",
++  "anetComponents.agents.confirm.description":
++    "ANet Inbox reports exactly the following change. All other entries and settings are kept.",
++  "anetComponents.agents.confirm.replanned":
++    "The files changed after the change was prepared, and nothing was applied. This is the new change.",
++  "anetComponents.agents.confirm.apply": "Apply change",
++  "anetComponents.agents.change.file": "File",
++  "anetComponents.agents.change.profiles": "Profiles",
++  "anetComponents.agents.change.scope": "Scope",
++  "anetComponents.agents.change.backup": "A copy of the current file is kept beside it.",
++  "anetComponents.agents.change.nothing":
++    "Nothing changes: the configuration is already as requested.",
++  "anetComponents.agents.change.remove": "Entries to remove: {count}",
++  "anetComponents.agents.change.add": "Entries to add: {count}",
++  "anetComponents.agents.change.run": "Commands to run: {count}",
++  "anetComponents.agents.change.entry": "profile {profile}, time limit {timeout} s",
++  "anetComponents.agents.change.async": "runs in the background",
++  "anetComponents.agents.outcome.done": "The change was applied.",
++  "anetComponents.agents.outcome.failed": "The change was not applied. {detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox cannot make this change. {detail}",
++  "anetComponents.agents.outcome.busy": "Another change is in progress. Try again when it ends.",
++};
+diff --git a/packages/ui/src/anet-components/messages/es-ES.ts b/packages/ui/src/anet-components/messages/es-ES.ts
+new file mode 100644
+index 00000000..f3188a30
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/es-ES.ts
+@@ -0,0 +1,64 @@
++/** Spanish copy of the Agent connections card (specs/anet-components.md, "Agent connections"). Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesEsES: Record<string, string> = {
++  "anetComponents.agents.title": "Conexiones de agentes",
++  "anetComponents.agents.description":
++    "Conecta Claude Code de este equipo con ANet Inbox. No se instala nada automáticamente: cada cambio se muestra completo y solo se realiza tras su confirmación.",
++  "anetComponents.agents.loading": "Leyendo las conexiones de agentes",
++  "anetComponents.agents.planning": "Preparando el cambio",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox no está instalado. Para conectar agentes, es necesario instalarlo en la sección Componentes.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "La versión instalada de ANet Inbox no ofrece conexiones de agentes. Es necesario actualizar ANet Inbox a la versión 0.2.0 o posterior.",
++  "anetComponents.agents.availability.failed":
++    "No se pudieron leer las conexiones de agentes. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, en {path}.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, en {path}.",
++  "anetComponents.agents.claude.missing":
++    "No se encontró Claude Code en este equipo. Aun así, es posible preparar su configuración.",
++  "anetComponents.agents.settings.error":
++    "No se pudo leer el archivo de configuración {path}: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "Los hooks instalados llaman a un programa que ya no existe. Para repararlos, es necesario actualizarlos.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox no está en ejecución. Mientras no lo esté, Claude Code pregunta en el terminal.",
++  "anetComponents.agents.switch.decisions": "Decisiones en los dispositivos emparejados",
++  "anetComponents.agents.switch.decisions.description":
++    "Las solicitudes de permiso, las preguntas y las aprobaciones de planes de Claude Code se envían a los dispositivos emparejados. Si no hay respuesta, Claude Code pregunta en el terminal.",
++  "anetComponents.agents.switch.progress": "Progreso y mensajes",
++  "anetComponents.agents.switch.progress.description":
++    "Cada turno de una sesión de Claude Code se convierte en una tarea con sus hitos y su resultado, y los mensajes del propietario llegan a la sesión.",
++  "anetComponents.agents.switch.tools": "Herramientas para el agente",
++  "anetComponents.agents.switch.tools.description":
++    "Registra el servidor MCP de ANet Inbox para Claude Code, de modo que el propio agente pueda enviar avisos, hacer preguntas e informar de sus tareas.",
++  "anetComponents.agents.partial": "Instalado parcialmente",
++  "anetComponents.agents.update.description":
++    "Las conexiones instaladas difieren de las de esta versión de ANet Inbox.",
++  "anetComponents.agents.update.hooks": "Actualizar los hooks",
++  "anetComponents.agents.update.mcp": "Actualizar el registro MCP",
++  "anetComponents.agents.confirm.title.hooksInstall": "Instalar los hooks de ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUninstall": "Quitar los hooks de ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUpdate": "Actualizar los hooks de ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpInstall": "Registrar el servidor MCP de ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUninstall": "Quitar el servidor MCP de ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUpdate": "Actualizar el servidor MCP de ANet Inbox",
++  "anetComponents.agents.confirm.description":
++    "ANet Inbox indica exactamente el siguiente cambio. Se conservan todas las demás entradas y ajustes.",
++  "anetComponents.agents.confirm.replanned":
++    "Los archivos cambiaron después de preparar el cambio y no se aplicó nada. Este es el cambio nuevo.",
++  "anetComponents.agents.confirm.apply": "Aplicar el cambio",
++  "anetComponents.agents.change.file": "Archivo",
++  "anetComponents.agents.change.profiles": "Perfiles",
++  "anetComponents.agents.change.scope": "Ámbito",
++  "anetComponents.agents.change.backup": "Se conserva una copia del archivo actual junto a él.",
++  "anetComponents.agents.change.nothing": "No hay cambios: la configuración ya es la solicitada.",
++  "anetComponents.agents.change.remove": "Entradas que se eliminarán: {count}",
++  "anetComponents.agents.change.add": "Entradas que se añadirán: {count}",
++  "anetComponents.agents.change.run": "Comandos que se ejecutarán: {count}",
++  "anetComponents.agents.change.entry": "perfil {profile}, límite de tiempo {timeout} s",
++  "anetComponents.agents.change.async": "se ejecuta en segundo plano",
++  "anetComponents.agents.outcome.done": "El cambio se ha aplicado.",
++  "anetComponents.agents.outcome.failed": "El cambio no se ha aplicado. {detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox no puede realizar este cambio. {detail}",
++  "anetComponents.agents.outcome.busy":
++    "Hay otro cambio en curso. Vuelva a intentarlo cuando haya terminado.",
++};
+diff --git a/packages/ui/src/anet-components/messages/hi-IN.ts b/packages/ui/src/anet-components/messages/hi-IN.ts
+new file mode 100644
+index 00000000..2e8df90d
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/hi-IN.ts
+@@ -0,0 +1,61 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"). Hindi copy; keys match en-US.ts. */
++export const anetAgentConnectionsMessagesHiIN: Record<string, string> = {
++  "anetComponents.agents.title": "एजेंट कनेक्शन",
++  "anetComponents.agents.description":
++    "इस कंप्यूटर पर Claude Code को ANet Inbox से जोड़ता है। कुछ भी स्वचालित रूप से इंस्टॉल नहीं किया जाता: प्रत्येक बदलाव पूरा दिखाया जाता है और केवल पुष्टि के बाद किया जाता है।",
++  "anetComponents.agents.loading": "एजेंट कनेक्शन पढ़े जा रहे हैं",
++  "anetComponents.agents.planning": "बदलाव तैयार किया जा रहा है",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox इंस्टॉल नहीं है। एजेंटों को जोड़ने के लिए इसे ANet घटकों में इंस्टॉल करें।",
++  "anetComponents.agents.availability.inbox-too-old":
++    "इंस्टॉल किया गया ANet Inbox एजेंट कनेक्शन प्रदान नहीं करता। ANet Inbox को संस्करण 0.2.0 या उसके बाद के संस्करण में अपडेट करें।",
++  "anetComponents.agents.availability.failed": "एजेंट कनेक्शन पढ़े नहीं जा सके। {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, {path} पर।",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, {path} पर।",
++  "anetComponents.agents.claude.missing":
++    "इस कंप्यूटर पर Claude Code नहीं मिला। इसके लिए सेटिंग्स फिर भी तैयार की जा सकती हैं।",
++  "anetComponents.agents.settings.error": "सेटिंग्स फ़ाइल {path} पढ़ी नहीं जा सकी: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "इंस्टॉल किए गए हुक एक ऐसे प्रोग्राम को कॉल करते हैं जो अब मौजूद नहीं है। उन्हें सुधारने के लिए हुक अपडेट करें।",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox नहीं चल रहा है। इसके चलने तक Claude Code टर्मिनल में पूछता है।",
++  "anetComponents.agents.switch.decisions": "पेयर किए गए डिवाइस पर निर्णय",
++  "anetComponents.agents.switch.decisions.description":
++    "Claude Code के अनुमति अनुरोध, प्रश्न और प्लान स्वीकृतियाँ पेयर किए गए डिवाइस पर भेजी जाती हैं। उत्तर न मिलने पर Claude Code टर्मिनल में पूछता है।",
++  "anetComponents.agents.switch.progress": "प्रगति और संदेश",
++  "anetComponents.agents.switch.progress.description":
++    "Claude Code सेशन का प्रत्येक टर्न अपने मुख्य चरणों और परिणाम के साथ एक कार्य बन जाता है, और स्वामी के संदेश सेशन तक पहुँचते हैं।",
++  "anetComponents.agents.switch.tools": "एजेंट के लिए टूल",
++  "anetComponents.agents.switch.tools.description":
++    "Claude Code के लिए ANet Inbox MCP सर्वर पंजीकृत करता है, ताकि एजेंट स्वयं सूचनाएँ भेज सके, प्रश्न पूछ सके और अपने कार्यों की जानकारी दे सके।",
++  "anetComponents.agents.partial": "आंशिक रूप से इंस्टॉल",
++  "anetComponents.agents.update.description":
++    "इंस्टॉल किए गए कनेक्शन ANet Inbox के इस संस्करण के कनेक्शनों से भिन्न हैं।",
++  "anetComponents.agents.update.hooks": "हुक अपडेट करें",
++  "anetComponents.agents.update.mcp": "MCP पंजीकरण अपडेट करें",
++  "anetComponents.agents.confirm.title.hooksInstall": "ANet Inbox हुक इंस्टॉल करें",
++  "anetComponents.agents.confirm.title.hooksUninstall": "ANet Inbox हुक हटाएँ",
++  "anetComponents.agents.confirm.title.hooksUpdate": "ANet Inbox हुक अपडेट करें",
++  "anetComponents.agents.confirm.title.mcpInstall": "ANet Inbox MCP सर्वर पंजीकृत करें",
++  "anetComponents.agents.confirm.title.mcpUninstall": "ANet Inbox MCP सर्वर हटाएँ",
++  "anetComponents.agents.confirm.title.mcpUpdate": "ANet Inbox MCP सर्वर अपडेट करें",
++  "anetComponents.agents.confirm.description":
++    "ANet Inbox द्वारा बताया गया बदलाव ठीक नीचे दिया गया है। अन्य सभी प्रविष्टियाँ और सेटिंग्स यथावत रहती हैं।",
++  "anetComponents.agents.confirm.replanned":
++    "बदलाव तैयार होने के बाद फ़ाइलें बदल गईं, और कुछ भी लागू नहीं किया गया। नीचे नया बदलाव दिया गया है।",
++  "anetComponents.agents.confirm.apply": "बदलाव लागू करें",
++  "anetComponents.agents.change.file": "फ़ाइल",
++  "anetComponents.agents.change.profiles": "प्रोफ़ाइल",
++  "anetComponents.agents.change.scope": "दायरा",
++  "anetComponents.agents.change.backup": "वर्तमान फ़ाइल की एक प्रति उसी फ़ोल्डर में रखी जाती है।",
++  "anetComponents.agents.change.nothing": "कोई बदलाव नहीं होता: कॉन्फ़िगरेशन पहले से अनुरोध के अनुसार है।",
++  "anetComponents.agents.change.remove": "हटाई जाने वाली प्रविष्टियाँ: {count}",
++  "anetComponents.agents.change.add": "जोड़ी जाने वाली प्रविष्टियाँ: {count}",
++  "anetComponents.agents.change.run": "चलाए जाने वाले कमांड: {count}",
++  "anetComponents.agents.change.entry": "प्रोफ़ाइल {profile}, समय सीमा {timeout} सेकंड",
++  "anetComponents.agents.change.async": "पृष्ठभूमि में चलता है",
++  "anetComponents.agents.outcome.done": "बदलाव लागू कर दिया गया है।",
++  "anetComponents.agents.outcome.failed": "बदलाव लागू नहीं किया गया। {detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox यह बदलाव नहीं कर सकता। {detail}",
++  "anetComponents.agents.outcome.busy": "एक अन्य बदलाव चल रहा है। उसके पूरा होने के बाद पुनः प्रयास करें।",
++};
+diff --git a/packages/ui/src/anet-components/messages/id-ID.ts b/packages/ui/src/anet-components/messages/id-ID.ts
+new file mode 100644
+index 00000000..01b49056
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/id-ID.ts
+@@ -0,0 +1,64 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"). Indonesian copy; keys match en-US.ts. */
++export const anetAgentConnectionsMessagesIdID: Record<string, string> = {
++  "anetComponents.agents.title": "Koneksi agen",
++  "anetComponents.agents.description":
++    "Menghubungkan Claude Code di komputer ini ke ANet Inbox. Tidak ada yang dipasang secara otomatis: setiap perubahan ditampilkan secara lengkap dan hanya dilakukan setelah konfirmasi.",
++  "anetComponents.agents.loading": "Membaca koneksi agen",
++  "anetComponents.agents.planning": "Menyiapkan perubahan",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox belum terpasang. Pasang ANet Inbox di komponen ANet untuk menghubungkan agen.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "ANet Inbox yang terpasang tidak menyediakan koneksi agen. Perbarui ANet Inbox ke versi 0.2.0 atau yang lebih baru.",
++  "anetComponents.agents.availability.failed": "Koneksi agen tidak dapat dibaca. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, di {path}.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, di {path}.",
++  "anetComponents.agents.claude.missing":
++    "Claude Code tidak ditemukan di komputer ini. Pengaturan untuk Claude Code tetap dapat disiapkan.",
++  "anetComponents.agents.settings.error": "Berkas pengaturan {path} tidak dapat dibaca: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "Hook yang terpasang memanggil program yang sudah tidak ada. Perbarui hook untuk memperbaikinya.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox tidak berjalan. Selama ANet Inbox belum berjalan, Claude Code bertanya di terminal.",
++  "anetComponents.agents.switch.decisions": "Keputusan di perangkat yang dipasangkan",
++  "anetComponents.agents.switch.decisions.description":
++    "Permintaan izin, pertanyaan, dan persetujuan rencana dari Claude Code dikirim ke perangkat yang dipasangkan. Jika tidak ada jawaban, Claude Code bertanya di terminal.",
++  "anetComponents.agents.switch.progress": "Progres dan pesan",
++  "anetComponents.agents.switch.progress.description":
++    "Setiap giliran dalam sesi Claude Code menjadi tugas beserta tonggak pencapaian dan hasilnya, dan pesan pemilik diteruskan ke sesi tersebut.",
++  "anetComponents.agents.switch.tools": "Alat untuk agen",
++  "anetComponents.agents.switch.tools.description":
++    "Mendaftarkan server MCP ANet Inbox untuk Claude Code, sehingga agen dapat mengirim pemberitahuan, mengajukan pertanyaan, dan melaporkan tugasnya sendiri.",
++  "anetComponents.agents.partial": "Terpasang sebagian",
++  "anetComponents.agents.update.description":
++    "Koneksi yang terpasang berbeda dari koneksi versi ANet Inbox ini.",
++  "anetComponents.agents.update.hooks": "Perbarui hook",
++  "anetComponents.agents.update.mcp": "Perbarui pendaftaran MCP",
++  "anetComponents.agents.confirm.title.hooksInstall": "Pasang hook ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUninstall": "Hapus hook ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUpdate": "Perbarui hook ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpInstall": "Daftarkan server MCP ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUninstall": "Hapus server MCP ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUpdate": "Perbarui server MCP ANet Inbox",
++  "anetComponents.agents.confirm.description":
++    "Berikut perubahan persis yang dilaporkan ANet Inbox. Semua entri dan pengaturan lainnya tetap dipertahankan.",
++  "anetComponents.agents.confirm.replanned":
++    "Berkas berubah setelah perubahan disiapkan, dan tidak ada yang diterapkan. Berikut perubahan yang baru.",
++  "anetComponents.agents.confirm.apply": "Terapkan perubahan",
++  "anetComponents.agents.change.file": "Berkas",
++  "anetComponents.agents.change.profiles": "Profil",
++  "anetComponents.agents.change.scope": "Cakupan",
++  "anetComponents.agents.change.backup": "Salinan berkas saat ini disimpan di folder yang sama.",
++  "anetComponents.agents.change.nothing":
++    "Tidak ada yang berubah: konfigurasi sudah sesuai permintaan.",
++  "anetComponents.agents.change.remove": "Entri yang akan dihapus: {count}",
++  "anetComponents.agents.change.add": "Entri yang akan ditambahkan: {count}",
++  "anetComponents.agents.change.run": "Perintah yang akan dijalankan: {count}",
++  "anetComponents.agents.change.entry": "profil {profile}, batas waktu {timeout} dtk",
++  "anetComponents.agents.change.async": "berjalan di latar belakang",
++  "anetComponents.agents.outcome.done": "Perubahan telah diterapkan.",
++  "anetComponents.agents.outcome.failed": "Perubahan tidak diterapkan. {detail}",
++  "anetComponents.agents.outcome.unavailable":
++    "ANet Inbox tidak dapat melakukan perubahan ini. {detail}",
++  "anetComponents.agents.outcome.busy":
++    "Perubahan lain sedang berlangsung. Coba lagi setelah selesai.",
++};
+diff --git a/packages/ui/src/anet-components/messages/ja-JP.ts b/packages/ui/src/anet-components/messages/ja-JP.ts
+new file mode 100644
+index 00000000..06dfc659
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/ja-JP.ts
+@@ -0,0 +1,61 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"), Japanese copy. Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesJaJP: Record<string, string> = {
++  "anetComponents.agents.title": "エージェント接続",
++  "anetComponents.agents.description":
++    "このコンピューターの Claude Code を ANet Inbox に接続します。自動的にインストールされるものはありません。各変更は全内容が表示され、確認後にのみ適用されます。",
++  "anetComponents.agents.loading": "エージェント接続を読み取っています",
++  "anetComponents.agents.planning": "変更を準備しています",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox がインストールされていません。エージェントを接続するには、ANet コンポーネントで ANet Inbox をインストールしてください。",
++  "anetComponents.agents.availability.inbox-too-old":
++    "インストールされている ANet Inbox はエージェント接続に対応していません。ANet Inbox をバージョン 0.2.0 以降に更新してください。",
++  "anetComponents.agents.availability.failed": "エージェント接続を読み取れませんでした。{detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}（場所: {path}）。",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code（場所: {path}）。",
++  "anetComponents.agents.claude.missing":
++    "このコンピューターで Claude Code が見つかりませんでした。この場合でも、Claude Code 用の設定は準備できます。",
++  "anetComponents.agents.settings.error": "設定ファイル {path} を読み取れませんでした: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "インストールされているフックが、存在しなくなったプログラムを呼び出しています。フックを更新して修復してください。",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox が実行されていません。実行されるまで、Claude Code はターミナルで確認を求めます。",
++  "anetComponents.agents.switch.decisions": "ペアリング済みのデバイスで決定",
++  "anetComponents.agents.switch.decisions.description":
++    "Claude Code の権限リクエスト、質問、プランの承認は、ペアリング済みのデバイスに送信されます。回答がない場合、Claude Code はターミナルで確認を求めます。",
++  "anetComponents.agents.switch.progress": "進捗とメッセージ",
++  "anetComponents.agents.switch.progress.description":
++    "Claude Code セッションの各ターンは、マイルストーンと結果を含むタスクとなり、所有者からのメッセージはセッションに届きます。",
++  "anetComponents.agents.switch.tools": "エージェント用のツール",
++  "anetComponents.agents.switch.tools.description":
++    "Claude Code に ANet Inbox MCP サーバーを登録し、エージェント自身が通知の送信、質問、タスクの報告を行えるようにします。",
++  "anetComponents.agents.partial": "一部インストール済み",
++  "anetComponents.agents.update.description":
++    "インストールされている接続は、このバージョンの ANet Inbox の接続と異なります。",
++  "anetComponents.agents.update.hooks": "フックを更新",
++  "anetComponents.agents.update.mcp": "MCP の登録を更新",
++  "anetComponents.agents.confirm.title.hooksInstall": "ANet Inbox のフックをインストール",
++  "anetComponents.agents.confirm.title.hooksUninstall": "ANet Inbox のフックを削除",
++  "anetComponents.agents.confirm.title.hooksUpdate": "ANet Inbox のフックを更新",
++  "anetComponents.agents.confirm.title.mcpInstall": "ANet Inbox MCP サーバーを登録",
++  "anetComponents.agents.confirm.title.mcpUninstall": "ANet Inbox MCP サーバーを削除",
++  "anetComponents.agents.confirm.title.mcpUpdate": "ANet Inbox MCP サーバーを更新",
++  "anetComponents.agents.confirm.description":
++    "以下は ANet Inbox が報告した正確な変更内容です。その他のエントリと設定はすべて保持されます。",
++  "anetComponents.agents.confirm.replanned":
++    "変更の準備後にファイルが変更されたため、何も適用されていません。以下が新しい変更内容です。",
++  "anetComponents.agents.confirm.apply": "変更を適用",
++  "anetComponents.agents.change.file": "ファイル",
++  "anetComponents.agents.change.profiles": "プロファイル",
++  "anetComponents.agents.change.scope": "スコープ",
++  "anetComponents.agents.change.backup": "現在のファイルのコピーが同じフォルダーに保持されます。",
++  "anetComponents.agents.change.nothing": "変更はありません。構成はすでに要求どおりです。",
++  "anetComponents.agents.change.remove": "削除するエントリ: {count}",
++  "anetComponents.agents.change.add": "追加するエントリ: {count}",
++  "anetComponents.agents.change.run": "実行するコマンド: {count}",
++  "anetComponents.agents.change.entry": "プロファイル {profile}、制限時間 {timeout} 秒",
++  "anetComponents.agents.change.async": "バックグラウンドで実行",
++  "anetComponents.agents.outcome.done": "変更を適用しました。",
++  "anetComponents.agents.outcome.failed": "変更は適用されませんでした。{detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox はこの変更を実行できません。{detail}",
++  "anetComponents.agents.outcome.busy": "別の変更が進行中です。完了後に再試行してください。",
++};
+diff --git a/packages/ui/src/anet-components/messages/ko-KR.ts b/packages/ui/src/anet-components/messages/ko-KR.ts
+new file mode 100644
+index 00000000..c1335c50
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/ko-KR.ts
+@@ -0,0 +1,63 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"), Korean copy. Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesKoKR: Record<string, string> = {
++  "anetComponents.agents.title": "에이전트 연결",
++  "anetComponents.agents.description":
++    "이 컴퓨터의 Claude Code를 ANet Inbox에 연결합니다. 자동으로 설치되는 항목은 없으며, 각 변경 사항은 전체 내용이 표시되고 확인한 후에만 적용됩니다.",
++  "anetComponents.agents.loading": "에이전트 연결을 읽는 중",
++  "anetComponents.agents.planning": "변경 사항을 준비하는 중",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox가 설치되어 있지 않습니다. 에이전트를 연결하려면 ANet 구성 요소에서 ANet Inbox를 설치하십시오.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "설치된 ANet Inbox는 에이전트 연결을 제공하지 않습니다. ANet Inbox를 버전 0.2.0 이상으로 업데이트하십시오.",
++  "anetComponents.agents.availability.failed": "에이전트 연결을 읽지 못했습니다. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}(위치: {path}).",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code(위치: {path}).",
++  "anetComponents.agents.claude.missing":
++    "이 컴퓨터에서 Claude Code를 찾을 수 없습니다. 이 경우에도 Claude Code용 설정은 준비할 수 있습니다.",
++  "anetComponents.agents.settings.error": "설정 파일 {path}을(를) 읽지 못했습니다: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "설치된 훅이 더 이상 존재하지 않는 프로그램을 호출합니다. 훅을 업데이트하여 복구하십시오.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox가 실행 중이 아닙니다. ANet Inbox가 실행될 때까지 Claude Code는 터미널에서 확인을 요청합니다.",
++  "anetComponents.agents.switch.decisions": "페어링된 기기에서 결정",
++  "anetComponents.agents.switch.decisions.description":
++    "Claude Code의 권한 요청, 질문, 계획 승인이 페어링된 기기로 전송됩니다. 응답이 없으면 Claude Code는 터미널에서 확인을 요청합니다.",
++  "anetComponents.agents.switch.progress": "진행 상황 및 메시지",
++  "anetComponents.agents.switch.progress.description":
++    "Claude Code 세션의 각 턴은 마일스톤과 결과가 포함된 작업이 되며, 소유자의 메시지는 세션에 전달됩니다.",
++  "anetComponents.agents.switch.tools": "에이전트용 도구",
++  "anetComponents.agents.switch.tools.description":
++    "Claude Code용 ANet Inbox MCP 서버를 등록하여 에이전트가 직접 알림을 보내고, 질문하고, 작업을 보고할 수 있게 합니다.",
++  "anetComponents.agents.partial": "일부 설치됨",
++  "anetComponents.agents.update.description":
++    "설치된 연결이 이 버전의 ANet Inbox에서 제공하는 연결과 다릅니다.",
++  "anetComponents.agents.update.hooks": "훅 업데이트",
++  "anetComponents.agents.update.mcp": "MCP 등록 업데이트",
++  "anetComponents.agents.confirm.title.hooksInstall": "ANet Inbox 훅 설치",
++  "anetComponents.agents.confirm.title.hooksUninstall": "ANet Inbox 훅 제거",
++  "anetComponents.agents.confirm.title.hooksUpdate": "ANet Inbox 훅 업데이트",
++  "anetComponents.agents.confirm.title.mcpInstall": "ANet Inbox MCP 서버 등록",
++  "anetComponents.agents.confirm.title.mcpUninstall": "ANet Inbox MCP 서버 제거",
++  "anetComponents.agents.confirm.title.mcpUpdate": "ANet Inbox MCP 서버 업데이트",
++  "anetComponents.agents.confirm.description":
++    "다음은 ANet Inbox가 보고한 정확한 변경 사항입니다. 다른 모든 항목과 설정은 유지됩니다.",
++  "anetComponents.agents.confirm.replanned":
++    "변경 사항을 준비한 후 파일이 변경되어 아무것도 적용되지 않았습니다. 다음은 새 변경 사항입니다.",
++  "anetComponents.agents.confirm.apply": "변경 사항 적용",
++  "anetComponents.agents.change.file": "파일",
++  "anetComponents.agents.change.profiles": "프로필",
++  "anetComponents.agents.change.scope": "범위",
++  "anetComponents.agents.change.backup": "현재 파일의 사본이 같은 폴더에 보관됩니다.",
++  "anetComponents.agents.change.nothing":
++    "변경할 내용이 없습니다. 요청한 설정이 이미 적용되어 있습니다.",
++  "anetComponents.agents.change.remove": "제거할 항목: {count}",
++  "anetComponents.agents.change.add": "추가할 항목: {count}",
++  "anetComponents.agents.change.run": "실행할 명령: {count}",
++  "anetComponents.agents.change.entry": "프로필 {profile}, 제한 시간 {timeout}초",
++  "anetComponents.agents.change.async": "백그라운드에서 실행",
++  "anetComponents.agents.outcome.done": "변경 사항이 적용되었습니다.",
++  "anetComponents.agents.outcome.failed": "변경 사항이 적용되지 않았습니다. {detail}",
++  "anetComponents.agents.outcome.unavailable":
++    "ANet Inbox에서 이 변경을 수행할 수 없습니다. {detail}",
++  "anetComponents.agents.outcome.busy": "다른 변경이 진행 중입니다. 완료된 후 다시 시도하십시오.",
++};
+diff --git a/packages/ui/src/anet-components/messages/pt-BR.ts b/packages/ui/src/anet-components/messages/pt-BR.ts
+new file mode 100644
+index 00000000..783b138d
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/pt-BR.ts
+@@ -0,0 +1,66 @@
++/** Brazilian Portuguese copy of the Agent connections card (specs/anet-components.md, "Agent connections"). Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesPtBR: Record<string, string> = {
++  "anetComponents.agents.title": "Conexões de agentes",
++  "anetComponents.agents.description":
++    "Conecta o Claude Code deste computador ao ANet Inbox. Nada é instalado automaticamente: cada alteração é exibida por completo e só é feita após confirmação.",
++  "anetComponents.agents.loading": "Lendo as conexões de agentes",
++  "anetComponents.agents.planning": "Preparando a alteração",
++  "anetComponents.agents.availability.inbox-missing":
++    "O ANet Inbox não está instalado. Para conectar agentes, é necessário instalá-lo na seção Componentes.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "O ANet Inbox instalado não oferece conexões de agentes. É necessário atualizar o ANet Inbox para a versão 0.2.0 ou posterior.",
++  "anetComponents.agents.availability.failed":
++    "Não foi possível ler as conexões de agentes. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, em {path}.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, em {path}.",
++  "anetComponents.agents.claude.missing":
++    "O Claude Code não foi encontrado neste computador. Ainda assim, é possível preparar as configurações para ele.",
++  "anetComponents.agents.settings.error":
++    "Não foi possível ler o arquivo de configurações {path}: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "Os hooks instalados chamam um programa que não existe mais. Para repará-los, é necessário atualizá-los.",
++  "anetComponents.agents.inboxStopped":
++    "O ANet Inbox não está em execução. Até que ele seja iniciado, o Claude Code pergunta no terminal.",
++  "anetComponents.agents.switch.decisions": "Decisões nos dispositivos pareados",
++  "anetComponents.agents.switch.decisions.description":
++    "Solicitações de permissão, perguntas e aprovações de plano do Claude Code são enviadas aos dispositivos pareados. Sem resposta, o Claude Code pergunta no terminal.",
++  "anetComponents.agents.switch.progress": "Progresso e mensagens",
++  "anetComponents.agents.switch.progress.description":
++    "Cada turno de uma sessão do Claude Code se torna uma tarefa com seus marcos e resultado, e as mensagens do proprietário chegam à sessão.",
++  "anetComponents.agents.switch.tools": "Ferramentas para o agente",
++  "anetComponents.agents.switch.tools.description":
++    "Registra o servidor MCP do ANet Inbox para o Claude Code, para que o próprio agente possa enviar avisos, fazer perguntas e relatar suas tarefas.",
++  "anetComponents.agents.partial": "Parcialmente instalado",
++  "anetComponents.agents.update.description":
++    "As conexões instaladas diferem das desta versão do ANet Inbox.",
++  "anetComponents.agents.update.hooks": "Atualizar hooks",
++  "anetComponents.agents.update.mcp": "Atualizar registro MCP",
++  "anetComponents.agents.confirm.title.hooksInstall": "Instalar os hooks do ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUninstall": "Remover os hooks do ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUpdate": "Atualizar os hooks do ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpInstall": "Registrar o servidor MCP do ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUninstall": "Remover o servidor MCP do ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUpdate": "Atualizar o servidor MCP do ANet Inbox",
++  "anetComponents.agents.confirm.description":
++    "O ANet Inbox informa exatamente a alteração a seguir. Todas as demais entradas e configurações são mantidas.",
++  "anetComponents.agents.confirm.replanned":
++    "Os arquivos mudaram depois que a alteração foi preparada, e nada foi aplicado. Esta é a nova alteração.",
++  "anetComponents.agents.confirm.apply": "Aplicar alteração",
++  "anetComponents.agents.change.file": "Arquivo",
++  "anetComponents.agents.change.profiles": "Perfis",
++  "anetComponents.agents.change.scope": "Escopo",
++  "anetComponents.agents.change.backup": "Uma cópia do arquivo atual é mantida ao lado dele.",
++  "anetComponents.agents.change.nothing":
++    "Nenhuma alteração: a configuração já está conforme solicitado.",
++  "anetComponents.agents.change.remove": "Entradas a remover: {count}",
++  "anetComponents.agents.change.add": "Entradas a adicionar: {count}",
++  "anetComponents.agents.change.run": "Comandos a executar: {count}",
++  "anetComponents.agents.change.entry": "perfil {profile}, tempo limite {timeout} s",
++  "anetComponents.agents.change.async": "executado em segundo plano",
++  "anetComponents.agents.outcome.done": "A alteração foi aplicada.",
++  "anetComponents.agents.outcome.failed": "A alteração não foi aplicada. {detail}",
++  "anetComponents.agents.outcome.unavailable":
++    "O ANet Inbox não pode fazer esta alteração. {detail}",
++  "anetComponents.agents.outcome.busy":
++    "Outra alteração está em andamento. Tente novamente quando ela terminar.",
++};
+diff --git a/packages/ui/src/anet-components/messages/ru-RU.ts b/packages/ui/src/anet-components/messages/ru-RU.ts
+new file mode 100644
+index 00000000..66aab0d7
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/ru-RU.ts
+@@ -0,0 +1,64 @@
++/** Russian copy of the Agent connections card (specs/anet-components.md, "Agent connections"). Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesRuRU: Record<string, string> = {
++  "anetComponents.agents.title": "Подключения агентов",
++  "anetComponents.agents.description":
++    "Подключает Claude Code на этом компьютере к ANet Inbox. Ничего не устанавливается автоматически: каждое изменение показывается полностью и выполняется только после подтверждения.",
++  "anetComponents.agents.loading": "Чтение подключений агентов",
++  "anetComponents.agents.planning": "Подготовка изменения",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox не установлен. Для подключения агентов его необходимо установить в разделе «Компоненты».",
++  "anetComponents.agents.availability.inbox-too-old":
++    "Установленная версия ANet Inbox не поддерживает подключения агентов. Необходимо обновить ANet Inbox до версии 0.2.0 или новее.",
++  "anetComponents.agents.availability.failed": "Не удалось прочитать подключения агентов. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, путь: {path}.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, путь: {path}.",
++  "anetComponents.agents.claude.missing":
++    "Claude Code не найден на этом компьютере. Настройки для него всё равно можно подготовить.",
++  "anetComponents.agents.settings.error": "Не удалось прочитать файл настроек {path}: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "Установленные хуки вызывают программу, которой больше нет. Для исправления хуки необходимо обновить.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox не работает. Пока он не запущен, Claude Code задаёт вопросы в терминале.",
++  "anetComponents.agents.switch.decisions": "Решения на сопряжённых устройствах",
++  "anetComponents.agents.switch.decisions.description":
++    "Запросы разрешений, вопросы и подтверждения планов Claude Code передаются на сопряжённые устройства. Если ответа нет, Claude Code задаёт вопрос в терминале.",
++  "anetComponents.agents.switch.progress": "Ход выполнения и сообщения",
++  "anetComponents.agents.switch.progress.description":
++    "Каждый ход сеанса Claude Code становится задачей с ключевыми этапами и результатом, а сообщения владельца передаются в сеанс.",
++  "anetComponents.agents.switch.tools": "Инструменты для агента",
++  "anetComponents.agents.switch.tools.description":
++    "Регистрирует MCP-сервер ANet Inbox для Claude Code, чтобы агент мог сам отправлять уведомления, задавать вопросы и сообщать о своих задачах.",
++  "anetComponents.agents.partial": "Установлено частично",
++  "anetComponents.agents.update.description":
++    "Установленные подключения отличаются от подключений этой версии ANet Inbox.",
++  "anetComponents.agents.update.hooks": "Обновить хуки",
++  "anetComponents.agents.update.mcp": "Обновить регистрацию MCP",
++  "anetComponents.agents.confirm.title.hooksInstall": "Установить хуки ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUninstall": "Удалить хуки ANet Inbox",
++  "anetComponents.agents.confirm.title.hooksUpdate": "Обновить хуки ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpInstall": "Зарегистрировать MCP-сервер ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUninstall": "Удалить MCP-сервер ANet Inbox",
++  "anetComponents.agents.confirm.title.mcpUpdate": "Обновить MCP-сервер ANet Inbox",
++  "anetComponents.agents.confirm.description":
++    "Ниже показано изменение в точности так, как его сообщает ANet Inbox. Все остальные записи и настройки сохраняются.",
++  "anetComponents.agents.confirm.replanned":
++    "Файлы изменились после подготовки изменения, и ничего не применено. Ниже показано новое изменение.",
++  "anetComponents.agents.confirm.apply": "Применить изменение",
++  "anetComponents.agents.change.file": "Файл",
++  "anetComponents.agents.change.profiles": "Профили",
++  "anetComponents.agents.change.scope": "Область действия",
++  "anetComponents.agents.change.backup": "Копия текущего файла сохраняется рядом с ним.",
++  "anetComponents.agents.change.nothing":
++    "Изменений нет: конфигурация уже соответствует запрошенной.",
++  "anetComponents.agents.change.remove": "Удаляемые записи: {count}",
++  "anetComponents.agents.change.add": "Добавляемые записи: {count}",
++  "anetComponents.agents.change.run": "Выполняемые команды: {count}",
++  "anetComponents.agents.change.entry": "профиль {profile}, лимит времени {timeout} с",
++  "anetComponents.agents.change.async": "выполняется в фоновом режиме",
++  "anetComponents.agents.outcome.done": "Изменение применено.",
++  "anetComponents.agents.outcome.failed": "Изменение не применено. {detail}",
++  "anetComponents.agents.outcome.unavailable":
++    "ANet Inbox не может выполнить это изменение. {detail}",
++  "anetComponents.agents.outcome.busy":
++    "Выполняется другое изменение. Повторите попытку после его завершения.",
++};
+diff --git a/packages/ui/src/anet-components/messages/tr-TR.ts b/packages/ui/src/anet-components/messages/tr-TR.ts
+new file mode 100644
+index 00000000..e3f29be8
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/tr-TR.ts
+@@ -0,0 +1,62 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"). Turkish copy; keys match en-US.ts. */
++export const anetAgentConnectionsMessagesTrTR: Record<string, string> = {
++  "anetComponents.agents.title": "Ajan bağlantıları",
++  "anetComponents.agents.description":
++    "Bu bilgisayardaki Claude Code'u ANet Inbox'a bağlar. Hiçbir şey otomatik olarak yüklenmez: her değişiklik eksiksiz gösterilir ve yalnızca onaydan sonra yapılır.",
++  "anetComponents.agents.loading": "Ajan bağlantıları okunuyor",
++  "anetComponents.agents.planning": "Değişiklik hazırlanıyor",
++  "anetComponents.agents.availability.inbox-missing":
++    "ANet Inbox yüklü değil. Ajanları bağlamak için ANet bileşenleri bölümünden yükleyin.",
++  "anetComponents.agents.availability.inbox-too-old":
++    "Yüklü ANet Inbox ajan bağlantıları sunmuyor. 0.2.0 veya daha yeni bir ANet Inbox sürümüne güncelleyin.",
++  "anetComponents.agents.availability.failed": "Ajan bağlantıları okunamadı. {detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}, {path} konumunda.",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code, {path} konumunda.",
++  "anetComponents.agents.claude.missing":
++    "Claude Code bu bilgisayarda bulunamadı. Claude Code için ayarlar yine de hazırlanabilir.",
++  "anetComponents.agents.settings.error": "Ayar dosyası {path} okunamadı: {detail}",
++  "anetComponents.agents.binaryMissing":
++    "Yüklü kancalar artık mevcut olmayan bir programı çağırıyor. Onarmak için kancaları güncelleyin.",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox çalışmıyor. ANet Inbox çalışana kadar Claude Code terminalde sorar.",
++  "anetComponents.agents.switch.decisions": "Eşlenmiş cihazlarda kararlar",
++  "anetComponents.agents.switch.decisions.description":
++    "Claude Code'un izin istekleri, soruları ve plan onayları eşlenmiş cihazlara gönderilir. Yanıt gelmezse Claude Code terminalde sorar.",
++  "anetComponents.agents.switch.progress": "İlerleme ve mesajlar",
++  "anetComponents.agents.switch.progress.description":
++    "Bir Claude Code oturumunun her turu, kilometre taşları ve sonucuyla birlikte bir görev olur; sahibin mesajları oturuma ulaşır.",
++  "anetComponents.agents.switch.tools": "Ajan için araçlar",
++  "anetComponents.agents.switch.tools.description":
++    "ANet Inbox MCP sunucusunu Claude Code için kaydeder; böylece ajan bildirim gönderebilir, soru sorabilir ve görevlerini kendisi bildirebilir.",
++  "anetComponents.agents.partial": "Kısmen yüklü",
++  "anetComponents.agents.update.description":
++    "Yüklü bağlantılar, bu ANet Inbox sürümünün bağlantılarından farklı.",
++  "anetComponents.agents.update.hooks": "Kancaları güncelle",
++  "anetComponents.agents.update.mcp": "MCP kaydını güncelle",
++  "anetComponents.agents.confirm.title.hooksInstall": "ANet Inbox kancalarını yükle",
++  "anetComponents.agents.confirm.title.hooksUninstall": "ANet Inbox kancalarını kaldır",
++  "anetComponents.agents.confirm.title.hooksUpdate": "ANet Inbox kancalarını güncelle",
++  "anetComponents.agents.confirm.title.mcpInstall": "ANet Inbox MCP sunucusunu kaydet",
++  "anetComponents.agents.confirm.title.mcpUninstall": "ANet Inbox MCP sunucusunu kaldır",
++  "anetComponents.agents.confirm.title.mcpUpdate": "ANet Inbox MCP sunucusunu güncelle",
++  "anetComponents.agents.confirm.description":
++    "ANet Inbox tarafından bildirilen değişiklik tam olarak aşağıdadır. Diğer tüm girdiler ve ayarlar korunur.",
++  "anetComponents.agents.confirm.replanned":
++    "Değişiklik hazırlandıktan sonra dosyalar değişti ve hiçbir şey uygulanmadı. Yeni değişiklik aşağıdadır.",
++  "anetComponents.agents.confirm.apply": "Değişikliği uygula",
++  "anetComponents.agents.change.file": "Dosya",
++  "anetComponents.agents.change.profiles": "Profiller",
++  "anetComponents.agents.change.scope": "Kapsam",
++  "anetComponents.agents.change.backup": "Geçerli dosyanın bir kopyası aynı klasörde saklanır.",
++  "anetComponents.agents.change.nothing": "Hiçbir şey değişmez: yapılandırma zaten istendiği gibi.",
++  "anetComponents.agents.change.remove": "Kaldırılacak girdiler: {count}",
++  "anetComponents.agents.change.add": "Eklenecek girdiler: {count}",
++  "anetComponents.agents.change.run": "Çalıştırılacak komutlar: {count}",
++  "anetComponents.agents.change.entry": "profil {profile}, süre sınırı {timeout} sn",
++  "anetComponents.agents.change.async": "arka planda çalışır",
++  "anetComponents.agents.outcome.done": "Değişiklik uygulandı.",
++  "anetComponents.agents.outcome.failed": "Değişiklik uygulanmadı. {detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox bu değişikliği yapamıyor. {detail}",
++  "anetComponents.agents.outcome.busy":
++    "Başka bir değişiklik sürüyor. Tamamlandığında yeniden deneyin.",
++};
+diff --git a/packages/ui/src/anet-components/messages/zh-CN.ts b/packages/ui/src/anet-components/messages/zh-CN.ts
+new file mode 100644
+index 00000000..ff01e252
+--- /dev/null
++++ b/packages/ui/src/anet-components/messages/zh-CN.ts
+@@ -0,0 +1,58 @@
++/** Agent connections card (specs/anet-components.md, "Agent connections"), Simplified Chinese copy. Keys match en-US.ts. */
++export const anetAgentConnectionsMessagesZhCN: Record<string, string> = {
++  "anetComponents.agents.title": "Agent 连接",
++  "anetComponents.agents.description":
++    "将这台电脑上的 Claude Code 连接到 ANet Inbox。不会自动安装任何内容：每项更改均完整显示，仅在确认后执行。",
++  "anetComponents.agents.loading": "正在读取 Agent 连接",
++  "anetComponents.agents.planning": "正在准备更改",
++  "anetComponents.agents.availability.inbox-missing":
++    "未安装 ANet Inbox。如需连接 Agent，请在 ANet 组件中安装 ANet Inbox。",
++  "anetComponents.agents.availability.inbox-too-old":
++    "已安装的 ANet Inbox 不提供 Agent 连接。请将 ANet Inbox 更新至 0.2.0 或更高版本。",
++  "anetComponents.agents.availability.failed": "无法读取 Agent 连接。{detail}",
++  "anetComponents.agents.claude.found": "Claude Code {version}，位于 {path}。",
++  "anetComponents.agents.claude.foundUnversioned": "Claude Code，位于 {path}。",
++  "anetComponents.agents.claude.missing": "在这台电脑上未找到 Claude Code。仍可为其准备设置。",
++  "anetComponents.agents.settings.error": "无法读取设置文件 {path}：{detail}",
++  "anetComponents.agents.binaryMissing": "已安装的 Hook 所调用的程序已不存在。请更新 Hook 以修复。",
++  "anetComponents.agents.inboxStopped":
++    "ANet Inbox 未运行。在其运行之前，Claude Code 将在终端中询问。",
++  "anetComponents.agents.switch.decisions": "在已配对的设备上决定",
++  "anetComponents.agents.switch.decisions.description":
++    "Claude Code 的权限请求、问题与计划审批将发送到已配对的设备。如未获回答，Claude Code 将在终端中询问。",
++  "anetComponents.agents.switch.progress": "进度与消息",
++  "anetComponents.agents.switch.progress.description":
++    "Claude Code 会话的每一轮都将成为一个任务，并附带其里程碑与结果；本人发送的消息也会送达该会话。",
++  "anetComponents.agents.switch.tools": "供 Agent 使用的工具",
++  "anetComponents.agents.switch.tools.description":
++    "为 Claude Code 注册 ANet Inbox MCP 服务器，使 Agent 能够自行发送通知、提出问题并报告其任务。",
++  "anetComponents.agents.partial": "已部分安装",
++  "anetComponents.agents.update.description": "已安装的连接与此版本 ANet Inbox 提供的连接不一致。",
++  "anetComponents.agents.update.hooks": "更新 Hook",
++  "anetComponents.agents.update.mcp": "更新 MCP 注册",
++  "anetComponents.agents.confirm.title.hooksInstall": "安装 ANet Inbox Hook",
++  "anetComponents.agents.confirm.title.hooksUninstall": "移除 ANet Inbox Hook",
++  "anetComponents.agents.confirm.title.hooksUpdate": "更新 ANet Inbox Hook",
++  "anetComponents.agents.confirm.title.mcpInstall": "注册 ANet Inbox MCP 服务器",
++  "anetComponents.agents.confirm.title.mcpUninstall": "移除 ANet Inbox MCP 服务器",
++  "anetComponents.agents.confirm.title.mcpUpdate": "更新 ANet Inbox MCP 服务器",
++  "anetComponents.agents.confirm.description":
++    "以下为 ANet Inbox 报告的确切更改。其他所有条目与设置均保持不变。",
++  "anetComponents.agents.confirm.replanned":
++    "准备更改后相关文件发生了变化，因此未应用任何更改。以下为新的更改。",
++  "anetComponents.agents.confirm.apply": "应用更改",
++  "anetComponents.agents.change.file": "文件",
++  "anetComponents.agents.change.profiles": "Profile",
++  "anetComponents.agents.change.scope": "作用域",
++  "anetComponents.agents.change.backup": "当前文件的副本将保留在同一文件夹中。",
++  "anetComponents.agents.change.nothing": "无需更改：配置已符合要求。",
++  "anetComponents.agents.change.remove": "将移除的条目：{count}",
++  "anetComponents.agents.change.add": "将添加的条目：{count}",
++  "anetComponents.agents.change.run": "将运行的命令：{count}",
++  "anetComponents.agents.change.entry": "Profile {profile}，时限 {timeout} 秒",
++  "anetComponents.agents.change.async": "在后台运行",
++  "anetComponents.agents.outcome.done": "更改已应用。",
++  "anetComponents.agents.outcome.failed": "更改未应用。{detail}",
++  "anetComponents.agents.outcome.unavailable": "ANet Inbox 无法执行此更改。{detail}",
++  "anetComponents.agents.outcome.busy": "另一项更改正在进行。请在其完成后重试。",
++};
+diff --git a/packages/ui/src/anet-components/ui/ANetAgentConnectionsCard.tsx b/packages/ui/src/anet-components/ui/ANetAgentConnectionsCard.tsx
+new file mode 100644
+index 00000000..32850d44
+--- /dev/null
++++ b/packages/ui/src/anet-components/ui/ANetAgentConnectionsCard.tsx
+@@ -0,0 +1,433 @@
++import { CircleAlert, Info, Minus, Plus, RefreshCw, TerminalSquare } from "lucide-react";
++import type {
++  ANetAgentConnectionPlan,
++  ANetAgentConnections,
++  IANetComponentsService,
++} from "@/anet-components/contract.js";
++import {
++  useANetAgentConnections,
++  type ANetAgentConnectionPending,
++  type ANetAgentConnectionsController,
++} from "@/anet-components/app/useANetAgentConnections.js";
++import {
++  connectionChangeRowsOf,
++  connectionChangeTitleOf,
++  connectionRequestOf,
++  connectionSwitchStateOf,
++  connectionUpdatesOf,
++  type ANetConnectionChangeRow,
++  type ANetConnectionSwitch,
++} from "@/anet-components/domain/agentConnections.js";
++import {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog.js";
++import { Button } from "@/components/ui/button.js";
++import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
++import { Spinner } from "@/components/ui/spinner.js";
++import { Switch } from "@/components/ui/switch.js";
++import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++
++const SWITCHES: readonly ANetConnectionSwitch[] = ["decisions", "progress", "tools"];
++
++function matcherText(matcher: string | null): string {
++  return matcher === null || matcher === "" ? "" : ` (${matcher})`;
++}
++
++function ChangeRow({ row }: { row: ANetConnectionChangeRow }) {
++  const { intl } = useANetOneIntl();
++  const Icon = row.kind === "remove" ? Minus : row.kind === "add" ? Plus : TerminalSquare;
++  return (
++    <li className="flex items-start gap-2 py-1.5" data-change={row.kind}>
++      <Icon className="mt-0.5 size-3.5 shrink-0 text-foreground-subtle" aria-hidden="true" />
++      <div className="flex min-w-0 flex-col gap-0.5">
++        {row.kind === "run" ? null : (
++          <span className="text-ui-sm text-foreground">
++            {row.event}
++            {matcherText(row.matcher)}
++            {row.kind === "add"
++              ? ` · ${intl.formatMessage(
++                  { id: "anetComponents.agents.change.entry" },
++                  { profile: row.profile, timeout: String(row.timeout) },
++                )}${row.async ? ` · ${intl.formatMessage({ id: "anetComponents.agents.change.async" })}` : ""}`
++              : null}
++          </span>
++        )}
++        <code className="break-all font-mono text-ui-xs text-foreground-subtle">{row.command}</code>
++      </div>
++    </li>
++  );
++}
++
++/**
++ * Every change of a plan, as ANet Inbox reported it from `--dry-run --json`: the file, the backup,
++ * the entries removed and added with their commands, and the commands run. Exported for tests.
++ */
++export function AgentConnectionChanges({ plan }: { plan: ANetAgentConnectionPlan }) {
++  const { intl } = useANetOneIntl();
++  const rows = connectionChangeRowsOf(plan);
++  const groups = (["remove", "add", "run"] as const)
++    .map((kind) => ({ kind, rows: rows.filter((row) => row.kind === kind) }))
++    .filter((group) => group.rows.length > 0);
++  return (
++    <div className="flex flex-col gap-3" data-testid="anet-agent-connection-changes">
++      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ui-sm">
++        <dt className="text-foreground-subtle">
++          {intl.formatMessage({ id: "anetComponents.agents.change.file" })}
++        </dt>
++        <dd className="min-w-0 break-all font-mono text-ui-xs text-foreground">{plan.file}</dd>
++        {plan.target === "hooks" && plan.action === "install" ? (
++          <>
++            <dt className="text-foreground-subtle">
++              {intl.formatMessage({ id: "anetComponents.agents.change.profiles" })}
++            </dt>
++            <dd className="font-mono text-ui-xs text-foreground">{plan.profiles.join(", ")}</dd>
++          </>
++        ) : null}
++        {plan.scope ? (
++          <>
++            <dt className="text-foreground-subtle">
++              {intl.formatMessage({ id: "anetComponents.agents.change.scope" })}
++            </dt>
++            <dd className="font-mono text-ui-xs text-foreground">{plan.scope}</dd>
++          </>
++        ) : null}
++      </dl>
++      {plan.nothing ? (
++        <p className="text-ui-sm text-foreground">
++          {intl.formatMessage({ id: "anetComponents.agents.change.nothing" })}
++        </p>
++      ) : (
++        <>
++          {plan.backup ? (
++            <p className="text-ui-sm text-foreground-subtle">
++              {intl.formatMessage({ id: "anetComponents.agents.change.backup" })}
++            </p>
++          ) : null}
++          {groups.map((group) => (
++            <section key={group.kind} className="flex flex-col gap-1">
++              <h4 className="text-ui-sm font-medium text-foreground">
++                {intl.formatMessage(
++                  { id: `anetComponents.agents.change.${group.kind}` },
++                  { count: String(group.rows.length) },
++                )}
++              </h4>
++              <ul className="flex flex-col divide-y divide-border">
++                {group.rows.map((row, index) => (
++                  <ChangeRow key={`${group.kind}-${index}`} row={row} />
++                ))}
++              </ul>
++            </section>
++          ))}
++        </>
++      )}
++    </div>
++  );
++}
++
++function ConfirmDialog({
++  pending,
++  working,
++  onCancel,
++  onConfirm,
++}: {
++  pending: ANetAgentConnectionPending | null;
++  working: boolean;
++  onCancel: () => void;
++  onConfirm: () => void;
++}) {
++  const { intl } = useANetOneIntl();
++  const nothing = pending?.plan.nothing ?? false;
++  return (
++    <AlertDialog
++      open={pending !== null}
++      onOpenChange={(next) => {
++        if (!next && !working) onCancel();
++      }}
++    >
++      <AlertDialogContent
++        data-testid="anet-agent-connection-confirm-dialog"
++        className="flex max-h-[85vh] flex-col gap-4 sm:max-w-2xl"
++      >
++        <AlertDialogHeader>
++          <AlertDialogTitle>
++            {pending
++              ? intl.formatMessage({ id: connectionChangeTitleOf(pending.request, pending.update) })
++              : null}
++          </AlertDialogTitle>
++          <AlertDialogDescription>
++            {intl.formatMessage({
++              id: pending?.replanned
++                ? "anetComponents.agents.confirm.replanned"
++                : "anetComponents.agents.confirm.description",
++            })}
++          </AlertDialogDescription>
++        </AlertDialogHeader>
++        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
++          {pending ? <AgentConnectionChanges plan={pending.plan} /> : null}
++        </div>
++        <AlertDialogFooter>
++          <AlertDialogCancel type="button" size="sm" disabled={working}>
++            {intl.formatMessage({ id: nothing ? "common.close" : "common.cancel" })}
++          </AlertDialogCancel>
++          {nothing ? null : (
++            <AlertDialogAction
++              type="button"
++              data-testid="anet-agent-connection-confirm"
++              disabled={working}
++              onClick={(event) => {
++                // The dialog stays open until the change is applied or replanned.
++                event.preventDefault();
++                onConfirm();
++              }}
++            >
++              {working ? <Spinner className="size-3.5" /> : null}
++              {intl.formatMessage({ id: "anetComponents.agents.confirm.apply" })}
++            </AlertDialogAction>
++          )}
++        </AlertDialogFooter>
++      </AlertDialogContent>
++    </AlertDialog>
++  );
++}
++
++function StateNote({ connections }: { connections: ANetAgentConnections }) {
++  const { intl } = useANetOneIntl();
++  const notes: string[] = [];
++  if (connections.claude) {
++    notes.push(
++      intl.formatMessage(
++        {
++          id: connections.claude.version
++            ? "anetComponents.agents.claude.found"
++            : "anetComponents.agents.claude.foundUnversioned",
++        },
++        { version: connections.claude.version ?? "", path: connections.claude.path },
++      ),
++    );
++  } else {
++    notes.push(intl.formatMessage({ id: "anetComponents.agents.claude.missing" }));
++  }
++  if (connections.settings?.error) {
++    notes.push(
++      intl.formatMessage(
++        { id: "anetComponents.agents.settings.error" },
++        { path: connections.settings.path, detail: connections.settings.error },
++      ),
++    );
++  }
++  if (connections.hooks.length > 0 && !connections.binaryFound) {
++    notes.push(intl.formatMessage({ id: "anetComponents.agents.binaryMissing" }));
++  }
++  if ((connections.hooks.length > 0 || connections.mcp?.registered) && !connections.inboxRunning) {
++    notes.push(intl.formatMessage({ id: "anetComponents.agents.inboxStopped" }));
++  }
++  return (
++    <ul className="flex flex-col gap-1">
++      {notes.map((note) => (
++        <li key={note} className="flex items-start gap-2 text-ui-sm text-foreground-subtle">
++          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
++          <span className="min-w-0 break-words">{note}</span>
++        </li>
++      ))}
++    </ul>
++  );
++}
++
++function SwitchRow({
++  name,
++  connections,
++  controller,
++}: {
++  name: ANetConnectionSwitch;
++  connections: ANetAgentConnections;
++  controller: ANetAgentConnectionsController;
++}) {
++  const { intl } = useANetOneIntl();
++  const state = connectionSwitchStateOf(connections, name);
++  const label = intl.formatMessage({ id: `anetComponents.agents.switch.${name}` });
++  return (
++    <li
++      className="flex items-start justify-between gap-4 py-2.5"
++      data-switch={name}
++      data-state={state}
++    >
++      <div className="flex min-w-0 flex-col gap-0.5">
++        <span className="text-ui-base text-foreground">{label}</span>
++        <span className="text-ui-sm text-foreground-subtle">
++          {intl.formatMessage({ id: `anetComponents.agents.switch.${name}.description` })}
++        </span>
++        {state === "partial" ? (
++          <span className="text-ui-sm text-foreground">
++            {intl.formatMessage({ id: "anetComponents.agents.partial" })}
++          </span>
++        ) : null}
++      </div>
++      <Switch
++        aria-label={label}
++        data-testid={`anet-agent-connection-${name}`}
++        checked={state !== "off"}
++        disabled={controller.working || controller.pending !== null}
++        onCheckedChange={(on) =>
++          void controller.propose(connectionRequestOf(connections, name, on), false)
++        }
++      />
++    </li>
++  );
++}
++
++/**
++ * Agent connections (specs/anet-components.md): ANet Inbox's hooks and MCP server for Claude Code.
++ * The state is ANet Inbox's own report; a switch or Update plans the change with ANet Inbox and
++ * opens one confirmation that lists exactly that change. Nothing is installed automatically.
++ */
++export function ANetAgentConnectionsCard({
++  service,
++  active,
++}: {
++  service: IANetComponentsService;
++  active: boolean;
++}) {
++  const { intl } = useANetOneIntl();
++  const controller = useANetAgentConnections(service, active);
++  const { connections } = controller;
++  if (connections?.availability === "unsupported") return null;
++  const updates = connections?.availability === "available" ? connectionUpdatesOf(connections) : [];
++
++  return (
++    <Card
++      data-testid="anet-agent-connections"
++      data-availability={connections?.availability ?? "loading"}
++    >
++      <CardHeader>
++        <CardTitle>{intl.formatMessage({ id: "anetComponents.agents.title" })}</CardTitle>
++        <CardDescription>
++          {intl.formatMessage({ id: "anetComponents.agents.description" })}
++        </CardDescription>
++      </CardHeader>
++      <CardContent className="flex flex-col gap-4">
++        {connections === null ? (
++          controller.loadError ? (
++            <div className="flex flex-col gap-2">
++              <p className="text-ui-sm text-foreground">
++                {intl.formatMessage(
++                  { id: "anetComponents.agents.availability.failed" },
++                  { detail: controller.loadError },
++                )}
++              </p>
++              <Button
++                type="button"
++                variant="outline"
++                size="sm"
++                className="w-fit"
++                onClick={controller.refresh}
++              >
++                <RefreshCw aria-hidden="true" />
++                {intl.formatMessage({ id: "anetComponents.retry" })}
++              </Button>
++            </div>
++          ) : (
++            <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
++              <Spinner className="size-3.5" />
++              {intl.formatMessage({ id: "anetComponents.agents.loading" })}
++            </div>
++          )
++        ) : connections.availability !== "available" ? (
++          <div className="flex flex-col gap-2">
++            <p className="flex items-start gap-2 text-ui-sm text-foreground-subtle">
++              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
++              <span>
++                {intl.formatMessage(
++                  { id: `anetComponents.agents.availability.${connections.availability}` },
++                  { detail: connections.detail ?? "" },
++                )}
++              </span>
++            </p>
++            <Button
++              type="button"
++              variant="outline"
++              size="sm"
++              className="w-fit"
++              onClick={controller.refresh}
++            >
++              <RefreshCw aria-hidden="true" />
++              {intl.formatMessage({ id: "anetComponents.retry" })}
++            </Button>
++          </div>
++        ) : (
++          <>
++            <StateNote connections={connections} />
++            <ul className="flex flex-col divide-y divide-border">
++              {SWITCHES.map((name) => (
++                <SwitchRow
++                  key={name}
++                  name={name}
++                  connections={connections}
++                  controller={controller}
++                />
++              ))}
++            </ul>
++            {updates.length > 0 ? (
++              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2.5">
++                <span className="text-ui-sm text-foreground">
++                  {intl.formatMessage({ id: "anetComponents.agents.update.description" })}
++                </span>
++                <div className="flex gap-2">
++                  {updates.map((request) => (
++                    <Button
++                      key={request.target}
++                      type="button"
++                      variant="outline"
++                      size="sm"
++                      disabled={controller.working || controller.pending !== null}
++                      data-testid={`anet-agent-connection-update-${request.target}`}
++                      onClick={() => void controller.propose(request, true)}
++                    >
++                      {intl.formatMessage({ id: `anetComponents.agents.update.${request.target}` })}
++                    </Button>
++                  ))}
++                </div>
++              </div>
++            ) : null}
++          </>
++        )}
++        {controller.working && controller.pending === null ? (
++          <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
++            <Spinner className="size-3.5" />
++            {intl.formatMessage({ id: "anetComponents.agents.planning" })}
++          </div>
++        ) : null}
++        {controller.outcome ? (
++          <p
++            className="flex items-start gap-2 text-ui-sm text-foreground"
++            role="status"
++            data-testid="anet-agent-connection-outcome"
++            data-outcome={controller.outcome.kind}
++          >
++            {controller.outcome.kind === "done" ? null : (
++              <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
++            )}
++            <span className="min-w-0 break-words">
++              {intl.formatMessage(
++                { id: `anetComponents.agents.outcome.${controller.outcome.kind}` },
++                { detail: controller.outcome.detail ?? "" },
++              )}
++            </span>
++          </p>
++        ) : null}
++      </CardContent>
++      <ConfirmDialog
++        pending={controller.pending}
++        working={controller.working}
++        onCancel={controller.dismiss}
++        onConfirm={() => void controller.confirm()}
++      />
++    </Card>
++  );
++}
+diff --git a/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx b/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
+index 84e51ce0..b42a0f85 100644
+--- a/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
++++ b/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
+@@ -52,6 +52,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
+ import { Spinner } from "@/components/ui/spinner.js";
+ import { Switch } from "@/components/ui/switch.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { ANetAgentConnectionsCard } from "@/anet-components/ui/ANetAgentConnectionsCard.js";
+ import { StatusDot, type StatusDotTone } from "@/settings/StatusDot.js";
+ 
+ /** 形状表达状态（品牌规则：不只靠颜色）：实心点、次要色实心点、空心圈，旁边的文字说明含义。 */
+@@ -657,8 +658,9 @@ function LocalCoreCard({
+ }
+ 
+ /**
+- * ANet 页的「组件」分区（specs/anet-components.md）：本机核心（内置，见 LocalCoreCard），以及 anet 与
+- * ANet Inbox 的版本、状态、位置与安装、修复、卸载和「自动安装和更新 ANet 组件」开关。卸载需要确认。
++ * ANet 页的「组件」分区（specs/anet-components.md）：本机核心（内置，见 LocalCoreCard），anet 与
++ * ANet Inbox 的版本、状态、位置与安装、修复、卸载和「自动安装和更新 ANet 组件」开关（卸载需要确认），
++ * 以及 Claude Code 的 Agent 连接（ANetAgentConnectionsCard）。
+  */
+ export function ANetComponentsSection({ service, active }: ANetComponentsSectionProps) {
+   const { intl } = useANetOneIntl();
+@@ -767,6 +769,7 @@ export function ANetComponentsSection({ service, active }: ANetComponentsSection
+           }}
+         />
+       </Card>
++      <ANetAgentConnectionsCard service={service} active={active} />
+     </div>
+   );
+ }
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 325917de..d1625fc9 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-US.js";
+ import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
+ import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
+ import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
+@@ -8293,6 +8294,7 @@ const enUS: Record<string, string> = {
+     "Permission for {tool} was denied on a paired device through ANet Inbox.",
+   ...anetServicesMessagesEnUS,
+   ...anetLinkTasksMessagesEnUS,
++  ...anetAgentConnectionsMessagesEnUS,
+   ...securityControlMessagesEnUS,
+   ...developerMessagesEnUS,
+ };
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index 843b3a08..28cb374e 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesEsES } from "@/anet-components/messages/es-ES.js";
+ import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
+ import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
+ import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
+@@ -8418,6 +8419,7 @@ const esES: Record<string, string> = {
+     "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
+   ...anetServicesMessagesEsES,
+   ...anetLinkTasksMessagesEsES,
++  ...anetAgentConnectionsMessagesEsES,
+   ...securityControlMessagesEsES,
+   ...developerMessagesEsES,
+ };
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index e5c09f2c..632af691 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesHiIN } from "@/anet-components/messages/hi-IN.js";
+ import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
+ import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
+ import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
+@@ -8013,6 +8014,7 @@ const hiIN: Record<string, string> = {
+     "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
+   ...anetServicesMessagesHiIN,
+   ...anetLinkTasksMessagesHiIN,
++  ...anetAgentConnectionsMessagesHiIN,
+   ...securityControlMessagesHiIN,
+   ...developerMessagesHiIN,
+ };
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 4000752d..da89292a 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesIdID } from "@/anet-components/messages/id-ID.js";
+ import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
+ import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
+ import { securityControlMessagesIdID } from "@/settings/security-control/messages/id-ID.js";
+@@ -8292,6 +8293,7 @@ const idID: Record<string, string> = {
+     "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
+   ...anetServicesMessagesIdID,
+   ...anetLinkTasksMessagesIdID,
++  ...anetAgentConnectionsMessagesIdID,
+   ...securityControlMessagesIdID,
+   ...developerMessagesIdID,
+ };
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 312ec576..9324641d 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-JP.js";
+ import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
+ import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
+ import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
+@@ -7910,6 +7911,7 @@ const jaJP: Record<string, string> = {
+     "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
+   ...anetServicesMessagesJaJP,
+   ...anetLinkTasksMessagesJaJP,
++  ...anetAgentConnectionsMessagesJaJP,
+   ...securityControlMessagesJaJP,
+   ...developerMessagesJaJP,
+ };
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index c8876344..0cc33a7a 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-KR.js";
+ import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
+ import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
+ import { securityControlMessagesKoKR } from "@/settings/security-control/messages/ko-KR.js";
+@@ -7715,6 +7716,7 @@ const koKR: Record<string, string> = {
+     "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 거부되었습니다.",
+   ...anetServicesMessagesKoKR,
+   ...anetLinkTasksMessagesKoKR,
++  ...anetAgentConnectionsMessagesKoKR,
+   ...securityControlMessagesKoKR,
+   ...developerMessagesKoKR,
+ };
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index e0fc85ee..9310ab85 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesPtBR } from "@/anet-components/messages/pt-BR.js";
+ import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
+ import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
+ import { securityControlMessagesPtBR } from "@/settings/security-control/messages/pt-BR.js";
+@@ -8359,6 +8360,7 @@ const ptBR: Record<string, string> = {
+     "A permissão para {tool} foi negada em um dispositivo pareado pelo ANet Inbox.",
+   ...anetServicesMessagesPtBR,
+   ...anetLinkTasksMessagesPtBR,
++  ...anetAgentConnectionsMessagesPtBR,
+   ...securityControlMessagesPtBR,
+   ...developerMessagesPtBR,
+ };
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 889b8741..02da218e 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesRuRU } from "@/anet-components/messages/ru-RU.js";
+ import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
+ import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
+ import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
+@@ -7873,6 +7874,7 @@ const ruRU: Record<string, string> = {
+     "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
+   ...anetServicesMessagesRuRU,
+   ...anetLinkTasksMessagesRuRU,
++  ...anetAgentConnectionsMessagesRuRU,
+   ...securityControlMessagesRuRU,
+   ...developerMessagesRuRU,
+ };
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index e12f6e26..d44b4a1d 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesTrTR } from "@/anet-components/messages/tr-TR.js";
+ import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
+ import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
+ import { securityControlMessagesTrTR } from "@/settings/security-control/messages/tr-TR.js";
+@@ -8300,6 +8301,7 @@ const trTR: Record<string, string> = {
+     "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
+   ...anetServicesMessagesTrTR,
+   ...anetLinkTasksMessagesTrTR,
++  ...anetAgentConnectionsMessagesTrTR,
+   ...securityControlMessagesTrTR,
+   ...developerMessagesTrTR,
+ };
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 36d7c536..fa5774f3 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -1,3 +1,4 @@
++import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-CN.js";
+ import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
+ import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
+ import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
+@@ -7863,6 +7864,7 @@ const zhCN: Record<string, string> = {
+     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
+   ...anetServicesMessagesZhCN,
+   ...anetLinkTasksMessagesZhCN,
++  ...anetAgentConnectionsMessagesZhCN,
+   ...securityControlMessagesZhCN,
+   ...developerMessagesZhCN,
+ };
+diff --git a/packages/ui/test/anetAgentConnections.test.ts b/packages/ui/test/anetAgentConnections.test.ts
+new file mode 100644
+index 00000000..baaecf3f
+--- /dev/null
++++ b/packages/ui/test/anetAgentConnections.test.ts
+@@ -0,0 +1,230 @@
++import { createElement, type ReactElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { describe, expect, it } from "vitest";
++import type { ANetAgentConnectionPlan, ANetAgentConnections } from "@/anet-components/contract.js";
++import {
++  connectionChangeRowsOf,
++  connectionChangeTitleOf,
++  connectionRequestOf,
++  connectionSwitchStateOf,
++  connectionUpdatesOf,
++} from "@/anet-components/domain/agentConnections.js";
++import { AgentConnectionChanges } from "@/anet-components/ui/ANetAgentConnectionsCard.js";
++import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
++
++/* The Agent connections card (specs/anet-components.md, "Agent connections"): switches stand for
++   ANet Inbox's hook profiles and MCP server, and the confirmation lists exactly the change that
++   ANet Inbox planned with --dry-run --json, nothing more and nothing less. */
++
++function connections(overrides: Partial<ANetAgentConnections> = {}): ANetAgentConnections {
++  return {
++    availability: "available",
++    detail: null,
++    claude: { path: "/usr/local/bin/claude", version: "2.1.0" },
++    settings: { path: "/home/o/.claude/settings.json", exists: true, error: null },
++    profiles: { decisions: "absent", progress: "absent", messages: "absent" },
++    hooks: [],
++    hooksCurrent: false,
++    binary: null,
++    binaryFound: false,
++    mcp: {
++      config: "/home/o/.claude.json",
++      scope: "user",
++      registered: false,
++      command: null,
++      args: [],
++      current: false,
++      error: null,
++    },
++    inboxRunning: true,
++    ...overrides,
++  };
++}
++
++const BIN = "/home/o/.local/bin/anet-inbox";
++
++/** A plan as the components service builds it from `hooks install … --dry-run --json`. */
++const HOOKS_PLAN: ANetAgentConnectionPlan = {
++  target: "hooks",
++  action: "install",
++  profiles: ["decisions", "progress", "messages"],
++  file: "/home/o/.claude/settings.json",
++  backup: true,
++  remove: [{ event: "PermissionRequest", matcher: "*", command: `'${BIN}' hook permission` }],
++  add: [
++    {
++      event: "PermissionRequest",
++      matcher: "*",
++      command: `'${BIN}' hook permission`,
++      profile: "decisions",
++      timeout: 600,
++      async: false,
++    },
++    {
++      event: "UserPromptSubmit",
++      matcher: null,
++      command: `'${BIN}' hook prompt`,
++      profile: "progress",
++      timeout: 10,
++      async: false,
++    },
++    {
++      event: "PostToolUse",
++      matcher: "TodoWrite|TaskUpdate",
++      command: `'${BIN}' hook milestone`,
++      profile: "progress",
++      timeout: 10,
++      async: true,
++    },
++  ],
++  scope: null,
++  run: [],
++  nothing: false,
++  fingerprint: "f1",
++};
++
++const MCP_PLAN: ANetAgentConnectionPlan = {
++  target: "mcp",
++  action: "install",
++  profiles: [],
++  file: "/home/o/.claude.json",
++  backup: false,
++  remove: [],
++  add: [],
++  scope: "user",
++  run: [
++    ["/usr/local/bin/claude", "mcp", "remove", "--scope", "user", "anet-inbox"],
++    ["/usr/local/bin/claude", "mcp", "add", "--scope", "user", "anet-inbox", "--", BIN, "mcp"],
++  ],
++  nothing: false,
++  fingerprint: "f2",
++};
++
++function render(element: ReactElement): string {
++  return renderToStaticMarkup(
++    createElement(ANetOneIntlProvider, { initialLocale: "en-US" }, element),
++  );
++}
++
++function decode(html: string): string {
++  return html
++    .replace(/&#x27;/g, "'")
++    .replace(/&quot;/g, '"')
++    .replace(/&lt;/g, "<")
++    .replace(/&gt;/g, ">")
++    .replace(/&amp;/g, "&");
++}
++
++describe("agent connection switches", () => {
++  it("reads each switch from ANet Inbox's own report", () => {
++    const state = connections({
++      profiles: { decisions: "installed", progress: "installed", messages: "absent" },
++      mcp: { ...connections().mcp!, registered: true },
++    });
++    expect(connectionSwitchStateOf(state, "decisions")).toBe("on");
++    expect(connectionSwitchStateOf(state, "progress")).toBe("partial");
++    expect(connectionSwitchStateOf(state, "tools")).toBe("on");
++    expect(connectionSwitchStateOf(connections(), "decisions")).toBe("off");
++  });
++
++  it("changes one switch and keeps the others", () => {
++    const decisionsOnly = connections({
++      profiles: { decisions: "installed", progress: "absent", messages: "absent" },
++    });
++    expect(connectionRequestOf(decisionsOnly, "progress", true)).toEqual({
++      target: "hooks",
++      action: "install",
++      profiles: ["decisions", "progress", "messages"],
++    });
++    expect(connectionRequestOf(decisionsOnly, "decisions", false)).toEqual({
++      target: "hooks",
++      action: "uninstall",
++    });
++    expect(connectionRequestOf(decisionsOnly, "tools", true)).toEqual({
++      target: "mcp",
++      action: "install",
++    });
++  });
++
++  it("offers an update only for installed connections that are not current", () => {
++    expect(connectionUpdatesOf(connections())).toEqual([]);
++    const stale = connections({
++      profiles: { decisions: "installed", progress: "absent", messages: "absent" },
++      hooks: [{ event: "PermissionRequest", matcher: "*", command: "anet-inbox hook permission" }],
++      hooksCurrent: false,
++      mcp: { ...connections().mcp!, registered: true, current: false },
++    });
++    expect(connectionUpdatesOf(stale)).toEqual([
++      { target: "hooks", action: "install", profiles: ["decisions"] },
++      { target: "mcp", action: "install" },
++    ]);
++    expect(connectionChangeTitleOf({ target: "hooks", action: "install" }, true)).toBe(
++      "anetComponents.agents.confirm.title.hooksUpdate",
++    );
++  });
++});
++
++describe("the confirmation of a change", () => {
++  it("lists every entry removed and added, in the plan's order", () => {
++    expect(connectionChangeRowsOf(HOOKS_PLAN).map((row) => [row.kind, row.command])).toEqual([
++      ["remove", `'${BIN}' hook permission`],
++      ["add", `'${BIN}' hook permission`],
++      ["add", `'${BIN}' hook prompt`],
++      ["add", `'${BIN}' hook milestone`],
++    ]);
++  });
++
++  it("shows exactly the dry-run change of the hooks", () => {
++    const html = render(createElement(AgentConnectionChanges, { plan: HOOKS_PLAN }));
++    const text = decode(html);
++    expect(text).toContain(HOOKS_PLAN.file);
++    expect(text).toContain("decisions, progress, messages");
++    expect(text).toContain("A copy of the current file is kept beside it.");
++    expect(text).toContain("Entries to remove: 1");
++    expect(text).toContain("Entries to add: 3");
++    // One row per change, and every command exactly as planned.
++    expect(html.match(/data-change="remove"/g)).toHaveLength(1);
++    expect(html.match(/data-change="add"/g)).toHaveLength(3);
++    expect(html.match(/data-change="run"/g)).toBeNull();
++    const commands = [...text.matchAll(/<code[^>]*>([^<]*)<\/code>/g)].map((match) => match[1]);
++    expect(commands).toEqual([
++      ...HOOKS_PLAN.remove.map((entry) => entry.command),
++      ...HOOKS_PLAN.add.map((entry) => entry.command),
++    ]);
++    expect(text).toContain(
++      "PostToolUse (TodoWrite|TaskUpdate) · profile progress, time limit 10 s",
++    );
++    expect(text).toContain("runs in the background");
++  });
++
++  it("shows exactly the commands of an MCP registration", () => {
++    const text = decode(render(createElement(AgentConnectionChanges, { plan: MCP_PLAN })));
++    const commands = [...text.matchAll(/<code[^>]*>([^<]*)<\/code>/g)].map((match) => match[1]);
++    expect(commands).toEqual([
++      "/usr/local/bin/claude mcp remove --scope user anet-inbox",
++      `/usr/local/bin/claude mcp add --scope user anet-inbox -- ${BIN} mcp`,
++    ]);
++    expect(text).toContain("Commands to run: 2");
++    expect(text).not.toContain("A copy of the current file");
++  });
++
++  it("says that nothing changes when the plan is empty", () => {
++    const text = decode(
++      render(
++        createElement(AgentConnectionChanges, { plan: { ...MCP_PLAN, run: [], nothing: true } }),
++      ),
++    );
++    expect(text).toContain("Nothing changes: the configuration is already as requested.");
++    expect(text).not.toContain("<code");
++  });
++
++  it("quotes words of a command that a shell would split", () => {
++    const rows = connectionChangeRowsOf({
++      ...MCP_PLAN,
++      run: [["/Applications/Claude Code/claude", "mcp", "add", "it's"]],
++    });
++    expect(rows).toEqual([
++      { kind: "run", command: `'/Applications/Claude Code/claude' mcp add 'it'\\''s'` },
++    ]);
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index e98d3990..b1a08a18 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -182,6 +182,7 @@
+   "packages/server/test/tsupConfig.test.ts",
+   "packages/services/test/agentProcessExit.test.ts",
+   "packages/services/test/anetComponentsService.test.ts",
++  "packages/services/test/anetComponentsAgentConnections.test.ts",
+   "packages/services/test/agentRuntimeIdTaskRows.test.ts",
+   "packages/services/test/anetInboxClient.test.ts",
+   "packages/services/test/anetInboxService.test.ts",
+@@ -210,6 +211,7 @@
+   "packages/shared/test/themeIds.test.ts",
+   "packages/shared/test/webRemoteControlEndpoints.test.ts",
+   "packages/ui/test/anetComponents.test.ts",
++  "packages/ui/test/anetAgentConnections.test.ts",
+   "packages/ui/test/anetLocalSections.test.ts",
+   "packages/ui/test/agentRuntimeIdCompat.test.ts",
+   "packages/ui/test/anetLink.test.ts",
+diff --git a/specs/anet-components.md b/specs/anet-components.md
+index da8cf196..f95ac127 100644
+--- a/specs/anet-components.md
++++ b/specs/anet-components.md
+@@ -26,6 +26,10 @@
+   affect the local core, which ANet One checks at every start.
+ - A component uninstalled through ANet One is not installed again automatically. Installing it
+   again through the section lifts that hold.
++- ANet Inbox's connections to Claude Code (its hooks and its MCP server) change Claude Code's
++  settings. They are never installed automatically: the section's Agent connections card plans
++  each change with ANet Inbox, shows exactly that change and applies it only after one
++  confirmation (see "Agent connections").
+ - An installed version that is equal to or newer than the carried one is never replaced by the
+   automatic run. Install leaves an equal version alone; Repair replaces an equal version whose
+   files differ from the carried copy. No action ever replaces a newer version.
+@@ -51,6 +55,7 @@
+ | Migration backup and record                                      | ANet One (`component-backups/`)                                      | `ANet Local.app`, `secrets.json`, `migration.json` (see below).                  |
+ | Automatic switch, uninstalled components, keep-running, restored | `<app config dir>/anet-components.json`                              | `version`, `automatic`, `uninstalledByOwner`, `coreKeepRunning`, `coreRestored`. |
+ | Progress of the current run, last core run and failure           | Host memory                                                          | Until the Host exits.                                                            |
++| Claude Code hooks and MCP registration                           | Claude Code's settings files, changed only by ANet Inbox's commands  | Nothing; every read runs `anet-inbox hooks status claude --json`.                |
+ 
+ - The Host service `anet-components` (`packages/services/src/anet-components`) is registered by
+   `createLocalServices` only in the `desktop-local` authority mode. Remote Hosts, the web server
+@@ -414,7 +419,7 @@ sequenceDiagram
+ 
+ ## Components section
+ 
+-`ANetComponentsSection` shows two cards:
++`ANetComponentsSection` shows three cards:
+ 
+ - Local core (macOS only; absent where the status is `unsupported`). One sentence states that the
+   local services run in the background as part of ANet One, also while no window is open; this is
+@@ -430,6 +435,7 @@ sequenceDiagram
+   Uninstall, and the automatic switch. Uninstall asks for confirmation and states where the
+   program goes and which data stays. After each action the section shows the result and, on
+   request, the steps.
++- Agent connections: Claude Code and ANet Inbox (see "Agent connections").
+ 
+ `ANetComponentsNotice` shows the first-launch notice and opens the section through
+ `onOpenComponents`. Both take the service from `useANetComponentsService()`. The section reads
+@@ -448,6 +454,46 @@ Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
+   The selected tab is kept for the window session. The offline notice of the core sections links
+   to the same tab.
+ 
++## Agent connections
++
++The Agent connections card (`ANetAgentConnectionsCard`) connects Claude Code on this computer to
++ANet Inbox. The components service runs ANet Inbox's own commands (`agentConnections.ts`); ANet
++One never edits a Claude Code settings file itself.
++
++| Operation                    | Command (`~/.local/bin/anet-inbox`, no shell)                                       |
++| ---------------------------- | ----------------------------------------------------------------------------------- |
++| `getAgentConnections`        | `hooks status claude --json`                                                        |
++| `previewAgentConnection`     | `hooks install claude --profile <profiles> --dry-run --json`, `hooks uninstall claude --dry-run --json`, `mcp install\|uninstall claude --scope user --dry-run --json` |
++| `applyAgentConnection`       | the same command with `--dry-run` again, then with `--yes --json`                   |
++
++- State. The card shows Claude Code's path and version (or that it was not found), the settings
++  file, three switches and their state (on, partly installed, off), and notes when the hooks
++  call a program that no longer exists, when the settings file cannot be read, and when ANet
++  Inbox is not running.
++- Switches. "Decisions on the paired devices" is the profile `decisions`; "Progress and
++  messages" is the profiles `progress` and `messages`; "Tools for the agent" is the MCP server,
++  registered for the user. A switch keeps the other switches as they are: turning one hook
++  switch on or off installs the resulting set of profiles, and turning the last one off removes
++  the hooks. When installed entries or the registration differ from those of the installed ANet
++  Inbox, Update hooks or Update MCP registration is offered.
++- One confirmation. A switch or Update first plans the change (`--dry-run --json`) and opens a
++  confirmation that lists exactly that plan: the file, the profiles or the scope, whether a
++  backup is kept, every entry removed and added with its event, matcher, profile, time limit and
++  command, and every command run. Nothing else is shown and nothing is changed before the
++  confirmation. When the plan is empty, the confirmation says that nothing changes and offers
++  Close only.
++- Applying. The service plans the change again and compares a fingerprint of the plan (every
++  field except the backup's time stamp) with the one confirmed. When they differ, nothing is
++  applied and the new plan is shown for confirmation. Otherwise it runs the command with
++  `--yes --json`, reads the state again and reports the result. One change runs at a time per
++  Host; a second request is answered `busy`.
++- Environment. The commands receive the components' command environment, Claude Code's local
++  installation directory on `PATH`, and `CLAUDE_CONFIG_DIR` when the Host has it, so that ANet
++  Inbox reads the same files as Claude Code.
++- Availability. Without ANet Inbox the card says so; an ANet Inbox without these commands
++  (before 0.2.0) is reported as too old; Windows shows no card.
++- Mobile remote control. The Components tab, and with it the card, is not offered on the phone.
++
+ ## Acceptance
+ 
+ 1. Installer tests against a temporary home directory, fake `anet` and `anet-inbox` scripts that
+@@ -473,9 +519,14 @@ Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
+ 4. Interface tests: row states and actions, the local core states and actions, restore
+    availability, result summaries, notice polling, announcement and wording, the strings in all
+    ten languages with the same placeholders.
+-5. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
++5. Agent connections, with a temporary home, a temporary `CLAUDE_CONFIG_DIR` and a fake
++   `anet-inbox` that prints ANet Inbox's JSON and records its arguments: the state, a preview
++   equal to the dry-run change, applying with `--yes`, a changed plan applied nothing, an empty
++   plan, failures and invalid requests; the confirmation renders exactly the planned entries
++   and commands. No test reads or writes the owner's `~/.claude` or `~/.claude.json`.
++6. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
+    files; `node scripts/anet-checks.mjs` does not exceed its baseline.
+-6. Not covered by automation, and checked only with a signed macOS build on a test account:
++7. Not covered by automation, and checked only with a signed macOS build on a test account:
+    signatures and notarisation of the carried programs, the launch agent under a real launchd,
+    start at login, the migration from an installed standalone application with paired cards and
+    keys, the keychain move, Restore, the local network prompt and Gatekeeper on first start.

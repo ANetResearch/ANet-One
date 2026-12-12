@@ -26,6 +26,10 @@
   affect the local core, which ANet One checks at every start.
 - A component uninstalled through ANet One is not installed again automatically. Installing it
   again through the section lifts that hold.
+- ANet Inbox's connections to Claude Code (its hooks and its MCP server) change Claude Code's
+  settings. They are never installed automatically: the section's Agent connections card plans
+  each change with ANet Inbox, shows exactly that change and applies it only after one
+  confirmation (see "Agent connections").
 - An installed version that is equal to or newer than the carried one is never replaced by the
   automatic run. Install leaves an equal version alone; Repair replaces an equal version whose
   files differ from the carried copy. No action ever replaces a newer version.
@@ -51,6 +55,7 @@
 | Migration backup and record                                      | ANet One (`component-backups/`)                                      | `ANet Local.app`, `secrets.json`, `migration.json` (see below).                  |
 | Automatic switch, uninstalled components, keep-running, restored | `<app config dir>/anet-components.json`                              | `version`, `automatic`, `uninstalledByOwner`, `coreKeepRunning`, `coreRestored`. |
 | Progress of the current run, last core run and failure           | Host memory                                                          | Until the Host exits.                                                            |
+| Claude Code hooks and MCP registration                           | Claude Code's settings files, changed only by ANet Inbox's commands  | Nothing; every read runs `anet-inbox hooks status claude --json`.                |
 
 - The Host service `anet-components` (`packages/services/src/anet-components`) is registered by
   `createLocalServices` only in the `desktop-local` authority mode. Remote Hosts, the web server
@@ -414,7 +419,7 @@ sequenceDiagram
 
 ## Components section
 
-`ANetComponentsSection` shows two cards:
+`ANetComponentsSection` shows three cards:
 
 - Local core (macOS only; absent where the status is `unsupported`). One sentence states that the
   local services run in the background as part of ANet One, also while no window is open; this is
@@ -430,6 +435,7 @@ sequenceDiagram
   Uninstall, and the automatic switch. Uninstall asks for confirmation and states where the
   program goes and which data stays. After each action the section shows the result and, on
   request, the steps.
+- Agent connections: Claude Code and ANet Inbox (see "Agent connections").
 
 `ANetComponentsNotice` shows the first-launch notice and opens the section through
 `onOpenComponents`. Both take the service from `useANetComponentsService()`. The section reads
@@ -447,6 +453,46 @@ Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
   `requestANetPageOpen("components")`, which selects the Components tab and opens the ANet page.
   The selected tab is kept for the window session. The offline notice of the core sections links
   to the same tab.
+
+## Agent connections
+
+The Agent connections card (`ANetAgentConnectionsCard`) connects Claude Code on this computer to
+ANet Inbox. The components service runs ANet Inbox's own commands (`agentConnections.ts`); ANet
+One never edits a Claude Code settings file itself.
+
+| Operation                    | Command (`~/.local/bin/anet-inbox`, no shell)                                       |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `getAgentConnections`        | `hooks status claude --json`                                                        |
+| `previewAgentConnection`     | `hooks install claude --profile <profiles> --dry-run --json`, `hooks uninstall claude --dry-run --json`, `mcp install\|uninstall claude --scope user --dry-run --json` |
+| `applyAgentConnection`       | the same command with `--dry-run` again, then with `--yes --json`                   |
+
+- State. The card shows Claude Code's path and version (or that it was not found), the settings
+  file, three switches and their state (on, partly installed, off), and notes when the hooks
+  call a program that no longer exists, when the settings file cannot be read, and when ANet
+  Inbox is not running.
+- Switches. "Decisions on the paired devices" is the profile `decisions`; "Progress and
+  messages" is the profiles `progress` and `messages`; "Tools for the agent" is the MCP server,
+  registered for the user. A switch keeps the other switches as they are: turning one hook
+  switch on or off installs the resulting set of profiles, and turning the last one off removes
+  the hooks. When installed entries or the registration differ from those of the installed ANet
+  Inbox, Update hooks or Update MCP registration is offered.
+- One confirmation. A switch or Update first plans the change (`--dry-run --json`) and opens a
+  confirmation that lists exactly that plan: the file, the profiles or the scope, whether a
+  backup is kept, every entry removed and added with its event, matcher, profile, time limit and
+  command, and every command run. Nothing else is shown and nothing is changed before the
+  confirmation. When the plan is empty, the confirmation says that nothing changes and offers
+  Close only.
+- Applying. The service plans the change again and compares a fingerprint of the plan (every
+  field except the backup's time stamp) with the one confirmed. When they differ, nothing is
+  applied and the new plan is shown for confirmation. Otherwise it runs the command with
+  `--yes --json`, reads the state again and reports the result. One change runs at a time per
+  Host; a second request is answered `busy`.
+- Environment. The commands receive the components' command environment, Claude Code's local
+  installation directory on `PATH`, and `CLAUDE_CONFIG_DIR` when the Host has it, so that ANet
+  Inbox reads the same files as Claude Code.
+- Availability. Without ANet Inbox the card says so; an ANet Inbox without these commands
+  (before 0.2.0) is reported as too old; Windows shows no card.
+- Mobile remote control. The Components tab, and with it the card, is not offered on the phone.
 
 ## Acceptance
 
@@ -473,9 +519,14 @@ Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
 4. Interface tests: row states and actions, the local core states and actions, restore
    availability, result summaries, notice polling, announcement and wording, the strings in all
    ten languages with the same placeholders.
-5. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
+5. Agent connections, with a temporary home, a temporary `CLAUDE_CONFIG_DIR` and a fake
+   `anet-inbox` that prints ANet Inbox's JSON and records its arguments: the state, a preview
+   equal to the dry-run change, applying with `--yes`, a changed plan applied nothing, an empty
+   plan, failures and invalid requests; the confirmation renders exactly the planned entries
+   and commands. No test reads or writes the owner's `~/.claude` or `~/.claude.json`.
+6. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
    files; `node scripts/anet-checks.mjs` does not exceed its baseline.
-6. Not covered by automation, and checked only with a signed macOS build on a test account:
+7. Not covered by automation, and checked only with a signed macOS build on a test account:
    signatures and notarisation of the carried programs, the launch agent under a real launchd,
    start at login, the migration from an installed standalone application with paired cards and
    keys, the keychain move, Restore, the local network prompt and Gatekeeper on first start.

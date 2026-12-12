@@ -2,6 +2,13 @@ import type { IANetComponentsService } from "@anet-one/services";
 
 /** 界面层经本合同取得组件服务的数据类型，不直接依赖服务包。 */
 export type {
+  ANetAgentConnectionPlan,
+  ANetAgentConnectionRequest,
+  ANetAgentConnectionResult,
+  ANetAgentConnections,
+  ANetAgentHookAddition,
+  ANetAgentHookEntry,
+  ANetHookProfile,
   ANetComponentAction,
   ANetComponentActionResult,
   ANetComponentId,

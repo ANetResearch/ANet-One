@@ -52,6 +52,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { ANetAgentConnectionsCard } from "@/anet-components/ui/ANetAgentConnectionsCard.js";
 import { StatusDot, type StatusDotTone } from "@/settings/StatusDot.js";
 
 /** 形状表达状态（品牌规则：不只靠颜色）：实心点、次要色实心点、空心圈，旁边的文字说明含义。 */
@@ -657,8 +658,9 @@ function LocalCoreCard({
 }
 
 /**
- * ANet 页的「组件」分区（specs/anet-components.md）：本机核心（内置，见 LocalCoreCard），以及 anet 与
- * ANet Inbox 的版本、状态、位置与安装、修复、卸载和「自动安装和更新 ANet 组件」开关。卸载需要确认。
+ * ANet 页的「组件」分区（specs/anet-components.md）：本机核心（内置，见 LocalCoreCard），anet 与
+ * ANet Inbox 的版本、状态、位置与安装、修复、卸载和「自动安装和更新 ANet 组件」开关（卸载需要确认），
+ * 以及 Claude Code 的 Agent 连接（ANetAgentConnectionsCard）。
  */
 export function ANetComponentsSection({ service, active }: ANetComponentsSectionProps) {
   const { intl } = useANetOneIntl();
@@ -767,6 +769,7 @@ export function ANetComponentsSection({ service, active }: ANetComponentsSection
           }}
         />
       </Card>
+      <ANetAgentConnectionsCard service={service} active={active} />
     </div>
   );
 }

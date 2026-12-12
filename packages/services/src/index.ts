@@ -268,10 +268,23 @@ export {
 // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
 export {
   ANET_COMPONENT_IDS,
+  ANET_HOOK_PROFILES,
   ANET_INSTALLABLE_COMPONENT_IDS,
   IANetComponentsService,
 } from "./anet-components/index.js";
 export type {
+  ANetAgentConnectionAction,
+  ANetAgentConnectionPlan,
+  ANetAgentConnectionPreview,
+  ANetAgentConnectionRequest,
+  ANetAgentConnectionResult,
+  ANetAgentConnections,
+  ANetAgentConnectionsAvailability,
+  ANetAgentConnectionTarget,
+  ANetAgentHookAddition,
+  ANetAgentHookEntry,
+  ANetHookProfile,
+  ANetHookProfileState,
   ANetComponentAction,
   ANetCoreAction,
   ANetCoreActionResult,

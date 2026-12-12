@@ -411,3 +411,6 @@ Current patches
      - The ANet page lists every agent's tasks with answer forms for each
        request form of contract 1.1, and a Routing tab edits the routing
        policy of ANet Inbox.
+   * - ``0093-agent-connections.patch``
+     - The Components section connects Claude Code to ANet Inbox (hooks and the
+       MCP server) after one confirmation of the exact planned change.

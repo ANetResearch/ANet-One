@@ -1,3 +1,4 @@
+import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-CN.js";
 import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
 import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
@@ -7863,6 +7864,7 @@ const zhCN: Record<string, string> = {
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...anetServicesMessagesZhCN,
   ...anetLinkTasksMessagesZhCN,
+  ...anetAgentConnectionsMessagesZhCN,
   ...securityControlMessagesZhCN,
   ...developerMessagesZhCN,
 };

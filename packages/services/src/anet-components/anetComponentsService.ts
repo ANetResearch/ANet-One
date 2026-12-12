@@ -1,4 +1,5 @@
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
+import { createAgentConnections } from "./agentConnections.js";
 import { getAppConfigDir } from "../paths.js";
 import { subscribeRecordState } from "@anet-one/shared";
 import {
@@ -593,7 +594,16 @@ export function createANetComponentsHost(
     return { action, outcome: run.outcome, steps: run.steps, core: await coreStatus() };
   }
 
+  const agentConnections = createAgentConnections({
+    layout,
+    system,
+    env: context.env,
+    inheritedEnv: options.inheritedEnv ?? process.env,
+    logger,
+  });
+
   const service: IANetComponentsService = {
+    ...agentConnections,
     getStatus: async () => {
       const bundle = await loadBundle();
       const choices = await readANetComponentsChoices(resolveStateDir());
