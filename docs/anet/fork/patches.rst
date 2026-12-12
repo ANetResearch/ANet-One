@@ -417,3 +417,6 @@ Current patches
    * - ``0094-inbox-notifications-remote.patch``
      - System notifications for other agents' requests and failed tasks; the
        phone answers the new forms within the remote-surface rule.
+   * - ``0095-tasks-docs.patch``
+     - Specifications and user documentation for tasks, routing, agent
+       connections and notifications.

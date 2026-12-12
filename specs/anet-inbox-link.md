@@ -11,18 +11,18 @@
   returns to the conversation. The entry is shown only when the window's local Host offers the
   ANet Inbox service: the desktop application, the web client served by `anet-one --web`, and
   mobile remote control of such a computer (see "Mobile remote control").
-- The page opens on its Overview tab, which has four sections (the further tabs Devices,
-  Services, Models, Data, Diagnostics and Components are described in
-  `specs/anet-local-core-link.md` and `specs/anet-components.md`; without them the page shows the
-  overview alone):
+- The page opens on its Overview tab, which has five sections. The Routing tab follows it (see
+  "Routing tab"); the further tabs Devices, Services, Models, Data, Diagnostics and Components
+  are described in `specs/anet-local-core-link.md` and `specs/anet-components.md`.
   1. Connection: whether ANet Inbox answers, its name, version and node AID, and whether the
      anet node is running.
   2. Devices: the owner's devices known to the Inbox (cards, phones, computers, registrars),
      with kind and when each was last seen.
-  3. Pending approvals: requests that wait for the owner. Approvals offer Allow and Deny;
-     choices offer their options. Allowing a high-risk request needs a second, explicit
+  3. Pending approvals: requests that wait for the owner, each with the answer form of its
+     kind (see "Answer forms"). Allowing a high-risk request needs a second, explicit
      confirmation. Requests decided in the last minute stay visible with their outcome.
-  4. Conversations: this computer's recent messages grouped by thread, and the recent messages
+  4. Tasks: the tasks of every agent on this computer (see "Tasks section").
+  5. Conversations: this computer's recent messages grouped by thread, and the recent messages
      of each Inbox this computer belongs to, with a message box that sends to an agent (on this
      computer or on such an Inbox) or to all of the owner's devices.
 - When the Inbox is not installed, the page shows a short explanation, the install command
@@ -35,19 +35,32 @@
   through the Inbox, and the first answer applies (see "Permission bridge"). The setting
   "Offer permission requests to my devices through ANet Inbox" in General settings turns this
   off; it is on by default and has no effect without the Inbox.
+- ANet One's own sessions are tasks of the Inbox: their questions and plan approvals reach the
+  owner's devices, their milestones reach phones and computers, and the owner's messages and
+  cancellations reach the session (see "Task routing"). The setting "Route this computer's
+  sessions through ANet Inbox" turns this off; it is on by default.
+- While no ANet One window has the focus, new requests and failed tasks of other agents raise a
+  system notification that opens the request (see "Notifications"). The setting "Notify about
+  other agents' requests" turns this off; it is on by default.
+- Every routing behaviour is a switch of the owner. Nothing is collected: ANet One keeps no
+  record of tasks, answers or notifications.
 
 ## Ownership and boundaries
 
-| State                                                 | Owner                                                               | ANet One keeps                                                |
-| ----------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Devices, requests, messages, threads, decisions       | ANet Inbox (its own database)                                       | Nothing. Each poll reads the current state.                   |
-| Connection state                                      | ANet Inbox service in the Host (`packages/services/src/anet-inbox`) | Nothing; every call checks the socket again.                  |
-| Page state (last replies, polling, in-flight answers) | `useANetInbox` in `packages/ui/src/anet-link`                       | Memory of the open page only.                                 |
-| Asks created by the permission bridge                 | ANet Inbox                                                          | Ask id and phase in Host memory until the local request ends. |
-| Permission bridge setting                             | ANet One settings (`anetInboxPermissionBridgeEnabled`)              | One boolean, default on.                                      |
+| State                                                 | Owner                                                                              | ANet One keeps                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Devices, requests, messages, threads, decisions       | ANet Inbox (its own database)                                                      | Nothing. Each poll reads the current state.                   |
+| Connection state                                      | ANet Inbox service in the Host (`packages/services/src/anet-inbox`)                | Nothing; every call checks the socket again.                  |
+| Page state (last replies, polling, in-flight answers) | `useANetInbox` in `packages/ui/src/anet-link`                                      | Memory of the open page only.                                 |
+| Asks created by the permission bridge                 | ANet Inbox                                                                         | Ask id and phase in Host memory until the local request ends. |
+| Permission bridge setting                             | ANet One settings (`anetInboxPermissionBridgeEnabled`)                             | One boolean, default on.                                      |
+| Tasks, their messages, inputs and requests            | ANet Inbox                                                                         | Nothing. The Tasks section reads them while it is visible.    |
+| Routing policy (quiet hours, budgets, agent rules)    | ANet Inbox (`/v1/routing`)                                                         | The unsaved draft of the open Routing tab only.               |
+| Task router state (session to task, open requests)    | Task router in the Host (`taskRouter.ts`)                                          | Host memory until the session ends or the Host exits.         |
+| Task routing and notification settings                | ANet One settings (`anetInboxTaskRoutingEnabled`, `anetInboxNotificationsEnabled`) | One boolean each, default on.                                 |
 
-ANet One stores no Inbox data: no file and no database row. Its only persisted state is the
-permission bridge setting. An absent value reads as on; nothing is migrated.
+ANet One stores no Inbox data: no file and no database row. Its only persisted state is the three
+settings above. An absent value reads as on; nothing is migrated.
 
 - The Host service is registered by `createLocalServices` for the `desktop-local` and
   `standalone-server` authority modes, on channel `anet-inbox`. A desktop-attached remote Host
@@ -90,23 +103,56 @@ answering lower-risk requests and sending messages are allowed.
 - Interface. With `remoteControl`, a high-risk approval or choice shows its details, Deny only,
   and the sentence "High-risk requests can be allowed only on the computer itself or on a
   phone or computer paired with ANet Inbox." A refused answer shows the matching explanation.
+- Answer forms. The restricted `answerAsk` forwards `choice`, `choices`, `values` and `text`
+  with `via: "remote-control"`, so that the Inbox applies its own rule for remote surfaces
+  (at most medium risk, once). Any answer to a high-risk request other than the deny option
+  alone (several choices, values, free text, or the deny option with text) counts as allowing
+  and is refused with `remote_high_risk`. The scope `task` is never forwarded: a phone answers
+  once.
+- The switch "Phone approval of high-risk requests" (Security and control,
+  `remoteHighRiskApproval`) lifts this protection when the owner turns it off: answers are then
+  forwarded without `via`, with the phone's own confirmation (`hold`).
+- Tasks. The Tasks section, task details, the owner's messages, cancellation and starting held
+  messages work on the phone as on the computer. "Open conversation" is not offered.
+- Routing. The Routing tab is read-only on the phone: it shows the policy and a note, and the
+  restricted service refuses `updateRouting` and `resetRouting` with `remote_read_only`
+  without calling the Inbox.
+- Agent connections and notifications. The Components tab, and with it Agent connections, is
+  not offered on the phone (the components channel is not on the mobile allowlist). The
+  restricted service reports no attention events, so the phone raises no desktop notification.
 
 ## Interface to ANet Inbox
 
 HTTP/1.1 with JSON over the Unix socket `<inbox dir>/run/inbox.sock`, where the Inbox
 directory is `$ANET_INBOX_DIR` (made absolute) or `~/.anet-inbox`. Requests used:
 
-| Service method               | Requests                                            |
-| ---------------------------- | --------------------------------------------------- |
-| `getStatus`                  | `GET /v1/status`                                    |
-| `listDevices`                | `GET /v1/devices`                                   |
-| `getPanel`                   | `GET /v1/panel` and `GET /v1/messages?limit=100`    |
-| `answerAsk`                  | `POST /v1/panel/answer` `{id, inbox, choice, hold}` |
-| `sendMessage` to an agent    | `POST /v1/panel/send` `{inbox, text}`               |
-| `sendMessage` to all devices | `POST /v1/notify` `{text, kind: "text"}`            |
-| Permission bridge: offer     | `POST /v1/ask` (see "Permission bridge")            |
-| Permission bridge: follow    | `GET /v1/ask?id=<id>&wait=25`                       |
-| Permission bridge: withdraw  | `POST /v1/ask/cancel` `{id}`                        |
+| Service method               | Requests                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getStatus`                  | `GET /v1/status`                                                                                                                                                                     |
+| `listDevices`                | `GET /v1/devices`                                                                                                                                                                    |
+| `getPanel`                   | `GET /v1/panel` and `GET /v1/messages?limit=100`                                                                                                                                     |
+| `answerAsk`                  | `POST /v1/panel/answer` `{id, inbox, choice, hold}`                                                                                                                                  |
+| `sendMessage` to an agent    | `POST /v1/panel/send` `{inbox, text}`                                                                                                                                                |
+| `sendMessage` to all devices | `POST /v1/notify` `{text, kind: "text"}`                                                                                                                                             |
+| Permission bridge: offer     | `POST /v1/ask` (see "Permission bridge")                                                                                                                                             |
+| Permission bridge: follow    | `GET /v1/ask?id=<id>&wait=25`                                                                                                                                                        |
+| Permission bridge: withdraw  | `POST /v1/ask/cancel` `{id}`                                                                                                                                                         |
+| `answerAsk`, contract 1.1    | `POST /v1/panel/answer` `{id, inbox, choice?, choices?, values?, text?, scope?, hold, via}`                                                                                          |
+| `listTasks`                  | `GET /v1/tasks?state=open\|ended&limit=N`                                                                                                                                            |
+| `getTask`                    | `GET /v1/tasks/{id}`                                                                                                                                                                 |
+| `sendTaskMessage`            | `POST /v1/tasks/{id}/message` `{text}`                                                                                                                                               |
+| `cancelTask`                 | `POST /v1/tasks/{id}/cancel`                                                                                                                                                         |
+| `startHeldMessages`          | `POST /v1/tasks/{id}/followup`                                                                                                                                                       |
+| `getRouting`                 | `GET /v1/routing`                                                                                                                                                                    |
+| `updateRouting`              | `POST /v1/routing` (JSON merge patch)                                                                                                                                                |
+| `resetRouting`               | `POST /v1/routing/reset`                                                                                                                                                             |
+| Notifications                | `GET /v1/panel?since=<cursor>&wait=60`                                                                                                                                               |
+| Task router                  | `POST /v1/agent/tasks`, `/v1/agent/tasks/{id}/finish`, `GET /v1/agent/tasks/{id}/inbound?wait=50`, `POST /v1/turns`, `POST /v1/ask`, `GET /v1/ask?id&wait=25`, `POST /v1/ask/cancel` |
+
+Contract 1.1 is recognised from `contract` and `features` in `GET /v1/status`. ANet Inbox 0.1.0
+reports neither: the task and routing methods then return `supported: false` (the Inbox's 404 or
+405 is mapped to it), the task router sends nothing, and the answer body keeps only
+`{id, inbox, choice, hold}` plus `via`, which 0.1.0 ignores.
 
 Every method returns either `{state: "connected", ...data}` or an offline state:
 `not-installed` (the socket does not exist), `unsupported` (Windows) or `unavailable` with a
@@ -121,7 +167,8 @@ or a message by the Inbox (HTTP 422, or an acknowledgement with `accepted: false
   open between requests. A waiting read (`wait=S`) extends the deadline by `S` seconds and can
   be aborted by its caller.
 - Replies are validated; unknown fields are ignored, malformed list entries are skipped.
-- Text is trimmed and limited to 4000 characters; a choice is an integer from 0 to 7.
+- Text is trimmed and limited to 4000 characters; a choice is an integer from 0 to 7. An answer's
+  free text is at most 2000 bytes, `values` at most 4 entries of at most 8 values each.
 - Sending to an agent on this computer uses the Inbox's default thread; the Inbox's local
   interface has no thread parameter for it. The Inbox has no request to address a single
   device: "All my devices" is the only device recipient.
@@ -244,6 +291,122 @@ for computer use and browser site permissions (not runtime permission requests);
 that run on a desktop-attached remote Host (SSH, WSL, containers), whose Host does not
 register the Inbox service.
 
+## Task routing
+
+Scope: ANet One's own sessions on Hosts that register the Inbox service. The task router
+(`packages/services/src/anet-inbox/taskRouter.ts`) observes the sessions index and the
+interaction requests of the agent runtime; the mapping is pure (`taskMapping.ts`). It works only
+when the Inbox reports contract 1.1 and the setting `anetInboxTaskRoutingEnabled` is on.
+
+| When                                                                            | The router sends                                                                                                                                                                               |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A session starts to run                                                         | `POST /v1/agent/tasks`: agent `ANet One`, app `anet-one`, thread `anet-one:<directory>`, the session title (120 bytes at most), a source reference, `provisional: true`, `visible_after_s: 60` |
+| The session asks a question (AskUserQuestion)                                   | `POST /v1/ask` with `task_id`: form `question` or `multi` for one question (its options, free text of 500 bytes), form `questions` for several                                                 |
+| The session asks for plan approval (ExitPlanMode)                               | `POST /v1/ask` with `task_id`: form `plan`, risk 1, the plan text as detail (4096 bytes at most)                                                                                               |
+| Anything else needing the owner (MCP elicitation, options a device cannot show) | `POST /v1/turns` `{event: "attention"}` with the title only; no content leaves the computer                                                                                                    |
+| Every 30 s while the task is visible                                            | `POST /v1/turns` `{event: "plan"}` when the session's plan changed; the item in progress is the milestone                                                                                      |
+| While the task is visible                                                       | `GET /v1/agent/tasks/{id}/inbound?wait=50`                                                                                                                                                     |
+| The session ends                                                                | `POST /v1/agent/tasks/{id}/finish`: `done` or `failed` with the preview of the last answer, `cancelled` when stopped                                                                           |
+
+- Lifecycle. The Inbox shows a provisional task only after it has run 60 seconds or asked a
+  decision; a shorter run leaves no trace on the devices. A new task starts only when a session
+  starts to run again. Sessions that disappear from the index are finished after 30 seconds.
+- Decisions. Every question and plan approval of every session is routed. ANet One's sessions
+  count as away for the Inbox, so the owner's rule for questions applies. The first answer
+  wins: a device answer is given to the runtime through `resolveInteraction`, exactly as the
+  conversation view would give it; an answer in ANet One withdraws the request
+  (`POST /v1/ask/cancel`). Permission requests stay with the permission bridge, which now names
+  the task.
+- Answers to the runtime. A question's answer is the chosen labels and the free text, joined
+  as the conversation view joins them, under the question's text; several questions answer each
+  question in turn. Skipping or declining is a decline. Approving a plan is the plan approval;
+  keeping on planning is a decline.
+- Milestones and progress go to phones and computers; the Inbox's own rules decide whether a
+  card sees them.
+- Owner messages and cancellation. A message from a device enters the session as the owner's
+  input (queued while the session runs). A cancellation stops the run.
+- Failures. A missing socket causes no connection and no log. Other failures are logged once
+  per kind and reason. The session is never delayed: every call runs beside it.
+- A9. A request is answered from outside the conversation view through the same v4
+  `resolveInteraction` command that the view sends; the agent runtime accepts it from any
+  client and normalises the content of AskUserQuestion (`answers`, `answer_i`, `answer`) and of
+  plan approval. No Host or runtime change was needed.
+
+## Tasks section
+
+The Overview's Tasks section reads `GET /v1/tasks` while it is visible: open tasks every 4
+seconds and the 8 most recently ended every 20 seconds. Tasks waiting for the owner come first,
+then running and queued tasks, then ended ones. Each row shows the status by shape and text
+(queued, running, waiting, done, failed, cancelled), the title, the agent and application, the
+plan step with its position, and the time of the last change.
+
+A task's detail (`GET /v1/tasks/{id}`, every 3 seconds while open) shows:
+
+- the timeline of the agent's messages, the owner's messages and every request with its
+  outcome;
+- the open requests with their answer forms (see "Answer forms");
+- a reply box (`POST /v1/tasks/{id}/message`; 4000 characters), Cancel task after a
+  confirmation, and Start held messages as a new task when the task has ended with messages
+  held for it;
+- "Open conversation" for a task of an ANet One session on this computer.
+
+With ANet Inbox 0.1.0 the section states that the installed Inbox does not offer tasks.
+
+## Answer forms
+
+Every request form of contract 1.1 has an answer form (`ANetAnswerForm.tsx`; composition in
+`domain/answerForms.ts`):
+
+| Form                   | Answer                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| Approval, confirmation | One button per option; Allow for this task where the request offers the scope `task` |
+| Question               | One option, free text, or both, as the request allows                                |
+| Multiple choice        | Between `min` and `max` options, and free text where allowed                         |
+| Questions (up to four) | One entry per question, each a choice or free text                                   |
+| Plan approval          | Approve plan or Keep planning; the plan text is shown                                |
+| Elicitation            | Free text or Decline                                                                 |
+
+Free text is counted in bytes against the request's limit. Choosing the deny option is always
+possible. Allowing a high-risk request asks for a second confirmation and sends `hold: true`.
+The scope `task` is offered only on the computer, for approvals and confirmations below high
+risk.
+
+## Routing tab
+
+The Routing tab reads `GET /v1/routing` and edits the owner's policy. Groups:
+
+- Devices: for each class (decisions, task start and end, progress, conversation), whether
+  cards, phones and computers receive it; a note counts devices with their own switches.
+- Agent rules, in order (the first matching rule applies; `*` matches every thread): routing
+  on or off, approvals, questions, progress (milestones, all, off) and card titles. Rules can
+  be added (a new rule goes before `*`), moved and removed.
+- Applications: Claude Code, ANet One, MCP, command line, scheduler.
+- Quiet hours per class with what happens to requests (hold, deliver quietly, deliver).
+- Rate: progress interval and card budget per hour.
+- Other: phone wake, follow-ups, provisional visibility, long-task threshold, away threshold,
+  redaction.
+- Retention of content.
+
+Save sends only the changed fields as one JSON merge patch (`POST /v1/routing`); the agent
+rules are sent as a whole list. Values the Inbox would refuse are named before saving. Discard
+restores the stored policy. Reset restores the Inbox's defaults after a confirmation
+(`POST /v1/routing/reset`). With ANet Inbox 0.1.0 the tab states that the installed Inbox has no
+routing policy.
+
+## Notifications
+
+While a window listens, the Host long-polls `GET /v1/panel?since&wait=60` and reports each new
+request and failed task once; the first read is a baseline and raises nothing. Requests of ANet
+One's own sessions are skipped, because ANet One already notifies for them. The renderer shows a
+system notification (`showTaskNotification`) when the setting `anetInboxNotificationsEnabled` and
+the task notification setting are on; the main process shows nothing while an ANet One window has
+the focus and drops duplicates from other windows.
+
+- Content: the agent, the computer of an upstream Inbox, and the request's summary on one line
+  of at most 120 characters. Never details, previews, commands, paths or the plan.
+- Click: the ANet page opens on its Overview; a request of a task opens the task's detail with
+  the request and its form, another request is brought into view in Pending approvals.
+
 ## Acceptance
 
 1. Client tests against a fake HTTP server on a Unix socket: paths, methods and bodies of
@@ -271,6 +434,18 @@ register the Inbox service.
 7. `pnpm typecheck`, `pnpm architecture:check` (and `--changed`), the tests above and
    `oxfmt --check` on the changed files; `node scripts/anet-checks.mjs` does not exceed its
    baseline.
-8. Not covered by automation: the page in a running desktop application and on a phone
-   (layout, both themes, narrow widths); answering, sending and the permission bridge against a
-   real Inbox and real devices.
+8. Task router against a fake Inbox on a Unix socket: provisional task and visibility, asks of
+   every form and their answers through `resolveInteraction`, local answers withdrawing the
+   ask, milestones, owner messages and cancellation, finishing, Inbox 0.1.0 (nothing sent) and a
+   stopped Inbox (no connection, no log, the session never delayed). Mapping vectors for titles,
+   forms and answers.
+9. Tasks, answer forms and routing: composition of every answer form, task ordering and
+   timelines, the routing change and its validation; the service's task and routing calls,
+   404 and 405 as unsupported; attention events (baseline, own sessions skipped, switch off).
+10. Mobile refusals: high-risk answers of every form refused, the task scope never forwarded,
+    routing read-only, and forwarding when "Phone approval of high-risk requests" is off.
+11. Notifications: content limited to agent, computer and summary; a click opens the request or
+    its task.
+12. Not covered by automation: the page in a running desktop application and on a phone
+    (layout, both themes, narrow widths); answering, sending, the permission bridge, task routing
+    and notifications against a real Inbox and real devices.

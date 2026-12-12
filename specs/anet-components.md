@@ -460,11 +460,11 @@ The Agent connections card (`ANetAgentConnectionsCard`) connects Claude Code on 
 ANet Inbox. The components service runs ANet Inbox's own commands (`agentConnections.ts`); ANet
 One never edits a Claude Code settings file itself.
 
-| Operation                    | Command (`~/.local/bin/anet-inbox`, no shell)                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `getAgentConnections`        | `hooks status claude --json`                                                        |
-| `previewAgentConnection`     | `hooks install claude --profile <profiles> --dry-run --json`, `hooks uninstall claude --dry-run --json`, `mcp install\|uninstall claude --scope user --dry-run --json` |
-| `applyAgentConnection`       | the same command with `--dry-run` again, then with `--yes --json`                   |
+| Operation                | Command (`~/.local/bin/anet-inbox`, no shell)                                                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getAgentConnections`    | `hooks status claude --json`                                                                                                                                           |
+| `previewAgentConnection` | `hooks install claude --profile <profiles> --dry-run --json`, `hooks uninstall claude --dry-run --json`, `mcp install\|uninstall claude --scope user --dry-run --json` |
+| `applyAgentConnection`   | the same command with `--dry-run` again, then with `--yes --json`                                                                                                      |
 
 - State. The card shows Claude Code's path and version (or that it was not found), the settings
   file, three switches and their state (on, partly installed, off), and notes when the hooks
@@ -482,6 +482,9 @@ One never edits a Claude Code settings file itself.
   command, and every command run. Nothing else is shown and nothing is changed before the
   confirmation. When the plan is empty, the confirmation says that nothing changes and offers
   Close only.
+- Every plan first reads the state. An ANet Inbox that does not report it (0.1.0, whose
+  `mcp` serves MCP whatever follows) runs no other command, and the preview and the apply
+  answer `unavailable`.
 - Applying. The service plans the change again and compares a fingerprint of the plan (every
   field except the backup's time stamp) with the one confirmed. When they differ, nothing is
   applied and the new plan is shown for confirmation. Otherwise it runs the command with
