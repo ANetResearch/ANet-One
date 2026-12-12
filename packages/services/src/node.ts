@@ -403,8 +403,15 @@ import { IANetInboxService } from "./anet-inbox/index.js";
 import {
   createANetInboxPermissionBridge,
   createANetInboxService,
+  createANetInboxTaskRouter,
   type ANetInboxPermissionBridge,
+  type ANetInboxTaskRouter,
 } from "./anet-inbox/node.js";
+import { readBotGroupRuntimeSnapshot } from "./anet-one-agent/groupRuntimeSnapshot.js";
+import {
+  createSessionsIndexObserver,
+  type SessionsIndexObserver,
+} from "./anet-one-agent/sessionsIndexObserver.js";
 import { createHostCommandEnvelope } from "./anet-one-agent/anetOneV4HostCommand.js";
 import { IANetComponentsService } from "./anet-components/index.js";
 import { createANetComponentsService } from "./anet-components/node.js";
@@ -670,8 +677,8 @@ const providerProvisioningTriggerDisposers = new WeakMap<
 >();
 // 自动归档定时扫描器不是 IPC 服务，随 services 释放时停掉定时器与设置监听。
 const taskAutoArchiveDisposers = new WeakMap<ServiceCollection, () => void>();
-// ANet Inbox 权限桥：释放时停止长轮询并尽力撤回仍在等待的设备请求。
-const anetInboxPermissionBridges = new WeakMap<ServiceCollection, ANetInboxPermissionBridge>();
+// ANet Inbox 权限桥与任务路由：释放时停止长轮询、尽力撤回仍在等待的设备请求并结束打开的任务。
+const anetInboxLinks = new WeakMap<ServiceCollection, { dispose(): void }>();
 // TaskIndexRepo 等各自持有 tasks-index.sqlite 的连接句柄；
 // dispose 链必须统一关闭：Windows 上句柄悬着会让宿主回收后临时目录 rm 撞 EBUSY
 // （stdioDesktopPresentationSurface 单测稳定复现），Linux 的 unlink-while-open 语义掩盖了泄漏。
@@ -2068,34 +2075,106 @@ export function createLocalServices(options: {
   // primaryWindowCoordinator 创建并复用已有窗口，renderer 刷新复用原 Host。以后支持多个主窗口时，
   // 删除需要改由 main 跨 Host 协调（docs/git/worktree.md §8.3）。
   const worktreeRemovalGate = createWorktreeRemovalGate();
-  // ANet Inbox 权限桥（specs/anet-inbox-link.md「Permission bridge」）：与 Inbox 服务同在桌面本机 Host
-  // 与独立 Server 上。Agent 的权限请求照常弹窗，同时经 Inbox 发往本人的设备，先到的回答生效。
-  const anetInboxPermissionBridge: ANetInboxPermissionBridge | undefined =
+  // ANet Inbox 任务路由（specs/anet-inbox-link.md「Task routing」）：与 Inbox 服务同在桌面本机 Host
+  // 与独立 Server 上。本机会话的生命周期、里程碑、问题与计划审批经 Inbox 发往本人的设备，设备的回答、
+  // 消息与取消回到会话。每个调用都在会话之外进行，不延迟本机界面。
+  const anetInboxHosted =
     options?.serviceAuthorityMode === "desktop-local" ||
-    options?.serviceAuthorityMode === "standalone-server"
-      ? createANetInboxPermissionBridge({
-          isEnabled: async () =>
-            (await settingService.get()).anetInboxPermissionBridgeEnabled !== false,
-          answerLocally: async (target, optionId) => {
-            const ack = await anetOneAgentService.sendConversationCommandV4({
+    options?.serviceAuthorityMode === "standalone-server";
+  const isCommandAccepted = (ack: { status: string }) =>
+    ack.status === "accepted" || ack.status === "duplicate" || ack.status === "noop";
+  const anetInboxTaskRouter: ANetInboxTaskRouter | undefined = anetInboxHosted
+    ? createANetInboxTaskRouter({
+        readSettings: async () => {
+          const settings = await settingService.get();
+          return {
+            enabled: settings.anetInboxTaskRoutingEnabled !== false,
+            locale: settings.locale ?? null,
+          };
+        },
+        answerInteraction: async (target, requestId, answer) =>
+          isCommandAccepted(
+            await anetOneAgentService.sendConversationCommandV4({
               workspacePath: target.workspacePath,
               ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
-              ...(target.remoteSessionId ? { remoteSessionId: target.remoteSessionId } : {}),
               envelope: createHostCommandEnvelope({
                 type: "resolveInteraction",
                 sessionId: target.sessionId,
-                payload: { interactionId: target.requestId, answer: { optionId } },
+                payload: {
+                  interactionId: requestId,
+                  answer:
+                    answer.action === "accept"
+                      ? { action: "accept", content: answer.content }
+                      : { action: "decline" },
+                },
               }),
-            });
-            return ack.status === "accepted" || ack.status === "duplicate" || ack.status === "noop";
-          },
-        })
-      : undefined;
+            }),
+          ),
+        // 本人从设备发来的消息作为本人的输入进入会话；运行中按会话的队列规则排队。
+        sendOwnerMessage: async (target, message) =>
+          isCommandAccepted(
+            await anetOneAgentService.sendConversationCommandV4({
+              workspacePath: target.workspacePath,
+              ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+              envelope: createHostCommandEnvelope({
+                type: "sendText",
+                sessionId: target.sessionId,
+                clientId: `anet-inbox:${message.id}`,
+                payload: { text: message.text, heldQueueDisposition: "keepQueueAndSend" },
+              }),
+            }),
+          ),
+        stopSession: async (target) => {
+          await anetOneAgentService.sendConversationCommandV4({
+            workspacePath: target.workspacePath,
+            ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+            envelope: createHostCommandEnvelope({
+              type: "stop",
+              sessionId: target.sessionId,
+              payload: {},
+            }),
+          });
+        },
+        // 里程碑：运行中的可见任务每 30 秒读一次会话的计划（只取 plan，不保存快照）。
+        readPlan: async (target) => {
+          const snapshot = await readBotGroupRuntimeSnapshot(anetOneAgentService, {
+            workspacePath: target.workspacePath,
+            ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+            sessionId: target.sessionId,
+          });
+          return snapshot.plan?.items ?? null;
+        },
+      })
+    : undefined;
+  // ANet Inbox 权限桥（specs/anet-inbox-link.md「Permission bridge」）：Agent 的权限请求照常弹窗，
+  // 同时经 Inbox 发往本人的设备，先到的回答生效；请求带上任务路由的任务。
+  const anetInboxPermissionBridge: ANetInboxPermissionBridge | undefined = anetInboxHosted
+    ? createANetInboxPermissionBridge({
+        isEnabled: async () =>
+          (await settingService.get()).anetInboxPermissionBridgeEnabled !== false,
+        ...(anetInboxTaskRouter
+          ? { taskIdFor: (target) => anetInboxTaskRouter.taskIdFor(target) }
+          : {}),
+        answerLocally: async (target, optionId) => {
+          const ack = await anetOneAgentService.sendConversationCommandV4({
+            workspacePath: target.workspacePath,
+            ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+            ...(target.remoteSessionId ? { remoteSessionId: target.remoteSessionId } : {}),
+            envelope: createHostCommandEnvelope({
+              type: "resolveInteraction",
+              sessionId: target.sessionId,
+              payload: { interactionId: target.requestId, answer: { optionId } },
+            }),
+          });
+          return ack.status === "accepted" || ack.status === "duplicate" || ack.status === "noop";
+        },
+      })
+    : undefined;
   const anetOneAgentService = createANetOneAgentService({
     ...(anetInboxPermissionBridge
       ? {
-          permissionRequestObserver: {
-            requested: ({ workspace, request }) =>
+          interactionObserver: {
+            permissionRequested: ({ workspace, request }) =>
               anetInboxPermissionBridge.requested({
                 ...workspace,
                 sessionId: request.sessionId,
@@ -2105,8 +2184,12 @@ export function createLocalServices(options: {
                 riskLevel: request.riskLevel,
                 options: request.options,
               }),
-            settled: ({ workspace, sessionId, requestId }) =>
-              anetInboxPermissionBridge.settled({ ...workspace, sessionId, requestId }),
+            userInputRequested: ({ workspace, request }) =>
+              anetInboxTaskRouter?.userInputRequested(workspace, request),
+            settled: ({ workspace, sessionId, requestId }) => {
+              anetInboxPermissionBridge.settled({ ...workspace, sessionId, requestId });
+              anetInboxTaskRouter?.settled({ ...workspace, sessionId, requestId });
+            },
           },
         }
       : {}),
@@ -2692,17 +2775,56 @@ export function createLocalServices(options: {
   ) {
     services.register(
       IANetInboxService,
-      createANetInboxService(
-        anetInboxPermissionBridge
+      createANetInboxService({
+        ...(anetInboxPermissionBridge
           ? { permissionAnswers: anetInboxPermissionBridge.onDidAnswer }
-          : {},
-      ),
+          : {}),
+        ...(anetInboxTaskRouter
+          ? {
+              interactionAnswers: anetInboxTaskRouter.onDidAnswer,
+              sessionOfTask: (taskId: string) => anetInboxTaskRouter.sessionOfTask(taskId),
+            }
+          : {}),
+        notificationsEnabled: async () =>
+          (await settingService.get()).anetInboxNotificationsEnabled !== false,
+      }),
     );
     // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只属于这台电脑，规则相同。
     services.register(IANetLocalService, createANetLocalService());
   }
-  if (anetInboxPermissionBridge)
-    anetInboxPermissionBridges.set(services, anetInboxPermissionBridge);
+  // 任务路由的输入：每个启动了 Agent 运行时的工作区各有一个被动 sessions-index 观察器（existing-only，
+  // 不为观察而启动 Agent）；运行时退出后观察器休眠，再次可用时重新订阅。
+  const anetInboxSessionObservers = new Map<string, SessionsIndexObserver>();
+  const anetInboxLifecycle =
+    anetInboxTaskRouter && anetOneAgentService.onAgentRuntimeLifecycle
+      ? anetOneAgentService.onAgentRuntimeLifecycle((event) => {
+          if (event.state !== "available" || anetInboxSessionObservers.has(event.workspaceKey))
+            return;
+          const target = {
+            workspacePath: event.workspacePath,
+            ...(event.workspaceIdentity ? { workspaceIdentity: event.workspaceIdentity } : {}),
+          };
+          const observer = createSessionsIndexObserver({
+            agentService: anetOneAgentService,
+            target,
+            subscriberScope: "anet-inbox-task-router",
+            onSessionsChange: (sessions) => anetInboxTaskRouter.sessionsChanged(target, sessions),
+          });
+          anetInboxSessionObservers.set(event.workspaceKey, observer);
+          void observer.start();
+        })
+      : undefined;
+  if (anetInboxPermissionBridge || anetInboxTaskRouter) {
+    anetInboxLinks.set(services, {
+      dispose: () => {
+        anetInboxLifecycle?.dispose();
+        for (const observer of anetInboxSessionObservers.values()) observer.dispose();
+        anetInboxSessionObservers.clear();
+        anetInboxTaskRouter?.dispose();
+        anetInboxPermissionBridge?.dispose();
+      },
+    });
+  }
 
   // 随包 ANet 组件（specs/anet-components.md）：只在桌面本机 Host 注册；远端 Host、Web Server 与手机不提供。
   // 首次启动（及带来更新版本的升级后）的自动安装在 Host 就绪 5 秒后于后台进行，不推迟窗口。
@@ -2818,8 +2940,8 @@ export function disposeServiceResources(services: ServiceCollection): void {
   providerProvisioningSources.delete(services);
   taskAutoArchiveDisposers.get(services)?.();
   taskAutoArchiveDisposers.delete(services);
-  anetInboxPermissionBridges.get(services)?.dispose();
-  anetInboxPermissionBridges.delete(services);
+  anetInboxLinks.get(services)?.dispose();
+  anetInboxLinks.delete(services);
   managedHostApiNetworkTransports.get(services)?.dispose();
 }
 
@@ -2863,8 +2985,8 @@ export async function disposeServiceResourcesAndWait(services: ServiceCollection
   providerProvisioningSources.delete(services);
   taskAutoArchiveDisposers.get(services)?.();
   taskAutoArchiveDisposers.delete(services);
-  anetInboxPermissionBridges.get(services)?.dispose();
-  anetInboxPermissionBridges.delete(services);
+  anetInboxLinks.get(services)?.dispose();
+  anetInboxLinks.delete(services);
   await managedHostApiNetworkTransports
     .get(services)
     ?.disposeAndWait()

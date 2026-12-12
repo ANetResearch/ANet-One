@@ -172,6 +172,9 @@ describe("reads", () => {
         nodeVersion: "0.3.9",
         pendingAsks: 2,
         devices: 0,
+        // ANet Inbox 0.1.0 不给出合同版本与特性：任务、路由与 1.1 回答表单不可用。
+        contract: null,
+        features: [],
       },
     });
   });
@@ -282,7 +285,14 @@ describe("answers", () => {
       state: "connected",
       answer: { outcome: "refused", reason: "needs_hold", by: null },
     });
-    expect(answer).toHaveBeenNthCalledWith(2, { id: "ask-1", inbox: "up", choice: 0, hold: false });
+    // 电脑上的回答标明表面 panel（合同 1.1；0.1.0 忽略该字段）。
+    expect(answer).toHaveBeenNthCalledWith(2, {
+      id: "ask-1",
+      inbox: "up",
+      choice: 0,
+      hold: false,
+      via: "panel",
+    });
   });
 
   it("rejects malformed answers before contacting the Inbox", async () => {

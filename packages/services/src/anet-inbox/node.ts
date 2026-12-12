@@ -14,3 +14,10 @@ export {
   type ANetInboxPermissionRequest,
   type ANetInboxPermissionTarget,
 } from "./permissionBridge.js";
+export {
+  createANetInboxTaskRouter,
+  type ANetInboxSessionTarget,
+  type ANetInboxTaskRouter,
+  type ANetInboxTaskRouterOptions,
+} from "./taskRouter.js";
+export type { InteractionAnswer as ANetInboxInteractionReply } from "./taskMapping.js";

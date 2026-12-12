@@ -11,8 +11,9 @@ import type { ANetOneAgentConversationCommandParams } from "../src/anet-one-agen
 import {
   notifyPermissionRequested,
   notifyResolveInteractionAck,
-  type ANetOneAgentPermissionRequestObserver,
-} from "../src/anet-one-agent/permissionRequestObserver.js";
+  notifyUserInputRequested,
+  type ANetOneAgentInteractionObserver,
+} from "../src/anet-one-agent/interactionObserver.js";
 
 /* 手机远控的 ANet Inbox 实例（specs/anet-inbox-link.md「Mobile remote control」）与
    Agent 服务对权限桥的通知。 */
@@ -106,6 +107,7 @@ describe("remote-control ANet Inbox service", () => {
       inbox: "up.agentnetwork.org.cn",
       choice: 2,
       hold: false,
+      via: "remote-control",
     });
   });
 
@@ -118,8 +120,8 @@ describe("remote-control ANet Inbox service", () => {
     await scoped.answerAsk({ id: "a-1", inbox: "", choice: 1, hold: false });
     await scoped.answerAsk({ id: "a-2", inbox: "", choice: 0, hold: true });
     expect(inner.answerAsk.mock.calls).toEqual([
-      [{ id: "a-1", inbox: "", choice: 1, hold: false }],
-      [{ id: "a-2", inbox: "", choice: 0, hold: false }],
+      [{ id: "a-1", inbox: "", choice: 1, hold: false, via: "remote-control" }],
+      [{ id: "a-2", inbox: "", choice: 0, hold: false, via: "remote-control" }],
     ]);
   });
 
@@ -128,7 +130,13 @@ describe("remote-control ANet Inbox service", () => {
     const inner = fakeService([]);
     const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
     await scoped.answerAsk({ id: "gone", inbox: "", choice: 0, hold: true });
-    expect(inner.answerAsk).toHaveBeenCalledWith({ id: "gone", inbox: "", choice: 0, hold: false });
+    expect(inner.answerAsk).toHaveBeenCalledWith({
+      id: "gone",
+      inbox: "",
+      choice: 0,
+      hold: false,
+      via: "remote-control",
+    });
   });
 
   it("reports the Inbox as offline instead of answering", async () => {
@@ -153,6 +161,96 @@ describe("remote-control ANet Inbox service", () => {
     expect(inner.getPanel).toHaveBeenCalledTimes(1);
     expect(scoped.onDidAnswerPermission).toBe(inner.onDidAnswerPermission);
   });
+
+  it("treats choices, values and free text on a high-risk request as allowing", async () => {
+    const inner = fakeService([ask({ id: "h-1", risk: 2, highRisk: true, deny: 2 })]);
+    const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+    for (const answer of [
+      { choices: [0, 1] },
+      { values: [["Stable"]] },
+      { text: "Go ahead" },
+      { choice: 2, text: "but also this" },
+    ]) {
+      expect(await scoped.answerAsk({ id: "h-1", inbox: "", hold: true, ...answer })).toEqual({
+        state: "connected",
+        answer: { outcome: "refused", reason: "remote_high_risk", by: null },
+      });
+    }
+    expect(inner.answerAsk).not.toHaveBeenCalled();
+    // Declining stays possible.
+    await scoped.answerAsk({ id: "h-1", inbox: "", choice: 2, hold: true });
+    expect(inner.answerAsk).toHaveBeenCalledWith({
+      id: "h-1",
+      inbox: "",
+      choice: 2,
+      hold: false,
+      via: "remote-control",
+    });
+  });
+
+  it("forwards contract 1.1 answers to lower-risk requests from the phone", async () => {
+    const inner = fakeService([ask({ id: "q-1", type: "choice", risk: 0, deny: 2 })]);
+    const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+    await scoped.answerAsk({
+      id: "q-1",
+      inbox: "",
+      choice: 1,
+      text: "Not latest",
+      scope: "task",
+      hold: true,
+    });
+    // The task scope is never forwarded from the phone: a remote surface answers once.
+    expect(inner.answerAsk).toHaveBeenCalledWith({
+      id: "q-1",
+      inbox: "",
+      choice: 1,
+      text: "Not latest",
+      hold: false,
+      via: "remote-control",
+    });
+  });
+
+  it("keeps the routing policy read-only and passes tasks through", async () => {
+    const inner = {
+      ...fakeService([]),
+      listTasks: vi.fn(async () => ({ state: "connected" as const, supported: true, tasks: [] })),
+      getTask: vi.fn(),
+      sendTaskMessage: vi.fn(),
+      cancelTask: vi.fn(),
+      startHeldMessages: vi.fn(),
+      getRouting: vi.fn(),
+      updateRouting: vi.fn(),
+      resetRouting: vi.fn(),
+      onDidAnswerInteraction: Event.None,
+      onDidRequestAttention: vi.fn(),
+    };
+    const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+    for (const reply of [
+      await scoped.updateRouting({ change: { phoneWake: false } }),
+      await scoped.resetRouting(),
+    ]) {
+      expect(reply).toEqual({
+        state: "connected",
+        update: { outcome: "refused", reason: "remote_read_only", routing: null },
+      });
+    }
+    expect(inner.updateRouting).not.toHaveBeenCalled();
+    expect(inner.resetRouting).not.toHaveBeenCalled();
+    await scoped.listTasks({ state: "open" });
+    await scoped.getTask({ id: "t-1" });
+    await scoped.sendTaskMessage({ id: "t-1", text: "Stop after the tests" });
+    await scoped.cancelTask({ id: "t-1" });
+    await scoped.startHeldMessages({ id: "t-1" });
+    await scoped.getRouting();
+    expect(inner.listTasks).toHaveBeenCalledWith({ state: "open" });
+    expect(inner.getTask).toHaveBeenCalledWith({ id: "t-1" });
+    expect(inner.sendTaskMessage).toHaveBeenCalledWith({ id: "t-1", text: "Stop after the tests" });
+    expect(inner.cancelTask).toHaveBeenCalledWith({ id: "t-1" });
+    expect(inner.startHeldMessages).toHaveBeenCalledWith({ id: "t-1" });
+    expect(inner.getRouting).toHaveBeenCalledTimes(1);
+    // Desktop notifications belong to this computer's own windows.
+    expect(scoped.onDidRequestAttention).toBe(Event.None);
+  });
 });
 
 describe("agent service notifications to the permission bridge", () => {
@@ -165,7 +263,7 @@ describe("agent service notifications to the permission bridge", () => {
   const ack = (status: CommandAck["status"]) => ({ status }) as CommandAck;
 
   it("reports a settled request for accepted, duplicate and no-op resolveInteraction acks", () => {
-    const observer = { requested: vi.fn(), settled: vi.fn() };
+    const observer = { permissionRequested: vi.fn(), settled: vi.fn() };
     const resolve = params("resolveInteraction", { interactionId: "perm-1", answer: {} });
     notifyResolveInteractionAck(observer, resolve, ack("accepted"));
     notifyResolveInteractionAck(observer, resolve, ack("noop"));
@@ -182,8 +280,11 @@ describe("agent service notifications to the permission bridge", () => {
   });
 
   it("never lets an observer failure reach the permission request", () => {
-    const observer: ANetOneAgentPermissionRequestObserver = {
-      requested: () => {
+    const observer: ANetOneAgentInteractionObserver = {
+      permissionRequested: () => {
+        throw new Error("observer failed");
+      },
+      userInputRequested: () => {
         throw new Error("observer failed");
       },
       settled: () => {
@@ -192,6 +293,9 @@ describe("agent service notifications to the permission bridge", () => {
     };
     expect(() =>
       notifyPermissionRequested(observer, { workspacePath: "/w" }, {} as never),
+    ).not.toThrow();
+    expect(() =>
+      notifyUserInputRequested(observer, { workspacePath: "/w" }, {} as never),
     ).not.toThrow();
     expect(() =>
       notifyResolveInteractionAck(

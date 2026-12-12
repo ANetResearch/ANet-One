@@ -133,6 +133,12 @@ export {
   type ANetOneAgentLocalRuntimeChildProcesses,
   ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE,
 } from "./anet-one-agent/anetOneAgent.js";
+// Host 内被动 sessions-index 观察器：Window Controller 与 ANet Inbox 任务路由共用。
+export {
+  createSessionsIndexObserver,
+  type SessionsIndexAgentService,
+  type SessionsIndexObserver,
+} from "./anet-one-agent/sessionsIndexObserver.js";
 export {
   isANetOneAgentModelSelectionBasisUnsupportedError,
   ANetOneAgentModelSelectionBasisUnsupportedError,
@@ -253,7 +259,10 @@ export { IProviderProvisioningStatusService } from "./provider-provisioning-stat
 // ANet Inbox（specs/anet-inbox-link.md）：浏览器安全的合同与数据类型。
 export {
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
+  ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+  ANET_ROUTING_CLASSES,
   IANetInboxService,
+  inboxSupportsTasks,
   scopeANetInboxServiceForRemoteControl,
 } from "./anet-inbox/index.js";
 // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
@@ -311,6 +320,29 @@ export type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxAsk,
+  ANetInboxAskOutcome,
+  ANetInboxAttention,
+  ANetInboxInteractionAnswer,
+  ANetInboxQuestion,
+  ANetInboxRouting,
+  ANetInboxRoutingAgentRule,
+  ANetInboxRoutingChange,
+  ANetInboxRoutingQuiet,
+  ANetInboxRoutingResult,
+  ANetInboxRoutingSwitches,
+  ANetInboxSessionRef,
+  ANetInboxTask,
+  ANetInboxTaskActionResult,
+  ANetInboxTaskAsk,
+  ANetInboxTaskDetail,
+  ANetInboxTaskInput,
+  ANetInboxTaskListState,
+  ANetInboxTaskMessageResult,
+  ANetInboxTaskProgress,
+  ANetRoutingClass,
+  ANetRoutingDecisionMode,
+  ANetRoutingProgressMode,
+  ANetRoutingQuietAsks,
   ANetInboxDevice,
   ANetInboxFailure,
   ANetInboxIdentity,

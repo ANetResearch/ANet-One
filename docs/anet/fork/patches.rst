@@ -403,3 +403,7 @@ Current patches
    * - ``0090-server-loopback-default.patch``
      - The HTTP server listens on ``127.0.0.1`` unless a host is configured; a
        non-loopback host without an access token prints a warning.
+   * - ``0091-inbox-task-router.patch``
+     - ANet One's sessions become ANet Inbox tasks: questions and plan approvals
+       are answered from the paired devices, milestones and results are sent,
+       owner messages and cancellations reach the session (:doc:`../tasks`).

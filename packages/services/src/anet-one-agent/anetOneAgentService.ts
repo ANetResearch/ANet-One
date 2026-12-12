@@ -287,11 +287,12 @@ import type {
 } from "./anetOneAgent.js";
 import { HOST_WORKTREE_COMMAND } from "./anetOneAgent.js";
 import {
+  notifyInteractionSettled,
   notifyPermissionRequested,
-  notifyPermissionSettled,
   notifyResolveInteractionAck,
-  type ANetOneAgentPermissionRequestObserver,
-} from "./permissionRequestObserver.js";
+  notifyUserInputRequested,
+  type ANetOneAgentInteractionObserver,
+} from "./interactionObserver.js";
 import {
   backgroundBashOutputResultSchema,
   v4BackgroundBashOutputParamsSchema,
@@ -413,7 +414,7 @@ interface PendingPermissionRequest {
   protocolRequestId: ANetOneProtocolRequestId;
 }
 
-/** 工具权限请求另记身份，Agent 连接结束时据此通知权限请求观察者。 */
+/** 工具权限请求与回答请求另记身份，Agent 连接结束时据此通知交互观察者。 */
 interface PendingToolPermissionRequest extends PendingPermissionRequest {
   workspace: ANetOneAgentWorkspaceTarget;
   sessionId: string;
@@ -1005,10 +1006,10 @@ interface CreateANetOneAgentServiceOptions extends Omit<
   /** 仅供 MCP 状态探测进程使用，不能把空闲回收传给 chat。 */
   mcpStatusIdleTimeoutMs?: number;
   /**
-   * Host 装配注入的权限请求观察者（ANet Inbox 权限桥）。只接收通知，失败被吞掉，
-   * 不改变权限请求的应答路径；不经 RPC 暴露。
+   * Host 装配注入的交互观察者（ANet Inbox 权限桥与任务路由）。只接收通知，失败被吞掉，
+   * 不改变权限请求与回答请求的应答路径；不经 RPC 暴露。
    */
-  permissionRequestObserver?: ANetOneAgentPermissionRequestObserver;
+  interactionObserver?: ANetOneAgentInteractionObserver;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
@@ -1340,7 +1341,7 @@ export function createANetOneAgentService(
 
   const clientDisposables = new WeakMap<ANetOneProtocolClient, IDisposable[]>();
   const pendingPermissions = new Map<string, PendingToolPermissionRequest>();
-  const pendingUserInputs = new Map<string, PendingPermissionRequest>();
+  const pendingUserInputs = new Map<string, PendingToolPermissionRequest>();
   const pendingSessionRuntimePreferences = new Map<
     string,
     PendingSessionRuntimePreferencesRequest
@@ -1388,8 +1389,8 @@ export function createANetOneAgentService(
     for (const [key, pending] of pendingPermissions) {
       if (pending.client === client) {
         pendingPermissions.delete(key);
-        notifyPermissionSettled(
-          options?.permissionRequestObserver,
+        notifyInteractionSettled(
+          options?.interactionObserver,
           pending.workspace,
           pending.sessionId,
           pending.requestId,
@@ -1399,6 +1400,12 @@ export function createANetOneAgentService(
     for (const [key, pending] of pendingUserInputs) {
       if (pending.client === client) {
         pendingUserInputs.delete(key);
+        notifyInteractionSettled(
+          options?.interactionObserver,
+          pending.workspace,
+          pending.sessionId,
+          pending.requestId,
+        );
       }
     }
     for (const [key, pending] of pendingSessionRuntimePreferences) {
@@ -2552,7 +2559,7 @@ export function createANetOneAgentService(
             });
           }
           // 重发也通知：观察者以此判断运行时仍在等待。
-          notifyPermissionRequested(options?.permissionRequestObserver, workspace, parsed.data);
+          notifyPermissionRequested(options?.interactionObserver, workspace, parsed.data);
           return;
         }
 
@@ -2572,7 +2579,13 @@ export function createANetOneAgentService(
             requestId: parsed.data.requestId,
           });
           const wasPending = pendingUserInputs.has(key);
-          pendingUserInputs.set(key, { client, protocolRequestId: request.id });
+          pendingUserInputs.set(key, {
+            client,
+            protocolRequestId: request.id,
+            workspace,
+            sessionId: parsed.data.sessionId,
+            requestId: parsed.data.requestId,
+          });
           if (!wasPending) {
             // agent 为恢复丢失的 protocol id 会重发同一业务 requestId。
             // host 需要刷新可响应的 protocolRequestId，但不能重复广播给 UI，
@@ -2582,6 +2595,8 @@ export function createANetOneAgentService(
               request: parsed.data,
             });
           }
+          // 重发也通知：观察者以此判断运行时仍在等待（任务路由）。
+          notifyUserInputRequested(options?.interactionObserver, workspace, parsed.data);
           return;
         }
 
@@ -3404,9 +3419,9 @@ export function createANetOneAgentService(
     }
     sessionsIndexFrameEmitters.clear();
     sessionEventSequenceStates.clear();
-    for (const pending of pendingPermissions.values()) {
-      notifyPermissionSettled(
-        options?.permissionRequestObserver,
+    for (const pending of [...pendingPermissions.values(), ...pendingUserInputs.values()]) {
+      notifyInteractionSettled(
+        options?.interactionObserver,
         pending.workspace,
         pending.sessionId,
         pending.requestId,
@@ -6646,14 +6661,14 @@ export function createANetOneAgentService(
     },
   };
 
-  // 任一客户端（桌面弹窗、手机、Bot、权限桥自己）的 resolveInteraction 被接受后通知权限请求观察者，
-  // 由它撤回已发往本人设备的同一请求（specs/anet-inbox-link.md「Permission bridge」）。
-  const permissionRequestObserver = options?.permissionRequestObserver;
-  if (permissionRequestObserver) {
+  // 任一客户端（桌面弹窗、手机、Bot、权限桥与任务路由自己）的 resolveInteraction 被接受后通知交互观察者，
+  // 由它撤回已发往本人设备的同一请求（specs/anet-inbox-link.md「Task routing」）。
+  const interactionObserver = options?.interactionObserver;
+  if (interactionObserver) {
     const sendObserved = service.sendConversationCommandV4.bind(service);
     service.sendConversationCommandV4 = async (params) => {
       const ack = await sendObserved(params);
-      notifyResolveInteractionAck(permissionRequestObserver, params, ack);
+      notifyResolveInteractionAck(interactionObserver, params, ack);
       return ack;
     };
   }
