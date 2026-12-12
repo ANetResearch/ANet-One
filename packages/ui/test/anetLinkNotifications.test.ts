@@ -83,7 +83,7 @@ describe("notification clicks", () => {
     expect(targets.take(attentionNotificationIdOf(attention({ id: "c" })))?.id).toBe("c");
   });
 
-  it("brings the request, or the task it belongs to, forward on the ANet page", () => {
+  it("brings the request, or the task it belongs to, forward in the Tasks destination", () => {
     const id = rememberANetNotification(attention({ id: "ask-7", taskId: "task-3" }));
     expect(handleANetNotificationClick(id)).toBe(true);
     const focus = getANetPageFocus();
@@ -92,11 +92,11 @@ describe("notification clicks", () => {
     // A click on a notification this window no longer remembers still opens the page.
     expect(handleANetNotificationClick(id)).toBe(true);
     expect(getANetPageFocus()).toMatchObject({ id: "", taskId: null });
-    // A request of an upstream Inbox is brought forward among the pending approvals.
+    // A request of another computer keeps its task: the Tasks destination selects that task.
     const upstream = rememberANetNotification(
       attention({ id: "ask-8", inbox: "aid-2", inboxName: "Studio", taskId: "task-9" }),
     );
     handleANetNotificationClick(upstream);
-    expect(getANetPageFocus()).toMatchObject({ id: "ask-8", inbox: "aid-2", taskId: null });
+    expect(getANetPageFocus()).toMatchObject({ id: "ask-8", inbox: "aid-2", taskId: "task-9" });
   });
 });

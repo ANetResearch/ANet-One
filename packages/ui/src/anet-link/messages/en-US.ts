@@ -27,8 +27,6 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "Answer each question.",
 
   "anetLink.tasks.title": "Tasks",
-  "anetLink.tasks.description":
-    "Agent tasks on this computer, as reported by ANet Inbox. Open a task to view its conversation and requests.",
   "anetLink.tasks.loading": "Loading tasks",
   "anetLink.tasks.empty": "No tasks at present.",
   "anetLink.tasks.unsupported":

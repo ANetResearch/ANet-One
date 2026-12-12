@@ -19,7 +19,7 @@ import { isTaskEnded, taskStatusOf, type ANetTaskStatus } from "@/anet-link/doma
 
 /**
  * Sessions of contract 1.2 (pure functions; specs/anet-inbox-link.md, "Sessions"): a Claude Code
- * session groups its turns in the Tasks section, its status in the owner's vocabulary, the compact
+ * session groups its turns in the Tasks destination, its status in the owner's vocabulary, the compact
  * transcript's pages and polling rules, and the feedback of continuing a session.
  */
 
@@ -104,7 +104,7 @@ export function sessionStatusOf(
 
 // ---------------------------------------------------------------- rows
 
-/** A row of the Tasks section: a session with its turns, or a task outside any session. */
+/** A row of the Tasks destination: a session with its turns, or a task outside any session. */
 export type ANetTaskAreaRow =
   | {
       readonly kind: "task";
@@ -223,7 +223,7 @@ function includes(filter: ANetTaskComputerFilter, computer: string | null): bool
 }
 
 /**
- * The Tasks section's rows (specs/anet-inbox-link.md, "Sessions"): the turns of a session appear as
+ * The Tasks destination's rows (specs/anet-inbox-link.md, "Sessions"): the turns of a session appear as
  * one session row, everything else as before. A task is a turn of a listed session when it carries
  * the session's key, is the session's latest turn, or (an Inbox mirror without session keys) is a
  * Claude Code task in the thread of a session that its computer listed. Turns of a session the Inbox

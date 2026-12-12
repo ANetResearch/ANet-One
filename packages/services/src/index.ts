@@ -258,6 +258,10 @@ export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 // ANet Inbox（specs/anet-inbox-link.md）：浏览器安全的合同与数据类型。
 export {
+  ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
+  ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
+  ANET_INBOX_LOG_STORE_MAX_LIMIT_MB,
+  logStoreLimitMbOf,
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
   ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
   ANET_INBOX_SESSION_REFUSALS,
@@ -362,6 +366,11 @@ export type {
   ANetInboxRemoteSent,
   ANetInboxRemoteTask,
   ANetInboxRemoteTaskDetail,
+  ANetInboxLogStoreClearResult,
+  ANetInboxLogStoreStatus,
+  ANetInboxStoredSessionDetail,
+  ANetInboxStoredSessions,
+  ANetInboxStoredTranscript,
   ANetInboxResumeResult,
   ANetInboxSession,
   ANetInboxSessionDetail,

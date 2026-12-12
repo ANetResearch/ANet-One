@@ -143,6 +143,18 @@ export function scopeANetInboxServiceForRemoteControl(
     getTranscript: (request) => service.getTranscript(request),
     getTranscriptEntry: (request) => service.getTranscriptEntry(request),
     resumeSession: (request) => service.resumeSession(request),
+    // 会话记录本机存储：读取照常；清除只在电脑上进行（与本机记录的删除相同）。
+    readStoredSessions: (request) => service.readStoredSessions(request),
+    readStoredSession: (request) => service.readStoredSession(request),
+    readStoredTranscript: (request) => service.readStoredTranscript(request),
+    readStoredTranscriptEntry: (request) => service.readStoredTranscriptEntry(request),
+    // 手机可读存储的现状，但不能改变上限或清除（设置服务同样拒绝 anetInboxLogStoreLimitMb）。
+    getLogStoreStatus: async () => ({ ...(await service.getLogStoreStatus()), readOnly: true }),
+    clearLogStore: async () => ({
+      outcome: "refused",
+      reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+      status: { ...(await service.getLogStoreStatus()), readOnly: true },
+    }),
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。

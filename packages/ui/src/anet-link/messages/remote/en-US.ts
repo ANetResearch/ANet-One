@@ -27,7 +27,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.commandsCopied": "Commands copied",
   "anetLink.computers.check": "Check",
   "anetLink.computers.checkHint":
-    "Contacts the computer and declares this computer to it as a computer of contract 1.1.",
+    "Contacts the computer and declares this computer to it as a computer of contract 1.2, with the features session, transcript and resume.",
   "anetLink.computers.checking": "Contacting the computer. This can take up to 20 seconds.",
   "anetLink.computers.checked": "Reachable: ANet Inbox {version}, contract {contract}.",
   "anetLink.computers.registered": "This computer is registered there with contract {contract}.",

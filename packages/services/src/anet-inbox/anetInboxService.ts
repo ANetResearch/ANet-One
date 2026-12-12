@@ -45,6 +45,11 @@ import type { WirePanel, WirePanelItem } from "./inboxWire.js";
 import { createGrantOperations } from "./grantOperations.js";
 import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
 import { createSessionOperations } from "./sessionOperations.js";
+import {
+  createLogStoreOperations,
+  recordingSessionOperations,
+  type ANetInboxLogStore,
+} from "./logStoreOperations.js";
 import { delayUnlessAborted } from "./routerSupport.js";
 import {
   checkId,
@@ -91,6 +96,11 @@ export interface ANetInboxServiceOptions {
   /** 通知的长轮询秒数与失败后的重试间隔（测试注入）。 */
   attentionWaitSeconds?: number;
   attentionRetryMs?: number;
+  /**
+   * 会话记录本机存储（specs/anet-inbox-link.md「Conversation log store」）：实时读到的会话、轮次、记录
+   * 与展开的工具条目顺带写入；移除电脑后删除它的记录。缺省没有存储，读取为空。
+   */
+  logStore?: ANetInboxLogStore;
 }
 
 async function defaultSocketExists(socketPath: string): Promise<boolean> {
@@ -297,6 +307,26 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
   }
 
   const sessionOfTask = options.sessionOfTask ?? (() => null);
+
+  // 会话记录本机存储：会话的实时读取顺带写入；移除一台电脑后删除它的记录。
+  const logStore = options.logStore ?? null;
+  const plainSessionOperations = createSessionOperations(withInbox);
+  const sessionOperations = logStore
+    ? recordingSessionOperations(plainSessionOperations, logStore)
+    : plainSessionOperations;
+  const plainComputerOperations = createComputerOperations(withInbox);
+  const computerOperations: typeof plainComputerOperations = logStore
+    ? {
+        ...plainComputerOperations,
+        removeComputer: async (request) => {
+          const reply = await plainComputerOperations.removeComputer(request);
+          if (reply.state === "connected" && reply.action.outcome === "done") {
+            logStore.purgeComputer(request.aid.trim());
+          }
+          return reply;
+        },
+      }
+    : plainComputerOperations;
 
   // ---------------------------------------------------------------- attention and changes
   // 其他 Agent 的新请求与失败的任务（系统通知），以及面板的变化信号（其他电脑的任务）。只在有
@@ -638,10 +668,11 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
         ),
       }));
     },
-    ...createComputerOperations(withInbox),
+    ...computerOperations,
     ...createRemoteTaskOperations(withInbox),
     ...createGrantOperations(withInbox),
-    ...createSessionOperations(withInbox),
+    ...sessionOperations,
+    ...createLogStoreOperations(logStore),
     onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,

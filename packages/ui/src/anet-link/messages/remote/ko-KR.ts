@@ -23,7 +23,8 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
   "anetLink.computers.copyCommands": "명령 복사",
   "anetLink.computers.commandsCopied": "명령을 복사했습니다",
   "anetLink.computers.check": "확인",
-  "anetLink.computers.checkHint": "컴퓨터에 연결하고 이 컴퓨터를 계약 1.1의 컴퓨터로 선언합니다.",
+  "anetLink.computers.checkHint":
+    "컴퓨터에 연결하고 이 컴퓨터를 계약 1.2의 컴퓨터(기능: session, transcript, resume)로 선언합니다.",
   "anetLink.computers.checking": "컴퓨터에 연결하는 중입니다. 최대 20초가 걸릴 수 있습니다.",
   "anetLink.computers.checked": "연결 가능: ANet Inbox {version}, 계약 {contract}.",
   "anetLink.computers.registered": "이 컴퓨터는 상대 측에 계약 {contract}(으)로 등록되어 있습니다.",

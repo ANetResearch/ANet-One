@@ -117,7 +117,7 @@ export interface ANetInboxTaskRouter {
    * task). Null when routing is off, the Inbox is absent or does not offer tasks.
    */
   taskIdFor(target: ANetInboxSessionTarget): Promise<string | null>;
-  /** The session behind a task this router created (Tasks section: open the conversation). */
+  /** The session behind a task this router created (Tasks destination: open the conversation). */
   sessionOfTask(taskId: string): ANetInboxSessionRef | null;
   /** A device answered a question or a plan approval of a session. */
   readonly onDidAnswer: Event<ANetInboxInteractionAnswer>;
@@ -379,7 +379,7 @@ export function createANetInboxTaskRouter(
             }
           }
           if (inbound.ended) {
-            // The owner cancelled the task on a device or in the Tasks section.
+            // The owner cancelled the task on a device or in the Tasks destination.
             task.ended = true;
             stopTimers(task);
             if (session.lifecycle === "running") {

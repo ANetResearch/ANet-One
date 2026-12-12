@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "すべての質問に回答してください。",
 
   "anetLink.tasks.title": "タスク",
-  "anetLink.tasks.description":
-    "ANet Inbox が報告する、このコンピューター上のエージェントのタスクです。タスクを開くと会話とリクエストを確認できます。",
   "anetLink.tasks.loading": "タスクを読み込んでいます",
   "anetLink.tasks.empty": "現在、タスクはありません。",
   "anetLink.tasks.unsupported":

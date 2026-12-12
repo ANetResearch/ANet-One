@@ -62,6 +62,7 @@ import { ANET_ONE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
 import appLogoUrl from "@/assets/brand/anet-smiley-dark.svg";
 import { resolveTheme } from "@/useTheme.js";
 import { WorkspaceShellLayout } from "@/app-shell/WorkspaceShellLayout.js";
+import { requestANetTasksOpen } from "@/anet-link/index.js";
 import { useAppChromeState } from "@/app-shell/useAppChromeState.js";
 import { useWorkspaceSessionReload } from "@/app-shell/useWorkspaceSessionReload.js";
 import { useWorkspaceShellLifecycle } from "@/app-shell/useWorkspaceShellLifecycle.js";
@@ -1000,8 +1001,11 @@ export function App({
   const handleSelectNextConversation = useCallback(() => {
     handleSelectAdjacentConversation("next");
   }, [handleSelectAdjacentConversation]);
-  // 插件市场与 ANet 页（specs/anet-inbox-link.md）不进任务导航历史：返回直接回到对话。
-  const isStandaloneMainView = workspaceMainView === "plugin-store" || workspaceMainView === "anet";
+  // 插件市场、ANet 页与任务（specs/anet-inbox-link.md）不进任务导航历史：返回直接回到对话。
+  const isStandaloneMainView =
+    workspaceMainView === "plugin-store" ||
+    workspaceMainView === "anet" ||
+    workspaceMainView === "anet-tasks";
   const handlePrimaryNavigationBack = isStandaloneMainView
     ? handleNavigateToTaskMain
     : handleTaskNavBack;
@@ -1030,6 +1034,8 @@ export function App({
     navigateForward: canTaskNavForward
       ? () => runVisibleWorkspaceCommand(handleTaskNavForward)
       : null,
+    // 任务目的地：由 Shell 的监听切换主视图；本机没有 ANet Inbox 服务时 Shell 不响应。
+    openTasks: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
   });
 
   const quickPickCommands = useMemo(

@@ -25,7 +25,7 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.commandsCopied": "コマンドをコピーしました",
   "anetLink.computers.check": "確認",
   "anetLink.computers.checkHint":
-    "コンピューターに接続し、このコンピューターを契約 1.1 のコンピューターとして宣言します。",
+    "コンピューターに接続し、このコンピューターを契約 1.2 のコンピューター (機能: session、transcript、resume) として宣言します。",
   "anetLink.computers.checking": "コンピューターに接続しています。最大 20 秒かかることがあります。",
   "anetLink.computers.checked": "接続可能: ANet Inbox {version}、契約 {contract}。",
   "anetLink.computers.registered":

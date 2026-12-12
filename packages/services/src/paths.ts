@@ -101,6 +101,28 @@ export function getAppConfigDir(): string {
   return join(getANetOneDataRootDir(), "v2");
 }
 
+/** 会话记录本机存储（specs/anet-inbox-link.md「Conversation log store」），相对 {appConfigDir}。 */
+export const CONVERSATION_LOG_STORE_FILE = "anet-inbox/conversation-logs.sqlite";
+const CONVERSATION_LOG_STORE_SIDECARS = ["-wal", "-shm", "-journal"];
+
+/** {appConfigDir}/anet-inbox/conversation-logs.sqlite */
+export function getConversationLogStorePath(): string {
+  return join(getAppConfigDir(), ...CONVERSATION_LOG_STORE_FILE.split("/"));
+}
+
+/**
+ * 相对 {appConfigDir} 的路径（/ 分隔）是否属于会话记录存储（数据库及其 WAL、共享内存、回滚日志）。
+ * 存储是可以从 ANet Inbox 重建的副本，迁移数据目录时不复制正在写入的数据库。
+ */
+export function isConversationLogStoreFile(path: string): boolean {
+  return (
+    path === CONVERSATION_LOG_STORE_FILE ||
+    CONVERSATION_LOG_STORE_SIDECARS.some(
+      (suffix) => path === `${CONVERSATION_LOG_STORE_FILE}${suffix}`,
+    )
+  );
+}
+
 /**
  * 本进程读写的凭据文件，所有凭据读写方的唯一解析入口。
  * 进程装配的 ANET_ONE_CREDENTIALS_FILE 优先（只有使用自有凭据库的 Source Server Core 设置，
@@ -486,7 +508,8 @@ function isExcludedMigrationFile(path: string, includeDatabase = false): boolean
     name === MIGRATION_RECEIPT ||
     name.startsWith(`${MIGRATION_RECEIPT}.`) ||
     (!includeDatabase && name === TASKS_INDEX_FILE) ||
-    TASKS_INDEX_SIDECARS.some((suffix) => name === `${TASKS_INDEX_FILE}${suffix}`)
+    TASKS_INDEX_SIDECARS.some((suffix) => name === `${TASKS_INDEX_FILE}${suffix}`) ||
+    isConversationLogStoreFile(name)
   );
 }
 

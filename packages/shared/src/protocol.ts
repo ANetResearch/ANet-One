@@ -340,6 +340,12 @@ export interface AppSettings {
   anetInboxTaskRoutingEnabled?: boolean;
   /** 其他 Agent 的请求与失败的任务显示系统通知（经 ANet Inbox）；缺省视为开启。 */
   anetInboxNotificationsEnabled?: boolean;
+  /**
+   * 会话记录本机存储的上限（MB，specs/anet-inbox-link.md「Conversation log store」）：Host 在数据目录
+   * 保存本机与本人其他电脑的会话、轮次与精简记录，并在后台按此上限滚动保存。0 关闭存储与后台同步。
+   * 缺省 100（本人明确要求缺省开启）。
+   */
+  anetInboxLogStoreLimitMb?: number;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**

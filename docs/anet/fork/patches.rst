@@ -458,3 +458,10 @@ Current patches
    * - ``0107-release-4.8.2.patch``
      - Version 4.8.2 (carries ANet Inbox 0.3.2), release notes, third-party
        inventory.
+   * - ``0108-tasks-destination.patch``
+     - Tasks as a destination in the navigation with a badge for waiting
+       requests; one view per session with its open requests and the
+       conversation divided by turn; Markdown for agent and remote text with
+       untrusted rendering and visible invisible characters; conversation log
+       storage with background synchronisation and a disk limit
+       (:doc:`../tasks`).

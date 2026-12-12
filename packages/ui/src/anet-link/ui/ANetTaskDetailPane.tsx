@@ -16,13 +16,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Button } from "@/components/ui/button.js";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { Textarea } from "@/components/ui/textarea.js";
 import { toast } from "@/components/ui/toast.js";
@@ -39,7 +32,10 @@ import {
   type ANetTaskTimelineEntry,
 } from "@/anet-link/domain/tasks.js";
 import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
+import { revealInvisibleText } from "@/components/ai-elements/message.js";
 
 function outcomeSummary(outcome: ANetInboxAskOutcome | null, intl: IntlInstance): string {
   if (!outcome) return intl.formatMessage({ id: "anetLink.tasks.ask.unknown" });
@@ -122,7 +118,7 @@ function TimelineEntry({
     return (
       <li className="flex min-w-0 flex-col gap-1" data-testid="anet-task-ask" data-open="false">
         <span className="flex min-w-0 items-start justify-between gap-3">
-          <span className="min-w-0 text-ui-base break-words text-foreground">{entry.ask.text}</span>
+          <ANetMarkdown className="flex-1 text-foreground" text={entry.ask.text} />
           {time}
         </span>
         <span className="flex items-center gap-1.5 text-ui-sm text-foreground-subtle">
@@ -140,9 +136,10 @@ function TimelineEntry({
   if (entry.kind === "owner") {
     return (
       <li className="flex min-w-0 flex-col items-end gap-1" data-testid="anet-task-owner-message">
-        <span className="max-w-[85%] rounded-lg bg-surface px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
-          {entry.text}
-        </span>
+        <ANetMarkdown
+          className="max-w-[85%] rounded-lg bg-surface px-3 py-2 text-foreground"
+          text={entry.text}
+        />
         <span className="flex items-center gap-2 text-ui-xs text-foreground-subtle">
           {entry.from
             ? intl.formatMessage({ id: "anetLink.tasks.message.from" }, { device: entry.from })
@@ -158,11 +155,15 @@ function TimelineEntry({
       className="flex min-w-0 items-start justify-between gap-3"
       data-testid="anet-task-agent-message"
     >
-      <span className="min-w-0 text-ui-base break-words whitespace-pre-wrap text-foreground">
-        {entry.messageKind === "result" && entry.state
-          ? `${intl.formatMessage({ id: `anetLink.tasks.result.${entry.state === "done" || entry.state === "failed" ? entry.state : "cancelled"}` })} `
-          : null}
-        {entry.text}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {entry.messageKind === "result" && entry.state ? (
+          <span className="text-ui-sm font-medium text-foreground-subtle">
+            {intl.formatMessage({
+              id: `anetLink.tasks.result.${entry.state === "done" || entry.state === "failed" ? entry.state : "cancelled"}`,
+            })}
+          </span>
+        ) : null}
+        <ANetMarkdown className="text-foreground" text={entry.text} />
       </span>
       {time}
     </li>
@@ -170,11 +171,11 @@ function TimelineEntry({
 }
 
 /**
- * The detail of one task: its conversation, its requests (open ones with their answer forms), the
- * owner's message box and actions (cancel, start held messages as a new task, open the ANet One
- * conversation of the computer's own sessions).
+ * The detail of one task in the Tasks destination: its conversation (Markdown), its requests (open
+ * ones with their answer forms), the owner's message box and actions (cancel, start held messages
+ * as a new task, open the ANet One conversation of the computer's own sessions).
  */
-export function ANetTaskDetailDialog({
+export function ANetTaskDetailPane({
   tasks,
   summary,
   nowSeconds,
@@ -263,187 +264,191 @@ export function ANetTaskDetailDialog({
     }
   };
 
+  if (!selected) return null;
   return (
-    <Dialog open={selected !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        className="flex max-h-[85vh] flex-col gap-4 sm:max-w-2xl"
-        data-testid="anet-task-detail"
-      >
-        <DialogHeader>
-          <DialogTitle className="break-words">
-            {task?.title ?? intl.formatMessage({ id: "anetLink.tasks.loading" })}
-          </DialogTitle>
-          <DialogDescription asChild>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-sm text-foreground-subtle">
-              {task ? (
-                <>
-                  <span>
-                    {task.agent ??
-                      intl.formatMessage({ id: `anetLink.tasks.app.${taskAppOf(task)}` })}
-                  </span>
-                  <ANetTaskStatusLabel task={task} />
-                  {task.from ? (
-                    <span>
-                      {intl.formatMessage({ id: "anetLink.tasks.from" }, { device: task.from })}
-                    </span>
-                  ) : null}
-                </>
+    <section
+      className="flex h-full min-h-0 min-w-0 flex-col gap-4"
+      data-testid="anet-task-detail"
+      aria-label={task ? revealInvisibleText(task.title) : undefined}
+    >
+      <header className="flex min-w-0 flex-col gap-1.5">
+        <h3 className="text-ui-lg font-semibold break-words text-foreground">
+          {task ? (
+            <ANetVisibleText text={task.title} />
+          ) : (
+            intl.formatMessage({ id: "anetLink.tasks.loading" })
+          )}
+        </h3>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-sm text-foreground-subtle">
+          {task ? (
+            <>
+              <span>
+                {task.agent ?? intl.formatMessage({ id: `anetLink.tasks.app.${taskAppOf(task)}` })}
+              </span>
+              <ANetTaskStatusLabel task={task} />
+              {task.from ? (
+                <span>
+                  {intl.formatMessage({ id: "anetLink.tasks.from" }, { device: task.from })}
+                </span>
               ) : null}
-            </div>
-          </DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          {selected && !detail ? (
-            selected.reason ? (
-              <p className="text-ui-base text-foreground-subtle">
-                {intl.formatMessage({
-                  id:
-                    selected.reason === "unsupported"
-                      ? "anetLink.tasks.unsupported"
-                      : selected.reason === "offline"
-                        ? "anetLink.tasks.detail.offline"
-                        : "anetLink.tasks.detail.missing",
-                })}
-              </p>
-            ) : (
-              <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
-                <Spinner className="size-3.5" />
-                {intl.formatMessage({ id: "anetLink.tasks.loading" })}
-              </div>
-            )
-          ) : timeline.length === 0 ? (
+            </>
+          ) : null}
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        {selected && !detail ? (
+          selected.reason ? (
             <p className="text-ui-base text-foreground-subtle">
-              {intl.formatMessage({ id: "anetLink.tasks.detail.empty" })}
+              {intl.formatMessage({
+                id:
+                  selected.reason === "unsupported"
+                    ? "anetLink.tasks.unsupported"
+                    : selected.reason === "offline"
+                      ? "anetLink.tasks.detail.offline"
+                      : "anetLink.tasks.detail.missing",
+              })}
             </p>
           ) : (
-            <ul className="flex flex-col gap-3" data-testid="anet-task-timeline">
-              {task?.text ? (
-                <li className="text-ui-base break-words whitespace-pre-wrap text-foreground">
-                  {task.text}
-                </li>
-              ) : null}
-              {timeline.map((entry) => (
-                <TimelineEntry
-                  key={entry.key}
-                  entry={entry}
-                  nowSeconds={nowSeconds}
-                  inbox={inbox}
-                  remoteControl={remoteControl}
-                  canAllowHighRisk={canAllowHighRisk}
-                  onAnswered={() => void tasks.refresh()}
-                />
-              ))}
-              {task?.result ? (
-                <li className="rounded-lg border border-border px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
-                  {task.result}
-                </li>
-              ) : null}
-            </ul>
-          )}
-        </div>
-        {task ? (
-          <div className="flex flex-col gap-3 border-t border-border pt-3">
-            <div className="flex items-end gap-2">
-              <Textarea
-                value={draft}
-                rows={2}
-                className="min-h-16 flex-1 resize-y"
-                aria-label={intl.formatMessage({ id: "anetLink.tasks.message.label" })}
-                placeholder={intl.formatMessage({
-                  id: ended
-                    ? "anetLink.tasks.message.placeholderEnded"
-                    : "anetLink.tasks.message.placeholder",
-                })}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                    event.preventDefault();
-                    void send();
-                  }
-                }}
-                data-testid="anet-task-message"
+            <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
+              <Spinner className="size-3.5" />
+              {intl.formatMessage({ id: "anetLink.tasks.loading" })}
+            </div>
+          )
+        ) : timeline.length === 0 ? (
+          <p className="text-ui-base text-foreground-subtle">
+            {intl.formatMessage({ id: "anetLink.tasks.detail.empty" })}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3" data-testid="anet-task-timeline">
+            {task?.text ? (
+              <li className="text-foreground" data-testid="anet-task-text">
+                <ANetMarkdown text={task.text} />
+              </li>
+            ) : null}
+            {timeline.map((entry) => (
+              <TimelineEntry
+                key={entry.key}
+                entry={entry}
+                nowSeconds={nowSeconds}
+                inbox={inbox}
+                remoteControl={remoteControl}
+                canAllowHighRisk={canAllowHighRisk}
+                onAnswered={() => void tasks.refresh()}
               />
+            ))}
+            {task?.result ? (
+              <li
+                className="rounded-lg border border-border px-3 py-2 text-foreground"
+                data-testid="anet-task-result"
+              >
+                <ANetMarkdown text={task.result} />
+              </li>
+            ) : null}
+          </ul>
+        )}
+      </div>
+      {task ? (
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <div className="flex items-end gap-2">
+            <Textarea
+              value={draft}
+              rows={2}
+              className="min-h-16 flex-1 resize-y"
+              aria-label={intl.formatMessage({ id: "anetLink.tasks.message.label" })}
+              placeholder={intl.formatMessage({
+                id: ended
+                  ? "anetLink.tasks.message.placeholderEnded"
+                  : "anetLink.tasks.message.placeholder",
+              })}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+              data-testid="anet-task-message"
+            />
+            <Button
+              type="button"
+              size="icon"
+              disabled={sending || !isTaskMessageValid(draft)}
+              aria-label={intl.formatMessage({ id: "anetLink.tasks.message.send" })}
+              onClick={() => void send()}
+              data-testid="anet-task-send"
+            >
+              {sending ? (
+                <Spinner className="size-4" />
+              ) : (
+                <Send className="size-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {session && onOpenSession && !remoteControl ? (
               <Button
                 type="button"
-                size="icon"
-                disabled={sending || !isTaskMessageValid(draft)}
-                aria-label={intl.formatMessage({ id: "anetLink.tasks.message.send" })}
-                onClick={() => void send()}
-                data-testid="anet-task-send"
-              >
-                {sending ? (
-                  <Spinner className="size-4" />
-                ) : (
-                  <Send className="size-4" aria-hidden="true" />
-                )}
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {session && onOpenSession && !remoteControl ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    close();
-                    onOpenSession(session);
-                  }}
-                  data-testid="anet-task-open-session"
-                >
-                  <SquareArrowOutUpRight className="size-4" aria-hidden="true" />
-                  {intl.formatMessage({ id: "anetLink.tasks.openSession" })}
-                </Button>
-              ) : null}
-              {ended && task.held > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void runAction("held")}
-                  data-testid="anet-task-start-held"
-                >
-                  <MessageSquareText className="size-4" aria-hidden="true" />
-                  {intl.formatMessage({ id: "anetLink.tasks.startHeld" }, { count: task.held })}
-                </Button>
-              ) : null}
-              {!ended ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setConfirmCancel(true)}
-                  data-testid="anet-task-cancel"
-                >
-                  {intl.formatMessage({ id: "anetLink.tasks.cancel" })}
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-        <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-          <AlertDialogContent data-testid="anet-task-cancel-confirm">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.title" })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.description" })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.keep" })}
-              </AlertDialogCancel>
-              <AlertDialogAction
+                variant="outline"
                 onClick={() => {
-                  setConfirmCancel(false);
-                  void runAction("cancel");
+                  close();
+                  onOpenSession(session);
                 }}
-                data-testid="anet-task-cancel-confirm-action"
+                data-testid="anet-task-open-session"
               >
-                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.action" })}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </DialogContent>
-    </Dialog>
+                <SquareArrowOutUpRight className="size-4" aria-hidden="true" />
+                {intl.formatMessage({ id: "anetLink.tasks.openSession" })}
+              </Button>
+            ) : null}
+            {ended && task.held > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void runAction("held")}
+                data-testid="anet-task-start-held"
+              >
+                <MessageSquareText className="size-4" aria-hidden="true" />
+                {intl.formatMessage({ id: "anetLink.tasks.startHeld" }, { count: task.held })}
+              </Button>
+            ) : null}
+            {!ended ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmCancel(true)}
+                data-testid="anet-task-cancel"
+              >
+                {intl.formatMessage({ id: "anetLink.tasks.cancel" })}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+        <AlertDialogContent data-testid="anet-task-cancel-confirm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.title" })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.description" })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.keep" })}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmCancel(false);
+                void runAction("cancel");
+              }}
+              data-testid="anet-task-cancel-confirm-action"
+            >
+              {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.action" })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   );
 }

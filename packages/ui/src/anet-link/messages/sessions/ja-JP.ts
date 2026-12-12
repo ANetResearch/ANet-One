@@ -20,8 +20,6 @@ export const anetLinkSessionsMessagesJaJP: Record<string, string> = {
     "{computer} の ANet Inbox はセッションの詳細を提供していません。",
   "anetLink.sessions.asOf": "{time} 時点",
   "anetLink.sessions.turnCount": "ターン数: {count}",
-  "anetLink.sessions.tab.turns": "ターン",
-  "anetLink.sessions.tab.conversation": "会話",
   "anetLink.sessions.turn": "ターン {n}",
   "anetLink.sessions.turn.system": "エージェントの実行環境が開始",
   "anetLink.sessions.turn.prompt": "プロンプト",
@@ -78,4 +76,44 @@ export const anetLinkSessionsMessagesJaJP: Record<string, string> = {
   "anetLink.sessions.resume.unknown":
     "{computer} の ANet Inbox にはこのセッションが残っていません。",
   "anetLink.sessions.resume.refused": "ANet Inbox はプロンプトを受け付けませんでした ({reason})。",
+  "anetLink.tasks.nav": "タスク",
+  "anetLink.tasksPage.description":
+    "ANet Inbox が報告する、このコンピューターと所有者の他のコンピューター上の各エージェントのセッション、タスク、リクエストです。項目を選択すると会話が表示され、対応待ちのリクエストにそこで回答できます。",
+  "anetLink.tasksPage.linkDescription":
+    "各エージェントのセッション、タスク、リクエストはナビゲーションの「タスク」に一覧表示され、選択したセッションの会話もそこに表示されます。",
+  "anetLink.tasksPage.open": "タスクを開く",
+  "anetLink.tasksPage.waitingBadge": "対応待ちのリクエスト: {count}",
+  "anetLink.tasksPage.offline": "ANet Inbox を利用できません。保存済みの会話ログを表示しています。",
+  "anetLink.tasksPage.listLabel": "セッションとタスク",
+  "anetLink.tasksPage.group.waiting": "あなたの対応待ち",
+  "anetLink.tasksPage.group.working": "作業中",
+  "anetLink.tasksPage.group.recent": "最近",
+  "anetLink.tasksPage.back": "すべてのタスク",
+  "anetLink.tasksPage.backToSession": "セッションに戻る",
+  "anetLink.tasksPage.noSelection": "セッション、タスク、リクエストのいずれも選択されていません。",
+  "anetLink.tasksPage.askClosed": "このリクエストは回答済みか、すでに対応待ちではありません。",
+  "anetLink.logStore.title": "会話ログの保存",
+  "anetLink.logStore.hint":
+    "ANet One は、このコンピューターと所有者の他のコンピューターの会話ログ (セッション、ターン、簡易トランスクリプト、表示済みのツール詳細) のコピーをローカルに保存します。これによりセッションをすぐに開くことができ、コンピューターに接続できない間も閲覧できます。コピーはバックグラウンドで同期され、ANet One のデータディレクトリに保存され、このコンピューターの外に出ることはありません。各 ANet Inbox のトランスクリプト設定は引き続き適用され、トランスクリプトを共有しないコンピューターのログは保存も保持もされません。上限に達すると、最も長く更新されていないセッションから削除されます。「オフ」にすると保存と同期を停止し、保存済みのログを削除します。",
+  "anetLink.logStore.file": "ファイル: {path}",
+  "anetLink.logStore.limit": "保存の上限",
+  "anetLink.logStore.limitOff": "オフ",
+  "anetLink.logStore.off": "保存とバックグラウンド同期はオフです。",
+  "anetLink.logStore.unavailable": "この接続では会話ログの保存を利用できません。",
+  "anetLink.logStore.failed": "会話ログの保存先を開けませんでした。",
+  "anetLink.logStore.usage": "保存済み: {used} / {limit} · セッション: {sessions}",
+  "anetLink.logStore.clear": "保存済みログを消去",
+  "anetLink.logStore.clearTitle": "保存済みの会話ログを消去",
+  "anetLink.logStore.clearDescription":
+    "このコンピューターに保存されたすべての会話ログを削除します。保存がオンのままであれば、ANet Inbox から再び同期されます。",
+  "anetLink.logStore.clearConfirm": "消去",
+  "anetLink.logStore.cancel": "キャンセル",
+  "anetLink.logStore.cleared": "保存済みの会話ログを消去しました。",
+  "anetLink.logStore.clearRefused":
+    "保存済みログは、それを保持するコンピューター上でのみ消去できます。",
+  "anetLink.logStore.clearFailed": "保存済みログを消去できませんでした。",
+  "anetLink.logStore.readOnly":
+    "保存上限の変更と保存済みログの消去は、ログを保持するコンピューター上でのみ行えます。",
+  "anetLink.approvals.invisibleCharacters":
+    "このコマンドには不可視の文字または文字の方向を変える文字が含まれており、枠付きのコードで表示しています。回答する前に確認してください。",
 };

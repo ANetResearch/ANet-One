@@ -20,8 +20,6 @@ export const anetLinkSessionsMessagesPtBR: Record<string, string> = {
   "anetLink.sessions.unsupported": "O ANet Inbox de {computer} não fornece detalhes das sessões.",
   "anetLink.sessions.asOf": "Dados de {time}",
   "anetLink.sessions.turnCount": "Turnos: {count}",
-  "anetLink.sessions.tab.turns": "Turnos",
-  "anetLink.sessions.tab.conversation": "Conversa",
   "anetLink.sessions.turn": "Turno {n}",
   "anetLink.sessions.turn.system": "Iniciado pelo ambiente do agente",
   "anetLink.sessions.turn.prompt": "Instrução",
@@ -76,4 +74,46 @@ export const anetLinkSessionsMessagesPtBR: Record<string, string> = {
     "A sessão está em uso em um terminal de {computer}. Continue-a lá.",
   "anetLink.sessions.resume.unknown": "O ANet Inbox de {computer} não mantém mais esta sessão.",
   "anetLink.sessions.resume.refused": "O ANet Inbox não aceitou a instrução ({reason}).",
+  "anetLink.tasks.nav": "Tarefas",
+  "anetLink.tasksPage.description":
+    "Sessões, tarefas e solicitações dos agentes deste computador e dos demais computadores do proprietário, conforme o ANet Inbox. Ao selecionar uma entrada, sua conversa é exibida e as solicitações pendentes podem ser respondidas ali.",
+  "anetLink.tasksPage.linkDescription":
+    "As sessões, tarefas e solicitações de cada agente estão em Tarefas, na navegação, com a conversa da sessão selecionada.",
+  "anetLink.tasksPage.open": "Abrir Tarefas",
+  "anetLink.tasksPage.waitingBadge": "Solicitações pendentes: {count}",
+  "anetLink.tasksPage.offline":
+    "O ANet Inbox não está disponível. Os registros de conversa armazenados são exibidos.",
+  "anetLink.tasksPage.listLabel": "Sessões e tarefas",
+  "anetLink.tasksPage.group.waiting": "Aguardando você",
+  "anetLink.tasksPage.group.working": "Em andamento",
+  "anetLink.tasksPage.group.recent": "Recentes",
+  "anetLink.tasksPage.back": "Todas as tarefas",
+  "anetLink.tasksPage.backToSession": "Voltar à sessão",
+  "anetLink.tasksPage.noSelection": "Nenhuma sessão, tarefa ou solicitação selecionada.",
+  "anetLink.tasksPage.askClosed": "Esta solicitação já foi respondida ou não está mais pendente.",
+  "anetLink.logStore.title": "Armazenamento de registros de conversa",
+  "anetLink.logStore.hint":
+    "O ANet One mantém uma cópia local dos registros de conversa deste computador e dos demais computadores do proprietário: sessões, turnos, transcrições compactas e os detalhes de ferramentas já consultados. Assim, as sessões abrem imediatamente e continuam legíveis enquanto um computador está inacessível. A cópia é sincronizada em segundo plano, fica no diretório de dados do ANet One e nunca sai deste computador. A opção de transcrições de cada ANet Inbox continua valendo: os registros de um computador que não compartilha transcrições não são armazenados nem mantidos. Ao atingir o limite, as sessões atualizadas há mais tempo são removidas primeiro. Desativado interrompe o armazenamento e a sincronização e exclui os registros armazenados.",
+  "anetLink.logStore.file": "Arquivo: {path}",
+  "anetLink.logStore.limit": "Limite de armazenamento",
+  "anetLink.logStore.limitOff": "Desativado",
+  "anetLink.logStore.off": "O armazenamento e a sincronização em segundo plano estão desativados.",
+  "anetLink.logStore.unavailable":
+    "O armazenamento de registros de conversa não está disponível nesta conexão.",
+  "anetLink.logStore.failed": "Não foi possível abrir o armazenamento de registros de conversa.",
+  "anetLink.logStore.usage": "Armazenado: {used} de {limit} · Sessões: {sessions}",
+  "anetLink.logStore.clear": "Limpar registros armazenados",
+  "anetLink.logStore.clearTitle": "Limpar os registros de conversa armazenados",
+  "anetLink.logStore.clearDescription":
+    "Todos os registros de conversa armazenados neste computador serão excluídos. Enquanto o armazenamento permanecer ativado, eles serão sincronizados novamente a partir do ANet Inbox.",
+  "anetLink.logStore.clearConfirm": "Limpar",
+  "anetLink.logStore.cancel": "Cancelar",
+  "anetLink.logStore.cleared": "Os registros de conversa armazenados foram limpos.",
+  "anetLink.logStore.clearRefused":
+    "Os registros armazenados só podem ser limpos no computador que os mantém.",
+  "anetLink.logStore.clearFailed": "Não foi possível limpar os registros armazenados.",
+  "anetLink.logStore.readOnly":
+    "O limite de armazenamento só pode ser alterado, e os registros armazenados só podem ser limpos, no computador que os mantém.",
+  "anetLink.approvals.invisibleCharacters":
+    "O comando contém caracteres invisíveis ou que alteram a direção do texto, exibidos como códigos emoldurados. Revise-o antes de responder.",
 };

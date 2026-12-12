@@ -7,10 +7,12 @@ import { createServiceDescriptor } from "../descriptors.js";
  *
  * ANet One 不直接与 anet 守护进程或 hub 通信，只经本机常驻的 ANet Inbox。本服务在 Host 内
  * 经 Unix 套接字 `<Inbox 目录>/run/inbox.sock` 调用 Inbox 的本机接口。数据的唯一所有者是
- * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
+ * Inbox：本服务每次调用都重新检查套接字；唯一的本机副本是会话记录本机存储（logStoreContract.ts），
+ * 它按本人设置的上限滚动保存会话与精简记录，界面先读它再合并实时读取。
  */
 
 import type { IANetInboxGrantOperations } from "./grantContract.js";
+import type { IANetInboxLogStoreOperations } from "./logStoreContract.js";
 import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
@@ -90,6 +92,18 @@ export {
   type IANetInboxGrantOperations,
 } from "./grantContract.js";
 export {
+  ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
+  ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
+  ANET_INBOX_LOG_STORE_MAX_LIMIT_MB,
+  logStoreLimitMbOf,
+  type ANetInboxLogStoreClearResult,
+  type ANetInboxLogStoreStatus,
+  type ANetInboxStoredSessionDetail,
+  type ANetInboxStoredSessions,
+  type ANetInboxStoredTranscript,
+  type IANetInboxLogStoreOperations,
+} from "./logStoreContract.js";
+export {
   ANET_INBOX_SESSION_REFUSALS,
   ANET_ONE_INBOX_CONTRACT,
   ANET_ONE_INBOX_FEATURES,
@@ -136,7 +150,8 @@ export {
  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
  * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）；合同 1.2 的会话、
- * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）。
+ * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）；会话记录本机存储的读取与清除见
+ * IANetInboxLogStoreOperations（logStoreContract.ts）。
  */
 export interface IANetInboxService
   extends
@@ -144,7 +159,8 @@ export interface IANetInboxService
     IANetInboxComputerOperations,
     IANetInboxRemoteTaskOperations,
     IANetInboxGrantOperations,
-    IANetInboxSessionOperations {
+    IANetInboxSessionOperations,
+    IANetInboxLogStoreOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;

@@ -24,8 +24,6 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.sessions.unsupported": "ANet Inbox on {computer} does not provide session details.",
   "anetLink.sessions.asOf": "As of {time}",
   "anetLink.sessions.turnCount": "Turns: {count}",
-  "anetLink.sessions.tab.turns": "Turns",
-  "anetLink.sessions.tab.conversation": "Conversation",
   "anetLink.sessions.turn": "Turn {n}",
   "anetLink.sessions.turn.system": "Started by the agent environment",
   "anetLink.sessions.turn.prompt": "Prompt",
@@ -80,4 +78,45 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
     "The session is in use in a terminal on {computer}. Continue it there.",
   "anetLink.sessions.resume.unknown": "ANet Inbox on {computer} no longer holds this session.",
   "anetLink.sessions.resume.refused": "ANet Inbox did not accept the prompt ({reason}).",
+  "anetLink.tasks.nav": "Tasks",
+  "anetLink.tasksPage.description":
+    "Sessions, tasks and requests of the agents on this computer and on the owner's other computers, as reported by ANet Inbox. Selecting an entry shows its conversation; its open requests can be answered there.",
+  "anetLink.tasksPage.linkDescription":
+    "Sessions, tasks and requests of every agent are listed under Tasks in the navigation, together with the conversation of the selected session.",
+  "anetLink.tasksPage.open": "Open Tasks",
+  "anetLink.tasksPage.waitingBadge": "Requests waiting: {count}",
+  "anetLink.tasksPage.offline": "ANet Inbox is not available. Stored conversation logs are shown.",
+  "anetLink.tasksPage.listLabel": "Sessions and tasks",
+  "anetLink.tasksPage.group.waiting": "Waiting for you",
+  "anetLink.tasksPage.group.working": "Working",
+  "anetLink.tasksPage.group.recent": "Recent",
+  "anetLink.tasksPage.back": "All tasks",
+  "anetLink.tasksPage.backToSession": "Back to the session",
+  "anetLink.tasksPage.noSelection": "No session, task or request is selected.",
+  "anetLink.tasksPage.askClosed": "This request has been answered or is no longer open.",
+  "anetLink.logStore.title": "Conversation log storage",
+  "anetLink.logStore.hint":
+    "ANet One keeps a local copy of the conversation logs of this computer and of the owner's other computers: sessions, turns, compact transcripts and the tool details already viewed. Sessions therefore open at once and remain readable while a computer cannot be reached. The copy is synchronised in the background, is kept in ANet One's data directory and never leaves this computer. The transcript switch of each ANet Inbox still applies: the logs of a computer that does not share transcripts are neither stored nor kept. When the limit is reached, the sessions updated longest ago are removed first. Off stops storage and synchronisation and deletes the stored logs.",
+  "anetLink.logStore.file": "File: {path}",
+  "anetLink.logStore.limit": "Storage limit",
+  "anetLink.logStore.limitOff": "Off",
+  "anetLink.logStore.off": "Storage and background synchronisation are off.",
+  "anetLink.logStore.unavailable":
+    "The conversation log store is not available on this connection.",
+  "anetLink.logStore.failed": "The conversation log store could not be opened.",
+  "anetLink.logStore.usage": "Stored: {used} of {limit} · Sessions: {sessions}",
+  "anetLink.logStore.clear": "Clear stored logs",
+  "anetLink.logStore.clearTitle": "Clear stored conversation logs",
+  "anetLink.logStore.clearDescription":
+    "All conversation logs stored on this computer are deleted. While storage remains on, they are synchronised again from ANet Inbox.",
+  "anetLink.logStore.clearConfirm": "Clear",
+  "anetLink.logStore.cancel": "Cancel",
+  "anetLink.logStore.cleared": "The stored conversation logs have been cleared.",
+  "anetLink.logStore.clearRefused":
+    "Stored logs can be cleared only on the computer that holds them.",
+  "anetLink.logStore.clearFailed": "The stored logs could not be cleared.",
+  "anetLink.logStore.readOnly":
+    "The storage limit can be changed, and stored logs cleared, only on the computer that holds them.",
+  "anetLink.approvals.invisibleCharacters":
+    "The command contains invisible or direction-changing characters, shown as framed codes. Review it before answering.",
 };

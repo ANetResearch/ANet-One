@@ -939,3 +939,7 @@ apps/anet-one-cli/packages/bootstrap/src/startup-logging.ts
 apps/anet-one-cli/packages/bootstrap/tests/model-io-recording.test.ts
 packages/desktop/src/host/startupDiskSampler.ts
 packages/services/src/providers/api/requestIdHeaders.ts
+
+# 0108-tasks-destination: Tasks destination, Markdown for remote text, conversation log storage
+packages/ui/src/anet-link/ui/ANetSessionDialog.tsx
+packages/ui/src/anet-link/ui/ANetTasksSection.tsx

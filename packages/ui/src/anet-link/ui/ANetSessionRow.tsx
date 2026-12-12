@@ -10,6 +10,7 @@ import {
 import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
 import { ANetSessionStatusLabel } from "@/anet-link/ui/ANetSessionStatus.js";
 import { useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 
 /** The computer a session runs on: another computer by its name and kind, or this computer. */
 export function ANetSessionComputer({
@@ -34,8 +35,8 @@ export function ANetSessionComputer({
 }
 
 /**
- * A session in the Tasks section: its title and status, the computer and directory label, the tool
- * now running (while it works) or the last reply, and the time of the last change.
+ * A session in the Tasks destination's list: its title and status, the computer and directory
+ * label, the tool now running (while it works) or the last reply, and the time of the last change.
  */
 export function ANetSessionRow({
   session,
@@ -45,6 +46,8 @@ export function ANetSessionRow({
   reach,
   nowSeconds,
   onOpen,
+  rowKey,
+  selected = false,
 }: {
   session: ANetInboxSession;
   computer: ANetInboxComputerRef | null;
@@ -53,6 +56,10 @@ export function ANetSessionRow({
   reach: ANetComputerReach | null;
   nowSeconds: number;
   onOpen: () => void;
+  /** The row's key, for the list's keyboard movement. */
+  rowKey?: string;
+  /** The row's session is shown in the detail pane. */
+  selected?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const relative = useRelativeTime();
@@ -63,18 +70,20 @@ export function ANetSessionRow({
   const computerName =
     computer?.name ?? localName ?? intl.formatMessage({ id: "anetLink.sessions.thisComputer" });
   return (
-    <li className="py-1 first:pt-0 last:pb-0">
+    <li className="py-0.5">
       <button
         type="button"
-        className="flex w-full min-w-0 flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors duration-fast ease-smooth-out hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full min-w-0 flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors duration-fast ease-smooth-out hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-selected"
+        aria-current={selected ? "true" : undefined}
         onClick={onOpen}
+        data-row-key={rowKey}
         data-testid="anet-session"
         data-status={status}
         data-computer={computer?.aid ?? "this"}
       >
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <span className="min-w-0 flex-1 truncate text-ui-base font-medium text-foreground">
-            {session.title}
+            <ANetVisibleText text={session.title} />
           </span>
           <ANetSessionStatusLabel
             status={status}
@@ -89,7 +98,7 @@ export function ANetSessionRow({
             <>
               <span aria-hidden="true">·</span>
               <span className="min-w-0 truncate" data-testid="anet-session-place">
-                {place}
+                <ANetVisibleText text={place} />
               </span>
             </>
           ) : null}
@@ -104,7 +113,9 @@ export function ANetSessionRow({
             <span className="sr-only">
               {intl.formatMessage({ id: "anetLink.sessions.currentTool" })}
             </span>
-            <span className="min-w-0 truncate font-mono">{tool}</span>
+            <span className="min-w-0 truncate font-mono">
+              <ANetVisibleText text={tool} />
+            </span>
           </span>
         ) : reply ? (
           <span
@@ -114,7 +125,7 @@ export function ANetSessionRow({
             <span className="sr-only">
               {`${intl.formatMessage({ id: "anetLink.sessions.lastReply" })}: `}
             </span>
-            {reply}
+            <ANetVisibleText text={reply} />
           </span>
         ) : null}
       </button>

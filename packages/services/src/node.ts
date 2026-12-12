@@ -62,6 +62,7 @@ import { createGenUiService } from "./gen-ui/node.js";
 // Node.js service implementations — NOT safe to import in browser code
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { prependPathEntries } from "#src/runtime-tools/runtimeToolResolver.js";
@@ -70,7 +71,11 @@ import {
   NodeModelSelectionConfigRepository,
   PERSONAL_PROVIDER_CONFIG_FILE_NAME,
 } from "@anet-one/provider-node";
-import { getAppConfigDir as resolveAppConfigDir, getCredentialsFilePath } from "./paths.js";
+import {
+  getAppConfigDir as resolveAppConfigDir,
+  getConversationLogStorePath,
+  getCredentialsFilePath,
+} from "./paths.js";
 import {
   createSystemCredentialCipher,
   createServerCredentialCipher,
@@ -401,12 +406,18 @@ import { ISourceServerWorkspaceService } from "./source-server-workspace/sourceS
 import { IUsageStatsService } from "./usage-stats/usageStats.js";
 import { IANetInboxService } from "./anet-inbox/index.js";
 import {
+  createANetInboxLogStore,
+  createANetInboxLogSync,
   createANetInboxPermissionBridge,
   createANetInboxService,
   createANetInboxTaskRouter,
+  resolveANetInboxSocket,
+  type ANetInboxLogStore,
+  type ANetInboxLogSync,
   type ANetInboxPermissionBridge,
   type ANetInboxTaskRouter,
 } from "./anet-inbox/node.js";
+import { logStoreLimitMbOf } from "./anet-inbox/index.js";
 import { readBotGroupRuntimeSnapshot } from "./anet-one-agent/groupRuntimeSnapshot.js";
 import {
   createSessionsIndexObserver,
@@ -2768,27 +2779,67 @@ export function createLocalServices(options: {
 
   // 本机 ANet Inbox（specs/anet-inbox-link.md）：只在桌面本机 Host 与独立 Server（anet-one --web）注册。
   // desktop-attached remote 是另一台机器，它的 Inbox 不是本人桌面的 Inbox，不注册。
-  // 服务无状态、不预连接：每次调用才检查套接字。
+  // 服务不预连接：每次调用才检查套接字。会话记录本机存储（「Conversation log store」）在数据目录按设置
+  // anetInboxLogStoreLimitMb 滚动保存会话与精简记录（缺省 100 MB，0 关闭），后台同步在本 Host 内进行；
+  // 同一数据目录的多个 Host 经数据库中的租约只由一个同步。
+  let anetInboxLogStore: ANetInboxLogStore | undefined;
+  let anetInboxLogSync: ANetInboxLogSync | undefined;
   if (
     options?.serviceAuthorityMode === "desktop-local" ||
     options?.serviceAuthorityMode === "standalone-server"
   ) {
-    services.register(
-      IANetInboxService,
-      createANetInboxService({
-        ...(anetInboxPermissionBridge
-          ? { permissionAnswers: anetInboxPermissionBridge.onDidAnswer }
-          : {}),
-        ...(anetInboxTaskRouter
-          ? {
-              interactionAnswers: anetInboxTaskRouter.onDidAnswer,
-              sessionOfTask: (taskId: string) => anetInboxTaskRouter.sessionOfTask(taskId),
-            }
-          : {}),
-        notificationsEnabled: async () =>
-          (await settingService.get()).anetInboxNotificationsEnabled !== false,
-      }),
-    );
+    const logStore = createANetInboxLogStore({
+      path: getConversationLogStorePath(),
+      // 设置读到之前不写入；读到后按设置开启。
+      limitBytes: 0,
+    });
+    anetInboxLogStore = logStore;
+    const inboxService = createANetInboxService({
+      logStore,
+      ...(anetInboxPermissionBridge
+        ? { permissionAnswers: anetInboxPermissionBridge.onDidAnswer }
+        : {}),
+      ...(anetInboxTaskRouter
+        ? {
+            interactionAnswers: anetInboxTaskRouter.onDidAnswer,
+            sessionOfTask: (taskId: string) => anetInboxTaskRouter.sessionOfTask(taskId),
+          }
+        : {}),
+      notificationsEnabled: async () =>
+        (await settingService.get()).anetInboxNotificationsEnabled !== false,
+    });
+    services.register(IANetInboxService, inboxService);
+    const logSync = createANetInboxLogSync({
+      store: logStore,
+      inbox: inboxService,
+      // ANet Inbox 未安装时不打开存储、不取租约。
+      available: async () => {
+        const location = resolveANetInboxSocket();
+        if (!location.supported) return false;
+        try {
+          await stat(location.socketPath);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    });
+    anetInboxLogSync = logSync;
+    const applyLogStoreLimit = async (): Promise<void> => {
+      try {
+        const limitMb = logStoreLimitMbOf((await settingService.get()).anetInboxLogStoreLimitMb);
+        const wasEnabled = logStore.isEnabled();
+        logStore.setLimit(limitMb * 1024 * 1024);
+        if (!wasEnabled && logStore.isEnabled()) logSync.kick();
+      } catch (error) {
+        console.warn(formatLogPrefix("anet-inbox-log-store", process.pid), "read failed:", error);
+      }
+    };
+    void applyLogStoreLimit();
+    settingService.onDidUpdate((event) => {
+      if (event.keys.includes("anetInboxLogStoreLimitMb")) void applyLogStoreLimit();
+    });
+    logSync.start();
     // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只属于这台电脑，规则相同。
     services.register(IANetLocalService, createANetLocalService());
   }
@@ -2814,9 +2865,11 @@ export function createLocalServices(options: {
           void observer.start();
         })
       : undefined;
-  if (anetInboxPermissionBridge || anetInboxTaskRouter) {
+  if (anetInboxPermissionBridge || anetInboxTaskRouter || anetInboxLogStore) {
     anetInboxLinks.set(services, {
       dispose: () => {
+        anetInboxLogSync?.dispose();
+        anetInboxLogStore?.close();
         anetInboxLifecycle?.dispose();
         for (const observer of anetInboxSessionObservers.values()) observer.dispose();
         anetInboxSessionObservers.clear();

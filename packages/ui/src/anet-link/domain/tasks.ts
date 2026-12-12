@@ -7,7 +7,7 @@ import type {
 
 /**
  * Tasks of every agent, as the local ANet Inbox reports them (pure functions;
- * specs/anet-inbox-link.md, "Tasks section").
+ * specs/anet-inbox-link.md, "Tasks destination").
  */
 
 export type ANetTaskStatus = "queued" | "running" | "waiting" | "done" | "failed" | "cancelled";

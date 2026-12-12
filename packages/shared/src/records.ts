@@ -174,3 +174,16 @@ export function settingsPatchChangesRecords(patch: unknown): boolean {
     Object.prototype.hasOwnProperty.call(patch, "records")
   );
 }
+
+/**
+ * Whether a settings patch changes the limit of the conversation log store (specs/anet-inbox-link.md,
+ * "Conversation log store"): a phone may neither change the limit nor turn the store off, since both
+ * delete stored logs, as clearing them does.
+ */
+export function settingsPatchChangesLogStore(patch: unknown): boolean {
+  return (
+    typeof patch === "object" &&
+    patch !== null &&
+    Object.prototype.hasOwnProperty.call(patch, "anetInboxLogStoreLimitMb")
+  );
+}

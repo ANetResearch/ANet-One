@@ -47,7 +47,7 @@ function errorText(error: unknown): string {
 }
 
 /**
- * The Tasks section's state (specs/anet-inbox-link.md, "Tasks section"): the tasks of every agent
+ * The Tasks destination's state (specs/anet-inbox-link.md, "Tasks destination"): the tasks of every agent
  * and the detail of the task the owner opened. Reads only while the section is visible and the
  * Inbox is connected; nothing is kept after the page closes.
  */

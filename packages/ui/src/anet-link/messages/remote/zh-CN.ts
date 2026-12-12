@@ -23,7 +23,8 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.copyCommands": "复制命令",
   "anetLink.computers.commandsCopied": "已复制命令",
   "anetLink.computers.check": "检查",
-  "anetLink.computers.checkHint": "联系该电脑，并向它声明这台电脑为合同 1.1 的电脑。",
+  "anetLink.computers.checkHint":
+    "联系该电脑，并向它声明这台电脑为合同 1.2 的电脑，具备 session、transcript 与 resume 功能。",
   "anetLink.computers.checking": "正在联系该电脑，最长可能需要 20 秒。",
   "anetLink.computers.checked": "可以连接：ANet Inbox {version}，合同 {contract}。",
   "anetLink.computers.registered": "这台电脑在对方处以合同 {contract} 登记。",

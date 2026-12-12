@@ -12,6 +12,7 @@ export type {
   ANetInboxDevice,
   ANetInboxGrant,
   ANetInboxIdentity,
+  ANetInboxLogStoreStatus,
   ANetInboxOffline,
   ANetInboxPanel,
   ANetInboxPermissionAnswer,
@@ -35,7 +36,7 @@ export type {
 
 /**
  * anet-link 模块合同：主导航「ANet」页（specs/anet-inbox-link.md）。
- * Shell 只负责入口与主视图切换；页面状态由 useANetInbox 唯一持有，Inbox 数据不落盘。
+ * Shell 只负责入口与主视图切换；页面状态由 useANetInbox 唯一持有，界面不落盘（会话记录存储由 Host 持有）。
  */
 export interface ANetPageProps {
   /** 本机 Host 的 ANet Inbox 服务（useANetInboxService 的返回值）。 */
@@ -53,10 +54,20 @@ export interface ANetPageProps {
    * 所选分区由本窗口的分区导航保存（requestANetPageOpen 可指定分区），本窗口没有该分区时显示概览。
    */
   readonly sections?: readonly ANetPageSection[];
-  /**
-   * 打开本机 ANet One 会话的对话（任务详情中「打开对话」；任务路由为本机会话建立的任务才有）。
-   * 不提供时不显示该操作；手机远控不显示。
-   */
+}
+
+/**
+ * 任务目的地（specs/anet-inbox-link.md「Tasks destination」）：工作区导航中与 ANet 页同级的一项，列出
+ * 本机与本人其他电脑上全部 Agent 的会话、任务与请求，右侧为所选会话的完整对话。
+ */
+export interface ANetTasksPageProps {
+  /** 本机 Host 的 ANet Inbox 服务（useANetInboxService 的返回值）。 */
+  readonly service: IANetInboxService;
+  /** 工作区可见且主视图为任务。窗口隐藏由页面自己判断。 */
+  readonly active: boolean;
+  /** 手机远控：高风险请求只能拒绝（Host 对手机 attachment 同样拒绝）。 */
+  readonly remoteControl?: boolean;
+  /** 打开本机 ANet One 会话的对话（任务详情中「打开对话」）；不提供时不显示该操作。 */
   readonly onOpenSession?: (session: ANetInboxSessionRef) => void;
 }
 

@@ -7,6 +7,13 @@ export {
   type ANetInboxClient,
 } from "./inboxClient.js";
 export { ANET_INBOX_DIR_ENV, resolveANetInboxSocket } from "./inboxPaths.js";
+export { createANetInboxLogStore, type ANetInboxLogStoreOptions } from "./logStore.js";
+export type { ANetInboxLogStore, ANetInboxLogSyncState } from "./logStoreOperations.js";
+export {
+  createANetInboxLogSync,
+  type ANetInboxLogSync,
+  type ANetInboxLogSyncOptions,
+} from "./logSync.js";
 export {
   createANetInboxPermissionBridge,
   type ANetInboxPermissionBridge,

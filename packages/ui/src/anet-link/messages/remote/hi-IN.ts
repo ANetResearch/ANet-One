@@ -24,7 +24,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.commandsCopied": "कमांड कॉपी किए गए",
   "anetLink.computers.check": "जाँचें",
   "anetLink.computers.checkHint":
-    "कंप्यूटर से संपर्क करता है और इस कंप्यूटर को उसके सामने अनुबंध 1.1 के कंप्यूटर के रूप में घोषित करता है।",
+    "कंप्यूटर से संपर्क करता है और इस कंप्यूटर को उसके सामने session, transcript और resume सुविधाओं वाले अनुबंध 1.2 के कंप्यूटर के रूप में घोषित करता है।",
   "anetLink.computers.checking": "कंप्यूटर से संपर्क किया जा रहा है। इसमें 20 सेकंड तक लग सकते हैं।",
   "anetLink.computers.checked": "पहुँच योग्य: ANet Inbox {version}, अनुबंध {contract}।",
   "anetLink.computers.registered": "यह कंप्यूटर वहाँ अनुबंध {contract} के साथ पंजीकृत है।",

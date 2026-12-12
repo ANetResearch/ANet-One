@@ -19,6 +19,7 @@ export const ANET_ONE_INBOX_FEATURES: readonly string[] = ["session", "transcrip
 /** 合同 1.2 的拒绝原因。 */
 export const ANET_INBOX_SESSION_REFUSALS = {
   unknownSession: "unknown_session",
+  sessionsOff: "sessions_off",
   transcriptOff: "transcript_off",
   transcriptGone: "transcript_gone",
   resumeOff: "resume_off",

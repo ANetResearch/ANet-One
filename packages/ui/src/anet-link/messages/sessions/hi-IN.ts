@@ -19,8 +19,6 @@ export const anetLinkSessionsMessagesHiIN: Record<string, string> = {
   "anetLink.sessions.unsupported": "{computer} पर ANet Inbox सत्र का विवरण उपलब्ध नहीं कराता।",
   "anetLink.sessions.asOf": "{time} की स्थिति",
   "anetLink.sessions.turnCount": "टर्न: {count}",
-  "anetLink.sessions.tab.turns": "टर्न",
-  "anetLink.sessions.tab.conversation": "बातचीत",
   "anetLink.sessions.turn": "टर्न {n}",
   "anetLink.sessions.turn.system": "एजेंट परिवेश द्वारा शुरू किया गया",
   "anetLink.sessions.turn.prompt": "प्रॉम्प्ट",
@@ -72,4 +70,44 @@ export const anetLinkSessionsMessagesHiIN: Record<string, string> = {
   "anetLink.sessions.resume.busy": "यह सत्र {computer} पर एक टर्मिनल में उपयोग में है। उसे वहीं जारी रखें।",
   "anetLink.sessions.resume.unknown": "{computer} पर ANet Inbox में यह सत्र अब मौजूद नहीं है।",
   "anetLink.sessions.resume.refused": "ANet Inbox ने प्रॉम्प्ट स्वीकार नहीं किया ({reason})।",
+  "anetLink.tasks.nav": "कार्य",
+  "anetLink.tasksPage.description":
+    "ANet Inbox द्वारा बताए गए, इस कंप्यूटर और स्वामी के अन्य कंप्यूटरों पर एजेंटों के सत्र, कार्य और अनुरोध। कोई प्रविष्टि चुनने पर उसकी बातचीत दिखती है, जहाँ प्रतीक्षारत अनुरोधों का उत्तर दिया जा सकता है।",
+  "anetLink.tasksPage.linkDescription":
+    "हर एजेंट के सत्र, कार्य और अनुरोध नेविगेशन में कार्य के अंतर्गत सूचीबद्ध हैं, साथ में चुने गए सत्र की बातचीत भी।",
+  "anetLink.tasksPage.open": "कार्य खोलें",
+  "anetLink.tasksPage.waitingBadge": "प्रतीक्षारत अनुरोध: {count}",
+  "anetLink.tasksPage.offline": "ANet Inbox उपलब्ध नहीं है। संग्रहीत बातचीत लॉग दिखाए जा रहे हैं।",
+  "anetLink.tasksPage.listLabel": "सत्र और कार्य",
+  "anetLink.tasksPage.group.waiting": "आपकी प्रतीक्षा में",
+  "anetLink.tasksPage.group.working": "कार्यरत",
+  "anetLink.tasksPage.group.recent": "हाल के",
+  "anetLink.tasksPage.back": "सभी कार्य",
+  "anetLink.tasksPage.backToSession": "सत्र पर वापस जाएँ",
+  "anetLink.tasksPage.noSelection": "कोई सत्र, कार्य या अनुरोध चयनित नहीं है।",
+  "anetLink.tasksPage.askClosed": "इस अनुरोध का उत्तर दिया जा चुका है या यह अब प्रतीक्षारत नहीं है।",
+  "anetLink.logStore.title": "बातचीत लॉग संग्रहण",
+  "anetLink.logStore.hint":
+    "ANet One इस कंप्यूटर और स्वामी के अन्य कंप्यूटरों के बातचीत लॉग की एक स्थानीय प्रति रखता है: सत्र, टर्न, संक्षिप्त ट्रांसक्रिप्ट और पहले देखे गए टूल विवरण। इससे सत्र तुरंत खुलते हैं और किसी कंप्यूटर तक पहुँच न होने पर भी पढ़े जा सकते हैं। प्रति पृष्ठभूमि में सिंक होती है, ANet One की डेटा निर्देशिका में रखी जाती है और कभी इस कंप्यूटर से बाहर नहीं जाती। प्रत्येक ANet Inbox का ट्रांसक्रिप्ट स्विच लागू रहता है: जो कंप्यूटर ट्रांसक्रिप्ट साझा नहीं करता, उसके लॉग न संग्रहीत किए जाते हैं न रखे जाते हैं। सीमा तक पहुँचने पर सबसे लंबे समय से अपडेट न हुए सत्र पहले हटाए जाते हैं। बंद चुनने पर संग्रहण और सिंक रुक जाते हैं और संग्रहीत लॉग हटा दिए जाते हैं।",
+  "anetLink.logStore.file": "फ़ाइल: {path}",
+  "anetLink.logStore.limit": "संग्रहण सीमा",
+  "anetLink.logStore.limitOff": "बंद",
+  "anetLink.logStore.off": "संग्रहण और पृष्ठभूमि सिंक बंद हैं।",
+  "anetLink.logStore.unavailable": "इस कनेक्शन पर बातचीत लॉग संग्रहण उपलब्ध नहीं है।",
+  "anetLink.logStore.failed": "बातचीत लॉग संग्रहण खोला नहीं जा सका।",
+  "anetLink.logStore.usage": "संग्रहीत: {used} / {limit} · सत्र: {sessions}",
+  "anetLink.logStore.clear": "संग्रहीत लॉग साफ़ करें",
+  "anetLink.logStore.clearTitle": "संग्रहीत बातचीत लॉग साफ़ करें",
+  "anetLink.logStore.clearDescription":
+    "इस कंप्यूटर पर संग्रहीत सभी बातचीत लॉग हटा दिए जाएँगे। संग्रहण चालू रहने तक वे ANet Inbox से फिर से सिंक होंगे।",
+  "anetLink.logStore.clearConfirm": "साफ़ करें",
+  "anetLink.logStore.cancel": "रद्द करें",
+  "anetLink.logStore.cleared": "संग्रहीत बातचीत लॉग साफ़ कर दिए गए हैं।",
+  "anetLink.logStore.clearRefused":
+    "संग्रहीत लॉग केवल उसी कंप्यूटर पर साफ़ किए जा सकते हैं जिस पर वे रखे गए हैं।",
+  "anetLink.logStore.clearFailed": "संग्रहीत लॉग साफ़ नहीं किए जा सके।",
+  "anetLink.logStore.readOnly":
+    "संग्रहण सीमा बदलना और संग्रहीत लॉग साफ़ करना केवल उसी कंप्यूटर पर संभव है जिस पर वे रखे गए हैं।",
+  "anetLink.approvals.invisibleCharacters":
+    "इस कमांड में अदृश्य या पाठ की दिशा बदलने वाले वर्ण हैं, जिन्हें फ़्रेम वाले कोड के रूप में दिखाया गया है। उत्तर देने से पहले इसकी जाँच करें।",
 };

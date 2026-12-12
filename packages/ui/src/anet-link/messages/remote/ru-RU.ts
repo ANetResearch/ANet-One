@@ -25,7 +25,7 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.commandsCopied": "Команды скопированы",
   "anetLink.computers.check": "Проверить",
   "anetLink.computers.checkHint":
-    "Связывается с компьютером и объявляет ему этот компьютер как компьютер контракта 1.1.",
+    "Связывается с компьютером и объявляет ему этот компьютер как компьютер контракта 1.2 с функциями session, transcript и resume.",
   "anetLink.computers.checking": "Связь с компьютером. Это может занять до 20 секунд.",
   "anetLink.computers.checked": "Доступен: ANet Inbox {version}, контракт {contract}.",
   "anetLink.computers.registered": "Этот компьютер зарегистрирован там с контрактом {contract}.",

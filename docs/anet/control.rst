@@ -11,7 +11,9 @@ switch *Full control* turns all of them off at once.
 The same page holds the switches for the records that ANet One keeps on this
 computer, such as log files and usage records (`Records on this computer`_).
 Every record switch is off for new installations and after the upgrade to
-this version.
+this version. The conversation log store of the Tasks destination is the one
+local copy that is on by default, at the owner's request; its limit is set in
+Settings > General (:doc:`tasks`).
 
 The settings apply to this computer: the desktop application, its Host
 process, and the command-line agents that the desktop application starts. They
@@ -160,6 +162,8 @@ the workspace and follow the permission mode.
 Phone approval of high-risk requests
 ------------------------------------
 
+The released build does not offer mobile remote control (`Mobile remote
+control`_); the switch takes effect only in a build that configures a relay.
 In mobile remote control, a high-risk request can be denied from the phone
 but allowed only on this computer. The Host enforces this when it forwards
 the phone's answer. With the switch off, the phone shows the allow options
@@ -278,6 +282,14 @@ turns every switch off once (see `Upgrade`_). A record is kept only while its
 switch is on. The page states that the switches do not affect conversations,
 settings, credentials or paired devices: these are the data the application
 needs to work, not records. *Full control* does not change these switches.
+
+The conversation log store of the Tasks destination is not one of these
+switches. It is on by default, at the owner's explicit request, with a limit
+of 100 MB, and is set in Settings > General > *Conversation log storage*,
+where *Off* stops it and deletes the stored logs. It holds the conversation
+logs of this computer and of the owner's other computers in
+``<home>/.anet-one/v2/anet-inbox/conversation-logs.sqlite``, readable by the
+owner's account only, and never sends them anywhere (:doc:`tasks`).
 
 The setting key is the field under ``records`` in ``setting.json``; every key
 defaults to ``false``.
@@ -472,15 +484,24 @@ The other protections have no equivalent in the standalone agent.
 Mobile remote control
 =====================
 
-A phone in remote control shows the page read-only, with a note that the
+The released build of ANet One does not offer mobile remote control: it
+configures no relay and has no pairing method for phones
+(:doc:`fork/services`). On the phone, ANet Hi receives and answers the
+requests that ANet Inbox routes to the owner's phones.
+
+The Host enforces the following for a phone's attachment in any build. A
+phone in remote control would show the page read-only, with a note that the
 settings can be changed only in the desktop application. The restriction does
 not depend on the phone: the Host gives the phone's attachment a settings
 service that refuses any change to ``protections`` with the error code
 ``protections.read-only``, so the settings file is not written. The record
 switches follow the same rule: a change to ``records`` is refused with the
 error code ``records.read-only``, and deleting recorded data has no channel on
-the phone at all. Other settings that the phone may change are passed through
-unchanged.
+the phone at all. The limit of the conversation log store follows it as well,
+since a smaller limit or *Off* deletes stored logs: a change to
+``anetInboxLogStoreLimitMb`` is refused with the error code
+``log-store.read-only``. Other settings that the phone may change are passed
+through unchanged.
 
 Stored settings
 ===============

@@ -171,6 +171,14 @@ export interface ProjectSidebarProps {
   /** 打开「ANet」页（specs/anet-inbox-link.md）；本机没有 ANet Inbox 服务时不提供，入口隐藏。 */
   onOpenANet?: () => void;
   anetActive?: boolean;
+  /**
+   * 打开任务目的地（specs/anet-inbox-link.md「Tasks destination」）；与 ANet 页同级，没有 ANet Inbox
+   * 服务时不提供，入口隐藏。
+   */
+  onOpenANetTasks?: () => void;
+  anetTasksActive?: boolean;
+  /** 等待本人的请求数，显示为任务入口的徽标；0 不显示。 */
+  anetTasksWaiting?: number;
   /** 「插件市场」之后的扩展导航条目（docs/plugins/extension-host.md §16.4）；Shell 提供打开入口。 */
   navPrimarySlot?: import("@/extension-slots/contract.js").NavPrimarySlotHost;
   onFileTreeOpenChange?: (open: boolean) => void;

@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "Необходимо ответить на каждый вопрос.",
 
   "anetLink.tasks.title": "Задачи",
-  "anetLink.tasks.description":
-    "Задачи агентов на этом компьютере по данным ANet Inbox. В открытой задаче доступны беседа и запросы.",
   "anetLink.tasks.loading": "Загрузка задач",
   "anetLink.tasks.empty": "В настоящее время задач нет.",
   "anetLink.tasks.unsupported":

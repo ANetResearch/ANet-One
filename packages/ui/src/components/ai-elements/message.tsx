@@ -20,6 +20,7 @@ import {
   ChevronRightIcon,
   CopyIcon,
   ExternalLinkIcon,
+  ImageOffIcon,
   FolderOpenIcon,
   PanelRightIcon,
 } from "lucide-react";
@@ -400,6 +401,12 @@ export type MessageResponseProps = {
   onOpenExternalUrl?: (url: string) => void;
   /** 仅 Assistant 正文开启：把完整 anet-one-file-citation 投影为现有文件链接。 */
   renderANetOneFileCitations?: boolean;
+  /**
+   * 来自 Agent 或另一台电脑的内容（ANet 任务页，specs/anet-inbox-link.md「Markdown」）：原始 HTML 不渲染
+   * （作为文字显示），链接只认 http(s) 并在系统浏览器中打开，不解析为工作区文件；图片不加载，只显示替代
+   * 文字与地址链接，内容因此不能让应用访问网络；Mermaid 图示以代码显示。代码块照常高亮。
+   */
+  untrusted?: boolean;
 };
 
 export interface MessageFileLinkTarget {
@@ -447,6 +454,9 @@ const messageCjkPlugin: typeof cjk = {
   remarkPluginsAfter: messageCjkRemarkPluginsAfter,
 };
 const streamdownPlugins = { cjk: messageCjkPlugin, code, math: messageMathPlugin, mermaid };
+// 不可信内容（ANet Inbox 的会话记录、其他电脑的回复）：没有数学公式（KaTeX 可以任意定位、缩放与着色，
+// 能在容器外画出看似界面的内容）、没有 Mermaid 与原始 HTML；只保留中日韩排版与代码块的高亮。
+const untrustedStreamdownPlugins = { cjk: messageCjkPlugin, code };
 const messageLinkSafety = { enabled: false } as const;
 // `decoration-dashed` 会把原有的细圆点下划线绘制成短线段；这里只改变下划线的
 // 出现时机，继续使用 `dotted` 保留原视觉形态。
@@ -857,6 +867,222 @@ function rewriteLocalFileMarkdownTargetsRehypePlugin() {
 const messageRehypePlugins: PluggableList = [
   rewriteLocalFileMarkdownTargetsRehypePlugin,
   ...Object.values(defaultRehypePlugins),
+];
+/**
+ * Invisible and direction-changing characters in text from agents and other computers
+ * (specs/anet-inbox-link.md, "Markdown"): bidirectional controls (U+202A–U+202E, U+2066–U+2069,
+ * U+200E, U+200F, U+061C), zero-width and other default-ignorable code points (U+200B–U+200D,
+ * U+2060, U+FEFF, the soft hyphen, variation selectors, tag characters and the like) and the
+ * line and paragraph separators U+2028 and U+2029. Shown as they are, they can reorder or hide
+ * parts of a command or a path (Trojan Source); here each one becomes a visible code instead.
+ *
+ * Emoji sequences keep their joiners and variation selectors: a zero-width joiner between two
+ * pictographs and a variation selector after a pictograph (or before a keycap) only form one emoji.
+ */
+
+/** Default-ignorable code points, bidirectional controls and invisible separators (inclusive). */
+const INVISIBLE_RANGES: readonly (readonly [number, number])[] = [
+  [0x00ad, 0x00ad],
+  [0x034f, 0x034f],
+  [0x061c, 0x061c],
+  [0x115f, 0x1160],
+  [0x17b4, 0x17b5],
+  [0x180b, 0x180f],
+  [0x200b, 0x200f],
+  [0x2028, 0x202e],
+  [0x2060, 0x206f],
+  [0x3164, 0x3164],
+  [0xfe00, 0xfe0f],
+  [0xfeff, 0xfeff],
+  [0xffa0, 0xffa0],
+  [0xfff0, 0xfff8],
+  [0x1bca0, 0x1bca3],
+  [0x1d173, 0x1d17a],
+  [0xe0000, 0xe0fff],
+];
+
+const isInvisiblePoint = (point: number) =>
+  INVISIBLE_RANGES.some(([first, last]) => point >= first && point <= last);
+
+/** A quick scan: false when no code unit can belong to an invisible character. */
+function mayHoldInvisible(text: string): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    const unit = text.charCodeAt(index);
+    if (unit < 0x00ad) continue;
+    // Surrogates: characters outside the Basic Multilingual Plane are checked in full.
+    if (isInvisiblePoint(unit) || (unit >= 0xd800 && unit <= 0xdbff)) return true;
+  }
+  return false;
+}
+
+const PICTOGRAPH = /\p{Extended_Pictographic}/u;
+const SKIN_TONE = /[\u{1F3FB}-\u{1F3FF}]/u;
+const KEYCAP = 0x20e3;
+
+const NAMES: Readonly<Record<number, string>> = {
+  0x00ad: "SOFT HYPHEN",
+  0x061c: "ARABIC LETTER MARK",
+  0x200b: "ZERO WIDTH SPACE",
+  0x200c: "ZERO WIDTH NON-JOINER",
+  0x200d: "ZERO WIDTH JOINER",
+  0x200e: "LEFT-TO-RIGHT MARK",
+  0x200f: "RIGHT-TO-LEFT MARK",
+  0x2028: "LINE SEPARATOR",
+  0x2029: "PARAGRAPH SEPARATOR",
+  0x202a: "LEFT-TO-RIGHT EMBEDDING",
+  0x202b: "RIGHT-TO-LEFT EMBEDDING",
+  0x202c: "POP DIRECTIONAL FORMATTING",
+  0x202d: "LEFT-TO-RIGHT OVERRIDE",
+  0x202e: "RIGHT-TO-LEFT OVERRIDE",
+  0x2060: "WORD JOINER",
+  0x2066: "LEFT-TO-RIGHT ISOLATE",
+  0x2067: "RIGHT-TO-LEFT ISOLATE",
+  0x2068: "FIRST STRONG ISOLATE",
+  0x2069: "POP DIRECTIONAL ISOLATE",
+  0xfeff: "ZERO WIDTH NO-BREAK SPACE",
+};
+
+export type InvisibleSegment =
+  | { readonly kind: "text"; readonly text: string }
+  | {
+      readonly kind: "invisible";
+      /** `U+202E` */
+      readonly code: string;
+      /** The character's name where known, else the code. */
+      readonly name: string;
+    };
+
+/** Classes of the bordered marker shown in place of an invisible character. */
+export const INVISIBLE_MARKER_CLASS =
+  "mx-px inline-block rounded-sm border border-border px-0.5 align-baseline font-mono text-[0.85em] leading-none text-foreground-subtle";
+
+const codeOf = (point: number) => `U+${point.toString(16).toUpperCase().padStart(4, "0")}`;
+
+/** Whether the character at `index` of `points` only forms an emoji with its neighbours. */
+function joinsEmoji(points: readonly number[], index: number): boolean {
+  const point = points[index]!;
+  const char = (at: number) => (points[at] === undefined ? "" : String.fromCodePoint(points[at]!));
+  const pictographBefore = (at: number) => {
+    let cursor = at;
+    // A skin tone or a variation selector may sit between the pictograph and the character.
+    while (cursor >= 0 && (SKIN_TONE.test(char(cursor)) || points[cursor] === 0xfe0f)) cursor -= 1;
+    return cursor >= 0 && PICTOGRAPH.test(char(cursor));
+  };
+  if (point === 0xfe0e || point === 0xfe0f) {
+    return pictographBefore(index - 1) || points[index + 1] === KEYCAP;
+  }
+  if (point === 0x200d) {
+    return pictographBefore(index - 1) && PICTOGRAPH.test(char(index + 1));
+  }
+  return false;
+}
+
+/** The text split into visible runs and invisible characters, in order. */
+export function invisibleSegments(text: string): InvisibleSegment[] {
+  if (!mayHoldInvisible(text)) return [{ kind: "text", text }];
+  const points = Array.from(text, (char) => char.codePointAt(0)!);
+  const segments: InvisibleSegment[] = [];
+  let run = "";
+  points.forEach((point, index) => {
+    const char = String.fromCodePoint(point);
+    if (!isInvisiblePoint(point) || joinsEmoji(points, index)) {
+      run += char;
+      return;
+    }
+    if (run) segments.push({ kind: "text", text: run });
+    run = "";
+    const code = codeOf(point);
+    segments.push({ kind: "invisible", code, name: NAMES[point] ?? code });
+  });
+  if (run) segments.push({ kind: "text", text: run });
+  return segments;
+}
+
+/** Whether the text holds a character that `invisibleSegments` shows as a code. */
+export function hasInvisible(text: string): boolean {
+  return invisibleSegments(text).some((segment) => segment.kind === "invisible");
+}
+
+/** The text with each invisible character written as `⟨U+202E⟩` (plain text: titles, notifications). */
+export function revealInvisibleText(text: string): string {
+  if (!mayHoldInvisible(text)) return text;
+  return invisibleSegments(text)
+    .map((segment) => (segment.kind === "text" ? segment.text : `⟨${segment.code}⟩`))
+    .join("");
+}
+
+const decodedUri = (value: string) => {
+  try {
+    return decodeURI(value);
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * 不可信内容中的不可见字符与方向控制符（本文件的 invisibleSegments）：它们不能重排或隐藏文字。正文中每个字符
+ * 显示为带边框的代码（U+202E），代码与代码块中、alt、title 属性中写为 ⟨U+202E⟩；地址含有它们的链接
+ * 不可点击。
+ * 在 sanitize 之后运行，生成的标记不再被过滤。函数名唯一（Streamdown 按插件名缓存 processor）。
+ */
+export function anetRevealInvisibleRehypePlugin() {
+  const walk = (node: HastElementNode, inCode: boolean) => {
+    if (!node.children) return;
+    const children: HastElementNode[] = [];
+    for (const child of node.children) {
+      if (child.type === "text" && typeof child.value === "string" && hasInvisible(child.value)) {
+        if (inCode) {
+          children.push({ ...child, value: revealInvisibleText(child.value) });
+          continue;
+        }
+        for (const segment of invisibleSegments(child.value)) {
+          children.push(
+            segment.kind === "text"
+              ? { type: "text", value: segment.text }
+              : {
+                  type: "element",
+                  tagName: "span",
+                  properties: {
+                    className: INVISIBLE_MARKER_CLASS.split(" "),
+                    title: segment.name,
+                    dataInvisible: segment.code,
+                  },
+                  children: [{ type: "text", value: segment.code }],
+                },
+          );
+        }
+        continue;
+      }
+      if (child.type === "element") {
+        const properties = child.properties ?? {};
+        // sanitize 已把地址中的字符编码为 %E2%80%AE 等：按解码后的地址判断。
+        if (typeof properties.href === "string" && hasInvisible(decodedUri(properties.href))) {
+          delete properties.href;
+        }
+        for (const key of ["alt", "title", "src"]) {
+          const value = properties[key];
+          if (typeof value === "string" && hasInvisible(value)) {
+            properties[key] = revealInvisibleText(value);
+          }
+        }
+        walk(child, inCode || child.tagName === "code" || child.tagName === "pre");
+      }
+      children.push(child);
+    }
+    node.children = children;
+  };
+  return (tree: HastElementNode) => walk(tree, false);
+}
+
+/**
+ * 不可信内容：去掉 rehype-raw，Streamdown 因此把原始 HTML 当作文字（remark 阶段转为文本节点）；保留
+ * sanitize 与 harden；不把 file:// 改写为本地路径；不可见字符与方向控制符显示为代码。
+ */
+const untrustedRehypePlugins: PluggableList = [
+  ...Object.entries(defaultRehypePlugins)
+    .filter(([name]) => name !== "raw")
+    .map(([, plugin]) => plugin),
+  anetRevealInvisibleRehypePlugin,
 ];
 
 /* 逐字 / 逐词浮现。设计与历史教训见 docs/streaming-markdown-reveal.md。
@@ -1382,6 +1608,9 @@ const messageDefaultRemarkPlugins: PluggableList = Object.entries(defaultRemarkP
  * 修法：配色经 context 下发，已挂载的 CodeBlock 原地读取新值重新高亮，不再为配色变化重挂载消息子树；
  * reader、session 等身份变化仍由 streamdownRenderKey 负责重挂载。
  */
+/** 不可信内容中位于链接内的图片：链接本身已是按钮，图片只显示文字，避免按钮嵌套。 */
+const MessageInsideLinkContext = createContext(false);
+
 const MessageCodeThemeContext = createContext<{ codeBlockTheme?: BundledTheme; appTheme: Theme }>({
   appTheme: "system",
 });
@@ -1537,9 +1766,47 @@ function isExternalWebHref(href: string): boolean {
   }
 }
 
+/**
+ * 不可信内容中的图片：不加载（内容不能让应用访问网络），显示图标与替代文字；http(s) 地址作为外部链接，
+ * 本人点击后在系统浏览器中打开。
+ */
+function MessageRemoteImage({
+  alt,
+  src,
+  onOpenExternalUrl,
+}: {
+  alt: string | undefined;
+  src: string | undefined;
+  onOpenExternalUrl: ((url: string) => void) | undefined;
+}) {
+  const { intl } = useANetOneIntl();
+  const insideLink = useContext(MessageInsideLinkContext);
+  const label = alt?.trim() || intl.formatMessage({ id: "chat.message.remoteImage" });
+  const href = src ? stripBalancedAssistantPathQuotes(src) : "";
+  return (
+    <span
+      className="inline-flex max-w-full items-baseline gap-1 align-baseline text-foreground-subtle"
+      data-remote-image=""
+    >
+      <ImageOffIcon aria-hidden="true" className="size-3.5 shrink-0 self-center" />
+      {!insideLink && isExternalWebHref(href) && onOpenExternalUrl ? (
+        <MessageExternalLink href={href} onOpenExternalUrl={onOpenExternalUrl} externalOnly>
+          {label}
+        </MessageExternalLink>
+      ) : (
+        <span className="wrap-anywhere" title={href || undefined}>
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
+
 interface MessageExternalLinkProps extends ComponentProps<"button"> {
   href: string;
   onOpenExternalUrl: (url: string) => void;
+  /** 不提供「在 ANet One 中打开」：链接只在系统浏览器中打开（不可信内容）。 */
+  externalOnly?: boolean;
 }
 
 function MessageExternalLink({
@@ -1548,6 +1815,7 @@ function MessageExternalLink({
   href,
   onClick,
   onOpenExternalUrl,
+  externalOnly = false,
   ...props
 }: MessageExternalLinkProps) {
   const { intl } = useANetOneIntl();
@@ -1564,16 +1832,17 @@ function MessageExternalLink({
         target,
       });
 
-      if (target === "app-browser" || !platform) {
+      if (externalOnly || target === "app-browser" || !platform) {
         // Share/普通 Web 没有 Desktop PlatformProvider；仍交给调用方的安全 URL handler，
-        // 避免 MessageResponse 因缺少宿主上下文整棵 Markdown 降级为纯文本。
+        // 避免 MessageResponse 因缺少宿主上下文整棵 Markdown 降级为纯文本。不可信内容
+        // （externalOnly）的链接一律交给调用方的 handler，由它决定是否打开。
         onOpenExternalUrl(href);
         return;
       }
 
       platform.openExternal(href);
     },
-    [href, onOpenExternalUrl, platform],
+    [externalOnly, href, onOpenExternalUrl, platform],
   );
   const handleClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -1620,10 +1889,12 @@ function MessageExternalLink({
       </ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         {/* 通用“打开”无法说明目标；两个打开动作同组，用文案和图标区分内置与外部浏览器。 */}
-        <ContextMenuItem onSelect={() => handleOpen({ forceInApp: true })}>
-          <PanelRightIcon className="size-4" />
-          <span>{intl.formatMessage({ id: "chat.message.link.openInANetOne" })}</span>
-        </ContextMenuItem>
+        {externalOnly ? null : (
+          <ContextMenuItem onSelect={() => handleOpen({ forceInApp: true })}>
+            <PanelRightIcon className="size-4" />
+            <span>{intl.formatMessage({ id: "chat.message.link.openInANetOne" })}</span>
+          </ContextMenuItem>
+        )}
         <ContextMenuItem onSelect={() => handleOpen({ forceExternal: true })}>
           <ExternalLinkIcon className="size-4" />
           <span>{intl.formatMessage({ id: "chat.previewCards.openExternal" })}</span>
@@ -1948,6 +2219,7 @@ export const messageResponsePropsAreEqual = (
   nextProps.sessionId === prevProps.sessionId &&
   nextProps.readAttachment === prevProps.readAttachment &&
   nextProps.renderANetOneFileCitations === prevProps.renderANetOneFileCitations &&
+  nextProps.untrusted === prevProps.untrusted &&
   nextProps.theme === prevProps.theme &&
   nextProps.codePreviewSettings === prevProps.codePreviewSettings &&
   nextProps.onOpenCodeViewer === prevProps.onOpenCodeViewer &&
@@ -1963,6 +2235,7 @@ export const MessageResponse = memo(
     onOpenFileLink,
     onOpenExternalUrl,
     renderANetOneFileCitations = false,
+    untrusted = false,
     workspacePath,
     workspaceHomePath,
     workspaceIdentity,
@@ -1978,21 +2251,23 @@ export const MessageResponse = memo(
     const renderStreaming = streaming;
     const projectedCitationMarkdown = useMemo(
       () =>
-        renderANetOneFileCitations
+        renderANetOneFileCitations && !untrusted
           ? projectANetOneFileCitations(rawMarkdown, { streaming: renderStreaming }).visibleText
           : rawMarkdown,
-      [rawMarkdown, renderStreaming, renderANetOneFileCitations],
+      [rawMarkdown, renderStreaming, renderANetOneFileCitations, untrusted],
     );
     const targetMarkdown = useMemo(
       () =>
-        rewriteMarkdownArtifactImageSources(
-          normalizeMessageSingleDollarMath(
-            normalizeMarkdownCjkBareUrls(
-              normalizeConsecutiveMarkdownImageBlocks(projectedCitationMarkdown),
+        untrusted
+          ? normalizeMarkdownCjkBareUrls(projectedCitationMarkdown)
+          : rewriteMarkdownArtifactImageSources(
+              normalizeMessageSingleDollarMath(
+                normalizeMarkdownCjkBareUrls(
+                  normalizeConsecutiveMarkdownImageBlocks(projectedCitationMarkdown),
+                ),
+              ),
             ),
-          ),
-        ),
-      [projectedCitationMarkdown],
+      [projectedCitationMarkdown, untrusted],
     );
     const streamdownMode = resolveMessageStreamdownMode(renderStreaming);
     // 逐词浮现：插件实例按消息挂一次，引用必须稳定——Streamdown 的 Block 比较器
@@ -2013,10 +2288,10 @@ export const MessageResponse = memo(
       commitStreamingReveal(revealStateRef.current);
       revealPreviousSourceRef.current = targetMarkdown;
     });
-    const messageRehypePluginsWithReveal = useMemo<PluggableList>(
-      () => (renderStreaming ? [...messageRehypePlugins, revealPlugin] : messageRehypePlugins),
-      [renderStreaming, revealPlugin],
-    );
+    const messageRehypePluginsWithReveal = useMemo<PluggableList>(() => {
+      const base = untrusted ? untrustedRehypePlugins : messageRehypePlugins;
+      return renderStreaming ? [...base, revealPlugin] : base;
+    }, [renderStreaming, revealPlugin, untrusted]);
     const messageRemarkPlugins = useMemo<PluggableList>(
       () => [
         // 显式传 remarkPlugins 会覆盖 Streamdown 默认插件；
@@ -2025,11 +2300,11 @@ export const MessageResponse = memo(
         // Windows 绝对路径链接里的 `\.` 会在 remark 解析期被当成标点转义吃掉
         // rehype 阶段已经看不到原文。这条还原必须无条件生效，不能挂在 citation 开关下。
         windowsFileLinkEscapeRemarkPlugin,
-        ...(renderANetOneFileCitations && workspacePath
+        ...(renderANetOneFileCitations && workspacePath && !untrusted
           ? [createANetOneFileCitationRemarkPlugin(workspacePath, workspaceHomePath)]
           : []),
       ],
-      [renderANetOneFileCitations, workspaceHomePath, workspacePath],
+      [renderANetOneFileCitations, untrusted, workspaceHomePath, workspacePath],
     );
     const responseClassName = cn(
       "size-full text-ui-base leading-[1.75] tracking-wide [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
@@ -2105,9 +2380,12 @@ export const MessageResponse = memo(
         }: ComponentProps<"a"> & { node?: unknown }) => {
           const resolvedHref =
             typeof href === "string" ? stripBalancedAssistantPathQuotes(href) : "";
-          const fileLink = resolveMarkdownFileLink(workspacePath, resolvedHref, {
-            homePath: workspaceHomePath,
-          });
+          // 不可信内容的链接从不解析为本机文件：只有 http(s) 可以点击。
+          const fileLink = untrusted
+            ? null
+            : resolveMarkdownFileLink(workspacePath, resolvedHref, {
+                homePath: workspaceHomePath,
+              });
 
           if (fileLink && (onOpenFileLink || onOpenCodeViewer)) {
             const descriptor = resolveFileDisplayDescriptor(fileLink.path);
@@ -2156,8 +2434,11 @@ export const MessageResponse = memo(
                 className={linkClassName}
                 href={resolvedHref}
                 onOpenExternalUrl={onOpenExternalUrl}
+                externalOnly={untrusted}
               >
-                {children}
+                <MessageInsideLinkContext.Provider value={true}>
+                  {children}
+                </MessageInsideLinkContext.Provider>
               </MessageExternalLink>
             );
           }
@@ -2171,16 +2452,23 @@ export const MessageResponse = memo(
             </span>
           );
         },
-        img: (imageProps: MarkdownImageProps) => (
-          <MarkdownImage
-            {...imageProps}
-            workspacePath={workspacePath}
-            workspaceHomePath={workspaceHomePath}
-            sessionId={sessionId}
-            readAttachment={readAttachment}
-          />
-        ),
-        p: MarkdownImageParagraph,
+        img: (imageProps: MarkdownImageProps) =>
+          untrusted ? (
+            <MessageRemoteImage
+              alt={imageProps.alt}
+              src={typeof imageProps.src === "string" ? imageProps.src : undefined}
+              onOpenExternalUrl={onOpenExternalUrl}
+            />
+          ) : (
+            <MarkdownImage
+              {...imageProps}
+              workspacePath={workspacePath}
+              workspaceHomePath={workspaceHomePath}
+              sessionId={sessionId}
+              readAttachment={readAttachment}
+            />
+          ),
+        p: untrusted ? ("p" as const) : MarkdownImageParagraph,
         h1: (headingProps: MarkdownHeadingProps) => (
           <MessageMarkdownHeading {...headingProps} headingLevel="h1" />
         ),
@@ -2240,7 +2528,7 @@ export const MessageResponse = memo(
               enableSyntaxHighlighting={!renderStreaming}
               fontSizePx={codePreviewSettings.fontSizePx}
               language={language}
-              renderMermaid={!renderStreaming}
+              renderMermaid={!renderStreaming && !untrusted}
               wrapLongLines={wrapLongLines}
             >
               <CodeBlockHeader
@@ -2272,6 +2560,7 @@ export const MessageResponse = memo(
         readAttachment,
         renderStreaming,
         sessionId,
+        untrusted,
         workspaceHomePath,
         workspacePath,
         workspaceIdentity,
@@ -2308,7 +2597,7 @@ export const MessageResponse = memo(
             // 说明：这里继续关掉 Streamdown 默认链接行为，统一改由上面的自定义 a 渲染器接管。
             // 这样工作区文件链接和 http/https 外链都能走我们自己的安全分流，其它协议仍保持不可点击。
             linkSafety={messageLinkSafety}
-            plugins={streamdownPlugins}
+            plugins={untrusted ? untrustedStreamdownPlugins : streamdownPlugins}
             controls={STREAMDOWN_CONTROLS}
             // Streamdown 的 harden 插件会在自定义 a renderer 之前把 file:// 标成 [blocked]。
             // 这里先把 file URI 规整成本地路径 href，让后续 resolveMarkdownFileLink 统一走预览/文件树打开逻辑。
