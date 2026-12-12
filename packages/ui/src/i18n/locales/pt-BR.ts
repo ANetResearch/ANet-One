@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesPtBR } from "@/anet-components/messages/pt-BR.js";
 import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
 import { anetLinkRemoteMessagesPtBR } from "@/anet-link/messages/remote/pt-BR.js";
+import { anetLinkSessionsMessagesPtBR } from "@/anet-link/messages/sessions/pt-BR.js";
 import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
 import { securityControlMessagesPtBR } from "@/settings/security-control/messages/pt-BR.js";
 import { developerMessagesPtBR } from "@/settings/developer/messages/pt-BR.js";
@@ -8364,6 +8365,7 @@ const ptBR: Record<string, string> = {
   ...anetServicesMessagesPtBR,
   ...anetLinkTasksMessagesPtBR,
   ...anetLinkRemoteMessagesPtBR,
+  ...anetLinkSessionsMessagesPtBR,
   ...anetAgentConnectionsMessagesPtBR,
   ...securityControlMessagesPtBR,
   ...developerMessagesPtBR,

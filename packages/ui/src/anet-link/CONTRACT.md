@@ -9,12 +9,14 @@
 - `useANetPermissionAnswerNotices(service)`：设备经 Inbox 回答本机权限请求后，以一行提示说明哪台设备作出了什么决定。
 - `useANetAttentionNotifications(service, platform, enabled)` 与 `handleANetNotificationClick(id)`：窗口没有焦点时，为其他 Agent 的新请求与失败的任务显示系统通知（内容只有 Agent、上游电脑名与至多 120 个字符的摘要；`domain/attention.ts`）；点击经 `requestANetRequestOpen` 打开 ANet 页概览，属于任务的请求打开该任务的详情，其他请求在待决请求中滚动到可见处（`useANetPageFocus`）。Root 的通知点击先交给 `handleANetNotificationClick`。
 - `ANetCopyButton({ value, copyLabelId, copiedLabelId, testId, compact? })`：复制一段文字（如安装命令）的按钮，复制后短暂显示已复制；`anet-services` 用它复制节点初始化给出的命令。
-- `domain/`：纯函数——轮询档位与间隔（`polling.ts`）、应答归约（`state.ts`）、请求的操作与结果（`asks.ts`，含手机远控的限制）、合同 1.1 回答表单的组成与校验（`answerForms.ts`，规则同 Inbox 的回答裁决）、任务的状态、排序与对话（`tasks.ts`）、路由策略的草稿、差异与校验（`routing.ts`）、会话分组与接收方（`conversations.ts`）、设备类型与排序（`devices.ts`）、权限桥回答说明（`permissionAnswers.ts`）、分区选择（`sections.ts`）、其他电脑的安装说明与配对文字检查（`computers.ts`）、其他电脑任务的合并列表、筛选与对话（`remoteTasks.ts`）、协作授权的表单与命令（`collaborators.ts`）。
+- `domain/`：纯函数——轮询档位与间隔（`polling.ts`）、应答归约（`state.ts`）、请求的操作与结果（`asks.ts`，含手机远控的限制）、合同 1.1 回答表单的组成与校验（`answerForms.ts`，规则同 Inbox 的回答裁决）、任务的状态、排序与对话（`tasks.ts`）、路由策略的草稿、差异与校验（`routing.ts`）、会话分组与接收方（`conversations.ts`）、设备类型与排序（`devices.ts`）、权限桥回答说明（`permissionAnswers.ts`）、分区选择（`sections.ts`）、其他电脑的安装说明与配对文字检查（`computers.ts`）、其他电脑任务的合并列表、筛选与对话（`remoteTasks.ts`）、协作授权的表单与命令（`collaborators.ts`）、合同 1.2 的会话分组、状态、精简记录的分页与轮询规则、继续会话的说明（`sessions.ts`）。
 - `app/useANetTasks.ts`：任务分区的状态。可见且已连接时每 4 秒读取未结束的任务、每 20 秒读取最近结束的任务；打开的任务详情每 3 秒刷新；关闭页面即丢弃。
 - `app/useANetRemoteTasks.ts`：其他电脑的任务（Inbox 的镜像）。可见时每 10 秒读取未结束的、每 30 秒读取已结束的，收到面板变化信号（`onDidChangePanel`）立即重读；打开任务时先显示镜像，再经 Inbox 从那台电脑读取（至多约 20 秒，失败时保留镜像并说明原因）。
 - `app/useANetComputers.ts`：「电脑」分区。列表每 10 秒读取；检查与刷新经 Inbox 联系那台电脑，结果只在页面打开期间保留。
 - `app/useANetCollaborators.ts`：「协作者」分区。授权每 15 秒读取；表单在发送前按 Inbox 的规则检查（`domain/collaborators.ts`，规则由服务包的 `grantRequestProblems` 给出）。
 - `app/useANetRouting.ts`：路由分区的状态。分区可见时读取策略；草稿只在页面打开期间存在；保存只发送改变的字段，恢复缺省前须确认。
+- `app/useANetSessions.ts`：合同 1.2 的会话（`specs/anet-inbox-link.md`「Sessions」）。可见时读本机的会话（`sessions`，state `recent`）每 5 秒、本人其他电脑的每 30 秒（面板变化信号时至多每 10 秒一次；另一个人的电脑不读），不提供会话的 Inbox 5 分钟后再问；打开的会话每 4 秒（其他电脑 10 秒）读 `session`，更早的轮次按 `before` 读；消息框给最新一轮发消息，`resumable` 时以 `resume: true` 在那台电脑上继续会话。任务列表据会话键把各轮归入会话行（`domain/sessions.ts` 的 `taskAreaRowsOf`）。
+- `app/useANetTranscript.ts`：会话的精简记录。只在对话视图打开且窗口可见时读取：打开时读最新一页，滚到顶部时按 `before=first` 读更早的，会话 `working` 时每 3 秒（其他电脑 6 秒）按 `after=last` 读新的；工具条目展开时读一次 `entry`。读到的内容只在页面打开期间保存在内存中（`ANetTranscriptCache`），Inbox 报告 `transcript_off` 时清除那台电脑的内容。
 - `app/useANetInbox.ts`：页面状态的唯一所有者。可见时轮询（面板 2 秒，设备与状态 10 秒；不可用时只每 10 秒查状态），隐藏即停；每类读取串行，旧应答按序号丢弃；回答期间停用该请求的按钮直到面板刷新。
 
 不变量：
@@ -25,5 +27,7 @@
 - 手机远控上「路由」分区只读（Host 的受限实例拒绝修改）；任务的消息与取消照常可用。
 - 手机远控上「电脑」与「协作者」分区只读：不提供添加、检查、移除电脑与创建、撤销授权（Host 的受限实例以 `remote_read_only` 拒绝）；其他电脑的任务照常可读、可回答、可发消息与取消。
 - 另一个人的电脑的请求只能允许低风险的，且只一次；其他只提供拒绝并说明原因（`describeAsk` 的 `peer`）。
+- 「在此会话中允许」（范围 `session`）只在电脑本身、请求列出该范围且风险至多为中时提供；手机远控与另一个人的电脑不提供。
+- 精简记录只在本人打开对话视图时读取，从不在后台读取，不写磁盘；Inbox 的 transcripts 开关关闭时只显示一行说明与开启的命令。
 - Inbox 0.2.0 不提供其他电脑与协作授权：相应分区说明已安装的 Inbox 不提供，其余不变。
 - 状态以形状与文字表达，不只靠颜色。

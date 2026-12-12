@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesHiIN } from "@/anet-components/messages/hi-IN.js";
 import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
 import { anetLinkRemoteMessagesHiIN } from "@/anet-link/messages/remote/hi-IN.js";
+import { anetLinkSessionsMessagesHiIN } from "@/anet-link/messages/sessions/hi-IN.js";
 import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
 import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
 import { developerMessagesHiIN } from "@/settings/developer/messages/hi-IN.js";
@@ -8019,6 +8020,7 @@ const hiIN: Record<string, string> = {
   ...anetServicesMessagesHiIN,
   ...anetLinkTasksMessagesHiIN,
   ...anetLinkRemoteMessagesHiIN,
+  ...anetLinkSessionsMessagesHiIN,
   ...anetAgentConnectionsMessagesHiIN,
   ...securityControlMessagesHiIN,
   ...developerMessagesHiIN,

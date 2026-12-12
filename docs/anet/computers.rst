@@ -153,6 +153,14 @@ from* the computer repeats the reading. The detail shows:
   the reason, or not delivered;
 * a message box and *Cancel task*, after a confirmation.
 
+Claude Code sessions of the owner's other computers are grouped and opened as
+on this computer (:doc:`tasks`, "Claude Code sessions"). Every reading goes to
+that computer through ANet Inbox, which waits for it at most 20 seconds; a
+computer that does not answer is shown as not reachable since the last
+successful reading, with the sessions read then. *Continue on <computer>* is
+queued like a message, and the new turn appears once that computer starts it.
+Sessions of another person's computer are not read.
+
 *New task* gives a joined computer a new task: the computer, a thread and the
 text. An empty thread uses the default thread of that computer; otherwise the
 thread name has 1 to 32 characters (letters, digits and ``. _ : -``). Answers,

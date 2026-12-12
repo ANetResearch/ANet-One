@@ -13,11 +13,12 @@ import {
  *
  * 经 Host 的回答在 Inbox 看来是这台电脑的回答；按本人的审批模型，远程表面不能允许高风险请求：
  *
- * - 读取（状态、设备、面板、任务与路由策略）、发送消息、给任务发消息与取消任务照常转交；
+ * - 读取（状态、设备、面板、任务与路由策略）、发送消息、给任务发消息与取消任务照常转交；合同 1.2 的
+ *   会话、精简记录与继续会话同样照常转交；
  * - 拒绝任何请求、回答低于高风险的请求（含合同 1.1 的问题、多选、多题与自由文本）照常转交；
  * - 允许高风险请求（风险 2 或原文外发；选择题中拒绝以外的选项、多选、每题取值或自由文本同样算
  *   允许）由 Host 拒绝，结果为 refused / remote_high_risk，回答不送达 Inbox；
- * - 转交的回答一律不带 hold、只取 once 范围，并标明表面 remote-control：面板中找不到该请求（或风险
+ * - 转交的回答一律不带 hold、只取 once 范围（不转交 task 与 session 范围），并标明表面 remote-control：面板中找不到该请求（或风险
  *   与面板不一致）时，Inbox 自己也会以 needs_hold 或 remote_surface 拒绝未经本人确认的高风险允许；
  * - 路由策略只读：修改与恢复缺省由 Host 拒绝，结果为 refused / remote_read_only；
  * - 其他电脑只读：列表与刷新任务照常转交；加入、添加、检查（向对方声明本机）与移除改变本机与
@@ -136,6 +137,12 @@ export function scopeANetInboxServiceForRemoteControl(
       state: "connected",
       result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL },
     }),
+    // 合同 1.2 的会话：读取与继续会话照常转交（继续会话与给任务发消息同属本人的文字）。
+    listSessions: (request) => service.listSessions(request),
+    getSession: (request) => service.getSession(request),
+    getTranscript: (request) => service.getTranscript(request),
+    getTranscriptEntry: (request) => service.getTranscriptEntry(request),
+    resumeSession: (request) => service.resumeSession(request),
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。

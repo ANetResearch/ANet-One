@@ -1,5 +1,5 @@
 import { ShieldAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import {
   AlertDialog,
@@ -25,6 +25,7 @@ import {
   composeAnswer,
   EMPTY_ANSWER_DRAFT,
   isComposedForm,
+  offersSessionScope,
   offersTaskScope,
   utf8Bytes,
   type ANetAnswerDraft,
@@ -334,6 +335,7 @@ export function ANetAnswerForm({
   const scopeId = useId();
   const deny = view.actions.find((action) => action.kind === "deny") ?? null;
   const showTaskScope = offersTaskScope(ask, kind, { remoteControl });
+  const showSessionScope = offersSessionScope(ask, kind, { remoteControl });
   const composed = isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly;
 
   const send = (input: ANetAnswerInput, confirm: boolean, label: string) => {
@@ -401,29 +403,53 @@ export function ANetAnswerForm({
         <div className="flex flex-wrap items-center gap-2">
           {buttons.map((action) => {
             const label = actionLabel(action, kind, formatMessage);
+            const sessionLabel = formatMessage({ id: "anetLink.answer.form.sessionScope" });
             return (
-              <Button
-                key={`${action.kind}:${action.choice}`}
-                type="button"
-                size="lg"
-                variant={action.kind === "allow" ? "default" : "outline"}
-                data-testid={`anet-ask-${action.kind}`}
-                onClick={() =>
-                  send(
-                    {
-                      choice: action.choice,
-                      hold: false,
-                      ...(action.kind === "allow" && taskScope && showTaskScope
-                        ? { scope: "task" as const }
-                        : {}),
-                    },
-                    action.kind !== "deny" && action.confirm,
-                    label,
-                  )
-                }
-              >
-                {label}
-              </Button>
+              <Fragment key={`${action.kind}:${action.choice}`}>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant={action.kind === "allow" ? "default" : "outline"}
+                  data-testid={`anet-ask-${action.kind}`}
+                  onClick={() =>
+                    send(
+                      {
+                        choice: action.choice,
+                        hold: false,
+                        ...(action.kind === "allow" && taskScope && showTaskScope
+                          ? { scope: "task" as const }
+                          : {}),
+                      },
+                      action.kind !== "deny" && action.confirm,
+                      label,
+                    )
+                  }
+                >
+                  {label}
+                </Button>
+                {action.kind === "allow" && showSessionScope ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      data-testid="anet-ask-allow-session"
+                      onClick={() =>
+                        send(
+                          { choice: action.choice, hold: false, scope: "session" },
+                          action.confirm,
+                          sessionLabel,
+                        )
+                      }
+                    >
+                      {sessionLabel}
+                    </Button>
+                    <InfoHint>
+                      {formatMessage({ id: "anetLink.answer.form.sessionScopeHint" })}
+                    </InfoHint>
+                  </span>
+                ) : null}
+              </Fragment>
             );
           })}
           {composed ? (

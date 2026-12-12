@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesIdID } from "@/anet-components/messages/id-ID.js";
 import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
 import { anetLinkRemoteMessagesIdID } from "@/anet-link/messages/remote/id-ID.js";
+import { anetLinkSessionsMessagesIdID } from "@/anet-link/messages/sessions/id-ID.js";
 import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
 import { securityControlMessagesIdID } from "@/settings/security-control/messages/id-ID.js";
 import { developerMessagesIdID } from "@/settings/developer/messages/id-ID.js";
@@ -8298,6 +8299,7 @@ const idID: Record<string, string> = {
   ...anetServicesMessagesIdID,
   ...anetLinkTasksMessagesIdID,
   ...anetLinkRemoteMessagesIdID,
+  ...anetLinkSessionsMessagesIdID,
   ...anetAgentConnectionsMessagesIdID,
   ...securityControlMessagesIdID,
   ...developerMessagesIdID,

@@ -44,6 +44,7 @@ import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPat
 import type { WirePanel, WirePanelItem } from "./inboxWire.js";
 import { createGrantOperations } from "./grantOperations.js";
 import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
+import { createSessionOperations } from "./sessionOperations.js";
 import { delayUnlessAborted } from "./routerSupport.js";
 import {
   checkId,
@@ -149,8 +150,10 @@ function answerBodyOf(request: ANetInboxAnswerRequest): WirePanelAnswer {
     if (text) body.text = text;
   }
   if (request.scope !== undefined) {
-    if (request.scope !== "once" && request.scope !== "task") throw invalidRequest("scope");
-    if (request.scope === "task") body.scope = "task";
+    if (request.scope !== "once" && request.scope !== "task" && request.scope !== "session") {
+      throw invalidRequest("scope");
+    }
+    if (request.scope !== "once") body.scope = request.scope;
   }
   if (request.via !== undefined && request.via !== "panel" && request.via !== "remote-control") {
     throw invalidRequest("via");
@@ -638,6 +641,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     ...createComputerOperations(withInbox),
     ...createRemoteTaskOperations(withInbox),
     ...createGrantOperations(withInbox),
+    ...createSessionOperations(withInbox),
     onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,

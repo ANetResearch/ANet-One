@@ -450,3 +450,8 @@ Current patches
    * - ``0105-add-computer-field.patch``
      - Add a computer, My computer: the pairing text in a labelled field first;
        the steps that produce it collapsed under Prepare the other computer.
+   * - ``0106-inbox-sessions.patch``
+     - Sessions of contract 1.2 on the ANet page: turns grouped by session with
+       their state, a session view with prompts, steps and results, the compact
+       transcript on request, continuing an ended session and Allow for this
+       session (:doc:`../tasks`).

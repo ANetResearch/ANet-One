@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-JP.js";
 import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
 import { anetLinkRemoteMessagesJaJP } from "@/anet-link/messages/remote/ja-JP.js";
+import { anetLinkSessionsMessagesJaJP } from "@/anet-link/messages/sessions/ja-JP.js";
 import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
 import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
 import { developerMessagesJaJP } from "@/settings/developer/messages/ja-JP.js";
@@ -7916,6 +7917,7 @@ const jaJP: Record<string, string> = {
   ...anetServicesMessagesJaJP,
   ...anetLinkTasksMessagesJaJP,
   ...anetLinkRemoteMessagesJaJP,
+  ...anetLinkSessionsMessagesJaJP,
   ...anetAgentConnectionsMessagesJaJP,
   ...securityControlMessagesJaJP,
   ...developerMessagesJaJP,

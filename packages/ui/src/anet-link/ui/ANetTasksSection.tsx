@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type {
+  ANetInboxAsk,
   ANetInboxComputerRef,
   ANetInboxSessionRef,
   ANetInboxTask,
@@ -21,17 +22,28 @@ import { Spinner } from "@/components/ui/spinner.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
 import { useANetRemoteTasks } from "@/anet-link/app/useANetRemoteTasks.js";
+import { useANetSessions } from "@/anet-link/app/useANetSessions.js";
 import { useANetTasks } from "@/anet-link/app/useANetTasks.js";
+import type { ANetTranscriptCache } from "@/anet-link/app/useANetTranscript.js";
 import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
 import {
   ANET_TASKS_ALL_COMPUTERS,
   ANET_TASKS_THIS_COMPUTER,
   normalizeComputerFilter,
   remoteTaskKey,
-  taskRowsOf,
 } from "@/anet-link/domain/remoteTasks.js";
+import {
+  sessionRowKey,
+  sessionStatusOf,
+  taskAreaRowsOf,
+  turnsFromTasks,
+  waitingRowCount,
+  type ANetSessionSource,
+} from "@/anet-link/domain/sessions.js";
 import { taskAppOf, taskProgressOf, taskStatusOf } from "@/anet-link/domain/tasks.js";
 import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
+import { ANetSessionDialog } from "@/anet-link/ui/ANetSessionDialog.js";
+import { ANetSessionRow } from "@/anet-link/ui/ANetSessionRow.js";
 import { ANetRemoteNewTaskDialog } from "@/anet-link/ui/ANetRemoteNewTaskDialog.js";
 import { ANetRemoteTaskDetailDialog } from "@/anet-link/ui/ANetRemoteTaskDetailDialog.js";
 import { ANetTaskDetailDialog } from "@/anet-link/ui/ANetTaskDetailDialog.js";
@@ -129,16 +141,20 @@ function ComputerFilter({
 
 /**
  * Tasks of every agent on this computer and on the other computers it has joined
- * (specs/anet-inbox-link.md, "Tasks section" and "Tasks of other computers"): open tasks first
- * (those waiting for the owner on top), then recently ended ones, with a filter by computer.
- * Opening a task shows its conversation, its requests with their answer forms, and the owner's
- * actions; a task of another computer shows ANet Inbox's copy, read again from that computer.
+ * (specs/anet-inbox-link.md, "Tasks section", "Tasks of other computers" and "Sessions"): the turns
+ * of a Claude Code session are grouped into one session row (contract 1.2); open work first (what
+ * waits for the owner on top), then idle sessions and recently ended work, with a filter by
+ * computer. Opening a task shows its conversation, its requests with their answer forms, and the
+ * owner's actions; opening a session shows its turns, its compact transcript and a message box; a
+ * task of another computer shows ANet Inbox's copy, read again from that computer.
  */
 export function ANetTasksSection({
   service,
   active,
   nowSeconds,
   inbox,
+  asks,
+  localName,
   remoteControl,
   canAllowHighRisk,
   onOpenSession,
@@ -147,6 +163,10 @@ export function ANetTasksSection({
   active: boolean;
   nowSeconds: number;
   inbox: Pick<ANetInboxController, "answer" | "answering">;
+  /** The panel's requests, answered inside an open session. */
+  asks: readonly ANetInboxAsk[] | null;
+  /** This computer's ANet Inbox name. */
+  localName: string | null;
   remoteControl: boolean;
   canAllowHighRisk: boolean;
   onOpenSession?: (session: ANetInboxSessionRef) => void;
@@ -156,6 +176,9 @@ export function ANetTasksSection({
   const remote = useANetRemoteTasks(service, active);
   const { supported, tasks: list } = tasks.state;
   const computers = remote.state.computers;
+  const sessions = useANetSessions(service, active, computers);
+  // Transcripts read while the page is open; never written to disk.
+  const [transcriptCache] = useState<ANetTranscriptCache>(() => new Map());
   const [chosenFilter, setFilter] = useState<string>(ANET_TASKS_ALL_COMPUTERS);
   const filter = normalizeComputerFilter(chosenFilter, computers);
   const [newTask, setNewTask] = useState<{ open: boolean; generation: number }>({
@@ -171,13 +194,40 @@ export function ANetTasksSection({
     clearFocus();
   }, [active, clearFocus, focus, open, supported]);
   const remoteTasks = remote.state.tasks;
-  const rows = useMemo(
-    () => (list === null ? null : taskRowsOf(list, remoteTasks ?? [], filter)),
-    [filter, list, remoteTasks],
+  const sources = sessions.sources;
+  const sessionSources = useMemo(
+    (): ANetSessionSource[] => [
+      { computer: null, sessions: sources.get("")?.sessions ?? null },
+      ...computers
+        .filter((computer) => !computer.peer)
+        .map((computer) => ({ computer, sessions: sources.get(computer.aid)?.sessions ?? null })),
+    ],
+    [computers, sources],
   );
-  const waiting = rows?.filter((row) => taskStatusOf(row.task) === "waiting").length ?? 0;
+  const rows = useMemo(
+    () =>
+      list === null
+        ? null
+        : taskAreaRowsOf({
+            local: list,
+            remote: remoteTasks ?? [],
+            sources: sessionSources,
+            filter,
+          }),
+    [filter, list, remoteTasks, sessionSources],
+  );
+  const waiting = rows ? waitingRowCount(rows) : 0;
   const hasComputers = remote.state.supported === true && computers.length > 0;
   const selectedRemote = remote.selected;
+  const selectedSession = sessions.selected;
+  const selectedSessionComputer =
+    selectedSession?.computer === null || selectedSession === null
+      ? null
+      : (computers.find((computer) => computer.aid === selectedSession.computer) ?? {
+          aid: selectedSession.computer,
+          name: selectedSession.computer.slice(0, 12),
+          peer: false,
+        });
   if (supported === false) {
     return (
       <Card data-testid="anet-tasks" data-supported="false">
@@ -232,19 +282,42 @@ export function ANetTasksSection({
           </p>
         ) : (
           <ul className="-mx-2 flex flex-col">
-            {rows.map((row) => (
-              <TaskRow
-                key={row.key}
-                task={row.task}
-                computer={row.computer}
-                nowSeconds={nowSeconds}
-                onOpen={() =>
-                  row.computer
-                    ? remote.open(row.computer.aid, row.task.id)
-                    : tasks.open(row.task.id)
-                }
-              />
-            ))}
+            {rows.map((row) =>
+              row.kind === "session" ? (
+                <ANetSessionRow
+                  key={row.key}
+                  session={row.session}
+                  computer={row.computer}
+                  localName={localName}
+                  status={sessionStatusOf(
+                    row.session,
+                    sources.get(row.computer?.aid ?? "")?.reach ?? null,
+                  )}
+                  reach={sources.get(row.computer?.aid ?? "")?.reach ?? null}
+                  nowSeconds={nowSeconds}
+                  onOpen={() =>
+                    sessions.open(
+                      row.computer?.aid ?? null,
+                      row.session,
+                      row.derived,
+                      row.derived ? turnsFromTasks(row.tasks) : [],
+                    )
+                  }
+                />
+              ) : (
+                <TaskRow
+                  key={row.key}
+                  task={row.task}
+                  computer={row.computer}
+                  nowSeconds={nowSeconds}
+                  onOpen={() =>
+                    row.computer
+                      ? remote.open(row.computer.aid, row.task.id)
+                      : tasks.open(row.task.id)
+                  }
+                />
+              ),
+            )}
           </ul>
         )}
         {remote.state.supported === false ? (
@@ -264,6 +337,22 @@ export function ANetTasksSection({
         remoteControl={remoteControl}
         canAllowHighRisk={canAllowHighRisk}
         {...(onOpenSession ? { onOpenSession } : {})}
+      />
+      <ANetSessionDialog
+        key={selectedSession ? sessionRowKey(selectedSession.computer, selectedSession.id) : "none"}
+        service={service}
+        sessions={sessions}
+        source={selectedSession ? (sources.get(selectedSession.computer ?? "") ?? null) : null}
+        computer={selectedSessionComputer}
+        localName={localName}
+        asks={asks ?? []}
+        transcriptCache={transcriptCache}
+        visible={active}
+        nowSeconds={nowSeconds}
+        inbox={inbox}
+        remoteControl={remoteControl}
+        canAllowHighRisk={canAllowHighRisk}
+        onOpenTask={(computer, id) => (computer ? remote.open(computer, id) : tasks.open(id))}
       />
       <ANetRemoteTaskDetailDialog
         tasks={remote}

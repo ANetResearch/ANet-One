@@ -15,6 +15,7 @@ import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
+import type { IANetInboxSessionOperations } from "./sessionContract.js";
 import type { IANetInboxTaskOperations } from "./taskContract.js";
 import type {
   ANetInboxAnswerRequest,
@@ -89,6 +90,24 @@ export {
   type IANetInboxGrantOperations,
 } from "./grantContract.js";
 export {
+  ANET_INBOX_SESSION_REFUSALS,
+  ANET_ONE_INBOX_CONTRACT,
+  ANET_ONE_INBOX_FEATURES,
+  type ANetInboxResumeResult,
+  type ANetInboxSession,
+  type ANetInboxSessionDetail,
+  type ANetInboxSessionLast,
+  type ANetInboxSessionState,
+  type ANetInboxSessionStep,
+  type ANetInboxSessionTurn,
+  type ANetInboxTranscriptEntry,
+  type ANetInboxTranscriptEntryDetail,
+  type ANetInboxTranscriptPage,
+  type ANetInboxTranscriptRole,
+  type ANetInboxTranscriptToolState,
+  type IANetInboxSessionOperations,
+} from "./sessionContract.js";
+export {
   ANET_ROUTING_CLASSES,
   type ANetInboxAskOutcome,
   type ANetInboxRouting,
@@ -116,14 +135,16 @@ export {
 /**
  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
- * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）。
+ * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）；合同 1.2 的会话、
+ * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）。
  */
 export interface IANetInboxService
   extends
     IANetInboxTaskOperations,
     IANetInboxComputerOperations,
     IANetInboxRemoteTaskOperations,
-    IANetInboxGrantOperations {
+    IANetInboxGrantOperations,
+    IANetInboxSessionOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;

@@ -183,6 +183,12 @@ directory is `$ANET_INBOX_DIR` (made absolute) or `~/.anet-inbox`. Requests used
 | `listGrants`                 | `GET /v1/grants[?all=1]` and `GET /v1/upstreams/tasks?state=open&limit=1`                                                                                                            |
 | `createGrant`                | `GET /v1/status`, then `POST /v1/grants` `{aid, label, threads, may, max_risk: 0, days\|until}`                                                                                      |
 | `revokeGrant`                | `POST /v1/grants/revoke` `{id}`                                                                                                                                                      |
+| `listSessions` (1.2)         | `POST /v1/query` `{op: "sessions", state, since?, limit?}`; another computer: `POST /v1/upstreams/{aid}/query` with the same body                                                    |
+| `getSession` (1.2)           | `POST /v1/query` `{op: "session", id, before?, limit?}` (or through `/v1/upstreams/{aid}/query`)                                                                                     |
+| `getTranscript` (1.2)        | `POST /v1/query` `{op: "transcript", session, before? \| after?, limit?}` (or through `/v1/upstreams/{aid}/query`)                                                                   |
+| `getTranscriptEntry` (1.2)   | `POST /v1/query` `{op: "entry", session, seq}` (or through `/v1/upstreams/{aid}/query`)                                                                                              |
+| `resumeSession` (1.2)        | `POST /v1/tasks/{id}/message` `{text, resume: true}`; another computer: `POST /v1/upstreams/{aid}/tasks/{id}/message` `{text, resume: true}`                                         |
+| `answerAsk`, scope session   | `POST /v1/panel/answer` with `scope: "session"`                                                                                                                                      |
 
 Contract 1.1 is recognised from `contract` and `features` in `GET /v1/status`. ANet Inbox 0.1.0
 reports neither: the task and routing methods then return `supported: false` (the Inbox's 404 or
@@ -521,6 +527,49 @@ and the ended states.
 - With ANet Inbox 0.2.0 the section states that the installed Inbox does not offer the tasks of
   other computers; this computer's tasks are shown as before.
 
+## Sessions
+
+Contract 1.2 of ANet Inbox (design: anet-research `notes/inbox-contract-1.2.md`) groups the turns
+of a Claude Code session. ANet One declares the features `session`, `transcript` and `resume`:
+`checkComputer` sends `{contract: "1.2", features: [...]}` with the hello to another computer; this
+computer's Inbox serves its local owner without a declaration. The queries are `inbox.query/1`
+operations: this computer's Inbox answers them at `POST /v1/query`, another computer's through the
+query proxy `POST /v1/upstreams/{aid}/query`, whose refusals arrive as `refused` with that Inbox's
+reason (the service reports the reason). A 404, a 405 or `bad_op` means the Inbox (or its proxy)
+predates 1.2: `supported: false`.
+
+- Tasks carry `session` (read as `sessionKey`), `turn`, `prompt` and `origin` when the Inbox
+  sends them; a task of contract 1.1 is unchanged.
+- The Tasks section reads `sessions` (state `recent`) every 5 seconds for this computer and every
+  30 seconds for each of the owner's other computers (not another person's), and again on the
+  panel's change signal at most every 10 seconds per computer; an Inbox without sessions is asked
+  again after 5 minutes. A task is a turn of a listed session when it carries the session's key,
+  is its latest turn (`task`), or is a Claude Code task in the thread of a session its computer
+  listed (a mirror without keys); turns of a session not listed are grouped into a session built
+  from them. Rows: title, computer and directory label, status (Working, Waiting for you, Idle,
+  Ended, "<computer> not reachable since <time>" after a failed read), the running tool or the
+  last reply, and the time.
+- An opened session is read with `session` every 4 seconds (10 for another computer); older
+  turns with `before`. Turns show the prompt, the milestones, the result, the running tool and
+  open requests with their answer forms; Details opens the turn as a task.
+- The conversation view reads `transcript` only while it is open and the window is visible: the
+  newest page on opening, `before=first` when scrolled to the top, and `after=last` every 3
+  seconds (6 for another computer) while the session is `working`, with up to five pages in a row
+  when the Inbox reports more. Tool lines are collapsed; expanding one reads `entry` once (input,
+  diff, output). `sub` entries are folded under the preceding Task or Agent line. What was read is
+  kept in memory while the page is open, labelled with its time when the computer cannot be
+  reached, and dropped for a computer whose Inbox answers `transcript_off`. A session with
+  `transcript: false`, or the refusals `transcript_off`, `transcript_gone` and `unknown_session`,
+  show one line instead; for the switch, with the command that turns it on:
+  `anet-inbox policy set transcripts compact`.
+- The message box sends a message to the latest turn; for a session that is `resumable` it offers
+  "Continue on <computer>", which sends the text with `resume: true`. The refusals `resume_off`,
+  `session_busy` and `unknown_session` are explained in one line; for another computer the text is
+  queued and its result appears with the next reading.
+- "Allow for this session" (scope `session`) is offered for approvals and confirmations that name
+  the scope, at medium risk at most, on the computer only; the phone's restricted service never
+  forwards a scope.
+
 ## Collaborators
 
 A collaborator grant lets another person's computer work with the agents of named threads on
@@ -598,7 +647,13 @@ all" adds expired and revoked grants, each state told in words. Scope grants cre
 14. Collaborators against the same fake Inbox: listing and states, request cleaning, every local
     rule without contacting the Inbox, the Inbox's refusals, revoke, 0.2.0 (405) and the
     phone's refusals; domain tests for the form, the collaborator command and the copy.
-15. Not covered by automation: the page in a running desktop application and on a phone
+15. Sessions of contract 1.2 against a fake Inbox on a Unix socket: the four queries locally and
+    through the proxy, 404, `bad_op` and proxied refusals, flat and nested session answers,
+    transcript bounds, entry detail, resume with its refusal codes and for another computer,
+    the task fields, scope `session` and the phone's pass-through; domain tests for grouping by
+    session, transcript paging, polling rules, resume feedback, scope `session`, the notice for
+    the transcript switch and the rendering of rows, transcript lines and the answer form.
+16. Not covered by automation: the page in a running desktop application and on a phone
     (layout, both themes, narrow widths); answering, sending, the permission bridge, task routing
     and notifications, joining, collaborator grants and other computers' tasks against a real
     Inbox, real devices and a second computer.
