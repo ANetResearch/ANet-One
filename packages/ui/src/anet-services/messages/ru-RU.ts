@@ -15,13 +15,13 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "Локальные сервисы не работают",
   "anetServices.offline.notInstalled.description":
-    "Локальное ядро ANet One не работает на этом компьютере. Его состояние и действия для запуска приведены в разделе «Компоненты».",
+    "Локальное ядро не работает на этом компьютере; его состояние и действия для запуска — в разделе «Компоненты».",
   "anetServices.offline.unsupported.title": "Локальные сервисы недоступны в этой системе",
   "anetServices.offline.unsupported.description":
-    "Локальные сервисы ANet One работают в macOS. В этой системе ANet One не содержит локального ядра, поэтому устройствами, локальными моделями, данными и диагностикой управляют на Mac.",
+    "Локальные сервисы работают только в macOS; устройствами, локальными моделями, данными и диагностикой управляют на Mac.",
   "anetServices.offline.unavailable.title": "Локальное ядро не отвечает",
   "anetServices.offline.unavailable.description":
-    "Локальное ядро присутствует, но не ответило. Возможно, оно запускается или перезапускается.",
+    "Локальное ядро присутствует, но не отвечает; возможно, оно запускается или перезапускается.",
   "anetServices.offline.reason": "Причина: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "не удалось подключиться",
   "anetServices.offline.failure.timeout": "нет ответа в отведённое время",
@@ -31,7 +31,9 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.offline.openComponents": "Открыть «Компоненты»",
 
   "anetServices.older.notice":
-    "Используемое локальное ядро ({version}) выпущено до интерфейса локального ядра 1.0. Именные пользователи, лимиты, использование по вызывающим и настройка узла станут доступны после обновления локального ядра вместе с ANet One.",
+    "Используемое локальное ядро ({version}) выпущено до интерфейса 1.0; некоторые функции недоступны.",
+  "anetServices.older.features":
+    "Именные пользователи, лимиты, использование по вызывающим и настройка узла станут доступны после обновления локального ядра вместе с ANet One.",
   "anetServices.older.unknownVersion": "версия неизвестна",
 
   "anetServices.readOnly":
@@ -55,7 +57,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.confirm.select.action": "Сменить модель",
   "anetServices.confirm.revokeDevice.title": "Удалить {name}",
   "anetServices.confirm.revokeDevice.consequence":
-    "Устройство больше не сможет использовать локальные сервисы этого компьютера. Чтобы снова использовать его, повторно выполните сопряжение.",
+    "Устройство теряет доступ к локальным сервисам этого компьютера до повторного сопряжения.",
   "anetServices.confirm.revokeDevice.action": "Удалить устройство",
   "anetServices.confirm.clearKey.title": "Удалить ключ для {name}",
   "anetServices.confirm.clearKey.consequence":
@@ -75,7 +77,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.inference.title": "Локальный вывод",
   "anetServices.inference.description":
-    "Большая языковая модель, которую локальное ядро запускает на этом компьютере. Выбор и загрузка моделей находятся в разделе «Модели».",
+    "Большая языковая модель, которую локальное ядро запускает на этом компьютере; выбор и загрузка — в разделе «Модели».",
   "anetServices.inference.state.absent": "Не установлена",
   "anetServices.inference.state.installing": "Устанавливается",
   "anetServices.inference.state.installed": "Остановлена",
@@ -97,13 +99,13 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
     "Загружает выбранную модель при каждом запуске локального ядра, в том числе при входе в систему.",
   "anetServices.inference.chatUsesLocal": "Использовать локальную модель для сервиса чата",
   "anetServices.inference.chatUsesLocal.description":
-    "Задаёт движок сервиса чата. При выключении выбирается первый другой готовый движок.",
+    "Задаёт движок сервиса чата; при выключении используется первый другой готовый движок.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "Сервис чата этого локального ядра не предлагает локальную модель.",
 
   "anetServices.node.title": "Предоставлять в ANet",
   "anetServices.node.description":
-    "Узел anet этого компьютера. Через него предоставляются сервисы, открытые именным пользователям или всем.",
+    "Сервисы, открытые именным пользователям или всем, предоставляются в ANet через узел anet этого компьютера.",
   "anetServices.node.state": "Узел",
   "anetServices.node.state.online": "Работает, зарегистрирован",
   "anetServices.node.state.connecting": "Работает, подключается к hub",
@@ -122,7 +124,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.node.setupAgain": "Настроить снова",
   "anetServices.node.setupComplete": "Все шаги выполнены. Узел подключён к ANet.",
   "anetServices.node.setupIncomplete":
-    "Некоторые шаги не выполнены. Для каждого шага ниже указано, что требуется.",
+    "Настройка не завершена; для каждого шага ниже указано требуемое действие.",
   "anetServices.node.copyCommand": "Копировать команду",
   "anetServices.node.commandCopied": "Команда скопирована",
   "anetServices.node.setupOlder":
@@ -150,10 +152,9 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
     "Этот hub допускает узлы по AID. Передайте строку ниже оператору hub; после этого присоединение завершится автоматически.",
   "anetServices.node.reason.node_not_running": "Не удалось запустить узел anet.",
   "anetServices.node.hubForm.description":
-    "После присоединения к hub этот узел станет доступен в ANet. Укажите имя узла и адрес hub.",
+    "После присоединения к hub этот узел станет доступен в ANet; имя узла — от 1 до 64 символов, адрес hub — https.",
   "anetServices.node.hubForm.name": "Имя узла",
   "anetServices.node.hubForm.hub": "Адрес hub",
-  "anetServices.node.hubForm.hint": "Имя содержит от 1 до 64 символов; адрес hub — адрес https.",
   "anetServices.node.hubForm.nameInvalid":
     "Имя узла должно содержать от 1 до 64 символов без управляющих символов.",
   "anetServices.node.hubForm.hubInvalid": "Адрес hub должен быть адресом https.",
@@ -161,7 +162,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.list.title": "Сервисы",
   "anetServices.list.description":
-    "Каждый сервис работает в локальном ядре. Изменения отправляются в локальное ядро, а показанные значения считываются из него повторно.",
+    "Сервисы работают в локальном ядре; показанные значения после каждого изменения считываются из него повторно.",
   "anetServices.list.empty": "Локальное ядро не сообщает ни об одном сервисе.",
 
   "anetServices.service.off": "Выключен",
@@ -188,10 +189,10 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
     "Мультимодальная модель описывает изображения и отвечает на вопросы о них.",
   "anetServices.service.asr.title": "Распознавание речи",
   "anetServices.service.asr.summary":
-    "Преобразует аудио в текст. Распознавание на этом компьютере не использует сеть.",
+    "Преобразует аудио в текст; распознавание на этом компьютере не использует сеть.",
   "anetServices.service.tts.title": "Синтез речи",
   "anetServices.service.tts.summary":
-    "Преобразует текст в речь 16 кГц. Синтез на этом компьютере не использует сеть.",
+    "Преобразует текст в речь 16 кГц; синтез на этом компьютере не использует сеть.",
   "anetServices.service.intent.title": "Распознавание намерения",
   "anetServices.service.intent.summary":
     "Определяет, является ли фраза заметкой, напоминанием, запросом к памяти, диалогом, задачей, ответом или командой.",
@@ -200,10 +201,10 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
     "Векторы предложений, вычисляемые на этом компьютере, для поиска и кластеризации.",
   "anetServices.service.memory.title": "Личная память",
   "anetServices.service.memory.summary":
-    "Сохраняет заметки и события и находит их по вопросу. Данные остаются на этом компьютере.",
+    "Сохраняет заметки и события и находит их по вопросу; данные остаются на этом компьютере.",
   "anetServices.service.recordings.title": "Хранение записей",
   "anetServices.service.recordings.summary":
-    "Сохраняет записи и вложения карты по адресу содержимого. Данные остаются на этом компьютере.",
+    "Сохраняет записи и вложения карты по адресу содержимого; данные остаются на этом компьютере.",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Локальная модель (MLX)",
@@ -223,7 +224,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.scope.public.description":
     "Любой пользователь ANet в пределах лимитов для других пользователей ANet.",
   "anetServices.scope.personalData":
-    "Этот сервис содержит личные данные. Локальное ядро не предоставляет его всем.",
+    "Содержит личные данные; локальное ядро не предоставляет этот сервис всем.",
 
   "anetServices.grants.title": "Именные пользователи",
   "anetServices.grants.older":
@@ -245,7 +246,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.grants.revoke": "Отозвать",
   "anetServices.grants.ownLimits.on": "У этого пользователя собственные лимиты.",
   "anetServices.grants.ownLimits.off":
-    "Для этого пользователя действуют лимиты других пользователей ANet. Сохранение задаёт собственные лимиты.",
+    "Действуют лимиты других пользователей ANet; сохранение задаёт собственные лимиты этого пользователя.",
   "anetServices.grants.ownLimits.save": "Сохранить собственные лимиты",
   "anetServices.grants.ownLimits.clear": "Использовать лимиты для других пользователей ANet",
   "anetServices.grants.aid": "AID",
@@ -270,7 +271,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "Все вызывающие вместе, последние 60 секунд",
   "anetServices.limits.concurrent": "Одновременные вызовы, все вызывающие вместе",
   "anetServices.limits.hint":
-    "0 означает отсутствие лимита. Каждый период скользящий: учитываются вызовы за последние 60 секунд или за последние 24 часа.",
+    "0 означает отсутствие лимита; периоды скользящие и учитывают вызовы за последние 60 секунд или 24 часа.",
   "anetServices.limits.invalid": "Каждый лимит — целое число от 0 до 1 000 000.",
   "anetServices.limits.save": "Сохранить",
   "anetServices.limits.reset": "Восстановить значения по умолчанию",
@@ -297,7 +298,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.try.placeholder": "Введите текст",
   "anetServices.try.run": "Выполнить",
   "anetServices.try.hint":
-    "Выполняется один раз от имени этого компьютера. Результат не сохраняется.",
+    "Выполняется один раз от имени этого компьютера; результат не сохраняется.",
   "anetServices.try.tooLong": "Текст длиннее {max} символов.",
   "anetServices.try.duration": "{ms} мс",
   "anetServices.try.intent": "Намерение: {mode} (уверенность {confidence})",
@@ -356,13 +357,13 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.models.title": "Локальная модель",
   "anetServices.models.description":
-    "Модели, которые локальное ядро может запускать на этом компьютере. Загрузку и выбор выполняет локальное ядро.",
+    "Модели, которые локальное ядро может запускать на этом компьютере; загрузку и выбор выполняет локальное ядро.",
   "anetServices.models.source": "Источник загрузки",
   "anetServices.models.sourceUnknown": "Не задан",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Зеркало Hugging Face",
   "anetServices.models.verify":
-    "Каждый загруженный файл проверяется по контрольной сумме SHA-256, опубликованной источником, если она есть. ModelScope публикует контрольные суммы.",
+    "Загруженные файлы проверяются по контрольным суммам SHA-256, если источник их публикует, как ModelScope.",
   "anetServices.models.empty": "Локальное ядро не сообщает ни об одной модели.",
   "anetServices.models.selected": "Выбрана",
   "anetServices.models.meta": "Загрузка {size} · около {memory} ГБ памяти",
@@ -374,7 +375,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.providers.title": "Поставщики моделей",
   "anetServices.providers.description":
-    "Ключи однократно передаются в локальное ядро, которое хранит их на этом компьютере. Ключи никогда не считываются обратно и не отображаются; показывается только, настроен ли поставщик.",
+    "Ключи хранятся локальным ядром на этом компьютере и никогда не считываются обратно и не отображаются.",
   "anetServices.providers.configured": "Настроен",
   "anetServices.providers.notConfigured": "Не настроен",
   "anetServices.providers.key": "Ключ",
@@ -384,8 +385,6 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.providers.keySet": "Сохранить ключ",
   "anetServices.providers.keyReplace": "Заменить ключ",
   "anetServices.providers.keyClear": "Удалить ключ",
-  "anetServices.providers.keyHint":
-    "При сохранении ключ передаётся в локальное ядро и больше не показывается.",
   "anetServices.providers.keyInvalid.empty": "Введите ключ.",
   "anetServices.providers.keyInvalid.tooLong": "Ключ длиннее 512 символов.",
   "anetServices.providers.keyInvalid.invalid":
@@ -449,7 +448,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.pairing.title": "Сопряжение карты",
   "anetServices.pairing.description":
-    "Откройте окно сопряжения, затем начните сопряжение на карте. Подтверждайте только в том случае, если код на карте совпадает с кодом, показанным здесь.",
+    "Откройте окно, затем начните сопряжение на карте; подтверждайте только при совпадении обоих кодов.",
   "anetServices.pairing.open": "Окно сопряжения открыто",
   "anetServices.pairing.openFor": "Окно сопряжения открыто, осталось {time}",
   "anetServices.pairing.closed": "Окно сопряжения закрыто",
@@ -463,7 +462,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
 
   "anetServices.offer.title": "Сопряжение телефона",
   "anetServices.offer.description":
-    "Создаёт код сопряжения для телефона. Код действует {minutes} мин и может быть использован один раз.",
+    "Одноразовый код сопряжения для телефона, действует {minutes} мин.",
   "anetServices.offer.qrAlt": "Код сопряжения для телефона",
   "anetServices.offer.state.open": "Ожидание телефона",
   "anetServices.offer.state.openFor": "Ожидание телефона, осталось {time}",
@@ -515,14 +514,14 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.data.path": "Расположение",
   "anetServices.data.memory.title": "Личная память",
   "anetServices.data.memory.description":
-    "Заметки и события, сохранённые для последующего поиска. Записи остаются на этом компьютере.",
+    "Заметки и события, сохранённые для последующего поиска; записи остаются на этом компьютере.",
   "anetServices.data.memory.add": "Новая запись",
   "anetServices.data.memory.addAction": "Добавить",
   "anetServices.data.memory.search": "Поиск",
   "anetServices.data.memory.searchPlaceholder": "Введите вопрос или ключевые слова",
   "anetServices.data.memory.searchAction": "Найти",
   "anetServices.data.memory.searchHint":
-    "Выполняет однократный поиск на этом компьютере. Результаты не сохраняются.",
+    "Выполняет однократный поиск на этом компьютере; результаты не сохраняются.",
   "anetServices.data.memory.noMatches": "Подходящих записей нет.",
   "anetServices.data.memory.empty": "Записей нет.",
   "anetServices.data.delete": "Удалить",
@@ -566,7 +565,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "Последний вызов",
   "anetServices.diagnostics.policy.title": "Политика доступа",
   "anetServices.diagnostics.policy.description":
-    "Как локальное ядро допускает вызывающих. Показано для справки; доступ задаётся для каждого сервиса в разделе «Сервисы».",
+    "Политика допуска вызывающих в локальном ядре, для справки; доступ задаётся для каждого сервиса в разделе «Сервисы».",
   "anetServices.diagnostics.policy.none": "Нет",
   "anetServices.diagnostics.policy.mode": "Режим",
   "anetServices.diagnostics.policy.public": "Общедоступные возможности",
@@ -585,7 +584,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "Файл в папке данных",
   "anetServices.diagnostics.permissions.title": "Системные разрешения",
   "anetServices.diagnostics.permissions.description":
-    "Разрешения локального ядра на этом Mac. Действие требуется только для разрешения, которое необходимо и отсутствует.",
+    "Разрешения локального ядра на этом Mac; действие требуется только для необходимого разрешения, которое отсутствует.",
   "anetServices.diagnostics.permissions.unknown": "Локальное ядро не сообщило о своих разрешениях.",
 
   "anetServices.permission.local-network": "Локальная сеть",
@@ -596,7 +595,7 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "Включите ANet One Core в разделе «Системные настройки» > «Конфиденциальность и безопасность» > «Распознавание речи».",
   "anetServices.permission.keychain.action":
-    "Связка ключей заблокирована. Локальное ядро сможет прочитать сохранённые ключи после того, как вы войдёте в систему на этом Mac.",
+    "Связка ключей заблокирована; локальное ядро сможет прочитать сохранённые ключи после входа в систему на этом Mac.",
   "anetServices.permission.state.granted": "Разрешено",
   "anetServices.permission.state.denied": "Не разрешено",
   "anetServices.permission.state.not-determined": "Ещё не запрашивалось",

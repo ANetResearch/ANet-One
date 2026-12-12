@@ -5,8 +5,9 @@ import type {
   ANetLocalSetupRequest,
   ANetLocalSetupStep,
 } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { Spinner } from "@/components/ui/spinner.js";
@@ -31,7 +32,8 @@ interface SetupRun {
 
 /**
  * 加入 hub 所需的两项：节点名称与 hub 地址（预填核心建议的地址）。核心在缺少或给错这两项时
- * 让 hub 一步为 needs_action；填写后带上它们再次运行初始化。
+ * 让 hub 一步为 needs_action；填写后带上它们再次运行初始化。格式要求在标题旁的 (i) 中，
+ * 输入不符合要求时才在下方显示错误。
  */
 function HubForm({
   suggestedHub,
@@ -58,8 +60,10 @@ function HubForm({
         if (nameValid && hubValid) onSubmit({ hub: hub.trim(), name: name.trim() });
       }}
     >
-      <p className="text-ui-sm text-foreground">
-        {intl.formatMessage({ id: "anetServices.node.hubForm.description" })}
+      <p className="text-ui-sm font-medium text-foreground">
+        <TitleWithHint hint={intl.formatMessage({ id: "anetServices.node.hubForm.description" })}>
+          {intl.formatMessage({ id: "anetServices.node.step.hub" })}
+        </TitleWithHint>
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1">
@@ -93,13 +97,11 @@ function HubForm({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-ui-xs text-foreground-subtle">
-          {intl.formatMessage({
-            id: nameError
-              ? "anetServices.node.hubForm.nameInvalid"
-              : hubError
-                ? "anetServices.node.hubForm.hubInvalid"
-                : "anetServices.node.hubForm.hint",
-          })}
+          {nameError
+            ? intl.formatMessage({ id: "anetServices.node.hubForm.nameInvalid" })
+            : hubError
+              ? intl.formatMessage({ id: "anetServices.node.hubForm.hubInvalid" })
+              : null}
         </p>
         <Button
           type="submit"
@@ -147,10 +149,11 @@ export function ANetLocalNodeCard({
   return (
     <Card data-testid="anet-local-node">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.node.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.node.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.node.description" })}>
+            {intl.formatMessage({ id: "anetServices.node.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {node && view ? (

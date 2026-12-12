@@ -14,13 +14,13 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "The local services are not running",
   "anetServices.offline.notInstalled.description":
-    "The local core of ANet One is not running on this computer. Its state and the actions to start it are under Components.",
+    "The local core is not running on this computer; its state and start controls are under Components.",
   "anetServices.offline.unsupported.title": "Local services are not available on this system",
   "anetServices.offline.unsupported.description":
-    "The local services of ANet One run on macOS. On this system ANet One does not include the local core, so devices, local models, data and diagnostics are managed on a Mac.",
+    "Local services run on macOS only; devices, local models, data and diagnostics are managed on a Mac.",
   "anetServices.offline.unavailable.title": "The local core does not answer",
   "anetServices.offline.unavailable.description":
-    "The local core is present but did not answer. It may be starting or restarting.",
+    "The local core is present but not responding; it may be starting or restarting.",
   "anetServices.offline.reason": "Reason: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "connection failed",
   "anetServices.offline.failure.timeout": "no reply in time",
@@ -30,7 +30,9 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.offline.openComponents": "Open Components",
 
   "anetServices.older.notice":
-    "The local core in use ({version}) predates local core interface 1.0. Named users, limits, usage by caller and node setup become available after the local core is updated with ANet One.",
+    "The local core in use ({version}) predates interface 1.0; some functions are unavailable.",
+  "anetServices.older.features":
+    "Named users, limits, usage by caller and node setup require the local core to be updated with ANet One.",
   "anetServices.older.unknownVersion": "version unknown",
 
   "anetServices.readOnly":
@@ -54,7 +56,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.confirm.select.action": "Switch model",
   "anetServices.confirm.revokeDevice.title": "Remove {name}",
   "anetServices.confirm.revokeDevice.consequence":
-    "The device can no longer use the local services of this computer. To use it again, pair it again.",
+    "The device loses access to the local services of this computer until it is paired again.",
   "anetServices.confirm.revokeDevice.action": "Remove device",
   "anetServices.confirm.clearKey.title": "Remove the key for {name}",
   "anetServices.confirm.clearKey.consequence":
@@ -74,7 +76,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.inference.title": "Local inference",
   "anetServices.inference.description":
-    "The large language model that the local core runs on this computer. Model choice and downloads are under Models.",
+    "Large language model run by the local core on this computer; selection and downloads are under Models.",
   "anetServices.inference.state.absent": "Not installed",
   "anetServices.inference.state.installing": "Installing",
   "anetServices.inference.state.installed": "Stopped",
@@ -96,13 +98,13 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "Loads the selected model each time the local core starts, including at login.",
   "anetServices.inference.chatUsesLocal": "Use the local model for the chat service",
   "anetServices.inference.chatUsesLocal.description":
-    "Sets the engine of the chat service. Turning this off selects the first other engine that is ready.",
+    "Sets the chat service engine; when off, the first other ready engine is used.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "The chat service of this local core does not offer the local model.",
 
   "anetServices.node.title": "Offer on ANet",
   "anetServices.node.description":
-    "The anet node of this computer. Services shared with named users or with everyone are offered through it.",
+    "Services shared with named users or everyone are offered on ANet through this computer's anet node.",
   "anetServices.node.state": "Node",
   "anetServices.node.state.online": "Running, registered",
   "anetServices.node.state.connecting": "Running, connecting to the hub",
@@ -121,7 +123,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.node.setupAgain": "Run setup again",
   "anetServices.node.setupComplete": "All steps are complete. The node is online on ANet.",
   "anetServices.node.setupIncomplete":
-    "Some steps are not complete. Each step below states what it needs.",
+    "Setup is incomplete; the required action is stated for each step below.",
   "anetServices.node.copyCommand": "Copy command",
   "anetServices.node.commandCopied": "Command copied",
   "anetServices.node.setupOlder": "Setting up the node from ANet One requires a newer local core.",
@@ -148,11 +150,9 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "The hub admits nodes by AID. Send the line below to the hub's operator; joining then finishes on its own.",
   "anetServices.node.reason.node_not_running": "The anet node could not be started.",
   "anetServices.node.hubForm.description":
-    "Joining a hub makes this node reachable on ANet. Enter a name for this node and the hub address.",
+    "Joining a hub makes this node reachable on ANet; node name 1 to 64 characters, hub address https.",
   "anetServices.node.hubForm.name": "Node name",
   "anetServices.node.hubForm.hub": "Hub address",
-  "anetServices.node.hubForm.hint":
-    "The name has 1 to 64 characters; the hub address is an https address.",
   "anetServices.node.hubForm.nameInvalid":
     "The node name must have 1 to 64 characters and no control characters.",
   "anetServices.node.hubForm.hubInvalid": "The hub address must be an https address.",
@@ -160,7 +160,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.list.title": "Services",
   "anetServices.list.description":
-    "Each service runs in the local core. Changes are sent to the local core, and the values shown are read back from it.",
+    "Services run in the local core; displayed values are read back from it after each change.",
   "anetServices.list.empty": "The local core reports no services.",
 
   "anetServices.service.off": "Off",
@@ -187,10 +187,10 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "A multimodal model describes images and answers questions about them.",
   "anetServices.service.asr.title": "Speech recognition",
   "anetServices.service.asr.summary":
-    "Converts audio to text. Recognition on this computer does not use the network.",
+    "Converts audio to text; recognition on this computer does not use the network.",
   "anetServices.service.tts.title": "Speech synthesis",
   "anetServices.service.tts.summary":
-    "Converts text to 16 kHz speech. Synthesis on this computer does not use the network.",
+    "Converts text to 16 kHz speech; synthesis on this computer does not use the network.",
   "anetServices.service.intent.title": "Intent recognition",
   "anetServices.service.intent.summary":
     "Classifies a sentence as a note, reminder, recall, chat, task, reply or command.",
@@ -199,10 +199,10 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
     "Sentence vectors computed on this computer, for search and clustering.",
   "anetServices.service.memory.title": "Personal memory",
   "anetServices.service.memory.summary":
-    "Stores notes and events and retrieves them by question. The data stays on this computer.",
+    "Stores notes and events and retrieves them by question; data stays on this computer.",
   "anetServices.service.recordings.title": "Recording storage",
   "anetServices.service.recordings.summary":
-    "Stores card recordings and attachments by content address. The data stays on this computer.",
+    "Stores card recordings and attachments by content address; data stays on this computer.",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Local model (MLX)",
@@ -221,7 +221,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.scope.public": "Everyone",
   "anetServices.scope.public.description": "Any ANet user, within the limits for other ANet users.",
   "anetServices.scope.personalData":
-    "This service holds personal data. The local core does not offer it to everyone.",
+    "Contains personal data; the local core does not offer it to everyone.",
 
   "anetServices.grants.title": "Named users",
   "anetServices.grants.older": "Managing named users requires a newer local core.",
@@ -242,7 +242,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.grants.revoke": "Revoke",
   "anetServices.grants.ownLimits.on": "This user has its own limits.",
   "anetServices.grants.ownLimits.off":
-    "This user follows the limits for other ANet users. Saving sets its own limits.",
+    "Follows the limits for other ANet users; saving sets own limits for this user.",
   "anetServices.grants.ownLimits.save": "Save own limits",
   "anetServices.grants.ownLimits.clear": "Use the limits for other ANet users",
   "anetServices.grants.aid": "AID",
@@ -266,7 +266,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "All callers together, last 60 seconds",
   "anetServices.limits.concurrent": "Concurrent calls, all callers together",
   "anetServices.limits.hint":
-    "0 means no limit. Each window is rolling: it counts the calls of the last 60 seconds or the last 24 hours.",
+    "0 means no limit; windows are rolling and count the calls of the last 60 seconds or 24 hours.",
   "anetServices.limits.invalid": "Each limit is a whole number from 0 to 1,000,000.",
   "anetServices.limits.save": "Save",
   "anetServices.limits.reset": "Restore defaults",
@@ -291,7 +291,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.try.input": "Text to send",
   "anetServices.try.placeholder": "Enter text",
   "anetServices.try.run": "Run",
-  "anetServices.try.hint": "Runs once as this computer. The result is not saved.",
+  "anetServices.try.hint": "Runs once as this computer; the result is not saved.",
   "anetServices.try.tooLong": "The text is longer than {max} characters.",
   "anetServices.try.duration": "{ms} ms",
   "anetServices.try.intent": "Intent: {mode} (confidence {confidence})",
@@ -351,13 +351,13 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.models.title": "Local model",
   "anetServices.models.description":
-    "Models that the local core can run on this computer. Downloads and selection are carried out by the local core.",
+    "Models the local core can run on this computer; downloads and selection are performed by the local core.",
   "anetServices.models.source": "Download source",
   "anetServices.models.sourceUnknown": "Not set",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face mirror",
   "anetServices.models.verify":
-    "Each downloaded file is checked against the SHA-256 checksum published by the source, where the source provides one. ModelScope provides checksums.",
+    "Downloaded files are verified against SHA-256 checksums when the source publishes them, as ModelScope does.",
   "anetServices.models.empty": "The local core lists no models.",
   "anetServices.models.selected": "Selected",
   "anetServices.models.meta": "Download {size} · about {memory} GB of memory",
@@ -369,7 +369,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.providers.title": "Model providers",
   "anetServices.providers.description":
-    "Keys are sent once to the local core, which stores them on this computer. Keys are never read back or shown; only whether a provider is configured is displayed.",
+    "Keys are stored by the local core on this computer and are never read back or displayed.",
   "anetServices.providers.configured": "Configured",
   "anetServices.providers.notConfigured": "Not configured",
   "anetServices.providers.key": "Key",
@@ -378,8 +378,6 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.providers.keySet": "Save key",
   "anetServices.providers.keyReplace": "Replace key",
   "anetServices.providers.keyClear": "Remove key",
-  "anetServices.providers.keyHint":
-    "The key is sent to the local core when saved and is not shown again.",
   "anetServices.providers.keyInvalid.empty": "Enter the key.",
   "anetServices.providers.keyInvalid.tooLong": "The key is longer than 512 characters.",
   "anetServices.providers.keyInvalid.invalid":
@@ -444,7 +442,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.pairing.title": "Pair a card",
   "anetServices.pairing.description":
-    "Open the pairing window, then start pairing on the card. Confirm only when the code on the card matches the code shown here.",
+    "Open the window, then start pairing on the card; confirm only when both codes match.",
   "anetServices.pairing.open": "Pairing window open",
   "anetServices.pairing.openFor": "Pairing window open, {time} left",
   "anetServices.pairing.closed": "Pairing window closed",
@@ -458,7 +456,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
 
   "anetServices.offer.title": "Pair a phone",
   "anetServices.offer.description":
-    "Creates a pairing code for a phone. The code is valid for {minutes} minutes and can be used once.",
+    "One-time pairing code for a phone, valid for {minutes} minutes.",
   "anetServices.offer.qrAlt": "Pairing code for a phone",
   "anetServices.offer.state.open": "Waiting for the phone",
   "anetServices.offer.state.openFor": "Waiting for the phone, {time} left",
@@ -509,14 +507,14 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.data.path": "Location",
   "anetServices.data.memory.title": "Personal memory",
   "anetServices.data.memory.description":
-    "Notes and events kept for recall. The entries stay on this computer.",
+    "Notes and events kept for recall; entries stay on this computer.",
   "anetServices.data.memory.add": "New entry",
   "anetServices.data.memory.addAction": "Add",
   "anetServices.data.memory.search": "Search",
   "anetServices.data.memory.searchPlaceholder": "Enter a question or keywords",
   "anetServices.data.memory.searchAction": "Search",
   "anetServices.data.memory.searchHint":
-    "Runs one search on this computer. The matches are not saved.",
+    "Runs a single search on this computer; matches are not saved.",
   "anetServices.data.memory.noMatches": "No matching entries.",
   "anetServices.data.memory.empty": "No entries.",
   "anetServices.data.delete": "Delete",
@@ -560,7 +558,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "Last call",
   "anetServices.diagnostics.policy.title": "Access policy",
   "anetServices.diagnostics.policy.description":
-    "How the local core admits callers. Shown for reference; sharing is set for each service under Services.",
+    "Caller admission policy of the local core, for reference; sharing is set per service under Services.",
   "anetServices.diagnostics.policy.none": "None",
   "anetServices.diagnostics.policy.mode": "Mode",
   "anetServices.diagnostics.policy.public": "Public capabilities",
@@ -579,7 +577,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "File in the data folder",
   "anetServices.diagnostics.permissions.title": "System permissions",
   "anetServices.diagnostics.permissions.description":
-    "Permissions of the local core on this Mac. Only a permission that is needed and missing requires action.",
+    "Permissions of the local core on this Mac; action is required only for a needed permission that is missing.",
   "anetServices.diagnostics.permissions.unknown": "The local core did not report its permissions.",
 
   "anetServices.permission.local-network": "Local network",
@@ -590,7 +588,7 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "Turn on ANet One Core in System Settings > Privacy & Security > Speech Recognition.",
   "anetServices.permission.keychain.action":
-    "The keychain is locked. The local core can read the stored keys after you log in to this Mac.",
+    "The keychain is locked; the local core can read stored keys after login to this Mac.",
   "anetServices.permission.state.granted": "Allowed",
   "anetServices.permission.state.denied": "Not allowed",
   "anetServices.permission.state.not-determined": "Not yet requested",

@@ -438,3 +438,12 @@ Current patches
    * - ``0101-release-4.8.0.patch``
      - Version 4.8.0 (carries ANet Inbox 0.3.0 and ANet Local 0.3.2), release
        notes, third-party inventory.
+   * - ``0102-core-restart.patch``
+     - Local core start: a core process that runs without answering is restarted
+       once, then reported as failed with the process that holds the core's lock.
+   * - ``0103-info-hints.patch``
+     - Explanations move into information hints (i) beside titles and labels;
+       copy condensed in every locale.
+   * - ``0104-release-4.8.1.patch``
+     - Version 4.8.1 (carries ANet Inbox 0.3.1 and ANet Local 0.3.3), release
+       notes, third-party inventory.

@@ -6,20 +6,20 @@ export const developerMessagesJaJP: Record<string, string> = {
   "settings.developer.mode.heading": "開発者モード",
   "settings.developer.mode.title": "開発者モード",
   "settings.developer.mode.description":
-    "「設定 > 開発者 > プロンプト」を表示します。ANet One がモデルに送信するすべてのプロンプトをそこで表示および変更できます。保存した変更は次のリクエストから適用されます。",
+    "「設定 > 開発者 > プロンプト」を表示し、モデルに送信されるすべてのプロンプトを表示・編集できるようにします。変更は次のリクエストから適用されます。",
   "settings.developer.mode.off":
-    "オフにすると、プロンプトのページは表示されません。保存済みのプロンプトの上書きは、既定値に戻すまで有効なままです。",
+    "オフにすると、プロンプトのページは非表示になります。保存済みの上書きは、既定値に戻すまで有効なままです。",
   "settings.developer.mode.openPrompts": "プロンプトを開く",
   "settings.developer.mode.saveFailed":
     "開発者モードを変更できませんでした。もう一度お試しください。",
 
   "settings.developer.enable.title": "開発者モードをオンにしますか？",
   "settings.developer.enable.intro":
-    "開発者モードでは、エージェントの動作を方向付けるプロンプトを変更できます。続行する前に、次の影響を確認してください。",
+    "開発者モードでは、エージェントを方向付けるプロンプトを変更でき、次の影響があります。",
   "settings.developer.enable.risk.safeguards":
-    "編集したプロンプトはエージェントの動作を変え、権限に関する記述や信頼できないコンテンツの扱いを示す記述など、安全のための仕組みを取り除くことがあります。",
+    "編集したプロンプトはエージェントの動作を変え、権限に関する記述や信頼できないコンテンツの明示など、安全のための仕組みを取り除くことがあります。",
   "settings.developer.enable.risk.files":
-    "プロンプトの上書きは、このユーザーアカウントのプロファイル内にプレーンテキストのファイルとして保存されます。このユーザーとして実行されるどのプログラムもそれらを変更でき、エージェントはその内容に従います。",
+    "上書きはこのユーザーのプロファイル内のプレーンテキストファイルです。このユーザーとして実行されるどのプログラムも変更でき、エージェントはその内容に従います。",
   "settings.developer.enable.risk.providers":
     "プロンプトは、リクエストのたびに構成済みのモデルプロバイダーへ送信されます。",
   "settings.developer.enable.risk.audience":
@@ -43,8 +43,8 @@ export const developerMessagesJaJP: Record<string, string> = {
 
   "settings.developer.prompts.title": "プロンプト",
   "settings.developer.prompts.intro":
-    "ANet One がモデルに送信する、またはモデルのコンテキストに書き込むすべてのプロンプトをここに表示します。保存した変更は上書きファイルとして保存され、次のリクエストから適用されます。上書きの組み合わせが変わると、セッションは保存済みのシステムプロンプトを作り直します。",
-  "settings.developer.prompts.directory": "上書きファイルの保存先：{path}",
+    "ANet One がモデルに送信する、またはモデルのコンテキストに書き込むプロンプト。保存した変更は上書きファイルとなり、次のリクエストから適用されます。",
+  "settings.developer.prompts.directory": "上書きフォルダー：{path}",
   "settings.developer.prompts.search": "プロンプトを検索",
   "settings.developer.prompts.empty": "検索に一致するプロンプトはありません。",
   "settings.developer.prompts.loading": "プロンプトを読み込んでいます。",
@@ -79,14 +79,14 @@ export const developerMessagesJaJP: Record<string, string> = {
   "settings.developer.prompts.placeholders": "プレースホルダー",
   "settings.developer.prompts.placeholdersNone": "このプロンプトにはプレースホルダーがありません。",
   "settings.developer.prompts.placeholdersHint":
-    "プレースホルダーは {example} の形式で記述し、プロンプトの生成時に値に置き換えられます。上書きには、このプロンプトのすべてのプレースホルダーを含め、それ以外を含めてはなりません。",
+    "{example} の形式で記述し、プロンプトの生成時に値に置き換えられます。上書きには、このプロンプトのプレースホルダーを過不足なく含める必要があります。",
 
   "settings.developer.prompts.notice.earlier":
-    "この上書きは以前の既定値に対して保存されており、その後既定値が変更されています。上書きを維持する前に各バージョンを比較してください。",
+    "以前の既定値に対して保存されており、その後既定値が変更されています。この上書きを維持する前に各バージョンを比較してください。",
   "settings.developer.prompts.notice.unknownBase":
     "この上書きファイルにはヘッダーがないため、元になった既定値は不明です。",
   "settings.developer.prompts.notice.notApplied":
-    "この上書きはプレースホルダーがプロンプトと一致しないため適用されていません。修正されるまで既定のテキストが使用されます。",
+    "未適用：プレースホルダーがプロンプトと一致しません。上書きが修正されるまで既定のテキストが使用されます。",
 
   "settings.developer.prompts.view.edit": "編集",
   "settings.developer.prompts.view.diff": "既定値からの変更",
@@ -137,7 +137,7 @@ export const developerMessagesJaJP: Record<string, string> = {
     "要求を処理できませんでした。プロンプトページを開き直してから、もう一度お試しください。",
   "settings.developer.prompts.export.title": "プロンプトの上書きをエクスポート",
   "settings.developer.prompts.export.description":
-    "保存されたテキストが既定値と異なるプロンプトのみが表示されます。ファイルには、選択した各上書きのテキストと、その基になった既定値を識別する情報が含まれます。それ以外は書き込まれません。",
+    "既定値と異なるプロンプトのみが表示されます。ファイルには選択した上書きと、その基になった既定値を識別する情報が含まれ、それ以外は書き込まれません。",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, other {プレースホルダーがプロンプトと一致しないため、# 件の上書きは表示されていません。}}",
   "settings.developer.prompts.export.action": "エクスポート",
@@ -148,7 +148,7 @@ export const developerMessagesJaJP: Record<string, string> = {
   "settings.developer.prompts.export.failed": "プロンプトの上書きをエクスポートできませんでした。",
   "settings.developer.prompts.import.title": "プロンプトの上書きをインポート",
   "settings.developer.prompts.import.description":
-    "ファイルの各エントリーが、その効果とともに表示されます。選択したエントリーは対応するプロンプトの保存済みテキストを置き換え、次のリクエストから適用されます。適用できないエントリーは選択できません。",
+    "選択したエントリーは対応するプロンプトの保存済みテキストを置き換え、次のリクエストから適用されます。適用できないエントリーは選択できません。",
   "settings.developer.prompts.import.risk":
     "インポートしたプロンプトはエージェントへの指示内容を変え、安全のための仕組みを取り除くことがあります。信頼できる提供元のファイルのみを適用してください。",
   "settings.developer.prompts.import.file": "ファイル：{name}",
@@ -214,9 +214,10 @@ export const developerMessagesJaJP: Record<string, string> = {
   "settings.developer.prompts.import.error.malformed": "メンバー {member} がないか、無効です。",
 
   "settings.developer.prompts.skills.intro":
-    "同梱スキルは、タスクで必要になったときにエージェントが読み込む指示です。ここでは読み取り専用で表示され、プロンプトの上書きによって変更されることはありません。",
+    "タスクで必要になったときにエージェントが読み込む指示。読み取り専用で表示され、プロンプトの上書きの影響を受けません。",
   "settings.developer.prompts.skills.overrideNote":
-    "{path} に同じ名前のスキルを置くと、エージェントが名前で要求したときに同梱スキルより先に見つかります。同梱スキルは修飾名で引き続き利用できます。",
+    "この場所にある同じ名前のスキルは、名前で要求されたときに先に見つかります。同梱スキルは修飾名で引き続き利用できます。",
+  "settings.developer.prompts.skills.overridePath": "上書きの場所",
   "settings.developer.prompts.skills.openFolder": "フォルダーで開く",
   "settings.developer.prompts.skills.openFailed": "フォルダーを開けませんでした。",
   "settings.developer.prompts.skills.noWorkspace":

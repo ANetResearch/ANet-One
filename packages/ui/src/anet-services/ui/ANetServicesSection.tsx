@@ -6,7 +6,8 @@ import type {
   ANetLocalServiceChange,
   ANetLocalServiceEntry,
 } from "@/anet-services/contract.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { StatusDot } from "@/settings/StatusDot.js";
@@ -83,10 +84,11 @@ function ServiceList({
   return (
     <Card data-testid="anet-local-services">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.list.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.list.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.list.description" })}>
+            {intl.formatMessage({ id: "anetServices.list.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {state.services === null ? (

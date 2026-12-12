@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.j
 import { Textarea } from "@/components/ui/textarea.js";
 import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import {
@@ -53,8 +54,9 @@ function parentDirectory(path: string): string {
 /**
  * Settings > Developer > Prompts (docs/anet/developer-mode.rst). Shown only in the desktop
  * application while developer mode is on. The list is grouped by component and searchable; a
- * selected prompt shows its description, where it is used, its placeholders and an editor with the
- * default beside it. Saving writes an override file through the Electron main process.
+ * selected prompt shows its description in an info hint, where it is used, its placeholders and an
+ * editor with the default beside it. Saving writes an override file through the Electron main
+ * process.
  */
 export function PromptsSection({
   promptOverrides,
@@ -147,16 +149,18 @@ export function PromptsSection({
 
   return (
     <div className="space-y-5" data-testid="settings-developer-prompts">
-      <div className="space-y-2 text-ui-base leading-6 text-foreground-subtle">
-        <p>{intl.formatMessage({ id: "settings.developer.prompts.intro" })}</p>
+      <div className="flex min-w-0 items-start gap-1.5 text-ui-sm text-foreground-subtle">
         {catalog ? (
-          <p className="break-all">
+          <span className="min-w-0 break-all" data-testid="settings-developer-prompts-directory">
             {intl.formatMessage(
               { id: "settings.developer.prompts.directory" },
               { path: catalog.directory },
             )}
-          </p>
+          </span>
         ) : null}
+        <InfoHint className="mt-0.5">
+          {intl.formatMessage({ id: "settings.developer.prompts.intro" })}
+        </InfoHint>
       </div>
       {catalog ? (
         <PromptExchangeToolbar
@@ -257,7 +261,11 @@ export function PromptsSection({
                 aria-label={intl.formatMessage({ id: promptComponentMessageId("skills") })}
               >
                 <div className="px-2 pt-1 pb-1 text-ui-sm font-medium text-foreground-subtle">
-                  {intl.formatMessage({ id: promptComponentMessageId("skills") })}
+                  <TitleWithHint
+                    hint={intl.formatMessage({ id: "settings.developer.prompts.skills.intro" })}
+                  >
+                    {intl.formatMessage({ id: promptComponentMessageId("skills") })}
+                  </TitleWithHint>
                 </div>
                 {shownSkills.map((skill) => {
                   const active = selection?.kind === "skill" && selection.path === skill.path;
@@ -322,11 +330,18 @@ export function PromptsSection({
           ) : (
             <div className="flex h-full min-h-40 flex-col justify-center gap-3 rounded-lg border border-dashed border-border p-6 text-ui-base text-foreground-subtle">
               <p>{intl.formatMessage({ id: "settings.developer.prompts.select" })}</p>
-              <p>{intl.formatMessage({ id: "settings.developer.prompts.skills.intro" })}</p>
-              {!listSkills ? (
-                <p>{intl.formatMessage({ id: "settings.developer.prompts.skills.noWorkspace" })}</p>
-              ) : skills !== null && bundledSkills(skills, "").length === 0 ? (
-                <p>{intl.formatMessage({ id: "settings.developer.prompts.skills.empty" })}</p>
+              {!listSkills || (skills !== null && bundledSkills(skills, "").length === 0) ? (
+                <p>
+                  <TitleWithHint
+                    hint={intl.formatMessage({ id: "settings.developer.prompts.skills.intro" })}
+                  >
+                    {intl.formatMessage({
+                      id: listSkills
+                        ? "settings.developer.prompts.skills.empty"
+                        : "settings.developer.prompts.skills.noWorkspace",
+                    })}
+                  </TitleWithHint>
+                </p>
               ) : null}
             </div>
           )}
@@ -435,12 +450,12 @@ function PromptDetail({
           >
             {entry.title}
           </h3>
+          {entry.description ? <InfoHint>{entry.description}</InfoHint> : null}
           <StateLabel
             testId="settings-developer-prompt-state"
             label={intl.formatMessage({ id: PROMPT_ENTRY_STATE_MESSAGE_IDS[state] })}
           />
         </div>
-        <p className="text-ui-base leading-6 text-foreground-subtle">{entry.description}</p>
       </header>
       <dl className="space-y-2">
         <MetaRow label={intl.formatMessage({ id: "settings.developer.prompts.id" })}>
@@ -457,23 +472,21 @@ function PromptDetail({
         </MetaRow>
         <MetaRow label={intl.formatMessage({ id: "settings.developer.prompts.placeholders" })}>
           {entry.placeholders.length > 0 ? (
-            <div className="space-y-1">
-              <div className="flex flex-wrap gap-1.5">
-                {entry.placeholders.map((name) => (
-                  <code
-                    key={name}
-                    className="rounded-md border border-border px-1.5 py-0.5 font-mono text-ui-sm"
-                  >
-                    {placeholderToken(name)}
-                  </code>
-                ))}
-              </div>
-              <p className="text-ui-sm text-foreground-subtle">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {entry.placeholders.map((name) => (
+                <code
+                  key={name}
+                  className="rounded-md border border-border px-1.5 py-0.5 font-mono text-ui-sm"
+                >
+                  {placeholderToken(name)}
+                </code>
+              ))}
+              <InfoHint>
                 {intl.formatMessage(
                   { id: "settings.developer.prompts.placeholdersHint" },
                   { example: placeholderToken("name") },
                 )}
-              </p>
+              </InfoHint>
             </div>
           ) : (
             <span className="text-foreground-subtle">
@@ -683,11 +696,11 @@ function SkillDetail({
           >
             {skill.name}
           </h3>
+          {skill.description ? <InfoHint>{skill.description}</InfoHint> : null}
           <StateLabel
             label={intl.formatMessage({ id: "settings.developer.prompts.state.readOnly" })}
           />
         </div>
-        <p className="text-ui-base leading-6 text-foreground-subtle">{skill.description}</p>
       </header>
       <dl className="space-y-2">
         {skill.pluginName ? (
@@ -698,13 +711,17 @@ function SkillDetail({
         <MetaRow label={intl.formatMessage({ id: "settings.developer.prompts.skills.path" })}>
           <span className="font-mono text-ui-sm break-all">{skill.path}</span>
         </MetaRow>
+        <MetaRow
+          label={intl.formatMessage({ id: "settings.developer.prompts.skills.overridePath" })}
+        >
+          <span className="inline-flex max-w-full items-start gap-1.5">
+            <span className="font-mono text-ui-sm break-all">{USER_SKILLS_LOCATION}</span>
+            <InfoHint className="mt-0.5">
+              {intl.formatMessage({ id: "settings.developer.prompts.skills.overrideNote" })}
+            </InfoHint>
+          </span>
+        </MetaRow>
       </dl>
-      <p className="text-ui-sm leading-5 text-foreground-subtle">
-        {intl.formatMessage(
-          { id: "settings.developer.prompts.skills.overrideNote" },
-          { path: USER_SKILLS_LOCATION },
-        )}
-      </p>
       <Button
         variant="outline"
         onClick={() => {

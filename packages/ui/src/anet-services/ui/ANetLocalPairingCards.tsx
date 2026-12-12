@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Check, QrCode, Radio, Unplug, X } from "lucide-react";
 import type { ANetLocalDevices, ANetLocalPairOffer } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -46,10 +47,11 @@ export function ANetLocalCardPairingCard({
   return (
     <Card data-testid="anet-local-card-pairing" data-open={open}>
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.pairing.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.pairing.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.pairing.description" })}>
+            {intl.formatMessage({ id: "anetServices.pairing.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -214,13 +216,16 @@ export function ANetLocalPhonePairingCard({
   return (
     <Card data-testid="anet-local-phone-pairing" data-offer={state ?? "none"}>
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.offer.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage(
-            { id: "anetServices.offer.description" },
-            { minutes: ANET_LOCAL_OFFER_SECONDS / 60 },
-          )}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint
+            hint={intl.formatMessage(
+              { id: "anetServices.offer.description" },
+              { minutes: ANET_LOCAL_OFFER_SECONDS / 60 },
+            )}
+          >
+            {intl.formatMessage({ id: "anetServices.offer.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {offer ? (

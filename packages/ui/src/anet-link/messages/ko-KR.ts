@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
 
   "anetLink.tasks.title": "작업",
   "anetLink.tasks.description":
-    "ANet Inbox가 보고하는 이 컴퓨터의 모든 에이전트 작업입니다. 작업을 열면 대화를 확인하고 요청에 응답할 수 있습니다.",
+    "ANet Inbox가 보고하는 이 컴퓨터의 에이전트 작업입니다. 작업을 열면 대화와 요청을 확인할 수 있습니다.",
   "anetLink.tasks.loading": "작업을 불러오는 중",
   "anetLink.tasks.empty": "현재 작업이 없습니다.",
   "anetLink.tasks.unsupported":
@@ -87,17 +87,16 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.tasks.action.failed": "요청한 조작을 완료하지 못했습니다. 다시 시도하십시오.",
   "anetLink.tasks.action.refused": "ANet Inbox에서 이 조작을 받아들이지 않았습니다({reason}).",
 
-  "anetLink.routing.title": "라우팅",
+  "anetLink.routing.title": "라우팅 정책",
   "anetLink.routing.description":
-    "이 스위치는 에이전트의 어떤 메시지를 어떤 기기가 언제 받을지 결정합니다. 스위치 설정은 ANet Inbox에 저장되며 모든 에이전트에 동일하게 적용됩니다.",
+    "어떤 기기가 어떤 에이전트 메시지를 언제 받을지 결정합니다. ANet Inbox에 저장되며 모든 에이전트에 적용됩니다.",
   "anetLink.routing.loading": "라우팅 정책을 불러오는 중",
   "anetLink.routing.unsupported":
     "라우팅 스위치를 사용하려면 ANet Inbox 0.2.0 이상이 필요합니다. 설치된 버전은 고정된 규칙으로 라우팅합니다.",
   "anetLink.routing.offline": "ANet Inbox를 사용할 수 없습니다. 라우팅 정책을 읽을 수 없습니다.",
   "anetLink.routing.failed": "라우팅 정책을 읽지 못했습니다.",
   "anetLink.routing.retry": "다시 읽기",
-  "anetLink.routing.readOnly":
-    "라우팅 정책은 참고용으로 표시됩니다. 변경은 컴퓨터 자체에서 할 수 있습니다.",
+  "anetLink.routing.readOnly": "읽기 전용입니다. 변경은 컴퓨터 자체에서 합니다.",
   "anetLink.routing.class.card": "카드",
   "anetLink.routing.class.phone": "휴대폰",
   "anetLink.routing.class.desktop": "컴퓨터",
@@ -134,7 +133,7 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.routing.apps.description": "꺼진 애플리케이션은 기기에 아무것도 보내지 않습니다.",
   "anetLink.routing.quiet.title": "방해 금지 시간",
   "anetLink.routing.quiet.description":
-    "방해 금지 시간에는 메시지가 알림 없이 도착합니다. 시간은 이 컴퓨터의 시간대를 기준으로 합니다.",
+    "메시지가 알림 없이 도착합니다(이 컴퓨터의 시간대 기준). 펌웨어가 0.6.0 이전인 카드는 ‘알림 없이 전달’ 요청을 방해 금지 시간이 끝난 후에 받습니다.",
   "anetLink.routing.quiet.from": "시작",
   "anetLink.routing.quiet.to": "종료",
   "anetLink.routing.quiet.asks": "요청",
@@ -143,7 +142,7 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "평소대로 전달",
   "anetLink.routing.rate.title": "빈도",
   "anetLink.routing.rate.description":
-    "기기에 진행 상황을 알리는 빈도와 카드별로 시간당 받는 메시지 수입니다. 요청은 보류되지 않습니다.",
+    "기기 유형별 진행 상황 알림 간격과 카드별 시간당 메시지 한도입니다. 요청은 보류되지 않습니다.",
   "anetLink.routing.budget.alerting": "카드별 시간당 알림이 있는 메시지 수",
   "anetLink.routing.budget.silent": "카드별 시간당 전체 메시지 수",
   "anetLink.routing.progressEvery": "진행 상황 메시지 간격(초): {device}",
@@ -157,9 +156,15 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.routing.redact": "비밀 정보 마스킹",
   "anetLink.routing.redact.description":
     "에이전트가 보내는 내용의 토큰, 키, 비밀번호는 저장 또는 전달 전에 마스킹됩니다.",
-  "anetLink.routing.visibleAfter": "짧은 세션을 기기에 표시하기 전 대기 시간(초)",
-  "anetLink.routing.longTask": "완료 시 카드에 알림을 보내는 작업의 최소 실행 시간(초)",
-  "anetLink.routing.awayAfter": "소유자를 자리 비움으로 간주하기까지의 무입력 시간(초)",
+  "anetLink.routing.visibleAfter": "세션 표시 지연(초)",
+  "anetLink.routing.visibleAfter.description":
+    "세션은 이 시간(초) 이상 실행된 후에만 기기에 표시됩니다.",
+  "anetLink.routing.longTask": "장시간 작업 기준(초)",
+  "anetLink.routing.longTask.description":
+    "이 시간(초)보다 오래 실행된 작업은 완료 시 카드에 알림을 보냅니다.",
+  "anetLink.routing.awayAfter": "자리 비움 기준(초)",
+  "anetLink.routing.awayAfter.description":
+    "이 시간(초) 동안 입력이 없으면 소유자를 자리 비움으로 간주합니다.",
   "anetLink.routing.retention.title": "보존 기간",
   "anetLink.routing.retention.description":
     "ANet Inbox가 이 컴퓨터에 데이터를 보관하는 기간입니다. 0이면 삭제할 때까지 보관합니다.",
@@ -181,10 +186,10 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "ANet Inbox를 통해 이 컴퓨터의 세션 라우팅",
   "anetLink.taskRouting.settingDescription":
-    "1분 이상 실행되는 세션은 마일스톤 및 결과와 함께 페어링된 기기에 표시됩니다. 질문과 계획 승인에 기기에서 응답할 수 있으며, 기기에서 보낸 메시지는 세션에 전달됩니다.",
+    "1분 이상 실행되는 세션은 페어링된 기기에 표시되며, 기기에서 질문에 답하고 계획을 승인하고 메시지를 보낼 수 있습니다.",
   "anetLink.notifications.setting": "다른 에이전트의 요청 알림",
   "anetLink.notifications.settingDescription":
-    "ANet One 창이 앞에 표시되어 있지 않으면 새 요청이나 실패한 작업마다 에이전트 이름과 짧은 요약이 담긴 시스템 알림이 표시됩니다.",
+    "ANet One 창이 앞에 없을 때 새 요청이나 실패한 작업마다 시스템 알림을 표시합니다.",
 
   "anetLink.notification.agentUnknown": "에이전트",
   "anetLink.notification.decision.title": "{agent}에서 결정을 기다리고 있습니다",

@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
@@ -255,16 +256,13 @@ export function ANetComputersSection({
     );
   };
 
-  const description = (() => {
-    switch (load.kind) {
-      case "offline":
-        return intl.formatMessage({ id: "anetLink.computers.offline" });
-      case "unsupported":
-        return intl.formatMessage({ id: "anetLink.computers.unsupported" });
-      default:
-        return intl.formatMessage({ id: "anetLink.computers.description" });
-    }
-  })();
+  // The explanation is a hint on the title; only a state that blocks the list is shown in words.
+  const notice =
+    load.kind === "offline"
+      ? intl.formatMessage({ id: "anetLink.computers.offline" })
+      : load.kind === "unsupported"
+        ? intl.formatMessage({ id: "anetLink.computers.unsupported" })
+        : null;
 
   return (
     <Card data-testid="anet-computers" data-load={load.kind}>
@@ -272,14 +270,16 @@ export function ANetComputersSection({
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
             <CardTitle className="flex items-center gap-2">
-              {intl.formatMessage({ id: "anetLink.computers.title" })}
+              <TitleWithHint hint={intl.formatMessage({ id: "anetLink.computers.description" })}>
+                {intl.formatMessage({ id: "anetLink.computers.title" })}
+              </TitleWithHint>
               {load.kind === "ready" ? (
                 <Badge variant="secondary" className="tabular-nums">
                   {computers.length}
                 </Badge>
               ) : null}
             </CardTitle>
-            <CardDescription>{description}</CardDescription>
+            {notice ? <CardDescription>{notice}</CardDescription> : null}
           </div>
           {load.kind === "ready" && !remoteControl ? (
             <Button

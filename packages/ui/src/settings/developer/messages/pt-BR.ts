@@ -6,20 +6,20 @@ export const developerMessagesPtBR: Record<string, string> = {
   "settings.developer.mode.heading": "Modo de desenvolvedor",
   "settings.developer.mode.title": "Modo de desenvolvedor",
   "settings.developer.mode.description":
-    "Exibe Configurações > Desenvolvedor > Prompts, onde é possível visualizar e alterar todos os prompts que o ANet One envia a um modelo. Uma alteração salva passa a valer a partir da próxima solicitação.",
+    "Exibe Configurações > Desenvolvedor > Prompts para visualizar e editar todos os prompts enviados aos modelos; as alterações valem a partir da próxima solicitação.",
   "settings.developer.mode.off":
-    "Quando desativado, a página Prompts fica oculta. As substituições de prompts salvas continuam em vigor até que seus padrões sejam restaurados.",
+    "Quando desativado, a página Prompts fica oculta; as substituições salvas continuam em vigor até que seus padrões sejam restaurados.",
   "settings.developer.mode.openPrompts": "Abrir Prompts",
   "settings.developer.mode.saveFailed":
     "Não foi possível alterar o modo de desenvolvedor. Tente novamente.",
 
   "settings.developer.enable.title": "Ativar o modo de desenvolvedor?",
   "settings.developer.enable.intro":
-    "O modo de desenvolvedor permite alterar os prompts que orientam os agentes. Considere os efeitos a seguir antes de continuar.",
+    "O modo de desenvolvedor permite alterar os prompts que orientam os agentes, com os efeitos a seguir.",
   "settings.developer.enable.risk.safeguards":
-    "Prompts editados mudam o que os agentes fazem e podem remover suas salvaguardas, incluindo a linguagem sobre permissões e a sinalização de conteúdo não confiável.",
+    "Prompts editados mudam o comportamento dos agentes e podem remover salvaguardas, incluindo a linguagem sobre permissões e a sinalização de conteúdo não confiável.",
   "settings.developer.enable.risk.files":
-    "As substituições de prompts são armazenadas como arquivos de texto simples no perfil desta conta de usuário. Qualquer programa executado como este usuário pode alterá-las, e os agentes as seguem.",
+    "As substituições são arquivos de texto simples no perfil deste usuário; qualquer programa executado como este usuário pode alterá-las, e os agentes as seguem.",
   "settings.developer.enable.risk.providers":
     "Os prompts são enviados aos provedores de modelos configurados a cada solicitação.",
   "settings.developer.enable.risk.audience":
@@ -43,8 +43,8 @@ export const developerMessagesPtBR: Record<string, string> = {
 
   "settings.developer.prompts.title": "Prompts",
   "settings.developer.prompts.intro":
-    "Todos os prompts que o ANet One envia a um modelo ou grava no contexto de um modelo estão listados aqui. Uma alteração salva é armazenada como arquivo de substituição e passa a valer a partir da próxima solicitação. As sessões recriam o prompt de sistema armazenado quando o conjunto de substituições muda.",
-  "settings.developer.prompts.directory": "Os arquivos de substituição ficam em {path}.",
+    "Prompts que o ANet One envia aos modelos ou grava no contexto do modelo; alterações salvas se tornam arquivos de substituição, válidos a partir da próxima solicitação.",
+  "settings.developer.prompts.directory": "Pasta de substituições: {path}",
   "settings.developer.prompts.search": "Pesquisar prompts",
   "settings.developer.prompts.empty": "Nenhum prompt corresponde à pesquisa.",
   "settings.developer.prompts.loading": "Carregando os prompts.",
@@ -79,14 +79,14 @@ export const developerMessagesPtBR: Record<string, string> = {
   "settings.developer.prompts.placeholders": "Espaços reservados",
   "settings.developer.prompts.placeholdersNone": "Este prompt não tem espaços reservados.",
   "settings.developer.prompts.placeholdersHint":
-    "Um espaço reservado é escrito como {example} e substituído pelo seu valor quando o prompt é gerado. Uma substituição deve conter todos os espaços reservados do prompt e nenhum outro.",
+    "Escrito como {example} e substituído pelo seu valor quando o prompt é gerado; uma substituição deve conter exatamente os espaços reservados do prompt.",
 
   "settings.developer.prompts.notice.earlier":
-    "Esta substituição foi salva com base em um padrão anterior, e o padrão mudou desde então. Compare as versões antes de manter a substituição.",
+    "Salva com base em um padrão anterior que mudou desde então; compare as versões antes de manter esta substituição.",
   "settings.developer.prompts.notice.unknownBase":
     "Este arquivo de substituição não tem cabeçalho, portanto o padrão em que se baseou é desconhecido.",
   "settings.developer.prompts.notice.notApplied":
-    "Esta substituição não é aplicada porque seus espaços reservados não correspondem ao prompt. O texto padrão é usado até que ela seja corrigida.",
+    "Não aplicada: os espaços reservados não correspondem ao prompt. O texto padrão é usado até que a substituição seja corrigida.",
 
   "settings.developer.prompts.view.edit": "Editar",
   "settings.developer.prompts.view.diff": "Alterações em relação ao padrão",
@@ -141,7 +141,7 @@ export const developerMessagesPtBR: Record<string, string> = {
     "Não foi possível processar a solicitação. Abra novamente a página Prompts e tente outra vez.",
   "settings.developer.prompts.export.title": "Exportar substituições de prompts",
   "settings.developer.prompts.export.description":
-    "Somente os prompts cujo texto salvo difere do padrão são listados. O arquivo contém o texto de cada substituição selecionada e identifica o padrão com base no qual ela foi escrita. Nada mais é gravado.",
+    "Somente os prompts que diferem do padrão são listados. O arquivo contém as substituições selecionadas e identifica seus padrões de base; nada mais é gravado.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, one {# substituição não é listada porque seus espaços reservados não correspondem ao prompt.} other {# substituições não são listadas porque seus espaços reservados não correspondem aos prompts.}}",
   "settings.developer.prompts.export.action": "Exportar",
@@ -153,7 +153,7 @@ export const developerMessagesPtBR: Record<string, string> = {
     "Não foi possível exportar as substituições de prompts.",
   "settings.developer.prompts.import.title": "Importar substituições de prompts",
   "settings.developer.prompts.import.description":
-    "Cada entrada do arquivo é listada com o seu efeito. As entradas selecionadas substituem o texto salvo dos respectivos prompts e se aplicam a partir da próxima solicitação. Entradas que não podem ser aplicadas não podem ser selecionadas.",
+    "As entradas selecionadas substituem o texto salvo dos respectivos prompts e se aplicam a partir da próxima solicitação; entradas que não podem ser aplicadas não podem ser selecionadas.",
   "settings.developer.prompts.import.risk":
     "Prompts importados mudam o que é dito aos agentes e podem remover suas salvaguardas. Aplique somente arquivos de uma fonte confiável.",
   "settings.developer.prompts.import.file": "Arquivo: {name}",
@@ -220,9 +220,10 @@ export const developerMessagesPtBR: Record<string, string> = {
     "O membro {member} está ausente ou não é válido.",
 
   "settings.developer.prompts.skills.intro":
-    "Habilidades incluídas são instruções que os agentes carregam quando uma tarefa as exige. Elas são exibidas aqui somente para leitura e não são alteradas por substituições de prompts.",
+    "Instruções que os agentes carregam quando uma tarefa as exige; exibidas somente para leitura e não afetadas por substituições de prompts.",
   "settings.developer.prompts.skills.overrideNote":
-    "Uma habilidade com o mesmo nome colocada em {path} é encontrada antes da habilidade incluída quando um agente a solicita pelo nome. A habilidade incluída continua disponível pelo nome qualificado.",
+    "Uma habilidade com o mesmo nome neste local é encontrada primeiro quando solicitada pelo nome; a habilidade incluída continua disponível pelo nome qualificado.",
+  "settings.developer.prompts.skills.overridePath": "Local de substituição",
   "settings.developer.prompts.skills.openFolder": "Abrir na pasta",
   "settings.developer.prompts.skills.openFailed": "Não foi possível abrir a pasta.",
   "settings.developer.prompts.skills.noWorkspace":

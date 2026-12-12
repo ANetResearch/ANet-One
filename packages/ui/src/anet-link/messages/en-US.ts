@@ -28,7 +28,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
 
   "anetLink.tasks.title": "Tasks",
   "anetLink.tasks.description":
-    "Tasks of every agent on this computer, as ANet Inbox reports them. Open a task to see its conversation and answer its requests.",
+    "Agent tasks on this computer, as reported by ANet Inbox. Open a task to view its conversation and requests.",
   "anetLink.tasks.loading": "Loading tasks",
   "anetLink.tasks.empty": "No tasks at present.",
   "anetLink.tasks.unsupported":
@@ -91,17 +91,16 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.tasks.action.failed": "The action could not be completed. Try again.",
   "anetLink.tasks.action.refused": "ANet Inbox did not accept the action ({reason}).",
 
-  "anetLink.routing.title": "Routing",
+  "anetLink.routing.title": "Routing policy",
   "anetLink.routing.description":
-    "These switches decide which devices receive which messages from agents, and when. They are stored in ANet Inbox and apply to every agent alike.",
+    "Determines which devices receive which agent messages, and when. Stored in ANet Inbox; applies to all agents.",
   "anetLink.routing.loading": "Loading the routing policy",
   "anetLink.routing.unsupported":
     "Routing switches require ANet Inbox 0.2.0 or later. The installed version routes with fixed rules.",
   "anetLink.routing.offline": "ANet Inbox is not available. The routing policy cannot be read.",
   "anetLink.routing.failed": "The routing policy could not be read.",
   "anetLink.routing.retry": "Read again",
-  "anetLink.routing.readOnly":
-    "The routing policy is shown for reference. It can be changed on the computer.",
+  "anetLink.routing.readOnly": "Read-only. Changes are made on the computer itself.",
   "anetLink.routing.class.card": "Cards",
   "anetLink.routing.class.phone": "Phones",
   "anetLink.routing.class.desktop": "Computers",
@@ -139,7 +138,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
     "An application that is switched off sends nothing to the devices.",
   "anetLink.routing.quiet.title": "Quiet hours",
   "anetLink.routing.quiet.description":
-    "During quiet hours messages arrive without an alert, in this computer's time zone.",
+    "Messages arrive without an alert, in this computer's time zone. Card firmware before 0.6.0 receives “Deliver without an alert” requests when the hours end.",
   "anetLink.routing.quiet.from": "From",
   "anetLink.routing.quiet.to": "To",
   "anetLink.routing.quiet.asks": "Requests",
@@ -148,7 +147,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "Deliver as usual",
   "anetLink.routing.rate.title": "Rate",
   "anetLink.routing.rate.description":
-    "How often a device is told about progress, and how many messages a card receives per hour. Requests are never held back.",
+    "Progress interval per device class and hourly message limit per card. Requests are never held back.",
   "anetLink.routing.budget.alerting": "Messages with an alert per card and hour",
   "anetLink.routing.budget.silent": "Messages in all per card and hour",
   "anetLink.routing.progressEvery": "Seconds between progress messages: {device}",
@@ -162,9 +161,15 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.routing.redact": "Mask secrets",
   "anetLink.routing.redact.description":
     "Tokens, keys and passwords are masked in what agents send before it is stored or delivered.",
-  "anetLink.routing.visibleAfter": "Seconds before a short session is shown on devices",
-  "anetLink.routing.longTask": "Seconds after which a finished task alerts a card",
-  "anetLink.routing.awayAfter": "Seconds without input after which the owner counts as away",
+  "anetLink.routing.visibleAfter": "Session display delay (s)",
+  "anetLink.routing.visibleAfter.description":
+    "A session appears on devices only after it has run for this many seconds.",
+  "anetLink.routing.longTask": "Long-task threshold (s)",
+  "anetLink.routing.longTask.description":
+    "A finished task alerts a card when it ran longer than this many seconds.",
+  "anetLink.routing.awayAfter": "Away threshold (s)",
+  "anetLink.routing.awayAfter.description":
+    "Seconds without input after which the owner is considered away.",
   "anetLink.routing.retention.title": "Retention",
   "anetLink.routing.retention.description":
     "How long ANet Inbox keeps data on this computer. Zero keeps it until removed.",
@@ -186,10 +191,10 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "Route this computer's sessions through ANet Inbox",
   "anetLink.taskRouting.settingDescription":
-    "Sessions that run for a minute or more appear on the paired devices with their milestones and result. Questions and plan approvals can be answered there, and messages from a device reach the session.",
+    "Sessions of one minute or longer appear on paired devices, which can answer questions, approve plans and send messages.",
   "anetLink.notifications.setting": "Notify about other agents' requests",
   "anetLink.notifications.settingDescription":
-    "While no ANet One window is in front, a system notification names the agent and a short summary of each new request or failed task.",
+    "A system notification for each new request or failed task while no ANet One window is in front.",
 
   "anetLink.notification.agentUnknown": "An agent",
   "anetLink.notification.decision.title": "{agent} is waiting for a decision",

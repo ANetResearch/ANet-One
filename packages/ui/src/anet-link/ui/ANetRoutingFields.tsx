@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import {
@@ -11,7 +12,30 @@ import {
 } from "@/components/ui/select.js";
 import { Switch } from "@/components/ui/switch.js";
 
-/** Form rows of the Routing tab: a switch, a number, a choice, and a titled group of rows. */
+/**
+ * Form rows of the Routing tab: a switch, a number, a choice, and a titled group of rows. A row's
+ * explanation is an (i) hint after its label, outside the <label>, so that the hint never toggles
+ * the control.
+ */
+
+function FieldLabel({
+  htmlFor,
+  label,
+  description,
+}: {
+  htmlFor: string;
+  label: string;
+  description: string | undefined;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <Label htmlFor={htmlFor} className="min-w-0 text-ui-base font-normal text-foreground">
+        {label}
+      </Label>
+      {description ? <InfoHint>{description}</InfoHint> : null}
+    </span>
+  );
+}
 
 export function SwitchRow({
   label,
@@ -30,13 +54,8 @@ export function SwitchRow({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4 py-2">
-      <Label htmlFor={id} className="flex min-w-0 flex-col gap-0.5 font-normal">
-        <span className="text-ui-base text-foreground">{label}</span>
-        {description ? (
-          <span className="text-ui-sm text-foreground-subtle">{description}</span>
-        ) : null}
-      </Label>
+    <div className="flex items-center justify-between gap-4 py-2">
+      <FieldLabel htmlFor={id} label={label} description={description} />
       <Switch
         id={id}
         checked={checked}
@@ -50,6 +69,7 @@ export function SwitchRow({
 
 export function NumberField({
   label,
+  description,
   value,
   min,
   max,
@@ -58,6 +78,7 @@ export function NumberField({
   testId,
 }: {
   label: string;
+  description?: string;
   value: number;
   min: number;
   max: number;
@@ -68,9 +89,7 @@ export function NumberField({
   const id = useId();
   return (
     <div className="flex items-center justify-between gap-4 py-2">
-      <Label htmlFor={id} className="min-w-0 text-ui-base font-normal text-foreground">
-        {label}
-      </Label>
+      <FieldLabel htmlFor={id} label={label} description={description} />
       <Input
         id={id}
         type="number"
@@ -134,8 +153,9 @@ export function Group({
   return (
     <Card data-testid={testId}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
+        <CardTitle>
+          <TitleWithHint hint={description}>{title}</TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y divide-border">{children}</CardContent>
     </Card>

@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import type { ANetInboxOffline } from "@/anet-link/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -31,7 +32,10 @@ function failureLabelId(offline: Extract<ANetInboxOffline, { state: "unavailable
   return `anetLink.offline.failure.${offline.reason}`;
 }
 
-/** Inbox 未安装、不支持或不应答时的说明。只给出能用的操作：复制命令、再次检查。 */
+/**
+ * Inbox 未安装、不支持或不应答时的说明。只给出能用的操作：复制命令、再次检查。背景说明放在标题后的
+ * (i) 中；不应答时的处理步骤仍直接显示。
+ */
 export function ANetOfflineNotice({
   offline,
   onRecheck,
@@ -60,11 +64,12 @@ export function ANetOfflineNotice({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <StatusDot tone="red" />
-            {intl.formatMessage({ id: "anetLink.offline.unsupported.title" })}
+            <TitleWithHint
+              hint={intl.formatMessage({ id: "anetLink.offline.unsupported.description" })}
+            >
+              {intl.formatMessage({ id: "anetLink.offline.unsupported.title" })}
+            </TitleWithHint>
           </CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: "anetLink.offline.unsupported.description" })}
-          </CardDescription>
         </CardHeader>
       </Card>
     );
@@ -103,11 +108,12 @@ export function ANetOfflineNotice({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <StatusDot tone="red" />
-          {intl.formatMessage({ id: "anetLink.offline.notInstalled.title" })}
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetLink.offline.notInstalled.description" })}
+          >
+            {intl.formatMessage({ id: "anetLink.offline.notInstalled.title" })}
+          </TitleWithHint>
         </CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetLink.offline.notInstalled.description" })}
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <CommandLine command={ANET_INBOX_INSTALL_COMMAND} />

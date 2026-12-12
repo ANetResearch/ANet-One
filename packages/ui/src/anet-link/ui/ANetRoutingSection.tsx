@@ -16,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
@@ -409,7 +410,11 @@ export function ANetRoutingSection({
     return (
       <Card data-testid="anet-routing" data-load={load.kind}>
         <CardHeader>
-          <CardTitle>{intl.formatMessage({ id: "anetLink.routing.title" })}</CardTitle>
+          <CardTitle>
+            <TitleWithHint hint={intl.formatMessage({ id: "anetLink.routing.description" })}>
+              {intl.formatMessage({ id: "anetLink.routing.title" })}
+            </TitleWithHint>
+          </CardTitle>
           <CardDescription>
             {message ? (
               intl.formatMessage({ id: message })
@@ -460,9 +465,11 @@ export function ANetRoutingSection({
   return (
     <div className="flex flex-col gap-6" data-testid="anet-routing" data-load="ready">
       <div className="space-y-1">
-        <p className="text-ui-base text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.routing.description" })}
-        </p>
+        <h3 className="text-ui-base font-medium text-foreground">
+          <TitleWithHint hint={intl.formatMessage({ id: "anetLink.routing.description" })}>
+            {intl.formatMessage({ id: "anetLink.routing.title" })}
+          </TitleWithHint>
+        </h3>
         {remoteControl ? (
           <p
             className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle"
@@ -568,6 +575,7 @@ export function ANetRoutingSection({
         />
         <NumberField
           label={intl.formatMessage({ id: "anetLink.routing.visibleAfter" })}
+          description={intl.formatMessage({ id: "anetLink.routing.visibleAfter.description" })}
           value={draft.visibleAfter}
           min={0}
           max={86_400}
@@ -576,6 +584,7 @@ export function ANetRoutingSection({
         />
         <NumberField
           label={intl.formatMessage({ id: "anetLink.routing.longTask" })}
+          description={intl.formatMessage({ id: "anetLink.routing.longTask.description" })}
           value={draft.longTask}
           min={0}
           max={86_400}
@@ -584,6 +593,7 @@ export function ANetRoutingSection({
         />
         <NumberField
           label={intl.formatMessage({ id: "anetLink.routing.awayAfter" })}
+          description={intl.formatMessage({ id: "anetLink.routing.awayAfter.description" })}
           value={draft.awayAfter}
           min={0}
           max={86_400}

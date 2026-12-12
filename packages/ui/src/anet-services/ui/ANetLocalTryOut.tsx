@@ -82,7 +82,10 @@ function TryOutput({ result }: { result: ANetLocalTryResult }) {
   );
 }
 
-/** 本机试用：以这台电脑的身份调用一项文字能力。结果只在本页显示，不保存。 */
+/**
+ * 本机试用：以这台电脑的身份调用一项文字能力。结果只在本页显示，不保存（这句说明由调用方放在小标题旁的
+ * (i) 中）；这里只在文字过长时显示错误。
+ */
 export function ANetLocalTryOut({
   capability,
   controller,
@@ -131,14 +134,11 @@ export function ANetLocalTryOut({
           {intl.formatMessage({ id: "anetServices.try.run" })}
         </Button>
       </div>
-      <p className="text-ui-xs text-foreground-subtle">
-        {intl.formatMessage(
-          {
-            id: tooLong ? "anetServices.try.tooLong" : "anetServices.try.hint",
-          },
-          { max: MAX_TEXT },
-        )}
-      </p>
+      {tooLong ? (
+        <p className="text-ui-xs text-foreground-subtle">
+          {intl.formatMessage({ id: "anetServices.try.tooLong" }, { max: MAX_TEXT })}
+        </p>
+      ) : null}
       {result ? <TryOutput result={result} /> : null}
     </div>
   );

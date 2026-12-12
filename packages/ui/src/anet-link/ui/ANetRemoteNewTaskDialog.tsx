@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import type { ANetInboxComputerRef } from "@/anet-link/contract.js";
+import { InfoHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -91,14 +91,18 @@ export function ANetRemoteNewTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg" data-testid="anet-remote-new-task">
-        <DialogHeader>
+      <DialogContent
+        className="sm:max-w-lg"
+        aria-describedby={undefined}
+        data-testid="anet-remote-new-task"
+      >
+        <DialogHeader className="flex-row items-center gap-1.5">
           <DialogTitle>
             {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.title" })}
           </DialogTitle>
-          <DialogDescription>
+          <InfoHint>
             {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.description" })}
-          </DialogDescription>
+          </InfoHint>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -128,9 +132,14 @@ export function ANetRemoteNewTaskDialog({
             ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${ids}-thread`}>
-              {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.thread" })}
-            </Label>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Label htmlFor={`${ids}-thread`}>
+                {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.thread" })}
+              </Label>
+              <InfoHint>
+                {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.threadHint" })}
+              </InfoHint>
+            </span>
             <Input
               id={`${ids}-thread`}
               value={thread}
@@ -138,20 +147,15 @@ export function ANetRemoteNewTaskDialog({
               spellCheck={false}
               autoComplete="off"
               aria-invalid={threadInvalid}
-              aria-describedby={`${ids}-thread-hint`}
+              aria-describedby={threadInvalid ? `${ids}-thread-problem` : undefined}
               onChange={(event) => setThread(event.target.value)}
               data-testid="anet-remote-new-task-thread"
             />
-            <p
-              id={`${ids}-thread-hint`}
-              className={`text-ui-sm ${threadInvalid ? "text-foreground" : "text-foreground-subtle"}`}
-            >
-              {intl.formatMessage({
-                id: threadInvalid
-                  ? "anetLink.remoteTasks.newTask.threadInvalid"
-                  : "anetLink.remoteTasks.newTask.threadHint",
-              })}
-            </p>
+            {threadInvalid ? (
+              <p id={`${ids}-thread-problem`} className="text-ui-sm text-foreground">
+                {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.threadInvalid" })}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${ids}-text`}>

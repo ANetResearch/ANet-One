@@ -14,13 +14,13 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "로컬 서비스가 실행되고 있지 않습니다",
   "anetServices.offline.notInstalled.description":
-    "이 컴퓨터에서 ANet One의 로컬 코어가 실행되고 있지 않습니다. 로컬 코어의 상태와 시작 작업은 '구성 요소'에 있습니다.",
+    "이 컴퓨터에서 로컬 코어가 실행되고 있지 않습니다. 상태와 시작 작업은 '구성 요소'에 있습니다.",
   "anetServices.offline.unsupported.title": "이 시스템에서는 로컬 서비스를 사용할 수 없습니다",
   "anetServices.offline.unsupported.description":
-    "ANet One의 로컬 서비스는 macOS에서 실행됩니다. 이 시스템의 ANet One에는 로컬 코어가 포함되어 있지 않으므로 기기, 로컬 모델, 데이터, 진단은 Mac에서 관리합니다.",
+    "로컬 서비스는 macOS에서만 실행되며, 기기, 로컬 모델, 데이터, 진단은 Mac에서 관리합니다.",
   "anetServices.offline.unavailable.title": "로컬 코어가 응답하지 않습니다",
   "anetServices.offline.unavailable.description":
-    "로컬 코어가 있지만 응답하지 않았습니다. 시작하거나 다시 시작하는 중일 수 있습니다.",
+    "로컬 코어가 있지만 응답하지 않습니다. 시작하거나 다시 시작하는 중일 수 있습니다.",
   "anetServices.offline.reason": "원인: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "연결 실패",
   "anetServices.offline.failure.timeout": "제한 시간 내 응답 없음",
@@ -30,7 +30,9 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.offline.openComponents": "'구성 요소' 열기",
 
   "anetServices.older.notice":
-    "사용 중인 로컬 코어({version})는 로컬 코어 인터페이스 1.0 이전 버전입니다. 지정 사용자, 한도, 호출자별 사용량, 노드 설정은 ANet One과 함께 로컬 코어가 업데이트된 후 사용할 수 있습니다.",
+    "사용 중인 로컬 코어({version})는 인터페이스 1.0 이전 버전이므로 일부 기능을 사용할 수 없습니다.",
+  "anetServices.older.features":
+    "지정 사용자, 한도, 호출자별 사용량, 노드 설정은 ANet One과 함께 로컬 코어가 업데이트된 후 사용할 수 있습니다.",
   "anetServices.older.unknownVersion": "버전 알 수 없음",
 
   "anetServices.readOnly": "로컬 서비스 설정은 컴퓨터 자체에서만 변경할 수 있습니다.",
@@ -53,7 +55,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.confirm.select.action": "모델 전환",
   "anetServices.confirm.revokeDevice.title": "{name} 제거",
   "anetServices.confirm.revokeDevice.consequence":
-    "이 기기는 더 이상 이 컴퓨터의 로컬 서비스를 사용할 수 없습니다. 다시 사용하려면 다시 페어링하십시오.",
+    "이 기기는 다시 페어링할 때까지 이 컴퓨터의 로컬 서비스를 사용할 수 없습니다.",
   "anetServices.confirm.revokeDevice.action": "기기 제거",
   "anetServices.confirm.clearKey.title": "{name}의 키 제거",
   "anetServices.confirm.clearKey.consequence":
@@ -73,7 +75,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
 
   "anetServices.inference.title": "로컬 추론",
   "anetServices.inference.description":
-    "로컬 코어가 이 컴퓨터에서 실행하는 대규모 언어 모델입니다. 모델 선택과 다운로드는 '모델'에서 합니다.",
+    "로컬 코어가 이 컴퓨터에서 실행하는 대규모 언어 모델입니다. 선택과 다운로드는 '모델'에서 합니다.",
   "anetServices.inference.state.absent": "설치되지 않음",
   "anetServices.inference.state.installing": "설치 중",
   "anetServices.inference.state.installed": "중지됨",
@@ -95,13 +97,13 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
     "로그인할 때를 포함하여 로컬 코어가 시작될 때마다 선택한 모델을 불러옵니다.",
   "anetServices.inference.chatUsesLocal": "채팅 서비스에 로컬 모델 사용",
   "anetServices.inference.chatUsesLocal.description":
-    "채팅 서비스의 엔진을 설정합니다. 끄면 준비된 첫 번째 다른 엔진이 선택됩니다.",
+    "채팅 서비스의 엔진을 설정합니다. 끄면 준비된 첫 번째 다른 엔진을 사용합니다.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "이 로컬 코어의 채팅 서비스는 로컬 모델을 제공하지 않습니다.",
 
   "anetServices.node.title": "ANet에서 제공",
   "anetServices.node.description":
-    "이 컴퓨터의 anet 노드입니다. 지정 사용자나 모든 사용자와 공유하는 서비스는 이 노드를 통해 제공됩니다.",
+    "지정 사용자나 모든 사용자와 공유하는 서비스는 이 컴퓨터의 anet 노드를 통해 ANet에 제공됩니다.",
   "anetServices.node.state": "노드",
   "anetServices.node.state.online": "실행 중, 등록됨",
   "anetServices.node.state.connecting": "실행 중, hub에 연결하는 중",
@@ -121,7 +123,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.node.setupComplete":
     "모든 단계가 완료되었습니다. 노드가 ANet에서 온라인 상태입니다.",
   "anetServices.node.setupIncomplete":
-    "완료되지 않은 단계가 있습니다. 아래 각 단계에 필요한 조치가 표시됩니다.",
+    "설정이 완료되지 않았습니다. 아래 각 단계에 필요한 조치가 표시됩니다.",
   "anetServices.node.copyCommand": "명령 복사",
   "anetServices.node.commandCopied": "명령을 복사했습니다",
   "anetServices.node.setupOlder": "ANet One에서 노드를 설정하려면 최신 로컬 코어가 필요합니다.",
@@ -148,17 +150,16 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
     "이 hub는 AID로 노드를 승인합니다. 아래 줄을 hub 운영자에게 보내십시오. 승인되면 자동으로 완료됩니다.",
   "anetServices.node.reason.node_not_running": "anet 노드를 시작할 수 없습니다.",
   "anetServices.node.hubForm.description":
-    "hub에 참여하면 ANet에서 이 노드에 접근할 수 있습니다. 노드 이름과 hub 주소를 입력하십시오.",
+    "hub에 참여하면 ANet에서 이 노드에 접근할 수 있습니다. 노드 이름은 1~64자, hub 주소는 https입니다.",
   "anetServices.node.hubForm.name": "노드 이름",
   "anetServices.node.hubForm.hub": "hub 주소",
-  "anetServices.node.hubForm.hint": "이름은 1~64자, hub 주소는 https 주소입니다.",
   "anetServices.node.hubForm.nameInvalid": "노드 이름은 제어 문자 없이 1~64자여야 합니다.",
   "anetServices.node.hubForm.hubInvalid": "hub 주소는 https 주소여야 합니다.",
   "anetServices.node.hubForm.submit": "hub에 참여하고 계속",
 
   "anetServices.list.title": "서비스",
   "anetServices.list.description":
-    "각 서비스는 로컬 코어에서 실행됩니다. 변경 사항은 로컬 코어로 전송되며, 표시되는 값은 로컬 코어에서 다시 읽은 값입니다.",
+    "각 서비스는 로컬 코어에서 실행되며, 표시되는 값은 변경할 때마다 로컬 코어에서 다시 읽습니다.",
   "anetServices.list.empty": "로컬 코어가 보고한 서비스가 없습니다.",
 
   "anetServices.service.off": "꺼짐",
@@ -215,7 +216,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.scope.public.description":
     "모든 ANet 사용자. 다른 ANet 사용자에 대한 한도가 적용됩니다.",
   "anetServices.scope.personalData":
-    "이 서비스는 개인 데이터를 다룹니다. 로컬 코어는 이 서비스를 모든 사용자에게 제공하지 않습니다.",
+    "개인 데이터를 다루므로 로컬 코어는 이 서비스를 모든 사용자에게 제공하지 않습니다.",
 
   "anetServices.grants.title": "지정 사용자",
   "anetServices.grants.older": "지정 사용자를 관리하려면 최신 로컬 코어가 필요합니다.",
@@ -236,7 +237,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.grants.revoke": "철회",
   "anetServices.grants.ownLimits.on": "이 사용자에게는 개별 한도가 있습니다.",
   "anetServices.grants.ownLimits.off":
-    "이 사용자에게는 다른 ANet 사용자에 대한 한도가 적용됩니다. 저장하면 개별 한도가 설정됩니다.",
+    "다른 ANet 사용자에 대한 한도가 적용됩니다. 저장하면 이 사용자의 개별 한도가 설정됩니다.",
   "anetServices.grants.ownLimits.save": "개별 한도 저장",
   "anetServices.grants.ownLimits.clear": "다른 ANet 사용자에 대한 한도 사용",
   "anetServices.grants.aid": "AID",
@@ -261,7 +262,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "전체 호출자 합계, 최근 60초",
   "anetServices.limits.concurrent": "동시 호출, 전체 호출자 합계",
   "anetServices.limits.hint":
-    "0은 한도 없음을 뜻합니다. 각 기간은 이동 구간으로, 최근 60초 또는 최근 24시간의 호출을 셉니다.",
+    "0은 한도 없음을 뜻합니다. 각 기간은 이동 구간으로, 최근 60초 또는 24시간의 호출을 셉니다.",
   "anetServices.limits.invalid": "각 한도는 0에서 1,000,000 사이의 정수입니다.",
   "anetServices.limits.save": "저장",
   "anetServices.limits.reset": "기본값으로 복원",
@@ -350,7 +351,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face 미러",
   "anetServices.models.verify":
-    "출처가 SHA-256 체크섬을 제공하면 다운로드한 각 파일을 그 값으로 검증합니다. ModelScope는 체크섬을 제공합니다.",
+    "출처가 SHA-256 체크섬을 공개하는 경우(ModelScope 등) 다운로드한 파일을 그 값으로 검증합니다.",
   "anetServices.models.empty": "로컬 코어에 등록된 모델이 없습니다.",
   "anetServices.models.selected": "선택됨",
   "anetServices.models.meta": "다운로드 {size} · 메모리 약 {memory}GB",
@@ -362,7 +363,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
 
   "anetServices.providers.title": "모델 공급자",
   "anetServices.providers.description":
-    "키는 로컬 코어에 한 번만 전송되며, 로컬 코어가 이 컴퓨터에 저장합니다. 키를 다시 읽어 오거나 표시하지 않으며, 공급자의 설정 여부만 표시됩니다.",
+    "키는 로컬 코어가 이 컴퓨터에 저장하며, 다시 읽어 오거나 표시하지 않습니다.",
   "anetServices.providers.configured": "설정됨",
   "anetServices.providers.notConfigured": "설정되지 않음",
   "anetServices.providers.key": "키",
@@ -372,7 +373,6 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.providers.keySet": "키 저장",
   "anetServices.providers.keyReplace": "키 교체",
   "anetServices.providers.keyClear": "키 제거",
-  "anetServices.providers.keyHint": "키는 저장할 때 로컬 코어로 전송되며 다시 표시되지 않습니다.",
   "anetServices.providers.keyInvalid.empty": "키를 입력하십시오.",
   "anetServices.providers.keyInvalid.tooLong": "키가 512자를 넘습니다.",
   "anetServices.providers.keyInvalid.invalid": "키에는 공백이나 제어 문자를 포함할 수 없습니다.",
@@ -433,7 +433,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
 
   "anetServices.pairing.title": "카드 페어링",
   "anetServices.pairing.description":
-    "페어링 허용을 시작한 다음 카드에서 페어링을 시작하십시오. 카드에 표시된 코드가 여기에 표시된 코드와 일치할 때만 확인하십시오.",
+    "허용을 시작한 다음 카드에서 페어링을 시작하십시오. 두 코드가 일치할 때만 확인하십시오.",
   "anetServices.pairing.open": "페어링 허용 중",
   "anetServices.pairing.openFor": "페어링 허용 중, {time} 남음",
   "anetServices.pairing.closed": "페어링 허용 종료됨",
@@ -446,8 +446,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.pairing.waiting": "카드에서 페어링이 시작되기를 기다리는 중입니다.",
 
   "anetServices.offer.title": "휴대폰 페어링",
-  "anetServices.offer.description":
-    "휴대폰용 페어링 코드를 만듭니다. 코드는 {minutes}분 동안 유효하며 한 번만 사용할 수 있습니다.",
+  "anetServices.offer.description": "휴대폰용 일회용 페어링 코드로, {minutes}분 동안 유효합니다.",
   "anetServices.offer.qrAlt": "휴대폰용 페어링 코드",
   "anetServices.offer.state.open": "휴대폰 대기 중",
   "anetServices.offer.state.openFor": "휴대폰 대기 중, {time} 남음",
@@ -546,7 +545,7 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "마지막 호출",
   "anetServices.diagnostics.policy.title": "접근 정책",
   "anetServices.diagnostics.policy.description":
-    "로컬 코어가 호출자를 허용하는 방식입니다. 참고용으로 표시되며, 공유는 '서비스'에서 서비스별로 설정합니다.",
+    "로컬 코어가 호출자를 허용하는 방식이며 참고용입니다. 공유는 '서비스'에서 서비스별로 설정합니다.",
   "anetServices.diagnostics.policy.none": "없음",
   "anetServices.diagnostics.policy.mode": "모드",
   "anetServices.diagnostics.policy.public": "공개 기능",

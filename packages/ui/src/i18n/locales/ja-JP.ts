@@ -9,23 +9,23 @@ const jaJP: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "コンポーネント",
   "anetComponents.description":
-    "ANet One に同梱され、このコンピューターを ANet ネットワークに接続するプログラムです。現在のユーザーにインストールされ、管理者権限は不要です。",
+    "ANet One に同梱され、このコンピューターを ANet ネットワークに接続するプログラム。ユーザー単位でインストールされ、管理者権限は不要です。",
   "anetComponents.loading": "インストール済みのコンポーネントを読み取っています",
   "anetComponents.loadFailed": "コンポーネントの状態を読み取れません（{reason}）。",
   "anetComponents.retry": "再確認",
   "anetComponents.availability.notIncluded":
-    "このビルドの ANet One には ANet コンポーネントが含まれていません。以前にインストールされたコンポーネントを以下に示します。",
+    "このビルドには ANet コンポーネントが含まれていません。以前にインストールされたコンポーネントを以下に示します。",
   "anetComponents.availability.unsupported":
     "このシステムでは ANet コンポーネントを利用できません。",
   "anetComponents.availability.invalid":
     "このビルドのコンポーネント一覧を読み取れません（{detail}）。",
   "anetComponents.automatic.label": "ANet コンポーネントを自動的にインストールおよび更新する",
   "anetComponents.automatic.description":
-    "ANet One の初回起動時、および新しいバージョンを含む更新の後に、同梱のコンポーネントをバックグラウンドでインストールします。ここでアンインストールしたコンポーネントは自動的に再インストールされません。",
+    "初回起動時と、新しいバージョンを含む更新の後にインストールします。ここでアンインストールしたコンポーネントは再インストールされません。",
   "anetComponents.about.anet":
-    "anet デーモンは、ANet ネットワーク上でのこのコンピューターの ID を提供し、エージェントとデバイスの間で署名付きメッセージを運びます。",
+    "このコンピューターの ANet ネットワーク上の ID と、エージェントとデバイス間の署名付きメッセージングを提供するデーモン。",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox は、このコンピューター上のエージェントとお使いのデバイスを結び付けます。通知、判断の依頼、タスクを扱います。",
+    "このコンピューター上のエージェントとペアリング済みのデバイスを結び、通知、判断の依頼、タスクを扱います。",
   "anetComponents.state.unsupported": "このシステムでは利用できません",
   "anetComponents.state.not-carried": "未インストール。このビルドには含まれていません",
   "anetComponents.state.not-installed": "未インストール。バージョン {carried} が含まれています",
@@ -48,7 +48,7 @@ const jaJP: Record<string, string> = {
   "anetComponents.action.uninstall": "アンインストール",
   "anetComponents.uninstall.title": "{name} をアンインストールしますか？",
   "anetComponents.uninstall.anet":
-    "プログラムは {path} に移動されます。~/.anet のノードデータは保持され、実行中のデーモンは停止されるまで動作を続けます。ANet Inbox とローカルコアは anet デーモンを使用します。",
+    "プログラムは {path} に移動されます。~/.anet のノードデータは保持され、実行中のデーモンは停止されるまで動作を続けます。ANet Inbox とローカルコアはこのデーモンに依存します。",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox は機能の宣言を取り下げ、ログイン時に起動しなくなります。プログラムは {path} に移動され、~/.anet-inbox のデータは保持されます。",
   "anetComponents.uninstall.noReinstall": "以後、自動的にはインストールされません。",
@@ -130,6 +130,8 @@ const jaJP: Record<string, string> = {
     "ANet One の別のコピーが、より新しいローカルコアを登録しています",
   "anetComponents.code.not-present": "存在しません",
   "anetComponents.code.no-answer": "ローカルコアが応答しませんでした",
+  "anetComponents.code.other-instance": "別のローカルコアのプロセスがロックを保持しています",
+  "anetComponents.code.restarted": "再起動しました",
   "anetComponents.code.exited": "ローカルコアが終了しました",
   "anetComponents.code.kickstart-failed": "launchd がローカルコアを起動できませんでした",
   "anetComponents.code.bootstrap-failed": "launchd がローカルコアを読み込めませんでした",
@@ -179,7 +181,7 @@ const jaJP: Record<string, string> = {
   "anetComponents.notice.dismiss": "閉じる",
   "anetComponents.core.name": "ローカルコア",
   "anetComponents.core.description":
-    "ANet One のローカルサービスです。このコンピューターのデバイス、ローカルモデル、データ、anet ノードを扱います。ANet One の一部としてバックグラウンドで動作し、ウィンドウを開いていないときも実行されます。",
+    "デバイス、ローカルモデル、データ、anet ノードのバックグラウンドサービス。ウィンドウを開いていないときも動作します。",
   "anetComponents.core.state.unsupported": "このシステムでは利用できません",
   "anetComponents.core.state.not-included": "このビルドには含まれていません",
   "anetComponents.core.state.stopped": "停止中",
@@ -197,16 +199,16 @@ const jaJP: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "ローカルネットワークへのアクセスが許可されていません。このネットワーク上のカードはこのコンピューターに接続できません。",
   "anetComponents.core.permission.keychain":
-    "キーチェーンがロックされています。この Mac にログインすると、保存されたキーを利用できるようになります。",
+    "キーチェーンがロックされています。この Mac へのログイン後に、保存されたキーを利用できます。",
   "anetComponents.core.permission.other": "権限 {id} が必要です。",
   "anetComponents.core.openSettings": "システム設定を開く",
   "anetComponents.core.standaloneNote":
-    "ローカルサービスの以前のバージョンが「アプリケーション」フォルダー（{path}）にあります。ANet One は同梱のローカルコアを使用し、以前のバージョンは起動しません。",
+    "以前のバージョンが {path} にあります。ANet One は同梱のローカルコアを使用し、以前のバージョンは起動しません。",
   "anetComponents.core.restoredNote":
-    "「アプリケーション」フォルダー（{path}）にある以前のバージョンが使用されています。ANet One に同梱のローカルコアに戻すには、「ローカルコアを再び使用」を選択してください。",
-  "anetComponents.core.keepRunning": "ANet One を閉じてもローカルサービスを実行し続ける",
+    "{path} にある以前のバージョンが使用されています。元に戻すには「ローカルコアを再び使用」を選択してください。",
+  "anetComponents.core.keepRunning": "ANet One を閉じても実行し続ける",
   "anetComponents.core.keepRunning.description":
-    "ANet One を閉じている間もカードとスマートフォンがこのコンピューターを利用でき、ローカルサービスはログイン時に起動します。オフの場合、ローカルサービスは ANet One の終了時に停止し、ANet One の起動とともに再び起動します。",
+    "ログイン時に起動し、ANet One を閉じている間もカードとスマートフォンに対応します。オフの場合は ANet One とともに停止・起動します。",
   "anetComponents.core.lastSetup": "前回のセットアップの手順",
   "anetComponents.core.backup.until": "以前のバージョン {version} は {date} まで保持されます。",
   "anetComponents.core.backup.kept": "以前のバージョン {version} は保持されています。",
@@ -215,9 +217,9 @@ const jaJP: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "ローカルコアが停止し、以前のバージョン {version} が「アプリケーション」フォルダーに戻されて起動されます。",
   "anetComponents.core.restore.secrets":
-    "保存されたキーのファイルは移行前の状態に戻されます。それ以降にペアリングしたカードや入力したキーは、以前のバージョンでは認識されません。",
+    "保存されたキーのファイルは移行前の状態に戻ります。それ以降にペアリングしたカードや入力したキーは、以前のバージョンでは認識されません。",
   "anetComponents.core.restore.noSecrets":
-    "保存されたキーのコピーは保持されていません。キーはキーチェーンに移動されたため、以前のバージョンではカードの再ペアリングとプロバイダーのキーの再入力が必要です。",
+    "キーはキーチェーンに移動されており、コピーは保持されていません。以前のバージョンではカードの再ペアリングとプロバイダーのキーの再入力が必要です。",
   "anetComponents.core.restore.confirm": "復元",
   "anetComponents.core.result.start": "ローカルコアを起動しました。",
   "anetComponents.core.result.stop": "ローカルコアを停止しました。",
@@ -947,6 +949,7 @@ const jaJP: Record<string, string> = {
   "chat.plan.removeMarker": "次回の送信からプランを外す",
   "common.confirm": "確認",
   "common.more": "その他",
+  "common.moreInfo": "詳細",
   "common.refresh": "更新",
   "common.open": "開く",
   "common.save": "保存",
@@ -7799,7 +7802,7 @@ const jaJP: Record<string, string> = {
   "anetLink.connection.nodeStopped": "停止中",
   "anetLink.offline.notInstalled.title": "ANet Inbox がインストールされていません",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox は、このコンピューターを ANet デバイスおよびエージェントと接続します。次のコマンドでインストールしてください。ログイン時の自動起動も設定されます。",
+    "このコンピューターを ANet デバイスおよびエージェントと接続します。次のコマンドで ANet Inbox をインストールし、ログイン時に起動するよう設定します。",
   "anetLink.offline.notInstalled.running":
     "ANet Inbox がインストール済みの場合は、{command} で起動してください。",
   "anetLink.offline.copyCommand": "コマンドをコピー",
@@ -7864,7 +7867,7 @@ const jaJP: Record<string, string> = {
   "anetLink.answer.unknown": "このリクエストは存在しません。",
   "anetLink.answer.needsConfirmation": "このリクエストを許可するには確認が必要です。",
   "anetLink.answer.remoteHighRisk":
-    "リモートコントロールでは高リスクのリクエストを許可できません。コンピューター本体、または ANet Inbox とペアリングされたスマートフォンやコンピューターで許可してください。",
+    "リモートコントロールでは高リスクのリクエストを許可できません。コンピューター本体またはペアリング済みデバイスで許可してください。",
   "anetLink.answer.refused": "ANet Inbox は回答を受け付けませんでした（{reason}）。",
   "anetLink.answer.failed": "回答を送信できませんでした。もう一度お試しください。",
   "anetLink.conversations.title": "会話",
@@ -7900,7 +7903,7 @@ const jaJP: Record<string, string> = {
   "anetLink.compose.tooLong": "メッセージが {max} 文字を超えています。",
   "anetLink.permissionBridge.setting": "ANet Inbox 経由で権限リクエストを自分のデバイスに送信する",
   "anetLink.permissionBridge.settingDescription":
-    "エージェントが権限を求めると、リクエストは ANet Inbox とペアリングされたデバイスにも送信され、最初の回答が適用されます。デバイスでは 1 回だけ許可するか、拒否できます。ANet Inbox がない場合、この設定は効果がありません。",
+    "権限リクエストは ANet Inbox とペアリングされたデバイスにも送信され、最初の回答が適用されます。デバイスでは 1 回のみ許可するか拒否できます。ANet Inbox が必要です。",
   "anetLink.permissionBridge.saveError": "設定を保存できませんでした。",
   "anetLink.permissionBridge.allowed":
     "{tool} の権限は ANet Inbox 経由で {device} により 1 回だけ許可されました。",

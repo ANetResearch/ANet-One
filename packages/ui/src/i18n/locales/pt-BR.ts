@@ -9,23 +9,23 @@ const ptBR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "Componentes",
   "anetComponents.description":
-    "Programas incluídos no ANet One que conectam este computador à rede ANet. São instalados para o usuário atual e não exigem direitos de administrador.",
+    "Programas incluídos que conectam este computador à rede ANet; instalados por usuário, sem direitos de administrador.",
   "anetComponents.loading": "Lendo os componentes instalados",
   "anetComponents.loadFailed": "Não é possível ler o estado dos componentes ({reason}).",
   "anetComponents.retry": "Verificar novamente",
   "anetComponents.availability.notIncluded":
-    "Esta compilação do ANet One não inclui componentes do ANet. Os componentes instalados anteriormente são listados abaixo.",
+    "Esta compilação não inclui componentes do ANet; os componentes instalados anteriormente são listados abaixo.",
   "anetComponents.availability.unsupported":
     "Os componentes do ANet não estão disponíveis neste sistema.",
   "anetComponents.availability.invalid":
     "Não é possível ler a lista de componentes desta compilação ({detail}).",
   "anetComponents.automatic.label": "Instalar e atualizar os componentes do ANet automaticamente",
   "anetComponents.automatic.description":
-    "Os componentes incluídos são instalados em segundo plano quando o ANet One é iniciado pela primeira vez e após uma atualização que inclua versões mais recentes. Um componente desinstalado aqui não é instalado novamente de forma automática.",
+    "Instalados na primeira inicialização e após atualizações com versões mais recentes. Componentes desinstalados aqui não são reinstalados.",
   "anetComponents.about.anet":
-    "O daemon anet fornece a este computador sua identidade na rede ANet e transporta mensagens assinadas entre agentes e dispositivos.",
+    "Daemon que fornece a identidade deste computador na rede ANet e a troca de mensagens assinadas entre agentes e dispositivos.",
   "anetComponents.about.anet-inbox":
-    "O ANet Inbox conecta os agentes deste computador aos seus dispositivos: avisos, solicitações de decisão e tarefas.",
+    "Conecta os agentes deste computador aos dispositivos pareados para avisos, solicitações de decisão e tarefas.",
   "anetComponents.state.unsupported": "Não disponível neste sistema",
   "anetComponents.state.not-carried": "Não instalado; não incluído nesta compilação",
   "anetComponents.state.not-installed": "Não instalado; a versão {carried} está incluída",
@@ -47,7 +47,7 @@ const ptBR: Record<string, string> = {
   "anetComponents.action.uninstall": "Desinstalar",
   "anetComponents.uninstall.title": "Desinstalar {name}?",
   "anetComponents.uninstall.anet":
-    "O programa é movido para {path}. Os dados do nó em ~/.anet são mantidos, e um daemon em execução continua até ser interrompido. O ANet Inbox e o núcleo local usam o daemon anet.",
+    "O programa é movido para {path}. Os dados do nó em ~/.anet são mantidos, e um daemon em execução continua até ser interrompido. O ANet Inbox e o núcleo local dependem dele.",
   "anetComponents.uninstall.anet-inbox":
     "O ANet Inbox retira suas capacidades e deixa de ser iniciado no login. O programa é movido para {path}; seus dados em ~/.anet-inbox são mantidos.",
   "anetComponents.uninstall.noReinstall": "Ele não é instalado novamente de forma automática.",
@@ -129,6 +129,8 @@ const ptBR: Record<string, string> = {
     "um núcleo local mais recente foi registrado por outra cópia do ANet One",
   "anetComponents.code.not-present": "ausente",
   "anetComponents.code.no-answer": "o núcleo local não respondeu",
+  "anetComponents.code.other-instance": "outro processo do núcleo local mantém o bloqueio",
+  "anetComponents.code.restarted": "reiniciado",
   "anetComponents.code.exited": "o núcleo local foi encerrado",
   "anetComponents.code.kickstart-failed": "o launchd não conseguiu iniciar o núcleo local",
   "anetComponents.code.bootstrap-failed": "o launchd não conseguiu carregar o núcleo local",
@@ -178,7 +180,7 @@ const ptBR: Record<string, string> = {
   "anetComponents.notice.dismiss": "Fechar",
   "anetComponents.core.name": "Núcleo local",
   "anetComponents.core.description":
-    "Os serviços locais do ANet One: dispositivos, modelos locais, dados e o nó anet deste computador. Eles são executados em segundo plano como parte do ANet One, inclusive quando nenhuma janela está aberta.",
+    "Serviço em segundo plano para dispositivos, modelos locais, dados e o nó anet; executado mesmo sem janelas abertas.",
   "anetComponents.core.state.unsupported": "Não disponível neste sistema",
   "anetComponents.core.state.not-included": "Não incluído nesta compilação",
   "anetComponents.core.state.stopped": "Parado",
@@ -197,17 +199,16 @@ const ptBR: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "O acesso à rede local não é permitido. Os cartões nesta rede não conseguem acessar este computador.",
   "anetComponents.core.permission.keychain":
-    "O chaveiro está bloqueado. As chaves armazenadas ficam disponíveis depois que você fizer login neste Mac.",
+    "O chaveiro está bloqueado; as chaves armazenadas ficam disponíveis após o login neste Mac.",
   "anetComponents.core.permission.other": "A permissão {id} é necessária.",
   "anetComponents.core.openSettings": "Abrir os Ajustes do Sistema",
   "anetComponents.core.standaloneNote":
-    "Há uma versão anterior dos serviços locais na pasta Aplicativos ({path}). O ANet One usa o núcleo local incluído e não inicia a versão anterior.",
+    "Há uma versão anterior em {path}. O ANet One usa o núcleo local incluído e não a inicia.",
   "anetComponents.core.restoredNote":
-    "A versão anterior na pasta Aplicativos ({path}) está em uso. Para voltar ao núcleo local incluído no ANet One, escolha Usar o núcleo local novamente.",
-  "anetComponents.core.keepRunning":
-    "Manter os serviços locais em execução quando o ANet One estiver fechado",
+    "A versão anterior em {path} está em uso. Escolha Usar o núcleo local novamente para voltar.",
+  "anetComponents.core.keepRunning": "Manter em execução quando o ANet One estiver fechado",
   "anetComponents.core.keepRunning.description":
-    "Cartões e telefones podem usar este computador enquanto o ANet One está fechado, e os serviços locais são iniciados no login. Quando esta opção está desativada, os serviços locais são interrompidos quando o ANet One é encerrado e iniciados novamente com o ANet One.",
+    "Inicia no login e atende cartões e telefones enquanto o ANet One está fechado. Quando desativado, para e inicia junto com o ANet One.",
   "anetComponents.core.lastSetup": "Etapas da última configuração",
   "anetComponents.core.backup.until": "A versão anterior {version} é mantida até {date}.",
   "anetComponents.core.backup.kept": "A versão anterior {version} é mantida.",
@@ -216,9 +217,9 @@ const ptBR: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "O núcleo local é interrompido, e a versão anterior {version} é recolocada na pasta Aplicativos e aberta.",
   "anetComponents.core.restore.secrets":
-    "O arquivo com as chaves armazenadas é restaurado como estava antes da transferência. A versão anterior não conhece os cartões pareados nem as chaves informadas desde então.",
+    "O arquivo de chaves armazenadas volta ao estado anterior à transferência; a versão anterior não conhece os cartões pareados nem as chaves informadas desde então.",
   "anetComponents.core.restore.noSecrets":
-    "Nenhuma cópia das chaves armazenadas foi mantida. Como as chaves foram movidas para o chaveiro, a versão anterior exige que os cartões sejam pareados novamente e que as chaves dos provedores sejam informadas novamente.",
+    "Nenhuma cópia das chaves armazenadas foi mantida, pois elas foram movidas para o chaveiro; a versão anterior exige parear os cartões e informar as chaves dos provedores novamente.",
   "anetComponents.core.restore.confirm": "Restaurar",
   "anetComponents.core.result.start": "O núcleo local foi iniciado.",
   "anetComponents.core.result.stop": "O núcleo local foi interrompido.",
@@ -1226,6 +1227,7 @@ const ptBR: Record<string, string> = {
   "chat.plan.removeMarker": "Remover o Plano do próximo envio",
   "common.confirm": "Confirmar",
   "common.more": "Mais",
+  "common.moreInfo": "Mais informações",
   "common.refresh": "Atualizar",
   "common.open": "Abrir",
   "common.save": "Salvar",
@@ -8247,7 +8249,7 @@ const ptBR: Record<string, string> = {
   "anetLink.connection.nodeStopped": "Parado",
   "anetLink.offline.notInstalled.title": "O ANet Inbox não está instalado",
   "anetLink.offline.notInstalled.description":
-    "O ANet Inbox conecta este computador aos seus dispositivos ANet e agentes. Instale-o com o comando a seguir, que também o inicia no login.",
+    "Conecta este computador aos dispositivos e agentes ANet. O comando abaixo instala o ANet Inbox e o inicia no login.",
   "anetLink.offline.notInstalled.running":
     "Se o ANet Inbox já estiver instalado, inicie-o com {command}.",
   "anetLink.offline.copyCommand": "Copiar o comando",
@@ -8312,7 +8314,7 @@ const ptBR: Record<string, string> = {
   "anetLink.answer.needsConfirmation":
     "Esta solicitação precisa ser confirmada antes de ser permitida.",
   "anetLink.answer.remoteHighRisk":
-    "Solicitações de alto risco não podem ser permitidas pelo controle remoto. Permita esta solicitação no próprio computador ou em um telefone ou computador pareado com o ANet Inbox.",
+    "Solicitações de alto risco não podem ser permitidas pelo controle remoto. Permita a solicitação no computador ou em um dispositivo pareado.",
   "anetLink.answer.refused": "O ANet Inbox não aceitou a resposta ({reason}).",
   "anetLink.answer.failed": "Não foi possível enviar a resposta. Tente novamente.",
   "anetLink.conversations.title": "Conversas",
@@ -8349,7 +8351,7 @@ const ptBR: Record<string, string> = {
   "anetLink.permissionBridge.setting":
     "Oferecer solicitações de permissão aos meus dispositivos pelo ANet Inbox",
   "anetLink.permissionBridge.settingDescription":
-    "Quando um agente solicita permissão, a solicitação também é enviada aos dispositivos pareados com o ANet Inbox, e a primeira resposta é aplicada. Os dispositivos podem permitir uma vez ou negar. Sem o ANet Inbox, esta configuração não tem efeito.",
+    "As solicitações de permissão também vão para os dispositivos pareados com o ANet Inbox; vale a primeira resposta. Os dispositivos só podem permitir uma vez ou negar. Requer o ANet Inbox.",
   "anetLink.permissionBridge.saveError": "Não foi possível salvar a configuração.",
   "anetLink.permissionBridge.allowed":
     "A permissão para {tool} foi concedida uma vez em {device} pelo ANet Inbox.",

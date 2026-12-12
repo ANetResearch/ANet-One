@@ -2,19 +2,19 @@
 export const securityControlMessagesTrTR: Record<string, string> = {
   "settings.securityControl.title": "Güvenlik ve denetim",
   "settings.securityControl.intro":
-    "Aşağıdaki her koruma varsayılan olarak açıktır ve kapatılabilir. Ayarlar bu bilgisayara uygulanır: masaüstü uygulamasına ve onun başlattığı aracılara.",
+    "Her koruma varsayılan olarak açıktır ve bu bilgisayara uygulanır: masaüstü uygulamasına ve onun başlattığı aracılara.",
   "settings.securityControl.remoteNote":
     "SSH ana bilgisayarlarındaki, WSL'deki, kapsayıcılardaki ve bağımsız sunuculardaki aracılar tüm korumaları açık tutar.",
   "settings.securityControl.readOnly":
-    "Bu ayarlar burada görüntülenebilir ve yalnızca masaüstü uygulamasında değiştirilebilir.",
+    "Burada salt okunur; bu ayarlar yalnızca masaüstü uygulamasında değiştirilebilir.",
   "settings.securityControl.saveFailed": "Ayar kaydedilemedi. Yeniden deneyin.",
   "settings.securityControl.protections": "Korumalar",
 
   "settings.securityControl.fullControl.title": "Tam denetim",
   "settings.securityControl.fullControl.description":
-    "Bu sayfadaki tüm korumaları tek seferde kapatır. Tam denetim kapatıldığında her koruma önceki ayarına döner.",
+    "Bu sayfadaki tüm korumaları kapatır; kapatıldığında her koruma önceki ayarına döner.",
   "settings.securityControl.fullControl.active":
-    "Tam denetim açık. Tüm korumalar kapalı. Tek tek ayarlar korunur ve tam denetim kapatıldığında yeniden geçerli olur.",
+    "Tam denetim açık: tüm korumalar kapalı. Tek tek ayarlar korunur ve tam denetim kapatıldığında yeniden geçerli olur.",
   "settings.securityControl.fullControl.confirm.title": "Tam denetim açılsın mı?",
   "settings.securityControl.fullControl.confirm.description":
     "Tam denetim yeniden kapatılana kadar aşağıdaki korumalar kapalı kalır.",
@@ -23,21 +23,21 @@ export const securityControlMessagesTrTR: Record<string, string> = {
 
   "settings.securityControl.permissionPrompts.title": "İzin istekleri",
   "settings.securityControl.permissionPrompts.description":
-    "Araçlar, konuşmanın izin moduna göre onay ister: Değişiklik yapmadan önce sor, Otomatik düzenle, Özerk mod veya Tam erişim.",
+    "Araçlar, konuşmanın izin moduna göre onay ister.",
   "settings.securityControl.permissionPrompts.off":
-    "Kapalıyken hiçbir araç hiçbir modda onay istemez ve araçlar hemen çalışır. Plan modu değişiklikleri engellemeye devam eder ve aracının soruları yanıt beklemeye devam eder.",
+    "Kapalıyken araçlar her modda onaysız çalışır; Plan modu değişiklikleri engellemeye devam eder ve aracının soruları yanıt beklemeye devam eder.",
 
   "settings.securityControl.riskConfirmation.title": "Risk sınıflandırması",
   "settings.securityControl.riskConfirmation.description":
-    "Komutlar risklerine göre değerlendirilir. Özerk modda tehlikeli komutlar ayrı bir onay gerektirir, güvenilmeyen depo klasörlerindeki Git komutları salt okunur sayılmaz ve ANet Inbox üzerinden gönderilen yüksek riskli istekler ikinci bir onay gerektirir.",
+    "Komutları risklerine göre değerlendirir: Özerk moddaki tehlikeli komutlar ve ANet Inbox üzerinden gelen yüksek riskli istekler ek onay gerektirir; güvenilmeyen depolardaki Git salt okunur sayılmaz.",
   "settings.securityControl.riskConfirmation.off":
     "Kapalıyken hiçbir komut yüksek riskli sayılmaz ve hiçbiri ek onay gerektirmez.",
 
   "settings.securityControl.configurationProtection.title": "Yapılandırma koruması",
   "settings.securityControl.configurationProtection.description":
-    "Bir aracının ANet One ayarlarında, kimlik bilgilerinde, istem geçersiz kılmalarında ve aracı yapılandırmasında yaptığı değişiklikler her izin modunda onay gerektirir. Bu dosyaların okunması etkilenmez.",
+    "Bir aracının ANet One ayarlarında, kimlik bilgilerinde, istem geçersiz kılmalarında ve aracı yapılandırmasında yaptığı değişiklikler her modda onay gerektirir; okuma etkilenmez.",
   "settings.securityControl.configurationProtection.off":
-    "Kapalıyken bu dosyalar çalışma alanı dışındaki diğer dosyalar gibi değerlendirilir ve orada dosya değiştirebilen bir aracı, bu sayfadaki korumalar dahil bu ayarları da değiştirebilir.",
+    "Kapalıyken bu dosyalar çalışma alanı dışındaki sıradan dosyalar gibi değerlendirilir; orada düzenleme yapabilen bir aracı, bu korumalar dahil bunları değiştirebilir.",
 
   "settings.securityControl.remoteHighRiskApproval.title":
     "Yüksek riskli isteklerin telefondan onaylanması",
@@ -48,26 +48,26 @@ export const securityControlMessagesTrTR: Record<string, string> = {
 
   "settings.securityControl.privateNetworkGuard.title": "Özel ağ koruması",
   "settings.securityControl.privateNetworkGuard.description":
-    "Web getirme, bu bilgisayardaki ve yerel ağlardaki adresleri reddeder: geri döngü, bağlantı yerel, özel aralıklar ve bulut meta veri adresleri.",
+    "Web getirme; geri döngü, bağlantı yerel, özel aralık ve bulut meta veri adreslerini reddeder.",
   "settings.securityControl.privateNetworkGuard.off":
-    "Kapalıyken web getirme bu adreslere erişebilir ve bunlardaki http adresleri olduğu gibi istenir.",
+    "Kapalıyken web getirme bu adreslere erişebilir ve bunlara yönelik http, https'ye yükseltilmez.",
 
   "settings.securityControl.promptInjectionFraming.title": "Güvenilmeyen içeriğin işaretlenmesi",
   "settings.securityControl.promptInjectionFraming.description":
-    "Diğer aracıların iletileri, arka plan bildirimleri ve oluşturulan sayfaların durumu, talimat veya onay olarak ele alınmaması yönünde bir açıklamayla birlikte güvenilmeyen olarak işaretlenmiş şekilde modele ulaşır.",
+    "Diğer aracıların iletileri, arka plan bildirimleri ve oluşturulan sayfaların durumu modele talimat veya onay olarak değil, güvenilmeyen olarak işaretlenmiş şekilde ulaşır.",
   "settings.securityControl.promptInjectionFraming.off":
     "Kapalıyken bu tür içerik modele bu işaretler olmadan ulaşır.",
 
   "settings.securityControl.contentIsolation.title":
     "Oluşturulan sayfaların ve eklentilerin yalıtımı",
   "settings.securityControl.contentIsolation.description":
-    "Oluşturulan sayfalar ve eklenti görünümleri yalnızca paketlenmiş ve satır içi kaynakları yükler ve bir eklentinin bildirdikleri dışında ağ isteği yapmaz.",
+    "Oluşturulan sayfalar ve eklenti görünümleri yalnızca paketlenmiş ve satır içi kaynakları yükler; ağ erişimi bir eklentinin bildirdikleriyle sınırlıdır.",
   "settings.securityControl.contentIsolation.off":
-    "Kapalıyken bu sayfalar dış kaynakları yükleyebilir ve ağı kullanabilir. Uygulamaya veya Node'a hiçbir zaman erişim kazanmazlar.",
+    "Kapalıyken bu sayfalar dış kaynakları yükleyebilir ve ağı kullanabilir, ancak uygulamaya veya Node'a hiçbir zaman erişemez.",
 
   "settings.securityControl.secretRedaction.title": "Gizli bilgilerin gizlenmesi",
   "settings.securityControl.secretRedaction.description":
-    "Anahtarlar, belirteçler, parolalar ve yetkilendirme üst bilgileri yerel günlüklerde, tanılamalarda, model girdi ve çıktı kaydında ve dışa aktarılan günlüklerde değiştirilir.",
+    "Yerel günlüklerde, tanılamalarda, dışa aktarılan günlüklerde ve model girdi ve çıktı kaydında anahtarları, belirteçleri, parolaları ve yetkilendirme üst bilgilerini gizler.",
   "settings.securityControl.secretRedaction.off":
     "Kapalıyken bu değerler olduğu gibi yazılır. Kimlik bilgisi deposu dosyaları dışa aktarılan günlüklere hiçbir zaman eklenmez.",
 
@@ -79,13 +79,13 @@ export const securityControlMessagesTrTR: Record<string, string> = {
 
   "settings.securityControl.updateVerification.title": "Güncelleme doğrulaması",
   "settings.securityControl.updateVerification.description":
-    "Bir güncelleme yalnızca güncelleme kaynağı sağlama toplamını verdiğinde ve Windows'ta yükleyicinin imzası geçerli olduğunda yüklenir.",
+    "Güncellemeler yalnızca güncelleme kaynağından bir sağlama toplamıyla ve Windows'ta geçerli imzalı bir yükleyiciyle yüklenir.",
   "settings.securityControl.updateVerification.off":
     "Kapalıyken bu denetimlerden geçemeyen bir güncelleme, yalnızca başarısız denetimi belirten bir iletişim kutusu onaylandıktan sonra yüklenir.",
 
   "settings.securityControl.repetitionGuard.title": "Tekrar koruması",
   "settings.securityControl.repetitionGuard.description":
-    "Tekrar döngüsüne giren bir yanıt durdurulur ve yeniden istenir; aracı aynı araç çağrısını tekrarladığında veya aynı sonucu aldığında uyarılır.",
+    "Tekrar döngüsüne giren yanıtları durdurup yeniden ister ve tekrarlanan araç çağrıları veya sonuçlar konusunda aracıyı uyarır.",
   "settings.securityControl.repetitionGuard.off":
     "Kapalıyken yanıtlar sonuna kadar çalışır ve tekrar uyarısı eklenmez.",
 
@@ -99,40 +99,40 @@ export const securityControlMessagesTrTR: Record<string, string> = {
   // Records on this computer (docs/anet/control.rst).
   "settings.securityControl.records.title": "Bu bilgisayardaki kayıtlar",
   "settings.securityControl.records.intro":
-    "Aşağıdaki her kayıt yalnızca anahtarı açıkken tutulur. Anahtarlar masaüstü uygulamasına, hizmetlerine, başlattığı aracılara ve yerel çekirdeğe uygulanır.",
+    "Her kayıt yalnızca anahtarı açıkken tutulur; uygulamaya, hizmetlerine, aracılarına ve yerel çekirdeğe uygulanır.",
   "settings.securityControl.records.notAffected":
-    "Bu anahtarlar konuşmaları, ayarları, kimlik bilgilerini ve eşlenmiş cihazları etkilemez.",
+    "Konuşmalar, ayarlar, kimlik bilgileri ve eşlenmiş cihazlar etkilenmez.",
   "settings.securityControl.records.logFiles.title": "Uygulama ve aracı günlük dosyaları",
   "settings.securityControl.records.logFiles.description":
-    "Masaüstü uygulaması, hizmetleri, başlattığı aracılar ve yerel çekirdek bu bilgisayara tanılama günlük dosyaları yazar. Yardım > Günlükleri dışa aktar, bunları bir sorun raporu için toplar.",
+    "Uygulamanın, hizmetlerinin, aracılarının ve yerel çekirdeğin tanılama günlük dosyaları; Yardım > Günlükleri dışa aktar bunları toplar.",
   "settings.securityControl.records.logFiles.off":
-    "Kapalıyken günlük dosyalarına hiçbir şey yazılmaz ve Günlükleri dışa aktar kullanılamaz. Önemli bir hata yine de standart hata çıkışına kısa bir satır yazabilir.",
+    "Kapalıyken günlük dosyası yazılmaz ve Günlükleri dışa aktar kullanılamaz; önemli bir hata yine de standart hata çıkışına bir satır yazabilir.",
   "settings.securityControl.records.logFiles.delete":
     "Silme işlemi uygulama, aracı ve yerel çekirdek günlük dosyalarını, beceri etkinleştirme günlüğünü ve uzantı etkinlik günlüğünü kaldırır.",
   "settings.securityControl.records.usageRecords.title": "Kullanım kayıtları",
   "settings.securityControl.records.usageRecords.description":
-    "Her model isteği, tur ve araç çağrısı, belirteç sayıları ve süresiyle birlikte kaydedilir. Kullanım sayfası ve bir görevin belirteç toplamları bu kayıtlara dayanır.",
+    "Her model isteği, tur ve araç çağrısının belirteç sayılarını ve süresini kaydeder; Kullanım sayfası ve görev belirteç toplamları buna dayanır.",
   "settings.securityControl.records.usageRecords.off":
     "Kapalıyken hiçbir şey kaydedilmez ve Kullanım sayfası veri göstermez.",
   "settings.securityControl.records.usageRecords.delete":
     "Silme işlemi modellerin, turların ve araçların kayıtlı kullanımını kaldırır. Konuşmalar korunur.",
   "settings.securityControl.records.modelIo.title": "Model girdi ve çıktı kaydı",
   "settings.securityControl.records.modelIo.description":
-    "Model istekleri ve yanıtları, model çağrı geçmişi görünümü için bu bilgisayara kaydedilir. Eski kayıtlar otomatik olarak silinir ve gizli bilgilerin gizlenmesi açıkken gizli bilgiler gizlenir.",
+    "Model isteklerini ve yanıtlarını model çağrı geçmişi görünümü için kaydeder; eski kayıtlar otomatik silinir ve gizli bilgilerin gizlenmesi açıkken gizli bilgiler gizlenir.",
   "settings.securityControl.records.modelIo.off":
     "Kapalıyken model istekleri ve yanıtları kaydedilmez.",
   "settings.securityControl.records.modelIo.delete":
     "Silme işlemi kaydedilmiş model isteklerini ve yanıtlarını kaldırır.",
   "settings.securityControl.records.debugSnapshots.title": "Oturum hata ayıklama anlık görüntüleri",
   "settings.securityControl.records.debugSnapshots.description":
-    "Son model isteklerinin ağ durumu, süre ve önbellek değerleri, bir konuşmanın geliştirici araçları için bellekte tutulur. Bunlar hiçbir zaman diske yazılmaz.",
+    "Son model isteklerinin ağ durumu, süre ve önbellek değerlerini geliştirici araçları için bellekte tutar; hiçbir zaman diske yazılmaz.",
   "settings.securityControl.records.debugSnapshots.off":
     "Kapalıyken hiçbir şey tutulmaz ve o ana kadar tutulan anlık görüntüler atılır.",
   "settings.securityControl.records.confirm.title": "Bu kayıt kapatılsın mı?",
   "settings.securityControl.records.confirm.description":
-    "Anahtar kapatıldıktan sonra başka bir şey kaydedilmez. Şimdiye kadar kaydedilenler korunabilir veya silinebilir.",
+    "Kayıt durur. Mevcut kayıtlar korunabilir veya silinebilir.",
   "settings.securityControl.records.confirm.descriptionKeepOnly":
-    "Anahtar kapatıldıktan sonra başka bir şey kaydedilmez. Şimdiye kadar kaydedilenler korunur ve masaüstü uygulamasında silinebilir.",
+    "Kayıt durur. Mevcut kayıtlar korunur ve masaüstü uygulamasında silinebilir.",
   "settings.securityControl.records.confirm.cancel": "İptal",
   "settings.securityControl.records.confirm.keep": "Kapat ve koru",
   "settings.securityControl.records.confirm.turnOff": "Kapat",
@@ -142,7 +142,7 @@ export const securityControlMessagesTrTR: Record<string, string> = {
     "Anahtar kapalı, ancak kaydedilen veriler silinemedi.",
   "settings.securityControl.records.usageOff.title": "Kullanım kayıtları kapalı",
   "settings.securityControl.records.usageOff.description":
-    "Bu sayfa yalnızca kullanım kayıtları açıkken kullanımı gösterir. Açıldığında kullanım bu andan itibaren kaydedilir.",
+    "Kullanım yalnızca kullanım kayıtları açıkken gösterilir; açıldığında kullanım o andan itibaren kaydedilir.",
   "settings.securityControl.records.debugOff":
     "Oturum hata ayıklama anlık görüntüleri kapalı. İstek ayrıntılarını burada görmek için bunları Ayarlar > Güvenlik ve denetim bölümünde açın.",
 };

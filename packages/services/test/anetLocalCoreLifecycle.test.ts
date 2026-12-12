@@ -109,6 +109,8 @@ interface MacOptions {
   readonly gatewayStuck?: boolean;
   /** 数据目录中没有 secrets.json。 */
   readonly noSecrets?: boolean;
+  /** launchd 启动的核心进程在运行却不应答：第一次（"once"，kickstart -k 之后正常）或一直（"always"）。 */
+  readonly coreHangs?: "once" | "always";
 }
 
 interface Launchd {
@@ -143,6 +145,8 @@ interface Mac {
   /** 加在 Date.now() 上的毫秒数（模拟时间流逝）。 */
   clockOffset: number;
   maxServing: number;
+  /** 不应答的核心已出现过几次（coreHangs）。 */
+  hangs: number;
   options: MacOptions;
   host: ANetComponentsHost;
 }
@@ -180,6 +184,15 @@ async function launchCore(mac: Mac, executable: string, how: "launchd" | "open")
   if (how === "launchd" && mac.options.coreCrashes && executable === mac.carriedExe) {
     mac.launchd.lastExit = 1;
     return false;
+  }
+  if (
+    how === "launchd" &&
+    executable === mac.carriedExe &&
+    (mac.options.coreHangs === "always" || (mac.options.coreHangs === "once" && mac.hangs === 0))
+  ) {
+    mac.hangs += 1;
+    mac.launchd.pid = 4000 + mac.hangs;
+    return true;
   }
   if (guarded && mac.serving.size > 0) {
     if (how === "launchd") mac.launchd.lastExit = 0;
@@ -266,12 +279,20 @@ async function launchctl(mac: Mac, args: readonly string[]): Promise<ANetCompone
       launchd.loaded = false;
       launchd.pid = null;
       return ok();
-    case "kickstart":
-      if (target !== TARGET) return fail(64, "bad target");
+    case "kickstart": {
+      const restart = target === "-k";
+      const service = restart ? plistPath : target;
+      if (service !== TARGET) return fail(64, "bad target");
       if (!launchd.loaded) return fail(113, "Could not find service");
+      if (restart && launchd.pid !== null) {
+        // -k：launchd 结束这个任务自己的进程。
+        if (launchd.program) await stopCore(mac, launchd.program);
+        launchd.pid = null;
+      }
       if (launchd.pid === null && launchd.program)
         await launchCore(mac, launchd.program, "launchd");
       return ok();
+    }
     default:
       return fail(64, "usage");
   }
@@ -319,6 +340,7 @@ async function makeMac(options: MacOptions = {}): Promise<Mac> {
     pids: new Map(),
     clockOffset: 0,
     maxServing: 0,
+    hangs: 0,
     options,
     host: undefined as unknown as ANetComponentsHost,
   };
@@ -740,6 +762,30 @@ describe.skipIf(isWindows)("local core lifecycle (simulated launchd, temporary h
     });
     mac.launchd.pid = 999;
     expect((await mac.host.service.getStatus()).core.state).toBe("starting");
+  });
+
+  it("restarts a core whose process runs but does not answer", async () => {
+    const mac = await makeMac({ coreHangs: "once" });
+    const activity = await mac.host.runAutomatic();
+    expect(activity?.items[0]).toMatchObject({ id: "anet-local", state: "done" });
+    expect(commands(mac)).toContain(`/bin/launchctl kickstart -k ${TARGET}`);
+    expect(mac.hangs).toBe(1);
+    expect((await mac.host.service.getStatus()).core).toMatchObject({ state: "running" });
+  });
+
+  it("reports a silent core with its process and the holder of the lock", async () => {
+    const mac = await makeMac({ coreHangs: "always" });
+    await writeFile(
+      join(mac.home, ".anet-local", "run", "anet-local.lock"),
+      JSON.stringify({ pid: 555, version: "0.3.0", mode: "background", executable: "/old/ANetLocal" }) + "\n",
+    );
+    const activity = await mac.host.runAutomatic();
+    expect(activity?.items[0]).toMatchObject({ id: "anet-local", state: "failed" });
+    const core = (await mac.host.service.getStatus()).core;
+    // 不再一直显示「正在启动」：最近的设置失败时给出原因。
+    expect(core.state).toBe("failed");
+    expect(core.failure?.code).toBe("other-instance");
+    expect(core.failure?.detail).toMatch(/^pid 4002; restarted; lock: pid 555, 0\.3\.0, \/old\/ANetLocal$/);
   });
 
   it("reports a missing permission and opens its System Settings pane", async () => {

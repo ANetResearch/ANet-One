@@ -1,14 +1,16 @@
 import { RefreshCw, Settings2 } from "lucide-react";
 import { requestANetPageOpen } from "@/anet-link/index.js";
 import type { ANetLocalCore, ANetLocalOffline } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { StatusDot } from "@/settings/StatusDot.js";
 
 /**
- * 本机核心没有运行、本系统没有本机核心或核心不应答时的说明。只给出能用的操作：再次检查，以及在
- * 电脑上打开「组件」分区（本机核心的状态与启动在那里）。
+ * 本机核心没有运行、本系统没有本机核心或核心不应答时的状态卡片。标题给出状态，原因说明放在标题旁的
+ * (i) 中；核心不应答时的具体原因仍直接显示。只给出能用的操作：再次检查，以及在电脑上打开「组件」分区
+ * （本机核心的状态与启动在那里）。
  */
 export function ANetLocalOfflineNotice({
   offline,
@@ -27,9 +29,10 @@ export function ANetLocalOfflineNotice({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <StatusDot tone="red" />
-          {intl.formatMessage({ id: `${prefix}.title` })}
+          <TitleWithHint hint={intl.formatMessage({ id: `${prefix}.description` })}>
+            {intl.formatMessage({ id: `${prefix}.title` })}
+          </TitleWithHint>
         </CardTitle>
-        <CardDescription>{intl.formatMessage({ id: `${prefix}.description` })}</CardDescription>
       </CardHeader>
       {offline.state === "unsupported" ? null : (
         <CardContent className="flex flex-col gap-3">
@@ -75,7 +78,7 @@ export function ANetLocalOfflineNotice({
   );
 }
 
-/** 应答的本机核心早于本机核心接口 1.0：说明哪些功能暂不可用。 */
+/** 应答的本机核心早于本机核心接口 1.0：一行提示部分功能不可用，具体哪些功能放在 (i) 中。 */
 export function ANetLocalOlderNotice({ core }: { core: ANetLocalCore }) {
   const { intl } = useANetOneIntl();
   if (core.api !== null) return null;
@@ -84,12 +87,15 @@ export function ANetLocalOlderNotice({ core }: { core: ANetLocalCore }) {
       className="rounded-lg border border-border bg-surface px-3 py-2 text-ui-sm text-foreground-subtle"
       data-testid="anet-local-older"
     >
-      {intl.formatMessage(
-        { id: "anetServices.older.notice" },
-        {
-          version: core.version || intl.formatMessage({ id: "anetServices.older.unknownVersion" }),
-        },
-      )}
+      <TitleWithHint hint={intl.formatMessage({ id: "anetServices.older.features" })}>
+        {intl.formatMessage(
+          { id: "anetServices.older.notice" },
+          {
+            version:
+              core.version || intl.formatMessage({ id: "anetServices.older.unknownVersion" }),
+          },
+        )}
+      </TitleWithHint>
     </p>
   );
 }

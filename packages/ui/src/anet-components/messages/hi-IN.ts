@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesHiIN: Record<string, string> = {
   "anetComponents.agents.title": "एजेंट कनेक्शन",
   "anetComponents.agents.description":
-    "इस कंप्यूटर पर Claude Code को ANet Inbox से जोड़ता है। कुछ भी स्वचालित रूप से इंस्टॉल नहीं किया जाता: प्रत्येक बदलाव पूरा दिखाया जाता है और केवल पुष्टि के बाद किया जाता है।",
+    "इस कंप्यूटर पर Claude Code को ANet Inbox से जोड़ता है। प्रत्येक बदलाव पूरा दिखाया जाता है और केवल पुष्टि के बाद लागू होता है।",
   "anetComponents.agents.loading": "एजेंट कनेक्शन पढ़े जा रहे हैं",
   "anetComponents.agents.planning": "बदलाव तैयार किया जा रहा है",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesHiIN: Record<string, string> = {
     "ANet Inbox नहीं चल रहा है। इसके चलने तक Claude Code टर्मिनल में पूछता है।",
   "anetComponents.agents.switch.decisions": "पेयर किए गए डिवाइस पर निर्णय",
   "anetComponents.agents.switch.decisions.description":
-    "Claude Code के अनुमति अनुरोध, प्रश्न और प्लान स्वीकृतियाँ पेयर किए गए डिवाइस पर भेजी जाती हैं। उत्तर न मिलने पर Claude Code टर्मिनल में पूछता है।",
+    "अनुमति अनुरोध, प्रश्न और प्लान स्वीकृतियाँ पेयर किए गए डिवाइस पर जाती हैं; उत्तर न मिलने पर Claude Code टर्मिनल में पूछता है।",
   "anetComponents.agents.switch.progress": "प्रगति और संदेश",
   "anetComponents.agents.switch.progress.description":
-    "Claude Code सेशन का प्रत्येक टर्न अपने मुख्य चरणों और परिणाम के साथ एक कार्य बन जाता है, और स्वामी के संदेश सेशन तक पहुँचते हैं।",
+    "Claude Code का प्रत्येक टर्न मुख्य चरणों और परिणाम के साथ एक कार्य बनता है; स्वामी के संदेश सेशन तक पहुँचते हैं।",
   "anetComponents.agents.switch.tools": "एजेंट के लिए टूल",
   "anetComponents.agents.switch.tools.description":
-    "Claude Code के लिए ANet Inbox MCP सर्वर पंजीकृत करता है, ताकि एजेंट स्वयं सूचनाएँ भेज सके, प्रश्न पूछ सके और अपने कार्यों की जानकारी दे सके।",
+    "ANet Inbox MCP सर्वर पंजीकृत करता है, ताकि एजेंट सूचनाएँ भेज सके, प्रश्न पूछ सके और अपने कार्यों की जानकारी दे सके।",
   "anetComponents.agents.partial": "आंशिक रूप से इंस्टॉल",
   "anetComponents.agents.update.description":
     "इंस्टॉल किए गए कनेक्शन ANet Inbox के इस संस्करण के कनेक्शनों से भिन्न हैं।",

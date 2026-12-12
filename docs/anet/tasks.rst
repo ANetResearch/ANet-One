@@ -180,7 +180,11 @@ Applications
 Quiet hours
     For each class of device, the hours without alerts in this computer's
     time zone, and whether requests are held until the hours end, delivered
-    without an alert or delivered as usual.
+    without an alert or delivered as usual. A card shows a request without
+    an alert from firmware 0.6.0; a card with earlier firmware receives such
+    requests when the quiet hours end. From firmware 0.6.0 a card also
+    answers a question that accepts free text by voice: the owner holds A,
+    speaks, and the card sends the transcript as the answer.
 
 Rate
     The interval between progress messages per class of device, and the

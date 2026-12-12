@@ -9,21 +9,21 @@ const koKR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "구성 요소",
   "anetComponents.description":
-    "ANet One에 포함되어 이 컴퓨터를 ANet 네트워크에 연결하는 프로그램입니다. 현재 사용자에게 설치되며 관리자 권한이 필요하지 않습니다.",
+    "ANet One에 포함되어 이 컴퓨터를 ANet 네트워크에 연결하는 프로그램으로, 사용자별로 설치되며 관리자 권한이 필요하지 않습니다.",
   "anetComponents.loading": "설치된 구성 요소를 읽는 중",
   "anetComponents.loadFailed": "구성 요소 상태를 읽을 수 없습니다({reason}).",
   "anetComponents.retry": "다시 확인",
   "anetComponents.availability.notIncluded":
-    "이 ANet One 빌드에는 ANet 구성 요소가 포함되어 있지 않습니다. 이전에 설치된 구성 요소는 아래에 표시됩니다.",
+    "이 빌드에는 ANet 구성 요소가 포함되어 있지 않습니다. 이전에 설치된 구성 요소는 아래에 표시됩니다.",
   "anetComponents.availability.unsupported": "이 시스템에서는 ANet 구성 요소를 사용할 수 없습니다.",
   "anetComponents.availability.invalid": "이 빌드의 구성 요소 목록을 읽을 수 없습니다({detail}).",
   "anetComponents.automatic.label": "ANet 구성 요소 자동 설치 및 업데이트",
   "anetComponents.automatic.description":
-    "ANet One을 처음 시작할 때와 새 버전이 포함된 업데이트 후에 포함된 구성 요소를 백그라운드에서 설치합니다. 여기에서 제거한 구성 요소는 자동으로 다시 설치되지 않습니다.",
+    "처음 시작할 때와 새 버전이 포함된 업데이트 후에 설치합니다. 여기에서 제거한 구성 요소는 다시 설치되지 않습니다.",
   "anetComponents.about.anet":
-    "anet 데몬은 ANet 네트워크에서 이 컴퓨터의 ID를 제공하고 에이전트와 기기 사이에서 서명된 메시지를 전달합니다.",
+    "ANet 네트워크에서 이 컴퓨터의 ID와 에이전트와 기기 간 서명된 메시지 전달을 제공하는 데몬입니다.",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox는 이 컴퓨터의 에이전트를 사용자의 기기와 연결합니다. 알림, 결정 요청, 작업을 다룹니다.",
+    "이 컴퓨터의 에이전트를 페어링된 기기와 연결하여 알림, 결정 요청, 작업을 전달합니다.",
   "anetComponents.state.unsupported": "이 시스템에서 사용할 수 없음",
   "anetComponents.state.not-carried": "설치되지 않음. 이 빌드에 포함되지 않음",
   "anetComponents.state.not-installed": "설치되지 않음. 버전 {carried} 포함",
@@ -44,7 +44,7 @@ const koKR: Record<string, string> = {
   "anetComponents.action.uninstall": "제거",
   "anetComponents.uninstall.title": "{name}을(를) 제거하시겠습니까?",
   "anetComponents.uninstall.anet":
-    "프로그램이 {path}(으)로 이동됩니다. ~/.anet의 노드 데이터는 유지되며, 실행 중인 데몬은 중지될 때까지 계속 실행됩니다. ANet Inbox와 로컬 코어는 anet 데몬을 사용합니다.",
+    "프로그램이 {path}(으)로 이동됩니다. ~/.anet의 노드 데이터는 유지되며, 실행 중인 데몬은 중지될 때까지 계속 실행됩니다. ANet Inbox와 로컬 코어는 이 데몬에 의존합니다.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox가 기능 선언을 철회하고 더 이상 로그인 시 시작되지 않습니다. 프로그램은 {path}(으)로 이동되며 ~/.anet-inbox의 데이터는 유지됩니다.",
   "anetComponents.uninstall.noReinstall": "이후 자동으로 다시 설치되지 않습니다.",
@@ -124,6 +124,8 @@ const koKR: Record<string, string> = {
   "anetComponents.code.newer-elsewhere": "다른 ANet One 사본이 더 최신 로컬 코어를 등록함",
   "anetComponents.code.not-present": "없음",
   "anetComponents.code.no-answer": "로컬 코어가 응답하지 않음",
+  "anetComponents.code.other-instance": "다른 로컬 코어 프로세스가 잠금을 보유하고 있습니다",
+  "anetComponents.code.restarted": "다시 시작함",
   "anetComponents.code.exited": "로컬 코어가 종료됨",
   "anetComponents.code.kickstart-failed": "launchd가 로컬 코어를 시작할 수 없음",
   "anetComponents.code.bootstrap-failed": "launchd가 로컬 코어를 로드할 수 없음",
@@ -169,7 +171,7 @@ const koKR: Record<string, string> = {
   "anetComponents.notice.dismiss": "닫기",
   "anetComponents.core.name": "로컬 코어",
   "anetComponents.core.description":
-    "ANet One의 로컬 서비스로, 이 컴퓨터의 기기, 로컬 모델, 데이터, anet 노드를 다룹니다. ANet One의 일부로 백그라운드에서 실행되며, 열려 있는 창이 없을 때도 실행됩니다.",
+    "기기, 로컬 모델, 데이터, anet 노드를 위한 백그라운드 서비스로, 열린 창이 없어도 실행됩니다.",
   "anetComponents.core.state.unsupported": "이 시스템에서 사용할 수 없음",
   "anetComponents.core.state.not-included": "이 빌드에 포함되지 않음",
   "anetComponents.core.state.stopped": "중지됨",
@@ -187,16 +189,16 @@ const koKR: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "로컬 네트워크 접근이 허용되지 않았습니다. 이 네트워크의 카드가 이 컴퓨터에 연결할 수 없습니다.",
   "anetComponents.core.permission.keychain":
-    "키체인이 잠겨 있습니다. 이 Mac에 로그인하면 저장된 키를 사용할 수 있습니다.",
+    "키체인이 잠겨 있습니다. 이 Mac에 로그인한 후 저장된 키를 사용할 수 있습니다.",
   "anetComponents.core.permission.other": "{id} 권한이 필요합니다.",
   "anetComponents.core.openSettings": "시스템 설정 열기",
   "anetComponents.core.standaloneNote":
-    "로컬 서비스의 이전 버전이 응용 프로그램 폴더({path})에 있습니다. ANet One은 포함된 로컬 코어를 사용하며 이전 버전을 시작하지 않습니다.",
+    "이전 버전이 {path}에 있습니다. ANet One은 포함된 로컬 코어를 사용하며 이전 버전을 시작하지 않습니다.",
   "anetComponents.core.restoredNote":
-    "응용 프로그램 폴더({path})의 이전 버전이 사용 중입니다. ANet One에 포함된 로컬 코어로 돌아가려면 '로컬 코어 다시 사용'을 선택하십시오.",
-  "anetComponents.core.keepRunning": "ANet One을 닫아도 로컬 서비스 계속 실행",
+    "{path}의 이전 버전이 사용 중입니다. 되돌리려면 '로컬 코어 다시 사용'을 선택하십시오.",
+  "anetComponents.core.keepRunning": "ANet One을 닫아도 계속 실행",
   "anetComponents.core.keepRunning.description":
-    "ANet One이 닫혀 있어도 카드와 휴대폰이 이 컴퓨터를 사용할 수 있으며, 로컬 서비스는 로그인할 때 시작됩니다. 이 옵션이 꺼져 있으면 로컬 서비스는 ANet One을 종료할 때 중지되고 ANet One과 함께 다시 시작됩니다.",
+    "로그인할 때 시작되며 ANet One이 닫혀 있는 동안에도 카드와 휴대폰에 서비스를 제공합니다. 끄면 ANet One과 함께 중지되고 시작됩니다.",
   "anetComponents.core.lastSetup": "마지막 설정 단계",
   "anetComponents.core.backup.until": "이전 버전 {version}은(는) {date}까지 보관됩니다.",
   "anetComponents.core.backup.kept": "이전 버전 {version}이(가) 보관되어 있습니다.",
@@ -205,9 +207,9 @@ const koKR: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "로컬 코어가 중지되고, 이전 버전 {version}이(가) 응용 프로그램 폴더로 복원된 후 열립니다.",
   "anetComponents.core.restore.secrets":
-    "저장된 키 파일은 이동 전 상태로 복원됩니다. 그 이후에 페어링한 카드와 입력한 키는 이전 버전에서 인식되지 않습니다.",
+    "저장된 키 파일이 이동 전 상태로 되돌아갑니다. 그 이후에 페어링한 카드와 입력한 키는 이전 버전에서 인식되지 않습니다.",
   "anetComponents.core.restore.noSecrets":
-    "저장된 키의 사본이 보관되지 않았습니다. 키가 키체인으로 이동되었으므로 이전 버전에서는 카드를 다시 페어링하고 공급자 키를 다시 입력해야 합니다.",
+    "키가 키체인으로 이동되어 사본이 보관되지 않았습니다. 이전 버전에서는 카드를 다시 페어링하고 공급자 키를 다시 입력해야 합니다.",
   "anetComponents.core.restore.confirm": "복원",
   "anetComponents.core.result.start": "로컬 코어가 시작되었습니다.",
   "anetComponents.core.result.stop": "로컬 코어가 중지되었습니다.",
@@ -906,6 +908,7 @@ const koKR: Record<string, string> = {
   "chat.plan.removeMarker": "다음 제출에서 계획 제거",
   "common.confirm": "확인",
   "common.more": "더 보기",
+  "common.moreInfo": "자세한 정보",
   "common.refresh": "새로고침",
   "common.open": "열기",
   "common.save": "저장",
@@ -7605,7 +7608,7 @@ const koKR: Record<string, string> = {
   "anetLink.connection.nodeStopped": "실행 중이 아님",
   "anetLink.offline.notInstalled.title": "ANet Inbox가 설치되어 있지 않습니다",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox는 이 컴퓨터를 ANet 기기 및 에이전트와 연결합니다. 다음 명령으로 설치하십시오. 이 명령은 로그인 시 자동 시작도 설정합니다.",
+    "이 컴퓨터를 ANet 기기 및 에이전트와 연결합니다. 아래 명령은 ANet Inbox를 설치하고 로그인 시 시작되도록 설정합니다.",
   "anetLink.offline.notInstalled.running":
     "ANet Inbox가 이미 설치되어 있다면 {command} 명령으로 시작하십시오.",
   "anetLink.offline.copyCommand": "명령 복사",
@@ -7669,7 +7672,7 @@ const koKR: Record<string, string> = {
   "anetLink.answer.unknown": "이 요청은 더 이상 존재하지 않습니다.",
   "anetLink.answer.needsConfirmation": "이 요청을 허용하려면 확인이 필요합니다.",
   "anetLink.answer.remoteHighRisk":
-    "원격 제어로는 높은 위험 요청을 허용할 수 없습니다. 컴퓨터 자체 또는 ANet Inbox와 페어링된 휴대폰이나 컴퓨터에서 이 요청을 허용하십시오.",
+    "원격 제어로는 고위험 요청을 허용할 수 없습니다. 컴퓨터 또는 페어링된 기기에서 허용하십시오.",
   "anetLink.answer.refused": "ANet Inbox에서 응답을 받아들이지 않았습니다({reason}).",
   "anetLink.answer.failed": "응답을 보내지 못했습니다. 다시 시도하십시오.",
   "anetLink.conversations.title": "대화",
@@ -7705,7 +7708,7 @@ const koKR: Record<string, string> = {
   "anetLink.compose.tooLong": "메시지가 {max}자를 초과합니다.",
   "anetLink.permissionBridge.setting": "ANet Inbox를 통해 권한 요청을 내 기기로 보내기",
   "anetLink.permissionBridge.settingDescription":
-    "에이전트가 권한을 요청하면 요청이 ANet Inbox와 페어링된 기기에도 전송되며, 가장 먼저 도착한 응답이 적용됩니다. 기기에서는 한 번 허용하거나 거부할 수 있습니다. ANet Inbox가 없으면 이 설정은 적용되지 않습니다.",
+    "권한 요청은 ANet Inbox와 페어링된 기기에도 전송되며, 먼저 도착한 응답이 적용됩니다. 기기에서는 1회 허용 또는 거부만 가능합니다. ANet Inbox가 필요합니다.",
   "anetLink.permissionBridge.saveError": "설정을 저장하지 못했습니다.",
   "anetLink.permissionBridge.allowed":
     "{tool}에 대한 권한이 ANet Inbox를 통해 {device}에서 한 번 허용되었습니다.",

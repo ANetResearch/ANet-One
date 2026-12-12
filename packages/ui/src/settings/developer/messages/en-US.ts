@@ -6,19 +6,19 @@ export const developerMessagesEnUS: Record<string, string> = {
   "settings.developer.mode.heading": "Developer mode",
   "settings.developer.mode.title": "Developer mode",
   "settings.developer.mode.description":
-    "Shows Settings > Developer > Prompts, where every prompt that ANet One sends to a model can be viewed and changed. A saved change applies from the next request.",
+    "Shows Settings > Developer > Prompts to view and edit every prompt sent to models; changes apply from the next request.",
   "settings.developer.mode.off":
-    "When off, the Prompts page is hidden. Saved prompt overrides stay in effect until their defaults are restored.",
+    "When off, the Prompts page is hidden; saved overrides stay in effect until their defaults are restored.",
   "settings.developer.mode.openPrompts": "Open Prompts",
   "settings.developer.mode.saveFailed": "Developer mode could not be changed. Try again.",
 
   "settings.developer.enable.title": "Turn on developer mode?",
   "settings.developer.enable.intro":
-    "Developer mode allows the prompts that direct the agents to be changed. Consider the following effects before continuing.",
+    "Developer mode allows changing the prompts that direct the agents, with the following effects.",
   "settings.developer.enable.risk.safeguards":
-    "Edited prompts change what the agents do and can remove their safeguards, including the permission language and the framing of untrusted content.",
+    "Edited prompts change agent behavior and can remove safeguards, including permission language and untrusted-content framing.",
   "settings.developer.enable.risk.files":
-    "Prompt overrides are stored as plain-text files in the profile of this user account. Any program running as this user can change them, and the agents follow them.",
+    "Overrides are plain-text files in the profile of this user; any program running as this user can change them, and the agents follow them.",
   "settings.developer.enable.risk.providers":
     "Prompts are sent to the configured model providers with every request.",
   "settings.developer.enable.risk.audience":
@@ -42,8 +42,8 @@ export const developerMessagesEnUS: Record<string, string> = {
 
   "settings.developer.prompts.title": "Prompts",
   "settings.developer.prompts.intro":
-    "Every prompt that ANet One sends to a model or writes into a model context is listed here. A saved change is stored as an override file and applies from the next request. Sessions rebuild their stored system prompt when the set of overrides changes.",
-  "settings.developer.prompts.directory": "Override files are stored in {path}.",
+    "Prompts that ANet One sends to models or writes into model context; saved edits become override files, effective from the next request.",
+  "settings.developer.prompts.directory": "Override folder: {path}",
   "settings.developer.prompts.search": "Search prompts",
   "settings.developer.prompts.empty": "No prompt matches the search.",
   "settings.developer.prompts.loading": "Loading prompts.",
@@ -78,14 +78,14 @@ export const developerMessagesEnUS: Record<string, string> = {
   "settings.developer.prompts.placeholders": "Placeholders",
   "settings.developer.prompts.placeholdersNone": "This prompt has no placeholders.",
   "settings.developer.prompts.placeholdersHint":
-    "A placeholder is written as {example} and replaced with its value when the prompt is built. An override must contain every placeholder of the prompt and no other.",
+    "Written as {example} and replaced with its value when the prompt is built; an override must contain exactly the placeholders of the prompt.",
 
   "settings.developer.prompts.notice.earlier":
-    "This override was saved against an earlier default, and the default has changed since. Compare the versions before keeping the override.",
+    "Saved against an earlier default that has since changed; compare the versions before keeping this override.",
   "settings.developer.prompts.notice.unknownBase":
     "This override file has no header, so the default it was based on is not known.",
   "settings.developer.prompts.notice.notApplied":
-    "This override is not applied because its placeholders do not match the prompt. The default text is used until the override is corrected.",
+    "Not applied: the placeholders do not match the prompt. The default text is used until the override is corrected.",
 
   "settings.developer.prompts.view.edit": "Edit",
   "settings.developer.prompts.view.diff": "Changes from default",
@@ -139,7 +139,7 @@ export const developerMessagesEnUS: Record<string, string> = {
 
   "settings.developer.prompts.export.title": "Export prompt overrides",
   "settings.developer.prompts.export.description":
-    "Only prompts whose saved text differs from the default are listed. The file contains the text of each selected override and identifies the default it was written against. Nothing else is written.",
+    "Only prompts that differ from their default are listed. The file holds the selected overrides and identifies their base defaults; nothing else is written.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, one {# override is not listed because its placeholders do not match the prompt.} other {# overrides are not listed because their placeholders do not match the prompts.}}",
   "settings.developer.prompts.export.action": "Export",
@@ -151,7 +151,7 @@ export const developerMessagesEnUS: Record<string, string> = {
 
   "settings.developer.prompts.import.title": "Import prompt overrides",
   "settings.developer.prompts.import.description":
-    "Each entry of the file is listed with its effect. Selected entries replace the saved text of their prompts and apply from the next request. Entries that cannot be applied cannot be selected.",
+    "Selected entries replace the saved text of their prompts and apply from the next request; entries that cannot be applied cannot be selected.",
   "settings.developer.prompts.import.risk":
     "Imported prompts change what the agents are told and can remove their safeguards. Apply only files from a trusted source.",
   "settings.developer.prompts.import.file": "File: {name}",
@@ -218,9 +218,10 @@ export const developerMessagesEnUS: Record<string, string> = {
     "The member {member} is missing or not valid.",
 
   "settings.developer.prompts.skills.intro":
-    "Bundled skills are instructions that agents load when a task calls for them. They are shown here read-only and are not changed by prompt overrides.",
+    "Instructions that agents load when a task requires them; shown read-only and unaffected by prompt overrides.",
   "settings.developer.prompts.skills.overrideNote":
-    "A skill with the same name placed in {path} is found before the bundled skill when an agent requests it by name. The bundled skill remains available under its qualified name.",
+    "A skill of the same name there is found first when requested by name; the bundled skill remains available under its qualified name.",
+  "settings.developer.prompts.skills.overridePath": "Override location",
   "settings.developer.prompts.skills.openFolder": "Open in folder",
   "settings.developer.prompts.skills.openFailed": "The folder could not be opened.",
   "settings.developer.prompts.skills.noWorkspace":

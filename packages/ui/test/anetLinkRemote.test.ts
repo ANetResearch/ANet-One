@@ -80,10 +80,10 @@ const pairingText = (aid: string, exp: number) =>
 
 describe("installing ANet Inbox on another computer", () => {
   it("downloads the script with the release's checksums, checks and shows it before running it", () => {
-    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.0");
+    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.1");
     expect(ANET_INBOX_DOWNLOAD_COMMANDS).toEqual([
-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.0/install.sh",
-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.0/SHA256SUMS",
+      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/install.sh",
+      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/SHA256SUMS",
       "sha256sum --check --ignore-missing SHA256SUMS",
       "less install.sh",
       "sh install.sh",

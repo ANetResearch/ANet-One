@@ -1,0 +1,424 @@
+Subject: Local core: restart a core process that runs without answering
+
+Local core start: a core process that runs without answering is restarted
+once. A plain kickstart does nothing for an agent whose process is already
+running, so a process left from before an update of ANet One, or one stopped
+during its start, kept the core "starting" indefinitely. After the 15 s wait
+the Host restarts the agent once with kickstart -k (launchd ends only that
+process). A core that still does not answer is reported as failed with the
+agent's PID and, when another process holds anet-local.lock, that process's
+PID, version and executable (code other-instance); the status is no longer
+"starting" once that run has failed. Tests: a core that hangs once is
+restarted; a permanently silent core is reported with the lock holder.
+
+Files: 16 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-components/coreAgent.ts b/packages/services/src/anet-components/coreAgent.ts
+index cf069082..41b5d677 100644
+--- a/packages/services/src/anet-components/coreAgent.ts
++++ b/packages/services/src/anet-components/coreAgent.ts
+@@ -229,10 +229,40 @@ export function bootoutCoreAgent(
+   return launchctl(system, env, ["bootout", coreServiceTarget(system)]);
+ }
+ 
+-/** `launchctl kickstart gui/<uid>/<label>`：没有运行时启动核心（不带 -k，从不结束运行中的进程）。 */
++/**
++ * `launchctl kickstart gui/<uid>/<label>`：没有运行时启动核心。`restart` 时带 -k：launchd 先结束这个任务
++ * 自己的进程再启动（只用于进程在运行、本机接口却不应答的核心），从不涉及其他进程。
++ */
+ export function kickstartCoreAgent(
+   system: ANetComponentsSystem,
+   env: NodeJS.ProcessEnv,
++  options: { readonly restart?: boolean } = {},
+ ): Promise<ANetComponentsCommandResult> {
+-  return launchctl(system, env, ["kickstart", coreServiceTarget(system)]);
++  return launchctl(
++    system,
++    env,
++    options.restart ? ["kickstart", "-k", coreServiceTarget(system)] : ["kickstart", coreServiceTarget(system)],
++  );
++}
++
++/** 核心运行锁的持有者（锁文件中的 JSON）。 */
++export interface InstanceLockHolder {
++  readonly pid: number;
++  readonly version: string | null;
++  readonly executable: string | null;
++}
++
++/** 读取核心的运行锁文件；没有持有者（文件不存在、为空或格式不符）时为 null。 */
++export async function readInstanceLock(path: string): Promise<InstanceLockHolder | null> {
++  try {
++    const value: unknown = JSON.parse(await readFile(path, "utf8"));
++    if (typeof value !== "object" || value === null) return null;
++    const record = value as Record<string, unknown>;
++    const pid = record["pid"];
++    if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return null;
++    const text = (key: string) => (typeof record[key] === "string" && record[key] ? (record[key] as string) : null);
++    return { pid, version: text("version"), executable: text("executable") };
++  } catch {
++    return null;
++  }
+ }
+diff --git a/packages/services/src/anet-components/coreLifecycle.ts b/packages/services/src/anet-components/coreLifecycle.ts
+index d6733ca1..646e9442 100644
+--- a/packages/services/src/anet-components/coreLifecycle.ts
++++ b/packages/services/src/anet-components/coreLifecycle.ts
+@@ -14,6 +14,7 @@ import {
+   renderCoreAgentPlist,
+   writeCoreAgentPlist,
+   type CoreAgentState,
++  readInstanceLock,
+ } from "./coreAgent.js";
+ import { StepLog, errorCode, errorDetail, exists, isRunning, lastLine } from "./installSteps.js";
+ import { LOCAL_CORE_MIN_VERSION } from "./layout.js";
+@@ -240,19 +241,34 @@ export function createCoreLifecycle(context: CoreContext) {
+       steps.failed("start-core", "kickstart-failed", lastLine(kick.stderr) ?? `exit ${kick.code}`);
+       return false;
+     }
+-    const after = await waitAnswering();
++    let after = await waitAnswering();
++    let restarted = false;
++    if (!after.answering && (await agentState()).pid !== null) {
++      // launchd 报告这个任务的进程在运行，本机接口却不应答（例如 ANet One 更新时留下的旧进程，或停在
++      // 启动中的进程）：不带 -k 的 kickstart 对运行中的任务不起作用，于是重新启动这个任务一次。
++      const again = await kickstartCoreAgent(system, context.env, { restart: true });
++      if (again.code === 0) {
++        restarted = true;
++        after = await waitAnswering();
++      }
++    }
+     if (!after.answering) {
+       const agent = await agentState();
+-      steps.failed(
+-        "start-core",
+-        "no-answer",
+-        agent.lastExitCode !== null && agent.lastExitCode !== 0
+-          ? `exit ${agent.lastExitCode}`
+-          : null,
+-      );
++      const holder = await readInstanceLock(layout.anetLocalLockFile);
++      const other = holder !== null && holder.pid !== agent.pid;
++      const parts: string[] = [];
++      if (agent.pid !== null) parts.push(`pid ${agent.pid}`);
++      else if (agent.lastExitCode !== null && agent.lastExitCode !== 0) parts.push(`exit ${agent.lastExitCode}`);
++      if (restarted) parts.push("restarted");
++      if (other) {
++        parts.push(
++          `lock: pid ${holder.pid}${holder.version ? `, ${holder.version}` : ""}${holder.executable ? `, ${holder.executable}` : ""}`,
++        );
++      }
++      steps.failed("start-core", other ? "other-instance" : "no-answer", parts.length ? parts.join("; ") : null);
+       return false;
+     }
+-    steps.done("start-core", after.version);
++    steps.done("start-core", after.version, restarted ? "restarted" : null);
+     return true;
+   }
+ 
+@@ -776,7 +792,12 @@ export function createCoreLifecycle(context: CoreContext) {
+     };
+     if (!carried) return { ...offline, state: "not-included", failure: null };
+     const agent = await agentState();
+-    if (agent.pid !== null) return { ...offline, state: "starting", failure: null };
++    if (agent.pid !== null) {
++      // launchd 报告进程在运行而本机接口不应答：正在启动；最近的设置已因此失败时给出原因。
++      return lastFailure
++        ? { ...offline, state: "failed", failure: lastFailure }
++        : { ...offline, state: "starting", failure: null };
++    }
+     if (lastFailure) return { ...offline, state: "failed", failure: lastFailure };
+     if (agent.loaded && agent.lastExitCode !== null && agent.lastExitCode !== 0) {
+       return {
+diff --git a/packages/services/src/anet-components/layout.ts b/packages/services/src/anet-components/layout.ts
+index e83aaf7a..3b7faa4b 100644
+--- a/packages/services/src/anet-components/layout.ts
++++ b/packages/services/src/anet-components/layout.ts
+@@ -45,6 +45,8 @@ export interface ANetComponentsLayout {
+   readonly coreAgentPlist: string;
+   /** 本机核心的本机接口套接字 `~/.anet-local/run/api.sock`。 */
+   readonly anetLocalApiSocket: string;
++  /** 核心的运行锁（0.3.0 起）：持有者写入进程号、版本、运行方式与可执行文件。 */
++  readonly anetLocalLockFile: string;
+   /** 本机核心的能力套接字 `~/.anet-local/run/anet-local.sock`（节点经它调用本机能力）。 */
+   readonly anetLocalCapabilitySocket: string;
+   /** 本机核心的数据目录 `~/Library/Application Support/ANetLocal`（迁移不移动它）。 */
+@@ -80,6 +82,7 @@ export function resolveANetComponentsLayout(
+     launchAgentsDir,
+     coreAgentPlist: join(launchAgentsDir, `${LOCAL_CORE_AGENT_LABEL}.plist`),
+     anetLocalApiSocket: join(home, ".anet-local", "run", "api.sock"),
++    anetLocalLockFile: join(home, ".anet-local", "run", "anet-local.lock"),
+     anetLocalCapabilitySocket: join(home, ".anet-local", "run", "anet-local.sock"),
+     anetLocalDataDir: join(home, "Library", "Application Support", "ANetLocal"),
+     anetLocalSecrets: join(home, "Library", "Application Support", "ANetLocal", "secrets.json"),
+diff --git a/packages/services/test/anetLocalCoreLifecycle.test.ts b/packages/services/test/anetLocalCoreLifecycle.test.ts
+index a75b31ee..c49bdbf0 100644
+--- a/packages/services/test/anetLocalCoreLifecycle.test.ts
++++ b/packages/services/test/anetLocalCoreLifecycle.test.ts
+@@ -109,6 +109,8 @@ interface MacOptions {
+   readonly gatewayStuck?: boolean;
+   /** 数据目录中没有 secrets.json。 */
+   readonly noSecrets?: boolean;
++  /** launchd 启动的核心进程在运行却不应答：第一次（"once"，kickstart -k 之后正常）或一直（"always"）。 */
++  readonly coreHangs?: "once" | "always";
+ }
+ 
+ interface Launchd {
+@@ -143,6 +145,8 @@ interface Mac {
+   /** 加在 Date.now() 上的毫秒数（模拟时间流逝）。 */
+   clockOffset: number;
+   maxServing: number;
++  /** 不应答的核心已出现过几次（coreHangs）。 */
++  hangs: number;
+   options: MacOptions;
+   host: ANetComponentsHost;
+ }
+@@ -181,6 +185,15 @@ async function launchCore(mac: Mac, executable: string, how: "launchd" | "open")
+     mac.launchd.lastExit = 1;
+     return false;
+   }
++  if (
++    how === "launchd" &&
++    executable === mac.carriedExe &&
++    (mac.options.coreHangs === "always" || (mac.options.coreHangs === "once" && mac.hangs === 0))
++  ) {
++    mac.hangs += 1;
++    mac.launchd.pid = 4000 + mac.hangs;
++    return true;
++  }
+   if (guarded && mac.serving.size > 0) {
+     if (how === "launchd") mac.launchd.lastExit = 0;
+     return false;
+@@ -266,12 +279,20 @@ async function launchctl(mac: Mac, args: readonly string[]): Promise<ANetCompone
+       launchd.loaded = false;
+       launchd.pid = null;
+       return ok();
+-    case "kickstart":
+-      if (target !== TARGET) return fail(64, "bad target");
++    case "kickstart": {
++      const restart = target === "-k";
++      const service = restart ? plistPath : target;
++      if (service !== TARGET) return fail(64, "bad target");
+       if (!launchd.loaded) return fail(113, "Could not find service");
++      if (restart && launchd.pid !== null) {
++        // -k：launchd 结束这个任务自己的进程。
++        if (launchd.program) await stopCore(mac, launchd.program);
++        launchd.pid = null;
++      }
+       if (launchd.pid === null && launchd.program)
+         await launchCore(mac, launchd.program, "launchd");
+       return ok();
++    }
+     default:
+       return fail(64, "usage");
+   }
+@@ -319,6 +340,7 @@ async function makeMac(options: MacOptions = {}): Promise<Mac> {
+     pids: new Map(),
+     clockOffset: 0,
+     maxServing: 0,
++    hangs: 0,
+     options,
+     host: undefined as unknown as ANetComponentsHost,
+   };
+@@ -742,6 +764,30 @@ describe.skipIf(isWindows)("local core lifecycle (simulated launchd, temporary h
+     expect((await mac.host.service.getStatus()).core.state).toBe("starting");
+   });
+ 
++  it("restarts a core whose process runs but does not answer", async () => {
++    const mac = await makeMac({ coreHangs: "once" });
++    const activity = await mac.host.runAutomatic();
++    expect(activity?.items[0]).toMatchObject({ id: "anet-local", state: "done" });
++    expect(commands(mac)).toContain(`/bin/launchctl kickstart -k ${TARGET}`);
++    expect(mac.hangs).toBe(1);
++    expect((await mac.host.service.getStatus()).core).toMatchObject({ state: "running" });
++  });
++
++  it("reports a silent core with its process and the holder of the lock", async () => {
++    const mac = await makeMac({ coreHangs: "always" });
++    await writeFile(
++      join(mac.home, ".anet-local", "run", "anet-local.lock"),
++      JSON.stringify({ pid: 555, version: "0.3.0", mode: "background", executable: "/old/ANetLocal" }) + "\n",
++    );
++    const activity = await mac.host.runAutomatic();
++    expect(activity?.items[0]).toMatchObject({ id: "anet-local", state: "failed" });
++    const core = (await mac.host.service.getStatus()).core;
++    // 不再一直显示「正在启动」：最近的设置失败时给出原因。
++    expect(core.state).toBe("failed");
++    expect(core.failure?.code).toBe("other-instance");
++    expect(core.failure?.detail).toMatch(/^pid 4002; restarted; lock: pid 555, 0\.3\.0, \/old\/ANetLocal$/);
++  });
++
+   it("reports a missing permission and opens its System Settings pane", async () => {
+     const mac = await makeMac({
+       permissions: {
+diff --git a/packages/ui/src/anet-components/domain/components.ts b/packages/ui/src/anet-components/domain/components.ts
+index 5720782c..a7bafcfd 100644
+--- a/packages/ui/src/anet-components/domain/components.ts
++++ b/packages/ui/src/anet-components/domain/components.ts
+@@ -119,6 +119,8 @@ export function availabilityMessageOf(
+ 
+ /** 界面有专门文案的原因码；其他原因码原样显示。 */
+ const KNOWN_CODES = new Set([
++  "other-instance",
++  "restarted",
+   "not-writable",
+   "checksum-mismatch",
+   "source-missing",
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 725d3321..bd7d14e6 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -128,6 +128,8 @@ const enUS: Record<string, string> = {
+     "a newer local core is registered by another copy of ANet One",
+   "anetComponents.code.not-present": "not present",
+   "anetComponents.code.no-answer": "the local core did not answer",
++  "anetComponents.code.other-instance": "another local core process holds the lock",
++  "anetComponents.code.restarted": "restarted",
+   "anetComponents.code.exited": "the local core exited",
+   "anetComponents.code.kickstart-failed": "launchd could not start the local core",
+   "anetComponents.code.bootstrap-failed": "launchd could not load the local core",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index 88a51da3..d179aa3e 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -130,6 +130,8 @@ const esES: Record<string, string> = {
+     "otra copia de ANet One ha registrado un núcleo local más reciente",
+   "anetComponents.code.not-present": "no presente",
+   "anetComponents.code.no-answer": "el núcleo local no respondió",
++  "anetComponents.code.other-instance": "otro proceso del núcleo local tiene el bloqueo",
++  "anetComponents.code.restarted": "reiniciado",
+   "anetComponents.code.exited": "el núcleo local finalizó",
+   "anetComponents.code.kickstart-failed": "launchd no pudo iniciar el núcleo local",
+   "anetComponents.code.bootstrap-failed": "launchd no pudo cargar el núcleo local",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 47ee6cfe..36620165 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -124,6 +124,8 @@ const hiIN: Record<string, string> = {
+     "ANet One की किसी अन्य प्रति ने एक नया स्थानीय कोर पंजीकृत किया है",
+   "anetComponents.code.not-present": "मौजूद नहीं",
+   "anetComponents.code.no-answer": "स्थानीय कोर ने उत्तर नहीं दिया",
++  "anetComponents.code.other-instance": "लॉक किसी अन्य स्थानीय कोर प्रक्रिया के पास है",
++  "anetComponents.code.restarted": "पुनः आरंभ किया गया",
+   "anetComponents.code.exited": "स्थानीय कोर बंद हो गया",
+   "anetComponents.code.kickstart-failed": "launchd स्थानीय कोर को शुरू नहीं कर सका",
+   "anetComponents.code.bootstrap-failed": "launchd स्थानीय कोर को लोड नहीं कर सका",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 10125df8..1b5e13e6 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -127,6 +127,8 @@ const idID: Record<string, string> = {
+     "inti lokal yang lebih baru didaftarkan oleh salinan ANet One yang lain",
+   "anetComponents.code.not-present": "tidak ada",
+   "anetComponents.code.no-answer": "inti lokal tidak menjawab",
++  "anetComponents.code.other-instance": "proses inti lokal lain memegang kunci",
++  "anetComponents.code.restarted": "dimulai ulang",
+   "anetComponents.code.exited": "inti lokal keluar",
+   "anetComponents.code.kickstart-failed": "launchd tidak dapat menjalankan inti lokal",
+   "anetComponents.code.bootstrap-failed": "launchd tidak dapat memuat inti lokal",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 63b2d86e..c9237e8c 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -130,6 +130,8 @@ const jaJP: Record<string, string> = {
+     "ANet One の別のコピーが、より新しいローカルコアを登録しています",
+   "anetComponents.code.not-present": "存在しません",
+   "anetComponents.code.no-answer": "ローカルコアが応答しませんでした",
++  "anetComponents.code.other-instance": "別のローカルコアのプロセスがロックを保持しています",
++  "anetComponents.code.restarted": "再起動しました",
+   "anetComponents.code.exited": "ローカルコアが終了しました",
+   "anetComponents.code.kickstart-failed": "launchd がローカルコアを起動できませんでした",
+   "anetComponents.code.bootstrap-failed": "launchd がローカルコアを読み込めませんでした",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index ef777731..70568239 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -124,6 +124,8 @@ const koKR: Record<string, string> = {
+   "anetComponents.code.newer-elsewhere": "다른 ANet One 사본이 더 최신 로컬 코어를 등록함",
+   "anetComponents.code.not-present": "없음",
+   "anetComponents.code.no-answer": "로컬 코어가 응답하지 않음",
++  "anetComponents.code.other-instance": "다른 로컬 코어 프로세스가 잠금을 보유하고 있습니다",
++  "anetComponents.code.restarted": "다시 시작함",
+   "anetComponents.code.exited": "로컬 코어가 종료됨",
+   "anetComponents.code.kickstart-failed": "launchd가 로컬 코어를 시작할 수 없음",
+   "anetComponents.code.bootstrap-failed": "launchd가 로컬 코어를 로드할 수 없음",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index a1c6dab3..3edc637c 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -129,6 +129,8 @@ const ptBR: Record<string, string> = {
+     "um núcleo local mais recente foi registrado por outra cópia do ANet One",
+   "anetComponents.code.not-present": "ausente",
+   "anetComponents.code.no-answer": "o núcleo local não respondeu",
++  "anetComponents.code.other-instance": "outro processo do núcleo local mantém o bloqueio",
++  "anetComponents.code.restarted": "reiniciado",
+   "anetComponents.code.exited": "o núcleo local foi encerrado",
+   "anetComponents.code.kickstart-failed": "o launchd não conseguiu iniciar o núcleo local",
+   "anetComponents.code.bootstrap-failed": "o launchd não conseguiu carregar o núcleo local",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 20ebe6ed..d272035f 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -127,6 +127,8 @@ const ruRU: Record<string, string> = {
+     "более новое локальное ядро зарегистрировано другой копией ANet One",
+   "anetComponents.code.not-present": "отсутствует",
+   "anetComponents.code.no-answer": "локальное ядро не ответило",
++  "anetComponents.code.other-instance": "блокировку удерживает другой процесс локального ядра",
++  "anetComponents.code.restarted": "перезапущено",
+   "anetComponents.code.exited": "локальное ядро завершило работу",
+   "anetComponents.code.kickstart-failed": "launchd не удалось запустить локальное ядро",
+   "anetComponents.code.bootstrap-failed": "launchd не удалось загрузить локальное ядро",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index e89209bd..16737afd 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -126,6 +126,8 @@ const trTR: Record<string, string> = {
+     "daha yeni bir yerel çekirdek, başka bir ANet One kopyası tarafından kaydedilmiş",
+   "anetComponents.code.not-present": "mevcut değil",
+   "anetComponents.code.no-answer": "yerel çekirdek yanıt vermedi",
++  "anetComponents.code.other-instance": "kilidi başka bir yerel çekirdek işlemi tutuyor",
++  "anetComponents.code.restarted": "yeniden başlatıldı",
+   "anetComponents.code.exited": "yerel çekirdek sonlandı",
+   "anetComponents.code.kickstart-failed": "launchd yerel çekirdeği başlatamadı",
+   "anetComponents.code.bootstrap-failed": "launchd yerel çekirdeği yükleyemedi",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index bae6d39f..78b69f59 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -123,6 +123,8 @@ const zhCN: Record<string, string> = {
+   "anetComponents.code.newer-elsewhere": "另一份 ANet One 登记了更新的本机核心",
+   "anetComponents.code.not-present": "不存在",
+   "anetComponents.code.no-answer": "本机核心未应答",
++  "anetComponents.code.other-instance": "另一个本机核心进程持有运行锁",
++  "anetComponents.code.restarted": "已重新启动",
+   "anetComponents.code.exited": "本机核心已退出",
+   "anetComponents.code.kickstart-failed": "launchd 未能启动本机核心",
+   "anetComponents.code.bootstrap-failed": "launchd 未能载入本机核心",
+diff --git a/specs/anet-components.md b/specs/anet-components.md
+index 0819e8f3..17a4b41a 100644
+--- a/specs/anet-components.md
++++ b/specs/anet-components.md
+@@ -279,7 +279,8 @@ lists the login item under ANet One.
+   `/bin/launchctl print gui/<uid>/chat.anet.one.core` (state: pid, last exit code, program),
+   `/bin/launchctl bootstrap gui/<uid> <plist>`, `/bin/launchctl bootout gui/<uid>/chat.anet.one.core`,
+   `/bin/launchctl kickstart gui/<uid>/chat.anet.one.core` (without `-k`, so a running core is never
+-  ended), `<executable> --version`, `/bin/ps -p <pid> -o pid=` and `/bin/ps -Ax -o comm=` (read the
++  ended; with `-k` only when launchd reports the agent's own process running while its interface has
++  not answered for 15 s after a start, see Start), `<executable> --version`, `/bin/ps -p <pid> -o pid=` and `/bin/ps -Ax -o comm=` (read the
+   process table only). Every request to the core is a complete HTTP request on its socket; the Host
+   never connects and closes without a request.
+ - Only one core runs. The core holds `~/.anet-local/run/anet-local.lock`; a second start exits 0.
+@@ -310,7 +311,12 @@ lists the login item under ANet One.
+   (the only permission with a pane; other identifiers are refused).
+ - Start verifies the carried core (`--version`), writes the agent when it differs, bootstraps it
+   when not loaded and kickstarts it when the core does not answer, then waits up to 15 s for the
+-  interface. Stop asks the core to quit through its interface and waits; Restart is Stop, then
++  interface. When launchd still reports the agent's process running and the interface stays silent
++  (a process left from before an update of ANet One, or one stopped during its start), the Host
++  restarts the agent once with `kickstart -k`, which ends only that process, and waits again. A core
++  that still does not answer is reported as failed with the agent's PID and, when another process
++  holds `anet-local.lock`, that process's PID, version and executable (`other-instance`); the status
++  is no longer "starting" once that run has failed. Stop asks the core to quit through its interface and waits; Restart is Stop, then
+   Start. Each action returns its steps and is serialised with the installations.
+ 
+ ### Keep running

@@ -4,14 +4,13 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
 
   "anetLink.computers.title": "Diğer bilgisayarlar",
   "anetLink.computers.description":
-    "Bu bilgisayarın ANet Inbox'ına katıldığı bilgisayarlar. Ajanlarının görevleri Görevler bölümünde, istekleri Bekleyen onaylar bölümünde görünür; her bilgisayarın ANet Inbox'ı kendi isteklerine karar verir.",
+    "Bu bilgisayarın ANet Inbox'ına katıldığı bilgisayarlar. Görevleri ve istekleri Görevler ile Bekleyen onaylar bölümlerinde görünür.",
   "anetLink.computers.loading": "Diğer bilgisayarlar yükleniyor",
   "anetLink.computers.offline": "ANet Inbox kullanılamıyor. Diğer bilgisayarlar okunamıyor.",
   "anetLink.computers.unsupported":
     "Diğer bilgisayarlar için ANet Inbox 0.3.0 veya sonrası gerekir. Yüklü sürüm bu özelliği sunmuyor.",
   "anetLink.computers.empty": "Bu bilgisayar başka bir bilgisayara katılmadı.",
-  "anetLink.computers.readOnly":
-    "Bilgisayarlar bilgisayarın kendisinde eklenir, denetlenir ve kaldırılır. Liste bilgi amacıyla gösterilir.",
+  "anetLink.computers.readOnly": "Salt okunur. Bilgisayarlar, bilgisayarın kendisinde yönetilir.",
   "anetLink.computers.add": "Bilgisayar ekle",
   "anetLink.computers.kind.own": "Bilgisayarım",
   "anetLink.computers.kind.peer": "Başka bir kişinin bilgisayarı",
@@ -37,7 +36,7 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.remove": "Kaldır",
   "anetLink.computers.removeConfirm.title": "{name} kaldırılsın mı?",
   "anetLink.computers.removeConfirm.description":
-    "Bu bilgisayar {name} cihaz grubundan ayrılır. {name} görevlerinin ve konuşmalarının buradaki kopyası silinir, henüz teslim edilmemiş yanıtlar ve iletiler geri çekilir. {name}, orada da kaldırılana kadar bu bilgisayarı grubunda tutar.",
+    "{name} görevlerinin ve konuşmalarının yerel kopyası silinir, teslim edilmemiş yanıtlar ve iletiler geri çekilir. {name}, orada da kaldırılana kadar bu bilgisayarı grubunda tutar.",
   "anetLink.computers.removeConfirm.keep": "Tut",
   "anetLink.computers.removeConfirm.action": "Bilgisayarı kaldır",
   "anetLink.computers.removed": "{name} kaldırıldı.",
@@ -69,14 +68,16 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "Başka bir kişinin bilgisayarı",
   "anetLink.computers.addDialog.install.title": "1. Diğer bilgisayara ANet Inbox kurun",
   "anetLink.computers.addDialog.install.text":
-    "ANet One bulunmayan bir Linux bilgisayarda bu komutlar kurulum betiğini ve sürümün sağlama toplamı dosyasını indirir, betiği sağlama toplamlarıyla denetler, okunmak üzere gösterir ve çalıştırır. Yalnızca denetim OK bildirdiğinde devam edin. Betik indirdiği programı aynı şekilde doğrular ve bir şey kurmadan önce onay ister. Bilgisayarda başlatılmış ve çalışan, 0.3.9 veya sonraki sürümde bir anet düğümü gerekir.",
+    "ANet One bulunmayan Linux içindir. Başlatılmış ve çalışan, 0.3.9 veya sonraki sürümde bir anet düğümü gerekir. Yalnızca denetim OK bildirdiğinde devam edin.",
+  "anetLink.computers.addDialog.install.hint":
+    "Sürümün kurulum betiğini sağlama toplamlarıyla doğrular ve çalıştırmadan önce gösterir; betik kurmadan önce onay ister.",
   "anetLink.computers.addDialog.install.setup":
     "Ardından ANet Inbox'ı düğümde bildirin ve oturum açılışında başlatın:",
   "anetLink.computers.addDialog.install.withANetOne":
     "ANet One bulunan bir bilgisayarda ANet Inbox, ANet sayfasının Bileşenler bölümünden kurulur.",
   "anetLink.computers.addDialog.pair.title": "2. Eşleştirme metnini diğer bilgisayarda gösterin",
   "anetLink.computers.addDialog.pair.text":
-    "Komut üç dakikalık bir eşleştirme penceresi açar ve eşleştirme metnini yazdırır. --minutes 10 ile pencere on dakika açık kalır.",
+    "Üç dakikalık bir eşleştirme penceresi açar ve eşleştirme metnini yazdırır; --minutes 10 ile pencere on dakika açık kalır.",
   "anetLink.computers.addDialog.paste.title": "3. Eşleştirme metnini yapıştırın",
   "anetLink.computers.addDialog.paste.label": "Eşleştirme metni",
   "anetLink.computers.addDialog.problem.format": "Bu bir ANet Inbox eşleştirme metni değil.",
@@ -96,7 +97,7 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "Katılınıyor",
   "anetLink.computers.joined": "Bu bilgisayar {name} grubuna katıldı.",
   "anetLink.computers.addDialog.peer.text":
-    "Başka bir kişi, bir ortak çalışan yetkisiyle bu bilgisayarın kendi bilgisayarındaki seçili konuların ajanlarıyla çalışmasına izin verebilir. Bu bilgisayarın AID'sini o kişiye iletin. Yetki verildikten sonra onun bilgisayarının AID'sini ve bir ad girin.",
+    "Diğer kişinin ortak çalışan yetkisi gerekir. Bu bilgisayarın AID'sini iletin; yetki geçerli olduğunda onun bilgisayarının AID'sini ve bir ad girin.",
   "anetLink.computers.addDialog.peer.aid": "Diğer bilgisayarın AID'si",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID 59 karakterdir ve bafy ile başlar.",
   "anetLink.computers.addDialog.peer.aidOwn": "Bu, bu bilgisayarın AID'si.",
@@ -105,12 +106,12 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Ad",
   "anetLink.computers.addDialog.peer.nameInvalid": "Ad 1 ile 32 bayt arasındadır.",
   "anetLink.computers.addDialog.peer.limits":
-    "Başka bir kişinin bilgisayarından gelen isteklere burada yalnızca düşük riskli olduklarında ve yalnızca bir kez izin verilebilir. Bu bilgisayarın neyi görebileceğine ve yapabileceğine o kişinin ANet Inbox'ı karar verir.",
+    "O bilgisayardan gelen isteklere yalnızca düşük riskli olduklarında ve bir kez izin verilebilir; erişimi sahibinin ANet Inbox'ı belirler.",
   "anetLink.computers.addDialog.peer.add": "Bilgisayarı ekle",
   "anetLink.computers.addDialog.peer.added": "{name} eklendi.",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "Bu istek başka bir kişinin bilgisayarından geliyor. Yalnızca düşük riskli istekleri ve yalnızca bir kez izin verilebilir.",
+    "Başka bir kişinin bilgisayarından: yalnızca düşük riskli isteklere, bir kez izin verilebilir.",
   "anetLink.remoteTasks.filter.label": "Bilgisayar",
   "anetLink.remoteTasks.filter.all": "Tüm bilgisayarlar",
   "anetLink.remoteTasks.filter.this": "Bu bilgisayar",
@@ -119,10 +120,10 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "Yeni görev",
   "anetLink.remoteTasks.newTask.title": "Başka bir bilgisayarda yeni görev",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox görevi seçilen bilgisayara iletir; o iş parçacığının ajanları görevi üstlenir. O bilgisayar bildirdiğinde görev bu listede görünür.",
+    "ANet Inbox görevi seçilen bilgisayara iletir; o bilgisayar bildirdiğinde görev bu listede görünür.",
   "anetLink.remoteTasks.newTask.computer": "Bilgisayar",
   "anetLink.remoteTasks.newTask.peerNote":
-    "Başka bir kişinin bilgisayarı yeni görevleri yalnızca sahibinin bu bilgisayarın görev göndermesine izin verdiği iş parçacıklarında kabul eder.",
+    "Yalnızca sahibinin bu bilgisayarın görev göndermesine izin verdiği iş parçacıklarında kabul edilir.",
   "anetLink.remoteTasks.newTask.thread": "İş parçacığı",
   "anetLink.remoteTasks.newTask.threadHint":
     "O bilgisayarın varsayılan iş parçacığını kullanmak için boş bırakın.",
@@ -172,16 +173,16 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.section.collaborators": "Ortak çalışanlar",
   "anetLink.collaborators.title": "Ortak çalışanlar",
   "anetLink.collaborators.description":
-    "Ortak çalışan izni, başka bir kişinin bilgisayarının bu bilgisayardaki belirli iş parçacıklarının ajanlarıyla çalışmasını sağlar: görevlerini görme, düşük riskli isteklerini bir kez yanıtlama, görevlerine ileti gönderme veya onlara yeni görevler verme. Bir izin en fazla 30 gün sonra sona erer ve istendiğinde iptal edilebilir.",
+    "Başka bir kişinin bilgisayarına, belirli iş parçacıklarının ajanlarına en fazla 30 gün erişim verir; istendiğinde iptal edilebilir.",
   "anetLink.collaborators.unsupported":
     "Ortak çalışanlar için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
   "anetLink.collaborators.offline": "ANet Inbox kullanılamıyor. Ortak çalışanlar okunamıyor.",
   "anetLink.collaborators.loading": "Ortak çalışanlar yükleniyor",
   "anetLink.collaborators.readOnly":
-    "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir. Liste bilgi amacıyla gösterilir.",
+    "Salt okunur. İzinler bilgisayarın kendisinde verilir ve iptal edilir.",
   "anetLink.collaborators.theirSide.title": "Ortak çalışanın bilgisayarında",
   "anetLink.collaborators.theirSide.text":
-    "Ortak çalışan bu bilgisayarı başka bir kişinin bilgisayarı olarak ekler: ANet One'da ANet > Bilgisayarlar > Bilgisayar ekle bölümünde bu bilgisayarın AID'si ile veya yalnızca ANet Inbox varsa bu komutu çalıştırarak.",
+    "ANet One'da: ANet > Bilgisayarlar > Bilgisayar ekle, bu bilgisayarın AID'si ile. Yalnızca ANet Inbox varsa: bu komutu çalıştırın.",
   "anetLink.collaborators.add": "Ortak çalışan ekle",
   "anetLink.collaborators.showAll": "Tümünü göster",
   "anetLink.collaborators.empty": "Geçerli bir ortak çalışan izni yok.",
@@ -206,7 +207,7 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.collaborators.revoke": "İptal et",
   "anetLink.collaborators.revokeConfirm.title": "{name} için izin iptal edilsin mi?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} artık bu iş parçacıklarını göremez ve bunlarda işlem yapamaz. {name} için bekleyen teslimatlar geri çekilir ve başka bir izin gerektirmiyorsa {name} bilgisayarı anet düğümünün izin listesinden çıkarılır.",
+    "{name} bu iş parçacıklarına erişimini kaybeder. Bekleyen teslimatlar geri çekilir; başka bir izin gerektirmiyorsa bilgisayar anet düğümünün izin listesinden çıkarılır.",
   "anetLink.collaborators.revokeConfirm.keep": "Koru",
   "anetLink.collaborators.revokeConfirm.action": "İzni iptal et",
   "anetLink.collaborators.revoked": "{name} için izin iptal edildi.",
@@ -214,12 +215,12 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
   "anetLink.collaborators.form.title": "Ortak çalışan ekle",
   "anetLink.collaborators.form.description":
-    "İzin yalnızca belirtilen iş parçacıkları için geçerlidir. İzin geçerli olduğu sürece ortak çalışanın bilgisayarı bu bilgisayarın anet düğümünün izin listesinde yer alır.",
+    "Yalnızca belirtilen iş parçacıkları için geçerlidir; izin geçerliyken ortak çalışanın bilgisayarı bu anet düğümünün izin listesinde yer alır.",
   "anetLink.collaborators.form.aid": "Ortak çalışanın bilgisayarının AID'si",
   "anetLink.collaborators.form.label": "Ortak çalışanın adı",
   "anetLink.collaborators.form.threads": "İş parçacıkları",
   "anetLink.collaborators.form.threadsHint":
-    "Virgül veya boşlukla ayrılmış 1 ile 16 iş parçacığı adı, örneğin claude:anet-card. Her ad 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
+    "Virgül veya boşlukla ayrılmış 1 ile 16 ad; her biri 1 ile 32 karakter: harfler, rakamlar ve . _ : -",
   "anetLink.collaborators.form.may": "İzinler",
   "anetLink.collaborators.form.days": "Süre",
   "anetLink.collaborators.form.duration.1": "1 gün",
@@ -227,7 +228,7 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 gün",
   "anetLink.collaborators.form.duration.30": "30 gün",
   "anetLink.collaborators.form.limits":
-    "Bir ortak çalışan yalnızca düşük riskli isteklere ve yalnızca bir kez izin verebilir. Daha yüksek riskli istekler sahibin kararına kalır.",
+    "Ortak çalışanlar yalnızca düşük riskli isteklere, bir kez izin verebilir; daha yüksek riskli istekler sahibin kararına kalır.",
   "anetLink.collaborators.form.create": "İzni oluştur",
   "anetLink.collaborators.form.creating": "Oluşturuluyor",
   "anetLink.collaborators.problem.aid": "Bir AID 59 karakterdir ve bafy ile başlar.",

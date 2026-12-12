@@ -6,8 +6,9 @@ import type {
   ANetLocalDevices,
   ANetLocalSectionProps,
 } from "@/anet-services/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import {
   Dialog,
   DialogContent,
@@ -492,10 +493,11 @@ function DevicesCard({
   return (
     <Card data-testid="anet-local-devices">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.devices.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.devices.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.devices.description" })}>
+            {intl.formatMessage({ id: "anetServices.devices.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {rows === null ? (
@@ -524,14 +526,14 @@ function DevicesCard({
         )}
         {devices && devices.wakeCards !== null ? (
           <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
               <Label htmlFor="anet-local-wake-cards" className="text-ui-base text-foreground">
                 {intl.formatMessage({ id: "anetServices.devices.wakeCards" })}
               </Label>
-              <p className="text-ui-sm text-foreground-subtle">
+              <InfoHint>
                 {intl.formatMessage({ id: "anetServices.devices.wakeCards.description" })}
-              </p>
-            </div>
+              </InfoHint>
+            </span>
             <Switch
               id="anet-local-wake-cards"
               checked={devices.wakeCards}

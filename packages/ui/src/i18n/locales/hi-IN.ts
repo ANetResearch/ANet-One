@@ -9,21 +9,21 @@ const hiIN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "घटक",
   "anetComponents.description":
-    "ANet One के साथ आने वाले प्रोग्राम, जो इस कंप्यूटर को ANet नेटवर्क से जोड़ते हैं। ये वर्तमान उपयोगकर्ता के लिए इंस्टॉल होते हैं और इनके लिए व्यवस्थापक अधिकार आवश्यक नहीं हैं।",
+    "ANet One के साथ आने वाले प्रोग्राम, जो इस कंप्यूटर को ANet नेटवर्क से जोड़ते हैं; प्रति उपयोगकर्ता, व्यवस्थापक अधिकारों के बिना इंस्टॉल होते हैं।",
   "anetComponents.loading": "इंस्टॉल किए गए घटक पढ़े जा रहे हैं",
   "anetComponents.loadFailed": "घटकों की स्थिति पढ़ी नहीं जा सकती ({reason})।",
   "anetComponents.retry": "फिर से जाँचें",
   "anetComponents.availability.notIncluded":
-    "ANet One के इस बिल्ड में ANet घटक शामिल नहीं हैं। पहले इंस्टॉल किए गए घटक नीचे सूचीबद्ध हैं।",
+    "इस बिल्ड में ANet घटक शामिल नहीं हैं; पहले इंस्टॉल किए गए घटक नीचे सूचीबद्ध हैं।",
   "anetComponents.availability.unsupported": "इस सिस्टम पर ANet घटक उपलब्ध नहीं हैं।",
   "anetComponents.availability.invalid": "इस बिल्ड की घटक सूची पढ़ी नहीं जा सकती ({detail})।",
   "anetComponents.automatic.label": "ANet घटकों को स्वचालित रूप से इंस्टॉल और अपडेट करें",
   "anetComponents.automatic.description":
-    "ANet One के पहली बार शुरू होने पर, और नए संस्करण लाने वाले अपडेट के बाद, शामिल घटक पृष्ठभूमि में इंस्टॉल किए जाते हैं। यहाँ अनइंस्टॉल किया गया घटक फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
+    "पहली बार शुरू होने पर और नए संस्करण लाने वाले अपडेट के बाद इंस्टॉल होते हैं। यहाँ अनइंस्टॉल किए गए घटक फिर से इंस्टॉल नहीं होते।",
   "anetComponents.about.anet":
-    "anet डेमन इस कंप्यूटर को ANet नेटवर्क पर उसकी पहचान देता है और एजेंटों तथा डिवाइसों के बीच हस्ताक्षरित संदेश पहुँचाता है।",
+    "डेमन जो ANet नेटवर्क पर इस कंप्यूटर की पहचान और एजेंटों तथा डिवाइसों के बीच हस्ताक्षरित संदेश प्रदान करता है।",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox इस कंप्यूटर के एजेंटों को आपके डिवाइसों से जोड़ता है: सूचनाएँ, निर्णय के अनुरोध और कार्य।",
+    "इस कंप्यूटर के एजेंटों को युग्मित डिवाइसों से सूचनाओं, निर्णय के अनुरोधों और कार्यों के लिए जोड़ता है।",
   "anetComponents.state.unsupported": "इस सिस्टम पर उपलब्ध नहीं",
   "anetComponents.state.not-carried": "इंस्टॉल नहीं; इस बिल्ड में शामिल नहीं",
   "anetComponents.state.not-installed": "इंस्टॉल नहीं; संस्करण {carried} शामिल है",
@@ -44,7 +44,7 @@ const hiIN: Record<string, string> = {
   "anetComponents.action.uninstall": "अनइंस्टॉल करें",
   "anetComponents.uninstall.title": "{name} अनइंस्टॉल करें?",
   "anetComponents.uninstall.anet":
-    "प्रोग्राम {path} में ले जाया जाता है। ~/.anet में नोड डेटा रखा जाता है, और चल रहा डेमन रोके जाने तक चलता रहता है। ANet Inbox और स्थानीय कोर anet डेमन का उपयोग करते हैं।",
+    "प्रोग्राम {path} में ले जाया जाता है। ~/.anet में नोड डेटा रखा जाता है, और चल रहा डेमन रोके जाने तक चलता रहता है। ANet Inbox और स्थानीय कोर इस पर निर्भर हैं।",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox अपनी क्षमताएँ वापस लेता है और अब लॉगिन पर शुरू नहीं होता। प्रोग्राम {path} में ले जाया जाता है; ~/.anet-inbox में उसका डेटा रखा जाता है।",
   "anetComponents.uninstall.noReinstall": "इसे फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
@@ -124,6 +124,8 @@ const hiIN: Record<string, string> = {
     "ANet One की किसी अन्य प्रति ने एक नया स्थानीय कोर पंजीकृत किया है",
   "anetComponents.code.not-present": "मौजूद नहीं",
   "anetComponents.code.no-answer": "स्थानीय कोर ने उत्तर नहीं दिया",
+  "anetComponents.code.other-instance": "लॉक किसी अन्य स्थानीय कोर प्रक्रिया के पास है",
+  "anetComponents.code.restarted": "पुनः आरंभ किया गया",
   "anetComponents.code.exited": "स्थानीय कोर बंद हो गया",
   "anetComponents.code.kickstart-failed": "launchd स्थानीय कोर को शुरू नहीं कर सका",
   "anetComponents.code.bootstrap-failed": "launchd स्थानीय कोर को लोड नहीं कर सका",
@@ -170,7 +172,7 @@ const hiIN: Record<string, string> = {
   "anetComponents.notice.dismiss": "बंद करें",
   "anetComponents.core.name": "स्थानीय कोर",
   "anetComponents.core.description":
-    "ANet One की स्थानीय सेवाएँ: इस कंप्यूटर के डिवाइस, स्थानीय मॉडल, डेटा और anet नोड। ये ANet One के भाग के रूप में पृष्ठभूमि में चलती हैं, तब भी जब कोई विंडो खुली न हो।",
+    "डिवाइसों, स्थानीय मॉडलों, डेटा और anet नोड के लिए पृष्ठभूमि सेवा; कोई विंडो खुली न होने पर भी चलती है।",
   "anetComponents.core.state.unsupported": "इस सिस्टम पर उपलब्ध नहीं",
   "anetComponents.core.state.not-included": "इस बिल्ड में शामिल नहीं",
   "anetComponents.core.state.stopped": "रुका हुआ",
@@ -188,16 +190,16 @@ const hiIN: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "स्थानीय नेटवर्क की पहुँच की अनुमति नहीं है। इस नेटवर्क पर मौजूद कार्ड इस कंप्यूटर तक नहीं पहुँच सकते।",
   "anetComponents.core.permission.keychain":
-    "कीचेन लॉक है। इस Mac पर लॉग इन करने के बाद संग्रहीत कुंजियाँ उपलब्ध हो जाती हैं।",
+    "कीचेन लॉक है; इस Mac पर लॉग इन करने के बाद संग्रहीत कुंजियाँ उपलब्ध होती हैं।",
   "anetComponents.core.permission.other": "अनुमति {id} आवश्यक है।",
   "anetComponents.core.openSettings": "सिस्टम सेटिंग्ज़ खोलें",
   "anetComponents.core.standaloneNote":
-    "स्थानीय सेवाओं का एक पिछला संस्करण ऐप्लिकेशन फ़ोल्डर ({path}) में है। ANet One अपने शामिल स्थानीय कोर का उपयोग करता है और पिछले संस्करण को शुरू नहीं करता।",
+    "एक पिछला संस्करण {path} में मौजूद है। ANet One अपने शामिल स्थानीय कोर का उपयोग करता है और उसे शुरू नहीं करता।",
   "anetComponents.core.restoredNote":
-    'ऐप्लिकेशन फ़ोल्डर ({path}) में मौजूद पिछला संस्करण उपयोग में है। ANet One में शामिल स्थानीय कोर पर लौटने के लिए "स्थानीय कोर का फिर से उपयोग करें" चुनें।',
-  "anetComponents.core.keepRunning": "ANet One बंद होने पर भी स्थानीय सेवाएँ चालू रखें",
+    '{path} में मौजूद पिछला संस्करण उपयोग में है। वापस जाने के लिए "स्थानीय कोर का फिर से उपयोग करें" चुनें।',
+  "anetComponents.core.keepRunning": "ANet One बंद होने पर भी चालू रखें",
   "anetComponents.core.keepRunning.description":
-    "ANet One बंद होने पर भी कार्ड और फ़ोन इस कंप्यूटर का उपयोग कर सकते हैं, और स्थानीय सेवाएँ लॉग इन पर शुरू होती हैं। यह विकल्प बंद होने पर, ANet One से बाहर निकलते ही स्थानीय सेवाएँ रुक जाती हैं और ANet One के साथ फिर से शुरू होती हैं।",
+    "लॉग इन पर शुरू होता है और ANet One बंद होने पर भी कार्ड और फ़ोन को सेवा देता है। बंद होने पर यह ANet One के साथ रुकता और शुरू होता है।",
   "anetComponents.core.lastSetup": "पिछले सेटअप के चरण",
   "anetComponents.core.backup.until": "पिछला संस्करण {version} {date} तक रखा जाता है।",
   "anetComponents.core.backup.kept": "पिछला संस्करण {version} रखा गया है।",
@@ -206,9 +208,9 @@ const hiIN: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "स्थानीय कोर रुक जाता है, और पिछला संस्करण {version} ऐप्लिकेशन फ़ोल्डर में वापस रखकर खोला जाता है।",
   "anetComponents.core.restore.secrets":
-    "संग्रहीत कुंजियों वाली फ़ाइल स्थानांतरण से पहले की स्थिति में वापस रखी जाती है। उसके बाद युग्मित किए गए कार्ड और दर्ज की गई कुंजियाँ पिछले संस्करण को ज्ञात नहीं होतीं।",
+    "संग्रहीत कुंजियों वाली फ़ाइल स्थानांतरण से पहले की स्थिति में लौटती है; उसके बाद युग्मित कार्ड और दर्ज कुंजियाँ पिछले संस्करण को ज्ञात नहीं होतीं।",
   "anetComponents.core.restore.noSecrets":
-    "संग्रहीत कुंजियों की कोई प्रति नहीं रखी गई। चूँकि कुंजियाँ कीचेन में ले जाई गई थीं, पिछले संस्करण में कार्डों को फिर से युग्मित करना होगा और प्रदाता कुंजियाँ फिर से दर्ज करनी होंगी।",
+    "कुंजियाँ कीचेन में ले जाई गई थीं, इसलिए उनकी कोई प्रति नहीं रखी गई; पिछले संस्करण में कार्डों को फिर से युग्मित करना और प्रदाता कुंजियाँ फिर से दर्ज करनी होंगी।",
   "anetComponents.core.restore.confirm": "पुनर्स्थापित करें",
   "anetComponents.core.result.start": "स्थानीय कोर शुरू हो गया है।",
   "anetComponents.core.result.stop": "स्थानीय कोर रुक गया है।",
@@ -1153,6 +1155,7 @@ const hiIN: Record<string, string> = {
   "chat.plan.removeMarker": "अगले संदेश से प्लान मोड हटाएँ",
   "common.confirm": "पुष्टि करें",
   "common.more": "और",
+  "common.moreInfo": "अधिक जानकारी",
   "common.refresh": "रीफ़्रेश करें",
   "common.open": "खोलें",
   "common.save": "सहेजें",
@@ -7905,7 +7908,7 @@ const hiIN: Record<string, string> = {
   "anetLink.connection.nodeStopped": "नहीं चल रहा है",
   "anetLink.offline.notInstalled.title": "ANet Inbox इंस्टॉल नहीं है",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox इस कंप्यूटर को आपके ANet डिवाइस और एजेंट से जोड़ता है। इसे निम्नलिखित कमांड से इंस्टॉल करें; यह कमांड लॉगिन पर इसे शुरू करना भी सेट करता है।",
+    "इस कंप्यूटर को ANet डिवाइसों और एजेंटों से जोड़ता है। नीचे दिया गया कमांड ANet Inbox इंस्टॉल करता है और लॉगिन पर उसे शुरू करता है।",
   "anetLink.offline.notInstalled.running": "यदि ANet Inbox पहले से इंस्टॉल है, तो इसे {command} से शुरू करें।",
   "anetLink.offline.copyCommand": "कमांड कॉपी करें",
   "anetLink.offline.commandCopied": "कमांड कॉपी किया गया",
@@ -7967,7 +7970,7 @@ const hiIN: Record<string, string> = {
   "anetLink.answer.unknown": "यह अनुरोध अब मौजूद नहीं है।",
   "anetLink.answer.needsConfirmation": "इस अनुरोध की अनुमति देने से पहले पुष्टि आवश्यक है।",
   "anetLink.answer.remoteHighRisk":
-    "रिमोट कंट्रोल से उच्च जोखिम वाले अनुरोधों की अनुमति नहीं दी जा सकती। इस अनुरोध की अनुमति स्वयं कंप्यूटर पर या ANet Inbox के साथ पेयर किए गए फ़ोन या कंप्यूटर पर दें।",
+    "उच्च जोखिम वाले अनुरोध रिमोट कंट्रोल से अनुमत नहीं किए जा सकते। कंप्यूटर पर या जोड़े गए डिवाइस पर अनुरोध की अनुमति दें।",
   "anetLink.answer.refused": "ANet Inbox ने उत्तर स्वीकार नहीं किया ({reason})।",
   "anetLink.answer.failed": "उत्तर भेजा नहीं जा सका। फिर से प्रयास करें।",
   "anetLink.conversations.title": "बातचीत",
@@ -8003,7 +8006,7 @@ const hiIN: Record<string, string> = {
   "anetLink.compose.tooLong": "संदेश {max} वर्णों से लंबा है।",
   "anetLink.permissionBridge.setting": "ANet Inbox के माध्यम से अनुमति अनुरोध मेरे डिवाइस पर भेजें",
   "anetLink.permissionBridge.settingDescription":
-    "जब कोई एजेंट अनुमति माँगता है, तो अनुरोध ANet Inbox के साथ पेयर किए गए डिवाइस पर भी भेजा जाता है और पहला उत्तर लागू होता है। डिवाइस पर एक बार अनुमति दी जा सकती है या अनुरोध अस्वीकार किया जा सकता है। ANet Inbox के बिना इस सेटिंग का कोई प्रभाव नहीं है।",
+    "अनुमति अनुरोध ANet Inbox से जोड़े गए डिवाइसों को भी भेजे जाते हैं; पहला उत्तर लागू होता है। डिवाइस पर केवल एक बार अनुमति दी जा सकती है या अस्वीकार किया जा सकता है। ANet Inbox आवश्यक है।",
   "anetLink.permissionBridge.saveError": "सेटिंग सहेजी नहीं जा सकी।",
   "anetLink.permissionBridge.allowed":
     "{tool} की अनुमति ANet Inbox के माध्यम से {device} पर एक बार दी गई।",

@@ -6,19 +6,19 @@ export const developerMessagesIdID: Record<string, string> = {
   "settings.developer.mode.heading": "Mode pengembang",
   "settings.developer.mode.title": "Mode pengembang",
   "settings.developer.mode.description":
-    "Menampilkan Pengaturan > Pengembang > Prompt, tempat setiap prompt yang dikirim ANet One ke model dapat dilihat dan diubah. Perubahan yang disimpan berlaku mulai permintaan berikutnya.",
+    "Menampilkan Pengaturan > Pengembang > Prompt untuk melihat dan mengedit semua prompt yang dikirim ke model; perubahan berlaku mulai permintaan berikutnya.",
   "settings.developer.mode.off":
-    "Jika dinonaktifkan, halaman Prompt disembunyikan. Penggantian prompt yang tersimpan tetap berlaku hingga nilai bawaannya dipulihkan.",
+    "Jika dinonaktifkan, halaman Prompt disembunyikan; penggantian yang tersimpan tetap berlaku hingga nilai bawaannya dipulihkan.",
   "settings.developer.mode.openPrompts": "Buka Prompt",
   "settings.developer.mode.saveFailed": "Mode pengembang tidak dapat diubah. Coba lagi.",
 
   "settings.developer.enable.title": "Aktifkan mode pengembang?",
   "settings.developer.enable.intro":
-    "Mode pengembang memungkinkan prompt yang mengarahkan agen untuk diubah. Pertimbangkan dampak berikut sebelum melanjutkan.",
+    "Mode pengembang memungkinkan prompt yang mengarahkan agen diubah, dengan dampak berikut.",
   "settings.developer.enable.risk.safeguards":
-    "Prompt yang diedit mengubah tindakan agen dan dapat menghapus pengamanannya, termasuk ketentuan tentang izin dan penandaan konten yang tidak tepercaya.",
+    "Prompt yang diedit mengubah perilaku agen dan dapat menghapus pengamanan, termasuk ketentuan tentang izin dan penandaan konten yang tidak tepercaya.",
   "settings.developer.enable.risk.files":
-    "Penggantian prompt disimpan sebagai file teks biasa di profil akun pengguna ini. Program apa pun yang berjalan sebagai pengguna ini dapat mengubahnya, dan agen mengikutinya.",
+    "Penggantian adalah file teks biasa di profil pengguna ini; program apa pun yang berjalan sebagai pengguna ini dapat mengubahnya, dan agen mengikutinya.",
   "settings.developer.enable.risk.providers":
     "Prompt dikirim ke penyedia model yang dikonfigurasi pada setiap permintaan.",
   "settings.developer.enable.risk.audience":
@@ -41,8 +41,8 @@ export const developerMessagesIdID: Record<string, string> = {
 
   "settings.developer.prompts.title": "Prompt",
   "settings.developer.prompts.intro":
-    "Setiap prompt yang dikirim ANet One ke model atau ditulis ke dalam konteks model tercantum di sini. Perubahan yang disimpan disimpan sebagai file penggantian dan berlaku mulai permintaan berikutnya. Sesi membangun ulang prompt sistem yang tersimpan saat kumpulan penggantian berubah.",
-  "settings.developer.prompts.directory": "File penggantian disimpan di {path}.",
+    "Prompt yang dikirim ANet One ke model atau ditulis ke dalam konteks model; perubahan yang disimpan menjadi file penggantian dan berlaku mulai permintaan berikutnya.",
+  "settings.developer.prompts.directory": "Folder penggantian: {path}",
   "settings.developer.prompts.search": "Cari prompt",
   "settings.developer.prompts.empty": "Tidak ada prompt yang cocok dengan pencarian.",
   "settings.developer.prompts.loading": "Memuat prompt.",
@@ -77,14 +77,14 @@ export const developerMessagesIdID: Record<string, string> = {
   "settings.developer.prompts.placeholders": "Placeholder",
   "settings.developer.prompts.placeholdersNone": "Prompt ini tidak memiliki placeholder.",
   "settings.developer.prompts.placeholdersHint":
-    "Placeholder ditulis sebagai {example} dan diganti dengan nilainya saat prompt dibangun. Penggantian harus memuat semua placeholder prompt dan tidak boleh memuat placeholder lain.",
+    "Ditulis sebagai {example} dan diganti dengan nilainya saat prompt dibangun; penggantian harus memuat tepat placeholder yang ada di prompt.",
 
   "settings.developer.prompts.notice.earlier":
-    "Penggantian ini disimpan berdasarkan nilai bawaan sebelumnya, dan nilai bawaan telah berubah sejak itu. Bandingkan versinya sebelum mempertahankan penggantian.",
+    "Disimpan berdasarkan nilai bawaan sebelumnya yang telah berubah; bandingkan versinya sebelum mempertahankan penggantian ini.",
   "settings.developer.prompts.notice.unknownBase":
     "File penggantian ini tidak memiliki header, sehingga nilai bawaan yang menjadi dasarnya tidak diketahui.",
   "settings.developer.prompts.notice.notApplied":
-    "Penggantian ini tidak diterapkan karena placeholder-nya tidak cocok dengan prompt. Teks bawaan digunakan hingga penggantian diperbaiki.",
+    "Tidak diterapkan: placeholder tidak cocok dengan prompt. Teks bawaan digunakan hingga penggantian diperbaiki.",
 
   "settings.developer.prompts.view.edit": "Edit",
   "settings.developer.prompts.view.diff": "Perubahan dari nilai bawaan",
@@ -139,7 +139,7 @@ export const developerMessagesIdID: Record<string, string> = {
     "Permintaan tidak dapat diproses. Buka kembali halaman Prompt, lalu coba lagi.",
   "settings.developer.prompts.export.title": "Ekspor penggantian prompt",
   "settings.developer.prompts.export.description":
-    "Hanya prompt yang teks tersimpannya berbeda dari nilai bawaan yang dicantumkan. File berisi teks setiap penggantian yang dipilih dan menandai nilai bawaan yang menjadi dasar penulisannya. Tidak ada hal lain yang ditulis.",
+    "Hanya prompt yang berbeda dari nilai bawaan yang dicantumkan. File berisi penggantian yang dipilih dan menandai nilai bawaan dasarnya; tidak ada hal lain yang ditulis.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, other {# penggantian tidak dicantumkan karena placeholder-nya tidak cocok dengan prompt.}}",
   "settings.developer.prompts.export.action": "Ekspor",
@@ -150,7 +150,7 @@ export const developerMessagesIdID: Record<string, string> = {
   "settings.developer.prompts.export.failed": "Penggantian prompt tidak dapat diekspor.",
   "settings.developer.prompts.import.title": "Impor penggantian prompt",
   "settings.developer.prompts.import.description":
-    "Setiap entri dalam file dicantumkan beserta efeknya. Entri yang dipilih menggantikan teks tersimpan prompt terkait dan berlaku mulai permintaan berikutnya. Entri yang tidak dapat diterapkan tidak dapat dipilih.",
+    "Entri yang dipilih menggantikan teks tersimpan prompt terkait dan berlaku mulai permintaan berikutnya; entri yang tidak dapat diterapkan tidak dapat dipilih.",
   "settings.developer.prompts.import.risk":
     "Prompt yang diimpor mengubah apa yang disampaikan kepada agen dan dapat menghapus pengamanannya. Terapkan hanya file dari sumber tepercaya.",
   "settings.developer.prompts.import.file": "File: {name}",
@@ -214,9 +214,10 @@ export const developerMessagesIdID: Record<string, string> = {
     "Anggota {member} tidak ada atau tidak valid.",
 
   "settings.developer.prompts.skills.intro":
-    "Keterampilan bawaan adalah instruksi yang dimuat agen saat suatu tugas memerlukannya. Keterampilan ini ditampilkan di sini sebagai hanya baca dan tidak diubah oleh penggantian prompt.",
+    "Instruksi yang dimuat agen saat suatu tugas memerlukannya; ditampilkan sebagai hanya baca dan tidak terpengaruh penggantian prompt.",
   "settings.developer.prompts.skills.overrideNote":
-    "Keterampilan dengan nama yang sama yang ditempatkan di {path} ditemukan lebih dahulu daripada keterampilan bawaan saat agen memintanya berdasarkan nama. Keterampilan bawaan tetap tersedia dengan nama lengkapnya.",
+    "Keterampilan dengan nama yang sama di lokasi ini ditemukan lebih dahulu saat diminta berdasarkan nama; keterampilan bawaan tetap tersedia dengan nama lengkapnya.",
+  "settings.developer.prompts.skills.overridePath": "Lokasi penggantian",
   "settings.developer.prompts.skills.openFolder": "Buka di folder",
   "settings.developer.prompts.skills.openFailed": "Folder tidak dapat dibuka.",
   "settings.developer.prompts.skills.noWorkspace":

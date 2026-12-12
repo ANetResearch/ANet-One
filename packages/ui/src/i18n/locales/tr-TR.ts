@@ -9,21 +9,21 @@ const trTR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "Bileşenler",
   "anetComponents.description":
-    "ANet One ile birlikte gelen ve bu bilgisayarı ANet ağına bağlayan programlar. Geçerli kullanıcı için yüklenir ve yönetici hakları gerektirmez.",
+    "ANet One ile birlikte gelen ve bu bilgisayarı ANet ağına bağlayan programlar; kullanıcı başına, yönetici hakları olmadan yüklenir.",
   "anetComponents.loading": "Yüklü bileşenler okunuyor",
   "anetComponents.loadFailed": "Bileşen durumu okunamıyor ({reason}).",
   "anetComponents.retry": "Yeniden denetle",
   "anetComponents.availability.notIncluded":
-    "Bu ANet One derlemesi ANet bileşenlerini içermiyor. Daha önce yüklenen bileşenler aşağıda listelenir.",
+    "Bu derleme ANet bileşenlerini içermiyor; daha önce yüklenen bileşenler aşağıda listelenir.",
   "anetComponents.availability.unsupported": "ANet bileşenleri bu sistemde kullanılamaz.",
   "anetComponents.availability.invalid": "Bu derlemenin bileşen listesi okunamıyor ({detail}).",
   "anetComponents.automatic.label": "ANet bileşenlerini otomatik olarak yükle ve güncelle",
   "anetComponents.automatic.description":
-    "Dahil edilen bileşenler, ANet One ilk kez başlatıldığında ve daha yeni sürümler içeren bir güncellemeden sonra arka planda yüklenir. Burada kaldırılan bir bileşen otomatik olarak yeniden yüklenmez.",
+    "İlk başlatmada ve daha yeni sürümler içeren güncellemelerden sonra yüklenir. Burada kaldırılan bileşenler yeniden yüklenmez.",
   "anetComponents.about.anet":
-    "anet arka plan hizmeti, bu bilgisayara ANet ağındaki kimliğini sağlar ve ajanlar ile cihazlar arasında imzalı iletileri taşır.",
+    "Bu bilgisayarın ANet ağındaki kimliğini ve ajanlar ile cihazlar arasındaki imzalı iletişimi sağlayan arka plan hizmeti.",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox, bu bilgisayardaki ajanları cihazlarınızla bağlar: bildirimler, karar istekleri ve görevler.",
+    "Bu bilgisayardaki ajanları bildirimler, karar istekleri ve görevler için eşlenmiş cihazlarla bağlar.",
   "anetComponents.state.unsupported": "Bu sistemde kullanılamaz",
   "anetComponents.state.not-carried": "Yüklü değil; bu derlemeye dahil değil",
   "anetComponents.state.not-installed": "Yüklü değil; {carried} sürümü dahil",
@@ -45,7 +45,7 @@ const trTR: Record<string, string> = {
   "anetComponents.action.uninstall": "Kaldır",
   "anetComponents.uninstall.title": "{name} kaldırılsın mı?",
   "anetComponents.uninstall.anet":
-    "Program {path} konumuna taşınır. ~/.anet içindeki düğüm verileri korunur ve çalışan arka plan hizmeti durdurulana kadar çalışmaya devam eder. ANet Inbox ve yerel çekirdek anet arka plan hizmetini kullanır.",
+    "Program {path} konumuna taşınır. ~/.anet içindeki düğüm verileri korunur ve çalışan arka plan hizmeti durdurulana kadar çalışmaya devam eder. ANet Inbox ve yerel çekirdek buna bağlıdır.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox yeteneklerini geri çeker ve artık oturum açıldığında başlamaz. Program {path} konumuna taşınır; ~/.anet-inbox içindeki verileri korunur.",
   "anetComponents.uninstall.noReinstall": "Otomatik olarak yeniden yüklenmez.",
@@ -126,6 +126,8 @@ const trTR: Record<string, string> = {
     "daha yeni bir yerel çekirdek, başka bir ANet One kopyası tarafından kaydedilmiş",
   "anetComponents.code.not-present": "mevcut değil",
   "anetComponents.code.no-answer": "yerel çekirdek yanıt vermedi",
+  "anetComponents.code.other-instance": "kilidi başka bir yerel çekirdek işlemi tutuyor",
+  "anetComponents.code.restarted": "yeniden başlatıldı",
   "anetComponents.code.exited": "yerel çekirdek sonlandı",
   "anetComponents.code.kickstart-failed": "launchd yerel çekirdeği başlatamadı",
   "anetComponents.code.bootstrap-failed": "launchd yerel çekirdeği yükleyemedi",
@@ -172,7 +174,7 @@ const trTR: Record<string, string> = {
   "anetComponents.notice.dismiss": "Kapat",
   "anetComponents.core.name": "Yerel çekirdek",
   "anetComponents.core.description":
-    "ANet One'ın yerel hizmetleri: bu bilgisayarın cihazları, yerel modelleri, verileri ve anet düğümü. ANet One'ın bir parçası olarak arka planda, hiçbir pencere açık değilken de çalışır.",
+    "Cihazlar, yerel modeller, veriler ve anet düğümü için arka plan hizmeti; hiçbir pencere açık değilken de çalışır.",
   "anetComponents.core.state.unsupported": "Bu sistemde kullanılamaz",
   "anetComponents.core.state.not-included": "Bu derlemeye dahil değil",
   "anetComponents.core.state.stopped": "Durduruldu",
@@ -190,16 +192,16 @@ const trTR: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "Yerel ağ erişimine izin verilmiyor. Bu ağdaki kartlar bu bilgisayara ulaşamıyor.",
   "anetComponents.core.permission.keychain":
-    "Anahtar zinciri kilitli. Saklanan anahtarlar, bu Mac'te oturum açmanızdan sonra kullanılabilir hale gelir.",
+    "Anahtar zinciri kilitli; saklanan anahtarlar bu Mac'te oturum açıldıktan sonra kullanılabilir.",
   "anetComponents.core.permission.other": "{id} izni gerekiyor.",
   "anetComponents.core.openSettings": "Sistem Ayarları'nı aç",
   "anetComponents.core.standaloneNote":
-    "Yerel hizmetlerin önceki bir sürümü Uygulamalar klasöründe bulunuyor ({path}). ANet One dahil edilen yerel çekirdeği kullanır ve önceki sürümü başlatmaz.",
+    "Önceki bir sürüm {path} konumunda bulunuyor. ANet One dahil edilen yerel çekirdeği kullanır ve onu başlatmaz.",
   "anetComponents.core.restoredNote":
-    "Uygulamalar klasöründeki önceki sürüm ({path}) kullanılıyor. ANet One'a dahil edilen yerel çekirdeğe dönmek için Yerel çekirdeği yeniden kullan seçeneğini belirleyin.",
-  "anetComponents.core.keepRunning": "ANet One kapatıldığında yerel hizmetleri çalışır durumda tut",
+    "{path} konumundaki önceki sürüm kullanılıyor. Geri dönmek için Yerel çekirdeği yeniden kullan seçeneğini belirleyin.",
+  "anetComponents.core.keepRunning": "ANet One kapatıldığında çalışmaya devam et",
   "anetComponents.core.keepRunning.description":
-    "Kartlar ve telefonlar, ANet One kapalıyken de bu bilgisayarı kullanabilir ve yerel hizmetler oturum açılışında başlar. Bu ayar kapalıyken yerel hizmetler, ANet One'dan çıkıldığında durur ve ANet One ile birlikte yeniden başlar.",
+    "Oturum açılışında başlar ve ANet One kapalıyken kartlara ve telefonlara hizmet verir. Kapalıyken ANet One ile birlikte durur ve başlar.",
   "anetComponents.core.lastSetup": "Son kurulumun adımları",
   "anetComponents.core.backup.until": "Önceki sürüm {version}, {date} tarihine kadar saklanır.",
   "anetComponents.core.backup.kept": "Önceki sürüm {version} saklanıyor.",
@@ -208,9 +210,9 @@ const trTR: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "Yerel çekirdek durur; önceki sürüm {version} Uygulamalar klasörüne geri konur ve açılır.",
   "anetComponents.core.restore.secrets":
-    "Saklanan anahtarları içeren dosya, taşımadan önceki haline geri getirilir. O zamandan beri eşleştirilen kartlar ve girilen anahtarlar önceki sürüm tarafından bilinmez.",
+    "Saklanan anahtarlar dosyası taşımadan önceki haline döner; o zamandan beri eşleştirilen kartlar ve girilen anahtarlar önceki sürüm tarafından bilinmez.",
   "anetComponents.core.restore.noSecrets":
-    "Saklanan anahtarların bir kopyası tutulmadı. Anahtarlar anahtar zincirine taşındığı için önceki sürümde kartların yeniden eşleştirilmesi ve sağlayıcı anahtarlarının yeniden girilmesi gerekir.",
+    "Anahtarlar anahtar zincirine taşındığı için saklanan anahtarların kopyası tutulmadı; önceki sürümde kartların yeniden eşleştirilmesi ve sağlayıcı anahtarlarının yeniden girilmesi gerekir.",
   "anetComponents.core.restore.confirm": "Geri yükle",
   "anetComponents.core.result.start": "Yerel çekirdek başlatıldı.",
   "anetComponents.core.result.stop": "Yerel çekirdek durduruldu.",
@@ -1203,6 +1205,7 @@ const trTR: Record<string, string> = {
   "chat.plan.removeMarker": "Sonraki gönderim için Plan modunu kapat",
   "common.confirm": "Onayla",
   "common.more": "Daha fazla",
+  "common.moreInfo": "Daha fazla bilgi",
   "common.refresh": "Yenile",
   "common.open": "Aç",
   "common.save": "Kaydet",
@@ -8189,7 +8192,7 @@ const trTR: Record<string, string> = {
   "anetLink.connection.nodeStopped": "Çalışmıyor",
   "anetLink.offline.notInstalled.title": "ANet Inbox yüklü değil",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox bu bilgisayarı ANet cihazlarınız ve ajanlarınızla bağlar. Aşağıdaki komutla yükleyin; bu komut oturum açıldığında başlatmayı da ayarlar.",
+    "Bu bilgisayarı ANet cihazları ve ajanlarıyla bağlar. Aşağıdaki komut ANet Inbox'ı yükler ve oturum açılışında başlatır.",
   "anetLink.offline.notInstalled.running":
     "ANet Inbox zaten yüklüyse {command} komutuyla başlatın.",
   "anetLink.offline.copyCommand": "Komutu kopyala",
@@ -8253,7 +8256,7 @@ const trTR: Record<string, string> = {
   "anetLink.answer.unknown": "Bu istek artık mevcut değil.",
   "anetLink.answer.needsConfirmation": "Bu isteğe izin vermeden önce onay gerekiyor.",
   "anetLink.answer.remoteHighRisk":
-    "Yüksek riskli isteklere uzaktan kumanda üzerinden izin verilemez. Bu isteğe bilgisayarın kendisinde veya ANet Inbox ile eşlenmiş bir telefon ya da bilgisayarda izin verin.",
+    "Yüksek riskli istekler uzaktan kontrol ile onaylanamaz. İsteği bilgisayarda veya eşlenmiş bir cihazda onaylayın.",
   "anetLink.answer.refused": "ANet Inbox yanıtı kabul etmedi ({reason}).",
   "anetLink.answer.failed": "Yanıt gönderilemedi. Yeniden deneyin.",
   "anetLink.conversations.title": "Konuşmalar",
@@ -8290,7 +8293,7 @@ const trTR: Record<string, string> = {
   "anetLink.permissionBridge.setting":
     "İzin isteklerini ANet Inbox aracılığıyla cihazlarıma gönder",
   "anetLink.permissionBridge.settingDescription":
-    "Bir ajan izin istediğinde istek, ANet Inbox ile eşlenmiş cihazlara da gönderilir ve ilk yanıt geçerli olur. Cihazlar bir kez izin verebilir veya reddedebilir. ANet Inbox olmadan bu ayarın etkisi yoktur.",
+    "İzin istekleri ANet Inbox ile eşlenmiş cihazlara da gönderilir; ilk yanıt geçerlidir. Cihazlarda yalnızca bir kez izin verilebilir veya reddedilebilir. ANet Inbox gerekir.",
   "anetLink.permissionBridge.saveError": "Ayar kaydedilemedi.",
   "anetLink.permissionBridge.allowed":
     "{tool} için izin ANet Inbox aracılığıyla {device} üzerinde bir kez verildi.",

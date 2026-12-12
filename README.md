@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Latest news
 
+- **2026-12** ANet One 4.8.1: explanations behind information hints, a local core that runs without answering is restarted, quiet requests and spoken answers on cards with firmware 0.6.0. Carries ANet Inbox 0.3.1 and ANet Local 0.3.3.
 - **2026-12** ANet One 4.8.0: tasks and decisions of every agent on the ANet page, routing switches, other computers and collaborators, Claude Code connected from Components, and export and import of edited prompts. Carries ANet Inbox 0.3.0 and ANet Local 0.3.2.
 - **2026-12** ANet One 4.7.0: the owner's control. Every protection is a switch, nothing is recorded on the computer unless a switch is turned on, and developer mode shows and edits every prompt while the application runs. ANet Inbox 0.2.0 routes tasks, questions and decisions to the owner's devices.
 - **2026-12** ANet One 4.6.0: no telemetry. Event tracking, telemetry, installation identifiers, diagnostic collection and content restrictions are removed from the source. ANet One contacts only the model provider and the services you configure, and the update feed on GitHub Releases.

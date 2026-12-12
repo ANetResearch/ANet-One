@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesJaJP: Record<string, string> = {
   "anetComponents.agents.title": "エージェント接続",
   "anetComponents.agents.description":
-    "このコンピューターの Claude Code を ANet Inbox に接続します。自動的にインストールされるものはありません。各変更は全内容が表示され、確認後にのみ適用されます。",
+    "このコンピューターの Claude Code を ANet Inbox に接続します。各変更は全内容が表示され、確認後にのみ適用されます。",
   "anetComponents.agents.loading": "エージェント接続を読み取っています",
   "anetComponents.agents.planning": "変更を準備しています",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesJaJP: Record<string, string> = {
     "ANet Inbox が実行されていません。実行されるまで、Claude Code はターミナルで確認を求めます。",
   "anetComponents.agents.switch.decisions": "ペアリング済みのデバイスで決定",
   "anetComponents.agents.switch.decisions.description":
-    "Claude Code の権限リクエスト、質問、プランの承認は、ペアリング済みのデバイスに送信されます。回答がない場合、Claude Code はターミナルで確認を求めます。",
+    "権限リクエスト、質問、プランの承認はペアリング済みのデバイスに送信されます。回答がない場合、Claude Code はターミナルで確認を求めます。",
   "anetComponents.agents.switch.progress": "進捗とメッセージ",
   "anetComponents.agents.switch.progress.description":
-    "Claude Code セッションの各ターンは、マイルストーンと結果を含むタスクとなり、所有者からのメッセージはセッションに届きます。",
+    "Claude Code の各ターンはマイルストーンと結果を含むタスクとなり、所有者からのメッセージはセッションに届きます。",
   "anetComponents.agents.switch.tools": "エージェント用のツール",
   "anetComponents.agents.switch.tools.description":
-    "Claude Code に ANet Inbox MCP サーバーを登録し、エージェント自身が通知の送信、質問、タスクの報告を行えるようにします。",
+    "ANet Inbox MCP サーバーを登録し、エージェントが通知の送信、質問、タスクの報告を行えるようにします。",
   "anetComponents.agents.partial": "一部インストール済み",
   "anetComponents.agents.update.description":
     "インストールされている接続は、このバージョンの ANet Inbox の接続と異なります。",

@@ -29,7 +29,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -259,9 +260,12 @@ function SwitchRow({
       data-state={state}
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-ui-base text-foreground">{label}</span>
-        <span className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: `anetComponents.agents.switch.${name}.description` })}
+        <span className="text-ui-base text-foreground">
+          <TitleWithHint
+            hint={intl.formatMessage({ id: `anetComponents.agents.switch.${name}.description` })}
+          >
+            {label}
+          </TitleWithHint>
         </span>
         {state === "partial" ? (
           <span className="text-ui-sm text-foreground">
@@ -306,10 +310,11 @@ export function ANetAgentConnectionsCard({
       data-availability={connections?.availability ?? "loading"}
     >
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetComponents.agents.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetComponents.agents.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetComponents.agents.description" })}>
+            {intl.formatMessage({ id: "anetComponents.agents.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {connections === null ? (

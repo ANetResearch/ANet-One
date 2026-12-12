@@ -8,6 +8,7 @@ import type {
   ANetLocalServiceEntry,
   ANetLocalServiceUsage,
 } from "@/anet-services/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import { Label } from "@/components/ui/label.js";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group.js";
@@ -53,10 +54,13 @@ function useEngineName(): (id: string, fallback: string) => string {
   };
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+/** 展开后的一部分：小标题，说明（如有）放在小标题旁的 (i) 中。 */
+function Part({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="text-ui-sm font-semibold text-foreground">{title}</h4>
+      <h4 className="text-ui-sm font-semibold text-foreground">
+        <TitleWithHint hint={hint}>{title}</TitleWithHint>
+      </h4>
       {children}
     </section>
   );
@@ -72,8 +76,9 @@ export interface ANetServiceItemActions {
 }
 
 /**
- * 服务列表的一项：开关与状态；展开后为引擎、共享范围、指定对象、限频、最近 24 小时用量与本机试用。
- * 核心没有某项 1.0 功能时，该部分换成一句说明。只读（手机远控）时控件停用，添加、撤销、保存与试用不显示。
+ * 服务列表的一项：名称（服务说明在名称旁的 (i) 中）、开关与状态；展开后为引擎、共享范围、指定对象、限频、
+ * 最近 24 小时用量与本机试用。核心没有某项 1.0 功能时，该部分换成一句说明。只读（手机远控）时控件停用，
+ * 添加、撤销、保存与试用不显示。
  */
 export function ANetLocalServiceItem({
   service,
@@ -108,8 +113,9 @@ export function ANetLocalServiceItem({
     <li className="flex flex-col gap-3 py-3" data-testid={testId} data-scope={service.scope}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-ui-base font-semibold text-foreground">{text.title}</span>
-          <span className="text-ui-sm text-foreground-subtle">{text.summary}</span>
+          <span className="text-ui-base font-semibold text-foreground">
+            <TitleWithHint hint={text.summary || undefined}>{text.title}</TitleWithHint>
+          </span>
           <span className="text-ui-sm text-foreground-subtle">
             <ANetLocalStatus
               shape={!service.enabled ? "hollow" : service.ready ? "solid" : "secondary"}
@@ -209,22 +215,20 @@ export function ANetLocalServiceItem({
               {scopeOptionsOf(service).map((option) => {
                 const id = `${testId}-scope-${option.scope}`;
                 return (
-                  <div key={option.scope} className="flex items-start gap-2">
+                  <div key={option.scope} className="flex items-center gap-2">
                     <RadioGroupItem
                       id={id}
                       value={option.scope}
                       disabled={option.disabled}
                       data-testid={id}
-                      className="mt-0.5"
                     />
-                    <Label htmlFor={id} className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-ui-base text-foreground">
+                    {/* (i) 在 Label 之外：点它只显示说明，不选中该项。 */}
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <Label htmlFor={id} className="text-ui-base text-foreground">
                         {intl.formatMessage({ id: option.labelId })}
-                      </span>
-                      <span className="text-ui-sm text-foreground-subtle">
-                        {intl.formatMessage({ id: option.descriptionId })}
-                      </span>
-                    </Label>
+                      </Label>
+                      <InfoHint>{intl.formatMessage({ id: option.descriptionId })}</InfoHint>
+                    </span>
                   </div>
                 );
               })}
@@ -258,7 +262,14 @@ export function ANetLocalServiceItem({
               </p>
             )}
           </Part>
-          <Part title={intl.formatMessage({ id: "anetServices.limits.title" })}>
+          <Part
+            title={intl.formatMessage({ id: "anetServices.limits.title" })}
+            hint={
+              features?.limits && service.limits
+                ? intl.formatMessage({ id: "anetServices.limits.hint" })
+                : undefined
+            }
+          >
             {features?.limits && service.limits ? (
               <div className="flex flex-col gap-3">
                 {(["card", "peer"] as const).map((callerClass) => (
@@ -303,7 +314,10 @@ export function ANetLocalServiceItem({
             <ANetLocalUsage usage={features?.usage ? usage : null} calls24h={service.calls24h} />
           </Part>
           {tryCapability && service.enabled && !readOnly ? (
-            <Part title={intl.formatMessage({ id: "anetServices.try.title" })}>
+            <Part
+              title={intl.formatMessage({ id: "anetServices.try.title" })}
+              hint={intl.formatMessage({ id: "anetServices.try.hint" })}
+            >
               <ANetLocalTryOut capability={tryCapability} controller={controller} />
             </Part>
           ) : null}

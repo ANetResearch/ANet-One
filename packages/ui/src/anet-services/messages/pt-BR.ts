@@ -15,14 +15,14 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "Os serviços locais não estão em execução",
   "anetServices.offline.notInstalled.description":
-    "O núcleo local do ANet One não está em execução neste computador. O estado dele e as ações para iniciá-lo estão em Componentes.",
+    "O núcleo local não está em execução neste computador; o estado dele e as ações para iniciá-lo estão em Componentes.",
   "anetServices.offline.unsupported.title":
     "Os serviços locais não estão disponíveis neste sistema",
   "anetServices.offline.unsupported.description":
-    "Os serviços locais do ANet One são executados no macOS. Neste sistema, o ANet One não inclui o núcleo local; por isso, dispositivos, modelos locais, dados e diagnóstico são gerenciados em um Mac.",
+    "Os serviços locais são executados apenas no macOS; dispositivos, modelos locais, dados e diagnóstico são gerenciados em um Mac.",
   "anetServices.offline.unavailable.title": "O núcleo local não responde",
   "anetServices.offline.unavailable.description":
-    "O núcleo local está presente, mas não respondeu. Ele pode estar iniciando ou reiniciando.",
+    "O núcleo local está presente, mas não responde; ele pode estar iniciando ou reiniciando.",
   "anetServices.offline.reason": "Motivo: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "falha na conexão",
   "anetServices.offline.failure.timeout": "sem resposta a tempo",
@@ -32,7 +32,9 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.offline.openComponents": "Abrir Componentes",
 
   "anetServices.older.notice":
-    "O núcleo local em uso ({version}) é anterior à interface de núcleo local 1.0. Usuários autorizados, limites, uso por chamador e configuração do nó ficam disponíveis depois que o núcleo local for atualizado com o ANet One.",
+    "O núcleo local em uso ({version}) é anterior à interface 1.0; algumas funções não estão disponíveis.",
+  "anetServices.older.features":
+    "Usuários autorizados, limites, uso por chamador e configuração do nó ficam disponíveis depois que o núcleo local for atualizado com o ANet One.",
   "anetServices.older.unknownVersion": "versão desconhecida",
 
   "anetServices.readOnly":
@@ -56,7 +58,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.confirm.select.action": "Mudar de modelo",
   "anetServices.confirm.revokeDevice.title": "Remover {name}",
   "anetServices.confirm.revokeDevice.consequence":
-    "O dispositivo não poderá mais usar os serviços locais deste computador. Para usá-lo novamente, pareie-o outra vez.",
+    "O dispositivo perde o acesso aos serviços locais deste computador até ser pareado novamente.",
   "anetServices.confirm.revokeDevice.action": "Remover dispositivo",
   "anetServices.confirm.clearKey.title": "Remover a chave de {name}",
   "anetServices.confirm.clearKey.consequence":
@@ -76,7 +78,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.inference.title": "Inferência local",
   "anetServices.inference.description":
-    "O modelo de linguagem grande que o núcleo local executa neste computador. A escolha e o download de modelos ficam em Modelos.",
+    "Modelo de linguagem grande que o núcleo local executa neste computador; a seleção e o download ficam em Modelos.",
   "anetServices.inference.state.absent": "Não instalado",
   "anetServices.inference.state.installing": "Instalando",
   "anetServices.inference.state.installed": "Parado",
@@ -98,13 +100,13 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
     "Carrega o modelo selecionado sempre que o núcleo local inicia, inclusive no login.",
   "anetServices.inference.chatUsesLocal": "Usar o modelo local no serviço de chat",
   "anetServices.inference.chatUsesLocal.description":
-    "Define o mecanismo do serviço de chat. Ao desativar, é selecionado o primeiro outro mecanismo que estiver pronto.",
+    "Define o mecanismo do serviço de chat; ao desativar, é usado o primeiro outro mecanismo que estiver pronto.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "O serviço de chat deste núcleo local não oferece o modelo local.",
 
   "anetServices.node.title": "Oferecer na ANet",
   "anetServices.node.description":
-    "O nó anet deste computador. Os serviços compartilhados com usuários autorizados ou com todos são oferecidos por meio dele.",
+    "Os serviços compartilhados com usuários autorizados ou com todos são oferecidos na ANet por meio do nó anet deste computador.",
   "anetServices.node.state": "Nó",
   "anetServices.node.state.online": "Em execução, registrado",
   "anetServices.node.state.connecting": "Em execução, conectando ao hub",
@@ -123,7 +125,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.node.setupAgain": "Configurar novamente",
   "anetServices.node.setupComplete": "Todas as etapas foram concluídas. O nó está on-line na ANet.",
   "anetServices.node.setupIncomplete":
-    "Algumas etapas não foram concluídas. Cada etapa abaixo informa o que é necessário.",
+    "A configuração está incompleta; cada etapa abaixo indica a ação necessária.",
   "anetServices.node.copyCommand": "Copiar comando",
   "anetServices.node.commandCopied": "Comando copiado",
   "anetServices.node.setupOlder":
@@ -152,11 +154,9 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
     "Este hub admite nós por AID. Envie a linha abaixo ao operador do hub; a entrada é concluída automaticamente em seguida.",
   "anetServices.node.reason.node_not_running": "Não foi possível iniciar o nó anet.",
   "anetServices.node.hubForm.description":
-    "Ao entrar em um hub, este nó passa a ser acessível na ANet. Informe um nome para este nó e o endereço do hub.",
+    "Ao entrar em um hub, este nó passa a ser acessível na ANet; nome do nó com 1 a 64 caracteres, endereço do hub https.",
   "anetServices.node.hubForm.name": "Nome do nó",
   "anetServices.node.hubForm.hub": "Endereço do hub",
-  "anetServices.node.hubForm.hint":
-    "O nome tem de 1 a 64 caracteres; o endereço do hub é um endereço https.",
   "anetServices.node.hubForm.nameInvalid":
     "O nome do nó deve ter de 1 a 64 caracteres e nenhum caractere de controle.",
   "anetServices.node.hubForm.hubInvalid": "O endereço do hub deve ser um endereço https.",
@@ -164,7 +164,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.list.title": "Serviços",
   "anetServices.list.description":
-    "Cada serviço é executado no núcleo local. As alterações são enviadas ao núcleo local, e os valores mostrados são lidos novamente dele.",
+    "Os serviços são executados no núcleo local; os valores mostrados são lidos novamente dele após cada alteração.",
   "anetServices.list.empty": "O núcleo local não informa nenhum serviço.",
 
   "anetServices.service.off": "Desativado",
@@ -191,10 +191,10 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
     "Um modelo multimodal descreve imagens e responde a perguntas sobre elas.",
   "anetServices.service.asr.title": "Reconhecimento de fala",
   "anetServices.service.asr.summary":
-    "Converte áudio em texto. O reconhecimento neste computador não usa a rede.",
+    "Converte áudio em texto; o reconhecimento neste computador não usa a rede.",
   "anetServices.service.tts.title": "Síntese de fala",
   "anetServices.service.tts.summary":
-    "Converte texto em fala a 16 kHz. A síntese neste computador não usa a rede.",
+    "Converte texto em fala a 16 kHz; a síntese neste computador não usa a rede.",
   "anetServices.service.intent.title": "Reconhecimento de intenção",
   "anetServices.service.intent.summary":
     "Classifica uma frase como nota, lembrete, consulta à memória, chat, tarefa, resposta ou comando.",
@@ -203,10 +203,10 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
     "Vetores de frases calculados neste computador, para busca e agrupamento.",
   "anetServices.service.memory.title": "Memória pessoal",
   "anetServices.service.memory.summary":
-    "Guarda notas e eventos e os recupera por perguntas. Os dados ficam neste computador.",
+    "Guarda notas e eventos e os recupera por perguntas; os dados ficam neste computador.",
   "anetServices.service.recordings.title": "Armazenamento de gravações",
   "anetServices.service.recordings.summary":
-    "Guarda gravações e anexos do cartão por endereço de conteúdo. Os dados ficam neste computador.",
+    "Guarda gravações e anexos do cartão por endereço de conteúdo; os dados ficam neste computador.",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Modelo local (MLX)",
@@ -225,8 +225,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.scope.public": "Todos",
   "anetServices.scope.public.description":
     "Qualquer usuário da ANet, dentro dos limites para outros usuários da ANet.",
-  "anetServices.scope.personalData":
-    "Este serviço contém dados pessoais. O núcleo local não o oferece a todos.",
+  "anetServices.scope.personalData": "Contém dados pessoais; o núcleo local não o oferece a todos.",
 
   "anetServices.grants.title": "Usuários autorizados",
   "anetServices.grants.older":
@@ -248,7 +247,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.grants.revoke": "Revogar",
   "anetServices.grants.ownLimits.on": "Este usuário tem limites próprios.",
   "anetServices.grants.ownLimits.off":
-    "Este usuário segue os limites para outros usuários da ANet. Ao salvar, são definidos limites próprios.",
+    "Segue os limites para outros usuários da ANet; ao salvar, são definidos limites próprios para este usuário.",
   "anetServices.grants.ownLimits.save": "Salvar limites próprios",
   "anetServices.grants.ownLimits.clear": "Usar os limites para outros usuários da ANet",
   "anetServices.grants.aid": "AID",
@@ -272,7 +271,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "Todos os chamadores juntos, últimos 60 segundos",
   "anetServices.limits.concurrent": "Chamadas simultâneas, todos os chamadores juntos",
   "anetServices.limits.hint":
-    "0 significa sem limite. Cada período é móvel: conta as chamadas dos últimos 60 segundos ou das últimas 24 horas.",
+    "0 significa sem limite; os períodos são móveis e contam as chamadas dos últimos 60 segundos ou 24 horas.",
   "anetServices.limits.invalid": "Cada limite é um número inteiro de 0 a 1.000.000.",
   "anetServices.limits.save": "Salvar",
   "anetServices.limits.reset": "Restaurar padrões",
@@ -297,7 +296,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.try.input": "Texto a enviar",
   "anetServices.try.placeholder": "Digite um texto",
   "anetServices.try.run": "Executar",
-  "anetServices.try.hint": "Executa uma vez como este computador. O resultado não é salvo.",
+  "anetServices.try.hint": "Executa uma vez como este computador; o resultado não é salvo.",
   "anetServices.try.tooLong": "O texto tem mais de {max} caracteres.",
   "anetServices.try.duration": "{ms} ms",
   "anetServices.try.intent": "Intenção: {mode} (confiança {confidence})",
@@ -357,13 +356,13 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.models.title": "Modelo local",
   "anetServices.models.description":
-    "Modelos que o núcleo local pode executar neste computador. O núcleo local realiza os downloads e a seleção.",
+    "Modelos que o núcleo local pode executar neste computador; o núcleo local realiza os downloads e a seleção.",
   "anetServices.models.source": "Origem do download",
   "anetServices.models.sourceUnknown": "Não definida",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Espelho do Hugging Face",
   "anetServices.models.verify":
-    "Cada arquivo baixado é verificado com a soma SHA-256 publicada pela origem, quando ela a fornece. O ModelScope fornece somas de verificação.",
+    "Os arquivos baixados são verificados com somas SHA-256 quando a origem as publica, como faz o ModelScope.",
   "anetServices.models.empty": "O núcleo local não lista nenhum modelo.",
   "anetServices.models.selected": "Selecionado",
   "anetServices.models.meta": "Download de {size} · cerca de {memory} GB de memória",
@@ -375,7 +374,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.providers.title": "Provedores de modelos",
   "anetServices.providers.description":
-    "As chaves são enviadas uma única vez ao núcleo local, que as armazena neste computador. As chaves nunca são lidas de volta nem exibidas; apenas é mostrado se um provedor está configurado.",
+    "O núcleo local armazena as chaves neste computador; elas nunca são lidas de volta nem exibidas.",
   "anetServices.providers.configured": "Configurado",
   "anetServices.providers.notConfigured": "Não configurado",
   "anetServices.providers.key": "Chave",
@@ -385,8 +384,6 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.providers.keySet": "Salvar chave",
   "anetServices.providers.keyReplace": "Substituir chave",
   "anetServices.providers.keyClear": "Remover chave",
-  "anetServices.providers.keyHint":
-    "A chave é enviada ao núcleo local ao ser salva e não é exibida novamente.",
   "anetServices.providers.keyInvalid.empty": "Informe a chave.",
   "anetServices.providers.keyInvalid.tooLong": "A chave tem mais de 512 caracteres.",
   "anetServices.providers.keyInvalid.invalid":
@@ -451,7 +448,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.pairing.title": "Parear um cartão",
   "anetServices.pairing.description":
-    "Abra a janela de pareamento e, em seguida, inicie o pareamento no cartão. Confirme somente quando o código no cartão for igual ao código mostrado aqui.",
+    "Abra a janela e, em seguida, inicie o pareamento no cartão; confirme somente quando os dois códigos forem iguais.",
   "anetServices.pairing.open": "Janela de pareamento aberta",
   "anetServices.pairing.openFor": "Janela de pareamento aberta, tempo restante: {time}",
   "anetServices.pairing.closed": "Janela de pareamento fechada",
@@ -465,7 +462,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
 
   "anetServices.offer.title": "Parear um telefone",
   "anetServices.offer.description":
-    "Cria um código de pareamento para um telefone. O código é válido por {minutes} minutos e pode ser usado uma única vez.",
+    "Código de pareamento de uso único para um telefone, válido por {minutes} minutos.",
   "anetServices.offer.qrAlt": "Código de pareamento para um telefone",
   "anetServices.offer.state.open": "Aguardando o telefone",
   "anetServices.offer.state.openFor": "Aguardando o telefone, tempo restante: {time}",
@@ -516,14 +513,14 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.data.path": "Local",
   "anetServices.data.memory.title": "Memória pessoal",
   "anetServices.data.memory.description":
-    "Notas e eventos guardados para consulta posterior. As entradas ficam neste computador.",
+    "Notas e eventos guardados para consulta posterior; as entradas ficam neste computador.",
   "anetServices.data.memory.add": "Nova entrada",
   "anetServices.data.memory.addAction": "Adicionar",
   "anetServices.data.memory.search": "Pesquisar",
   "anetServices.data.memory.searchPlaceholder": "Digite uma pergunta ou palavras-chave",
   "anetServices.data.memory.searchAction": "Pesquisar",
   "anetServices.data.memory.searchHint":
-    "Executa uma pesquisa neste computador. Os resultados não são salvos.",
+    "Executa uma única pesquisa neste computador; os resultados não são salvos.",
   "anetServices.data.memory.noMatches": "Nenhuma entrada correspondente.",
   "anetServices.data.memory.empty": "Nenhuma entrada.",
   "anetServices.data.delete": "Excluir",
@@ -568,7 +565,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "Última chamada",
   "anetServices.diagnostics.policy.title": "Política de acesso",
   "anetServices.diagnostics.policy.description":
-    "Como o núcleo local admite chamadores. Exibido apenas para referência; o compartilhamento de cada serviço é definido em Serviços.",
+    "Política de admissão de chamadores do núcleo local, apenas para referência; o compartilhamento é definido por serviço em Serviços.",
   "anetServices.diagnostics.policy.none": "Nenhum",
   "anetServices.diagnostics.policy.mode": "Modo",
   "anetServices.diagnostics.policy.public": "Recursos públicos",
@@ -587,7 +584,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "Arquivo na pasta de dados",
   "anetServices.diagnostics.permissions.title": "Permissões do sistema",
   "anetServices.diagnostics.permissions.description":
-    "Permissões do núcleo local neste Mac. Somente uma permissão necessária e ausente requer ação.",
+    "Permissões do núcleo local neste Mac; somente uma permissão necessária e ausente requer ação.",
   "anetServices.diagnostics.permissions.unknown": "O núcleo local não informou suas permissões.",
 
   "anetServices.permission.local-network": "Rede local",
@@ -598,7 +595,7 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "Ative o ANet One Core em Ajustes do Sistema > Privacidade e Segurança > Reconhecimento de Fala.",
   "anetServices.permission.keychain.action":
-    "O chaveiro está bloqueado. O núcleo local poderá ler as chaves armazenadas depois que você fizer login neste Mac.",
+    "O chaveiro está bloqueado; o núcleo local poderá ler as chaves armazenadas após o login neste Mac.",
   "anetServices.permission.state.granted": "Permitido",
   "anetServices.permission.state.denied": "Não permitido",
   "anetServices.permission.state.not-determined": "Ainda não solicitado",

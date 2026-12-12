@@ -1,0 +1,112 @@
+Subject: Version 4.8.1
+
+Version 4.8.1. ANet One carries ANet Inbox 0.3.1 (quiet requests and
+spoken answers for cards with firmware 0.6.0; a login service per Inbox
+directory) and the local core ANet Local 0.3.3 (each card registered with
+the features its firmware declares). The installation steps for another
+computer use ANet Inbox 0.3.1. Release notes, README entries, the tasks
+documentation of the card features, and the third-party inventory hash of
+package.json.
+
+Files: 7 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index 9e972109..bb0c86ea 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.8.1: explanations behind information hints, a local core that runs without answering is restarted, quiet requests and spoken answers on cards with firmware 0.6.0. Carries ANet Inbox 0.3.1 and ANet Local 0.3.3.
+ - **2026-12** ANet One 4.8.0: tasks and decisions of every agent on the ANet page, routing switches, other computers and collaborators, Claude Code connected from Components, and export and import of edited prompts. Carries ANet Inbox 0.3.0 and ANet Local 0.3.2.
+ - **2026-12** ANet One 4.7.0: the owner's control. Every protection is a switch, nothing is recorded on the computer unless a switch is turned on, and developer mode shows and edits every prompt while the application runs. ANet Inbox 0.2.0 routes tasks, questions and decisions to the owner's devices.
+ - **2026-12** ANet One 4.6.0: no telemetry. Event tracking, telemetry, installation identifiers, diagnostic collection and content restrictions are removed from the source. ANet One contacts only the model provider and the services you configure, and the update feed on GitHub Releases.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index a7dd1222..936e3aa1 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.8.1：说明文字收入信息提示 (i)；本机核心无应答时自动重启；固件 0.6.0 的卡片支持静默请求与语音回答。随附 ANet Inbox 0.3.1 与 ANet Local 0.3.3。
+ - **2026-12** ANet One 4.8.0：ANet 页面集中显示各代理的任务与决策，提供路由开关、其他电脑与协作者，可在组件页连接 Claude Code，开发者模式支持导出与导入已修改的提示词。随附 ANet Inbox 0.3.0 与 ANet Local 0.3.2。
+ - **2026-12** ANet One 4.7.0：控制权交还用户。每项防护都是开关；本机记录默认关闭，开启后才记录；开发者模式可在应用运行时查看并修改全部提示词。ANet Inbox 0.2.0 将任务、提问与决策路由到本人的设备。
+ - **2026-12** ANet One 4.6.0：不含遥测。源码中的埋点、遥测、安装标识、诊断采集与内容限制均已移除。ANet One 只连接您配置的模型服务商与服务，以及 GitHub Releases 上的更新源。
+diff --git a/package-lock.json b/package-lock.json
+index 8a09e768..d55244a9 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.8.0",
++  "version": "4.8.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.8.0",
++      "version": "4.8.1",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index e601fb9e..8d08afff 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.8.0",
++  "version": "4.8.1",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/packages/ui/src/anet-link/domain/computers.ts b/packages/ui/src/anet-link/domain/computers.ts
+index 2629d6b9..4e917eab 100644
+--- a/packages/ui/src/anet-link/domain/computers.ts
++++ b/packages/ui/src/anet-link/domain/computers.ts
+@@ -14,7 +14,7 @@ export { cleanInboxName, isComputerNameValid, isInboxAid } from "@anet-one/servi
+  */
+ 
+ /** The ANet Inbox release whose installation the page describes: the first with other computers. */
+-export const ANET_INBOX_REMOTE_RELEASE = "0.3.0";
++export const ANET_INBOX_REMOTE_RELEASE = "0.3.1";
+ 
+ const RELEASE_URL = `https://github.com/ANetResearch/ANet-Inbox/releases/download/v${ANET_INBOX_REMOTE_RELEASE}`;
+ 
+diff --git a/packages/ui/test/anetLinkRemote.test.ts b/packages/ui/test/anetLinkRemote.test.ts
+index 657112b9..bf3f9122 100644
+--- a/packages/ui/test/anetLinkRemote.test.ts
++++ b/packages/ui/test/anetLinkRemote.test.ts
+@@ -80,10 +80,10 @@ const pairingText = (aid: string, exp: number) =>
+ 
+ describe("installing ANet Inbox on another computer", () => {
+   it("downloads the script with the release's checksums, checks and shows it before running it", () => {
+-    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.0");
++    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.1");
+     expect(ANET_INBOX_DOWNLOAD_COMMANDS).toEqual([
+-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.0/install.sh",
+-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.0/SHA256SUMS",
++      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/install.sh",
++      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/SHA256SUMS",
+       "sha256sum --check --ignore-missing SHA256SUMS",
+       "less install.sh",
+       "sh install.sh",
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 08624a54..922bdc59 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "1a091093623071d324f3dddff9636024cd37aa63ceb0e079bd8c84fbdf7c4092",
++    "package.json": "aab41cb3fc330a5097a4c1b20c937510598c1a7ff5e8388101e20be26e0de411",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

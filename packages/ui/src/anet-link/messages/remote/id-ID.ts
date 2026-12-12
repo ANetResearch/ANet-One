@@ -4,14 +4,13 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
 
   "anetLink.computers.title": "Komputer lain",
   "anetLink.computers.description":
-    "Komputer yang ANet Inbox-nya telah diikuti oleh komputer ini. Tugas agennya muncul di bagian Tugas dan permintaannya di Persetujuan tertunda; ANet Inbox setiap komputer memutuskan permintaannya sendiri.",
+    "Komputer yang ANet Inbox-nya telah diikuti oleh komputer ini. Tugas dan permintaannya muncul di Tugas dan Persetujuan tertunda.",
   "anetLink.computers.loading": "Memuat komputer lain",
   "anetLink.computers.offline": "ANet Inbox tidak tersedia. Komputer lain tidak dapat dibaca.",
   "anetLink.computers.unsupported":
     "Komputer lain memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
   "anetLink.computers.empty": "Komputer ini belum bergabung dengan komputer lain.",
-  "anetLink.computers.readOnly":
-    "Komputer ditambahkan, diperiksa, dan dihapus di komputer itu sendiri. Daftar ini ditampilkan sebagai referensi.",
+  "anetLink.computers.readOnly": "Hanya baca. Komputer dikelola di komputer itu sendiri.",
   "anetLink.computers.add": "Tambahkan komputer",
   "anetLink.computers.kind.own": "Komputer saya",
   "anetLink.computers.kind.peer": "Komputer orang lain",
@@ -37,7 +36,7 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.remove": "Hapus",
   "anetLink.computers.removeConfirm.title": "Hapus {name}?",
   "anetLink.computers.removeConfirm.description":
-    "Komputer ini keluar dari grup perangkat {name}. Salinan tugas dan percakapan {name} di komputer ini dihapus, dan jawaban serta pesan yang belum terkirim ditarik. {name} tetap menyimpan komputer ini dalam grupnya hingga komputer ini dihapus di sana juga.",
+    "Salinan lokal tugas dan percakapan {name} dihapus, dan jawaban serta pesan yang belum terkirim ditarik. {name} tetap menyimpan komputer ini dalam grupnya hingga komputer ini dihapus di sana.",
   "anetLink.computers.removeConfirm.keep": "Pertahankan",
   "anetLink.computers.removeConfirm.action": "Hapus komputer",
   "anetLink.computers.removed": "{name} telah dihapus.",
@@ -71,14 +70,16 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "Komputer orang lain",
   "anetLink.computers.addDialog.install.title": "1. Pasang ANet Inbox di komputer lain",
   "anetLink.computers.addDialog.install.text":
-    "Di komputer Linux tanpa ANet One, perintah ini mengunduh skrip pemasangan dan berkas checksum rilis, memeriksa skrip terhadap checksum tersebut, menampilkannya untuk dibaca, lalu menjalankannya. Lanjutkan hanya jika pemeriksaan melaporkan OK. Skrip memverifikasi program yang diunduhnya dengan cara yang sama dan meminta konfirmasi sebelum memasang apa pun. Komputer tersebut memerlukan node anet versi 0.3.9 atau yang lebih baru yang telah diinisialisasi dan berjalan.",
+    "Untuk Linux tanpa ANet One. Memerlukan node anet versi 0.3.9 atau yang lebih baru yang telah diinisialisasi dan berjalan. Lanjutkan hanya jika pemeriksaan melaporkan OK.",
+  "anetLink.computers.addDialog.install.hint":
+    "Memeriksa skrip rilis terhadap checksum dan menampilkannya sebelum dijalankan; skrip meminta konfirmasi sebelum memasang.",
   "anetLink.computers.addDialog.install.setup":
     "Kemudian nyatakan ANet Inbox pada node dan jalankan saat masuk:",
   "anetLink.computers.addDialog.install.withANetOne":
     "Di komputer dengan ANet One, ANet Inbox dipasang dari bagian Komponen di halaman ANet.",
   "anetLink.computers.addDialog.pair.title": "2. Tampilkan teks pemasangan di komputer lain",
   "anetLink.computers.addDialog.pair.text":
-    "Perintah ini membuka jendela pemasangan selama tiga menit dan mencetak teks pemasangan. Dengan --minutes 10 jendela tetap terbuka selama sepuluh menit.",
+    "Membuka jendela pemasangan selama tiga menit dan mencetak teks pemasangan; dengan --minutes 10 jendela tetap terbuka sepuluh menit.",
   "anetLink.computers.addDialog.paste.title": "3. Tempel teks pemasangan",
   "anetLink.computers.addDialog.paste.label": "Teks pemasangan",
   "anetLink.computers.addDialog.problem.format": "Ini bukan teks pemasangan ANet Inbox.",
@@ -98,7 +99,7 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "Sedang bergabung",
   "anetLink.computers.joined": "Komputer ini telah bergabung dengan {name}.",
   "anetLink.computers.addDialog.peer.text":
-    "Orang lain dapat mengizinkan komputer ini bekerja dengan agen pada utas tertentu di komputernya melalui izin kolaborator. Berikan AID komputer ini kepada orang tersebut. Setelah izin dibuat, masukkan AID komputernya dan nama untuknya.",
+    "Memerlukan izin kolaborator dari orang lain. Berikan AID komputer ini; setelah izin berlaku, masukkan AID komputernya dan sebuah nama.",
   "anetLink.computers.addDialog.peer.aid": "AID komputer lain",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID terdiri dari 59 karakter dan diawali bafy.",
   "anetLink.computers.addDialog.peer.aidOwn": "Ini adalah AID komputer ini.",
@@ -107,12 +108,12 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Nama",
   "anetLink.computers.addDialog.peer.nameInvalid": "Nama berukuran 1 hingga 32 bita.",
   "anetLink.computers.addDialog.peer.limits":
-    "Permintaan dari komputer orang lain hanya dapat diizinkan di sini jika berisiko rendah dan hanya sekali. ANet Inbox orang tersebut menentukan apa yang dapat dilihat dan dilakukan komputer ini.",
+    "Permintaan dari komputer itu hanya dapat diizinkan jika berisiko rendah, sekali saja; ANet Inbox pemiliknya mengatur akses.",
   "anetLink.computers.addDialog.peer.add": "Tambahkan komputer",
   "anetLink.computers.addDialog.peer.added": "{name} telah ditambahkan.",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "Permintaan ini berasal dari komputer orang lain. Hanya permintaan berisiko rendah darinya yang dapat diizinkan, dan hanya sekali.",
+    "Dari komputer orang lain: hanya permintaan berisiko rendah yang dapat diizinkan, sekali saja.",
   "anetLink.remoteTasks.filter.label": "Komputer",
   "anetLink.remoteTasks.filter.all": "Semua komputer",
   "anetLink.remoteTasks.filter.this": "Komputer ini",
@@ -121,10 +122,10 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "Tugas baru",
   "anetLink.remoteTasks.newTask.title": "Tugas baru di komputer lain",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox mengirimkan tugas ke komputer yang dipilih, dan agen untuk utas tersebut di sana mengambilnya. Tugas muncul di daftar ini setelah komputer itu melaporkannya.",
+    "ANet Inbox mengirimkan tugas ke komputer yang dipilih; tugas muncul di daftar ini setelah komputer itu melaporkannya.",
   "anetLink.remoteTasks.newTask.computer": "Komputer",
   "anetLink.remoteTasks.newTask.peerNote":
-    "Komputer orang lain hanya menerima tugas baru di utas yang pemiliknya izinkan komputer ini untuk mengirim tugas.",
+    "Hanya diterima di utas tempat pemiliknya mengizinkan komputer ini mengirim tugas.",
   "anetLink.remoteTasks.newTask.thread": "Utas",
   "anetLink.remoteTasks.newTask.threadHint":
     "Biarkan kosong untuk menggunakan utas bawaan komputer tersebut.",
@@ -178,16 +179,15 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.section.collaborators": "Kolaborator",
   "anetLink.collaborators.title": "Kolaborator",
   "anetLink.collaborators.description":
-    "Izin kolaborator memungkinkan komputer orang lain bekerja dengan agen untuk utas tertentu di komputer ini: melihat tugasnya, menjawab permintaan berisiko rendah sekali, mengirim pesan ke tugasnya, atau memberinya tugas baru. Izin berakhir paling lama setelah 30 hari dan dapat dicabut kapan saja.",
+    "Memberi komputer orang lain akses ke agen untuk utas tertentu, paling lama 30 hari; dapat dicabut kapan saja.",
   "anetLink.collaborators.unsupported":
     "Kolaborator memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
   "anetLink.collaborators.offline": "ANet Inbox tidak tersedia. Kolaborator tidak dapat dibaca.",
   "anetLink.collaborators.loading": "Memuat kolaborator",
-  "anetLink.collaborators.readOnly":
-    "Izin dibuat dan dicabut di komputer itu sendiri. Daftar ditampilkan sebagai referensi.",
+  "anetLink.collaborators.readOnly": "Hanya baca. Izin dibuat dan dicabut di komputer itu sendiri.",
   "anetLink.collaborators.theirSide.title": "Di komputer kolaborator",
   "anetLink.collaborators.theirSide.text":
-    "Kolaborator menambahkan komputer ini sebagai komputer orang lain: di ANet One melalui ANet > Komputer > Tambahkan komputer dengan AID komputer ini, atau hanya dengan ANet Inbox dengan menjalankan perintah ini.",
+    "Di ANet One: ANet > Komputer > Tambahkan komputer, dengan AID komputer ini. Hanya dengan ANet Inbox: jalankan perintah ini.",
   "anetLink.collaborators.add": "Tambahkan kolaborator",
   "anetLink.collaborators.showAll": "Tampilkan semua",
   "anetLink.collaborators.empty": "Tidak ada izin kolaborator yang berlaku.",
@@ -212,7 +212,7 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.collaborators.revoke": "Cabut",
   "anetLink.collaborators.revokeConfirm.title": "Cabut izin untuk {name}?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} tidak dapat lagi melihat atau bertindak di utas ini. Pengiriman yang masih menunggu untuk {name} ditarik, dan komputer {name} dikeluarkan dari daftar izin node anet jika tidak ada izin lain yang memerlukannya.",
+    "{name} kehilangan akses ke utas ini. Pengiriman yang tertunda ditarik; komputer dikeluarkan dari daftar izin node anet jika tidak ada izin lain yang memerlukannya.",
   "anetLink.collaborators.revokeConfirm.keep": "Pertahankan",
   "anetLink.collaborators.revokeConfirm.action": "Cabut izin",
   "anetLink.collaborators.revoked": "Izin untuk {name} telah dicabut.",
@@ -220,12 +220,12 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
   "anetLink.collaborators.form.title": "Tambahkan kolaborator",
   "anetLink.collaborators.form.description":
-    "Izin hanya berlaku untuk utas yang disebutkan. Selama berlaku, komputer kolaborator berada dalam daftar izin node anet komputer ini.",
+    "Hanya berlaku untuk utas yang disebutkan; selama berlaku, komputer kolaborator berada dalam daftar izin node anet ini.",
   "anetLink.collaborators.form.aid": "AID komputer kolaborator",
   "anetLink.collaborators.form.label": "Nama kolaborator",
   "anetLink.collaborators.form.threads": "Utas",
   "anetLink.collaborators.form.threadsHint":
-    "1 sampai 16 nama utas, dipisahkan koma atau spasi, misalnya claude:anet-card. Setiap nama terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
+    "1 sampai 16 nama, dipisahkan koma atau spasi; masing-masing 1 sampai 32 karakter: huruf, angka, dan . _ : -",
   "anetLink.collaborators.form.may": "Izin",
   "anetLink.collaborators.form.days": "Durasi",
   "anetLink.collaborators.form.duration.1": "1 hari",
@@ -233,7 +233,7 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 hari",
   "anetLink.collaborators.form.duration.30": "30 hari",
   "anetLink.collaborators.form.limits":
-    "Kolaborator hanya dapat mengizinkan permintaan berisiko rendah, dan hanya sekali. Permintaan dengan risiko lebih tinggi tetap diputuskan oleh pemilik.",
+    "Kolaborator hanya dapat mengizinkan permintaan berisiko rendah, sekali saja; permintaan berisiko lebih tinggi tetap diputuskan pemilik.",
   "anetLink.collaborators.form.create": "Buat izin",
   "anetLink.collaborators.form.creating": "Sedang membuat",
   "anetLink.collaborators.problem.aid": "AID terdiri atas 59 karakter dan diawali bafy.",

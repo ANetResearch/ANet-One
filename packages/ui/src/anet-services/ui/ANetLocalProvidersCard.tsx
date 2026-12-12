@@ -5,8 +5,9 @@ import type {
   ANetLocalProviderId,
   ANetLocalProviders,
 } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import {
@@ -38,7 +39,8 @@ type Controller = Pick<
 
 /**
  * 密钥输入：只写。输入框中的密钥在发送时先清空，再发往 Host；之后它不在任何界面状态中。
- * 已有密钥时显示「已配置」与替换、清除，从不显示或读回密钥本身。
+ * 已有密钥时显示「已配置」与替换、清除，从不显示或读回密钥本身。密钥如何保存的说明在卡片标题旁的 (i) 中，
+ * 这里只在输入不合规时显示错误。
  */
 function KeyField({
   provider,
@@ -123,11 +125,7 @@ function KeyField({
         <p className="text-ui-sm text-foreground-subtle">
           {intl.formatMessage({ id: `anetServices.providers.keyInvalid.${problem}` })}
         </p>
-      ) : (
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetServices.providers.keyHint" })}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -263,10 +261,11 @@ export function ANetLocalProvidersCard({
   return (
     <Card data-testid="anet-local-providers">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.providers.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.providers.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.providers.description" })}>
+            {intl.formatMessage({ id: "anetServices.providers.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {providers === null ? (

@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesIdID: Record<string, string> = {
   "anetComponents.agents.title": "Koneksi agen",
   "anetComponents.agents.description":
-    "Menghubungkan Claude Code di komputer ini ke ANet Inbox. Tidak ada yang dipasang secara otomatis: setiap perubahan ditampilkan secara lengkap dan hanya dilakukan setelah konfirmasi.",
+    "Menghubungkan Claude Code di komputer ini ke ANet Inbox. Setiap perubahan ditampilkan secara lengkap dan hanya diterapkan setelah konfirmasi.",
   "anetComponents.agents.loading": "Membaca koneksi agen",
   "anetComponents.agents.planning": "Menyiapkan perubahan",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesIdID: Record<string, string> = {
     "ANet Inbox tidak berjalan. Selama ANet Inbox belum berjalan, Claude Code bertanya di terminal.",
   "anetComponents.agents.switch.decisions": "Keputusan di perangkat yang dipasangkan",
   "anetComponents.agents.switch.decisions.description":
-    "Permintaan izin, pertanyaan, dan persetujuan rencana dari Claude Code dikirim ke perangkat yang dipasangkan. Jika tidak ada jawaban, Claude Code bertanya di terminal.",
+    "Permintaan izin, pertanyaan, dan persetujuan rencana dikirim ke perangkat yang dipasangkan; tanpa jawaban, Claude Code bertanya di terminal.",
   "anetComponents.agents.switch.progress": "Progres dan pesan",
   "anetComponents.agents.switch.progress.description":
-    "Setiap giliran dalam sesi Claude Code menjadi tugas beserta tonggak pencapaian dan hasilnya, dan pesan pemilik diteruskan ke sesi tersebut.",
+    "Setiap giliran Claude Code menjadi tugas dengan tonggak pencapaian dan hasil; pesan pemilik diteruskan ke sesi.",
   "anetComponents.agents.switch.tools": "Alat untuk agen",
   "anetComponents.agents.switch.tools.description":
-    "Mendaftarkan server MCP ANet Inbox untuk Claude Code, sehingga agen dapat mengirim pemberitahuan, mengajukan pertanyaan, dan melaporkan tugasnya sendiri.",
+    "Mendaftarkan server MCP ANet Inbox agar agen dapat mengirim pemberitahuan, mengajukan pertanyaan, dan melaporkan tugasnya.",
   "anetComponents.agents.partial": "Terpasang sebagian",
   "anetComponents.agents.update.description":
     "Koneksi yang terpasang berbeda dari koneksi versi ANet Inbox ini.",

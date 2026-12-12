@@ -48,7 +48,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -227,7 +228,11 @@ function ComponentRow({
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-ui-base font-semibold text-foreground">{row.name}</span>
+          <span className="text-ui-base font-semibold text-foreground">
+            <TitleWithHint hint={intl.formatMessage({ id: `anetComponents.about.${status.id}` })}>
+              {row.name}
+            </TitleWithHint>
+          </span>
           <span className="flex min-w-0 items-center gap-1.5 text-ui-sm text-foreground-subtle">
             <StatusDot tone={SHAPE_TONE[row.shape]} />
             <span className="min-w-0">
@@ -276,9 +281,6 @@ function ComponentRow({
           ) : null}
         </div>
       </div>
-      <p className="text-ui-sm text-foreground-subtle">
-        {intl.formatMessage({ id: `anetComponents.about.${status.id}` })}
-      </p>
       {status.location ? (
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-ui-sm">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -377,7 +379,7 @@ const CORE_ICON: Record<ANetCoreAction, typeof Play> = {
 };
 
 /**
- * 本机核心：ANet One 的内置部分，不是可安装的应用。说明一次本机服务在后台作为 ANet One 的一部分运行；
+ * 本机核心：ANet One 的内置部分，不是可安装的应用。标题旁的 (i) 说明它是后台服务；
  * 显示状态、版本与位置，提供启动、停止、重新启动与「继续运行」开关，列出需要本人处理的系统权限，
  * 迁移留下之前的版本时提供恢复（需要确认）。
  */
@@ -399,10 +401,11 @@ function LocalCoreCard({
   return (
     <Card data-testid="anet-local-core" data-state={core.state}>
       <CardHeader>
-        <CardTitle>{name}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetComponents.core.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetComponents.core.description" })}>
+            {name}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -524,13 +527,14 @@ function LocalCoreCard({
           </p>
         ) : null}
         {view.keepRunningEditable ? (
-          <div className="flex items-start justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-ui-base text-foreground">{keepLabel}</span>
-              <span className="text-ui-sm text-foreground-subtle">
-                {intl.formatMessage({ id: "anetComponents.core.keepRunning.description" })}
-              </span>
-            </div>
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
+            <span className="min-w-0 text-ui-base text-foreground">
+              <TitleWithHint
+                hint={intl.formatMessage({ id: "anetComponents.core.keepRunning.description" })}
+              >
+                {keepLabel}
+              </TitleWithHint>
+            </span>
             <Switch
               data-testid="anet-local-core-keep-running"
               aria-label={keepLabel}
@@ -678,10 +682,11 @@ export function ANetComponentsSection({ service, active }: ANetComponentsSection
       ) : null}
       <Card data-testid="anet-components" data-availability={status?.availability ?? "loading"}>
         <CardHeader>
-          <CardTitle>{intl.formatMessage({ id: "anetComponents.title" })}</CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: "anetComponents.description" })}
-          </CardDescription>
+          <CardTitle>
+            <TitleWithHint hint={intl.formatMessage({ id: "anetComponents.description" })}>
+              {intl.formatMessage({ id: "anetComponents.title" })}
+            </TitleWithHint>
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {status === null ? (
@@ -727,13 +732,14 @@ export function ANetComponentsSection({ service, active }: ANetComponentsSection
                 </p>
               ) : null}
               {status.availability === "available" ? (
-                <div className="flex items-start justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-ui-base text-foreground">{automaticLabel}</span>
-                    <span className="text-ui-sm text-foreground-subtle">
-                      {intl.formatMessage({ id: "anetComponents.automatic.description" })}
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
+                  <span className="min-w-0 text-ui-base text-foreground">
+                    <TitleWithHint
+                      hint={intl.formatMessage({ id: "anetComponents.automatic.description" })}
+                    >
+                      {automaticLabel}
+                    </TitleWithHint>
+                  </span>
                   <Switch
                     data-testid="anet-components-automatic"
                     aria-label={automaticLabel}

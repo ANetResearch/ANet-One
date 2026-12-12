@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesEsES: Record<string, string> = {
   "anetComponents.agents.title": "Conexiones de agentes",
   "anetComponents.agents.description":
-    "Conecta Claude Code de este equipo con ANet Inbox. No se instala nada automáticamente: cada cambio se muestra completo y solo se realiza tras su confirmación.",
+    "Conecta Claude Code de este equipo con ANet Inbox. Cada cambio se muestra completo y solo se aplica tras su confirmación.",
   "anetComponents.agents.loading": "Leyendo las conexiones de agentes",
   "anetComponents.agents.planning": "Preparando el cambio",
   "anetComponents.agents.availability.inbox-missing":
@@ -23,13 +23,13 @@ export const anetAgentConnectionsMessagesEsES: Record<string, string> = {
     "ANet Inbox no está en ejecución. Mientras no lo esté, Claude Code pregunta en el terminal.",
   "anetComponents.agents.switch.decisions": "Decisiones en los dispositivos emparejados",
   "anetComponents.agents.switch.decisions.description":
-    "Las solicitudes de permiso, las preguntas y las aprobaciones de planes de Claude Code se envían a los dispositivos emparejados. Si no hay respuesta, Claude Code pregunta en el terminal.",
+    "Las solicitudes de permiso, las preguntas y las aprobaciones de planes van a los dispositivos emparejados; sin respuesta, Claude Code pregunta en el terminal.",
   "anetComponents.agents.switch.progress": "Progreso y mensajes",
   "anetComponents.agents.switch.progress.description":
-    "Cada turno de una sesión de Claude Code se convierte en una tarea con sus hitos y su resultado, y los mensajes del propietario llegan a la sesión.",
+    "Cada turno de Claude Code se convierte en una tarea con hitos y resultado; los mensajes del propietario llegan a la sesión.",
   "anetComponents.agents.switch.tools": "Herramientas para el agente",
   "anetComponents.agents.switch.tools.description":
-    "Registra el servidor MCP de ANet Inbox para Claude Code, de modo que el propio agente pueda enviar avisos, hacer preguntas e informar de sus tareas.",
+    "Registra el servidor MCP de ANet Inbox para que el agente pueda enviar avisos, hacer preguntas e informar de sus tareas.",
   "anetComponents.agents.partial": "Instalado parcialmente",
   "anetComponents.agents.update.description":
     "Las conexiones instaladas difieren de las de esta versión de ANet Inbox.",

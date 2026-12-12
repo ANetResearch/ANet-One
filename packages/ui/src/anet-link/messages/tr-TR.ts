@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
 
   "anetLink.tasks.title": "Görevler",
   "anetLink.tasks.description":
-    "Bu bilgisayardaki tüm ajanların görevleri, ANet Inbox tarafından bildirildiği şekliyle. Konuşmasını görmek ve isteklerini yanıtlamak için bir görevi açın.",
+    "Bu bilgisayardaki ajanların, ANet Inbox tarafından bildirilen görevleri. Açılan bir görevin konuşması ve istekleri görüntülenir.",
   "anetLink.tasks.loading": "Görevler yükleniyor",
   "anetLink.tasks.empty": "Şu anda görev yok.",
   "anetLink.tasks.unsupported":
@@ -88,17 +88,16 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.tasks.action.failed": "İşlem tamamlanamadı. Yeniden deneyin.",
   "anetLink.tasks.action.refused": "ANet Inbox işlemi kabul etmedi ({reason}).",
 
-  "anetLink.routing.title": "Yönlendirme",
+  "anetLink.routing.title": "Yönlendirme ilkesi",
   "anetLink.routing.description":
-    "Bu ayarlar, ajanlardan gelen hangi mesajların hangi cihazlara ne zaman ulaşacağını belirler. Ayarlar ANet Inbox'ta saklanır ve tüm ajanlara aynı şekilde uygulanır.",
+    "Ajanların hangi mesajlarının hangi cihazlara ne zaman ulaşacağını belirler. ANet Inbox'ta saklanır ve tüm ajanlara uygulanır.",
   "anetLink.routing.loading": "Yönlendirme ilkesi yükleniyor",
   "anetLink.routing.unsupported":
     "Yönlendirme ayarları için ANet Inbox 0.2.0 veya daha yeni bir sürüm gerekir. Yüklü sürüm sabit kurallarla yönlendirme yapar.",
   "anetLink.routing.offline": "ANet Inbox kullanılamıyor. Yönlendirme ilkesi okunamıyor.",
   "anetLink.routing.failed": "Yönlendirme ilkesi okunamadı.",
   "anetLink.routing.retry": "Yeniden oku",
-  "anetLink.routing.readOnly":
-    "Yönlendirme ilkesi bilgi amacıyla gösterilir. İlke, bilgisayarın kendisinde değiştirilebilir.",
+  "anetLink.routing.readOnly": "Salt okunur. Değişiklikler bilgisayarın kendisinde yapılır.",
   "anetLink.routing.class.card": "Kartlar",
   "anetLink.routing.class.phone": "Telefonlar",
   "anetLink.routing.class.desktop": "Bilgisayarlar",
@@ -136,7 +135,7 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.routing.apps.description": "Kapatılan bir uygulama cihazlara hiçbir şey göndermez.",
   "anetLink.routing.quiet.title": "Sessiz saatler",
   "anetLink.routing.quiet.description":
-    "Bu bilgisayarın saat dilimine göre belirlenen sessiz saatlerde mesajlar uyarı olmadan gelir.",
+    "Mesajlar, bu bilgisayarın saat dilimine göre uyarı olmadan gelir. 0.6.0'dan önceki bellenime sahip kartlar, “Uyarı olmadan ilet” isteklerini sessiz saatler bittiğinde alır.",
   "anetLink.routing.quiet.from": "Başlangıç",
   "anetLink.routing.quiet.to": "Bitiş",
   "anetLink.routing.quiet.asks": "İstekler",
@@ -145,7 +144,7 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "Her zamanki gibi ilet",
   "anetLink.routing.rate.title": "Sıklık",
   "anetLink.routing.rate.description":
-    "Bir cihaza ilerlemenin ne sıklıkla bildirildiği ve bir kartın saatte kaç mesaj aldığı. İstekler hiçbir zaman bekletilmez.",
+    "Cihaz sınıfına göre ilerleme aralığı ve kart başına saatlik mesaj sınırı. İstekler hiçbir zaman bekletilmez.",
   "anetLink.routing.budget.alerting": "Kart başına saatlik uyarılı mesaj sayısı",
   "anetLink.routing.budget.silent": "Kart başına saatlik toplam mesaj sayısı",
   "anetLink.routing.progressEvery": "İlerleme mesajları arasındaki süre (saniye): {device}",
@@ -159,12 +158,15 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.routing.redact": "Gizli bilgileri maskele",
   "anetLink.routing.redact.description":
     "Ajanların gönderdiği içerikteki belirteçler, anahtarlar ve parolalar saklanmadan veya iletilmeden önce maskelenir.",
-  "anetLink.routing.visibleAfter":
-    "Kısa bir oturumun cihazlarda gösterilmesinden önceki süre (saniye)",
-  "anetLink.routing.longTask":
-    "Biten bir görevin karta uyarı göndermesi için gereken süre (saniye)",
-  "anetLink.routing.awayAfter":
-    "Sahibin uzakta sayılması için girişsiz geçmesi gereken süre (saniye)",
+  "anetLink.routing.visibleAfter": "Oturum gösterim gecikmesi (saniye)",
+  "anetLink.routing.visibleAfter.description":
+    "Bir oturum, ancak bu kadar saniye çalıştıktan sonra cihazlarda görünür.",
+  "anetLink.routing.longTask": "Uzun görev eşiği (saniye)",
+  "anetLink.routing.longTask.description":
+    "Bu kadar saniyeden uzun süren bir görev, bittiğinde karta uyarı gönderir.",
+  "anetLink.routing.awayAfter": "Uzakta sayılma eşiği (saniye)",
+  "anetLink.routing.awayAfter.description":
+    "Sahibin uzakta sayılması için girişsiz geçmesi gereken saniye sayısı.",
   "anetLink.routing.retention.title": "Saklama süresi",
   "anetLink.routing.retention.description":
     "Verilerin ANet Inbox tarafından bu bilgisayarda ne kadar süre saklanacağı. Sıfır değeri, verilerin kaldırılana kadar saklanmasını sağlar.",
@@ -187,10 +189,10 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "Bu bilgisayarın oturumlarını ANet Inbox aracılığıyla yönlendir",
   "anetLink.taskRouting.settingDescription":
-    "Bir dakika veya daha uzun süren oturumlar, kilometre taşları ve sonuçlarıyla birlikte eşlenmiş cihazlarda görünür. Sorular ve plan onayları orada yanıtlanabilir; bir cihazdan gönderilen mesajlar oturuma ulaşır.",
+    "Bir dakika veya daha uzun süren oturumlar eşlenmiş cihazlarda görünür; bu cihazlardan sorular yanıtlanabilir, planlar onaylanabilir ve mesaj gönderilebilir.",
   "anetLink.notifications.setting": "Diğer ajanların isteklerini bildir",
   "anetLink.notifications.settingDescription":
-    "Önde hiçbir ANet One penceresi yokken, her yeni istek veya başarısız görev için bir sistem bildirimi ajanın adını ve kısa bir özet gösterir.",
+    "Önde hiçbir ANet One penceresi yokken her yeni istek veya başarısız görev için bir sistem bildirimi gösterilir.",
 
   "anetLink.notification.agentUnknown": "Bir ajan",
   "anetLink.notification.decision.title": "{agent} karar bekliyor",

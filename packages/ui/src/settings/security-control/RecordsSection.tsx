@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Switch } from "@/components/ui/switch.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
@@ -110,16 +111,24 @@ export function RecordsSection({
 
   return (
     <section className="space-y-3" aria-labelledby="settings-security-control-records">
-      <h3
-        id="settings-security-control-records"
-        className="text-ui-base font-medium text-foreground"
-      >
-        {intl.formatMessage({ id: "settings.securityControl.records.title" })}
+      <h3 className="text-ui-base font-medium text-foreground">
+        <TitleWithHint
+          hint={
+            <>
+              <span className="block">
+                {intl.formatMessage({ id: "settings.securityControl.records.intro" })}
+              </span>
+              <span className="mt-1 block">
+                {intl.formatMessage({ id: "settings.securityControl.records.notAffected" })}
+              </span>
+            </>
+          }
+        >
+          <span id="settings-security-control-records">
+            {intl.formatMessage({ id: "settings.securityControl.records.title" })}
+          </span>
+        </TitleWithHint>
       </h3>
-      <div className="space-y-2 text-ui-base leading-6 text-foreground-subtle">
-        <p>{intl.formatMessage({ id: "settings.securityControl.records.intro" })}</p>
-        <p>{intl.formatMessage({ id: "settings.securityControl.records.notAffected" })}</p>
-      </div>
       <SettingsGroupCard>
         {RECORD_CATALOG.map((entry) => {
           const title = intl.formatMessage({ id: entry.titleId });

@@ -6,6 +6,7 @@ import type {
   ANetInboxTask,
   IANetInboxService,
 } from "@/anet-link/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
@@ -193,16 +194,15 @@ export function ANetTasksSection({
     <Card data-testid="anet-tasks" data-remote={String(remote.state.supported)}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {intl.formatMessage({ id: "anetLink.tasks.title" })}
+          <TitleWithHint hint={intl.formatMessage({ id: "anetLink.tasks.description" })}>
+            {intl.formatMessage({ id: "anetLink.tasks.title" })}
+          </TitleWithHint>
           {waiting > 0 ? (
             <Badge variant="secondary" className="tabular-nums">
               {waiting}
             </Badge>
           ) : null}
         </CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetLink.tasks.description" })}
-        </CardDescription>
         {hasComputers ? (
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <ComputerFilter value={filter} onChange={setFilter} computers={computers} />

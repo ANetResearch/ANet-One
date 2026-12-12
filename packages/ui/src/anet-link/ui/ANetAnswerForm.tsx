@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
+import { InfoHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Label } from "@/components/ui/label.js";
@@ -382,22 +383,17 @@ export function ANetAnswerForm({
         </p>
       ) : null}
       {showTaskScope ? (
-        <div className="flex items-start gap-2">
+        <div className="flex items-center gap-2">
           <Checkbox
             id={scopeId}
             checked={taskScope}
-            className="mt-0.5"
             onCheckedChange={(value) => setTaskScope(value === true)}
             data-testid="anet-answer-task-scope"
           />
-          <Label htmlFor={scopeId} className="flex flex-col gap-0.5 font-normal">
-            <span className="text-ui-base text-foreground">
-              {formatMessage({ id: "anetLink.answer.form.taskScope" })}
-            </span>
-            <span className="text-ui-sm text-foreground-subtle">
-              {formatMessage({ id: "anetLink.answer.form.taskScopeHint" })}
-            </span>
+          <Label htmlFor={scopeId} className="text-ui-base font-normal text-foreground">
+            {formatMessage({ id: "anetLink.answer.form.taskScope" })}
           </Label>
+          <InfoHint>{formatMessage({ id: "anetLink.answer.form.taskScopeHint" })}</InfoHint>
         </div>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">

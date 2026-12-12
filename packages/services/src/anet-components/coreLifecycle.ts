@@ -14,6 +14,7 @@ import {
   renderCoreAgentPlist,
   writeCoreAgentPlist,
   type CoreAgentState,
+  readInstanceLock,
 } from "./coreAgent.js";
 import { StepLog, errorCode, errorDetail, exists, isRunning, lastLine } from "./installSteps.js";
 import { LOCAL_CORE_MIN_VERSION } from "./layout.js";
@@ -240,19 +241,34 @@ export function createCoreLifecycle(context: CoreContext) {
       steps.failed("start-core", "kickstart-failed", lastLine(kick.stderr) ?? `exit ${kick.code}`);
       return false;
     }
-    const after = await waitAnswering();
+    let after = await waitAnswering();
+    let restarted = false;
+    if (!after.answering && (await agentState()).pid !== null) {
+      // launchd 报告这个任务的进程在运行，本机接口却不应答（例如 ANet One 更新时留下的旧进程，或停在
+      // 启动中的进程）：不带 -k 的 kickstart 对运行中的任务不起作用，于是重新启动这个任务一次。
+      const again = await kickstartCoreAgent(system, context.env, { restart: true });
+      if (again.code === 0) {
+        restarted = true;
+        after = await waitAnswering();
+      }
+    }
     if (!after.answering) {
       const agent = await agentState();
-      steps.failed(
-        "start-core",
-        "no-answer",
-        agent.lastExitCode !== null && agent.lastExitCode !== 0
-          ? `exit ${agent.lastExitCode}`
-          : null,
-      );
+      const holder = await readInstanceLock(layout.anetLocalLockFile);
+      const other = holder !== null && holder.pid !== agent.pid;
+      const parts: string[] = [];
+      if (agent.pid !== null) parts.push(`pid ${agent.pid}`);
+      else if (agent.lastExitCode !== null && agent.lastExitCode !== 0) parts.push(`exit ${agent.lastExitCode}`);
+      if (restarted) parts.push("restarted");
+      if (other) {
+        parts.push(
+          `lock: pid ${holder.pid}${holder.version ? `, ${holder.version}` : ""}${holder.executable ? `, ${holder.executable}` : ""}`,
+        );
+      }
+      steps.failed("start-core", other ? "other-instance" : "no-answer", parts.length ? parts.join("; ") : null);
       return false;
     }
-    steps.done("start-core", after.version);
+    steps.done("start-core", after.version, restarted ? "restarted" : null);
     return true;
   }
 
@@ -776,7 +792,12 @@ export function createCoreLifecycle(context: CoreContext) {
     };
     if (!carried) return { ...offline, state: "not-included", failure: null };
     const agent = await agentState();
-    if (agent.pid !== null) return { ...offline, state: "starting", failure: null };
+    if (agent.pid !== null) {
+      // launchd 报告进程在运行而本机接口不应答：正在启动；最近的设置已因此失败时给出原因。
+      return lastFailure
+        ? { ...offline, state: "failed", failure: lastFailure }
+        : { ...offline, state: "starting", failure: null };
+    }
     if (lastFailure) return { ...offline, state: "failed", failure: lastFailure };
     if (agent.loaded && agent.lastExitCode !== null && agent.lastExitCode !== 0) {
       return {
