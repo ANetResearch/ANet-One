@@ -188,4 +188,12 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.notifications.setting": "他のエージェントのリクエストを通知",
   "anetLink.notifications.settingDescription":
     "ANet One のウィンドウが前面にないとき、新しいリクエストや失敗したタスクごとに、エージェント名と短い概要を示すシステム通知が表示されます。",
+
+  "anetLink.notification.agentUnknown": "エージェント",
+  "anetLink.notification.decision.title": "{agent} が決定を待っています",
+  "anetLink.notification.decision.titleRemote": "{computer} の {agent} が決定を待っています",
+  "anetLink.notification.decision.body": "ANet ページでリクエストを開いてください。",
+  "anetLink.notification.failed.title": "{agent} のタスクが失敗しました",
+  "anetLink.notification.failed.titleRemote": "{computer} の {agent} のタスクが失敗しました",
+  "anetLink.notification.failed.body": "ANet ページでタスクを開いてください。",
 };

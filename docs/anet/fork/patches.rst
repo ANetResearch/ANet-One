@@ -414,3 +414,6 @@ Current patches
    * - ``0093-agent-connections.patch``
      - The Components section connects Claude Code to ANet Inbox (hooks and the
        MCP server) after one confirmation of the exact planned change.
+   * - ``0094-inbox-notifications-remote.patch``
+     - System notifications for other agents' requests and failed tasks; the
+       phone answers the new forms within the remote-surface rule.

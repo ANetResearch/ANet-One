@@ -180,4 +180,12 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.notifications.setting": "通知其他 Agent 的请求",
   "anetLink.notifications.settingDescription":
     "没有 ANet One 窗口位于前台时，每个新请求或失败的任务都会触发一条系统通知，注明 Agent 名称并附简短摘要。",
+
+  "anetLink.notification.agentUnknown": "某个 Agent",
+  "anetLink.notification.decision.title": "{agent} 正在等待决定",
+  "anetLink.notification.decision.titleRemote": "{computer} 上的 {agent} 正在等待决定",
+  "anetLink.notification.decision.body": "请在 ANet 页面中打开此请求。",
+  "anetLink.notification.failed.title": "{agent} 的一项任务失败",
+  "anetLink.notification.failed.titleRemote": "{computer} 上 {agent} 的一项任务失败",
+  "anetLink.notification.failed.body": "请在 ANet 页面中打开此任务。",
 };

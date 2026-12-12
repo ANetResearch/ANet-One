@@ -5,6 +5,7 @@ import type { ANetInboxSessionRef, IANetInboxService } from "@anet-one/services"
 export type {
   ANetInboxAsk,
   ANetInboxAskOutcome,
+  ANetInboxAttention,
   ANetInboxDevice,
   ANetInboxIdentity,
   ANetInboxOffline,

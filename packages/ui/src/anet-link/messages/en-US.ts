@@ -190,4 +190,12 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.notifications.setting": "Notify about other agents' requests",
   "anetLink.notifications.settingDescription":
     "While no ANet One window is in front, a system notification names the agent and a short summary of each new request or failed task.",
+
+  "anetLink.notification.agentUnknown": "An agent",
+  "anetLink.notification.decision.title": "{agent} is waiting for a decision",
+  "anetLink.notification.decision.titleRemote": "{agent} on {computer} is waiting for a decision",
+  "anetLink.notification.decision.body": "Open the request on the ANet page.",
+  "anetLink.notification.failed.title": "{agent}: a task failed",
+  "anetLink.notification.failed.titleRemote": "{agent} on {computer}: a task failed",
+  "anetLink.notification.failed.body": "Open the task on the ANet page.",
 };

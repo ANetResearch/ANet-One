@@ -185,4 +185,12 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.notifications.setting": "अन्य एजेंटों के अनुरोधों की सूचना दें",
   "anetLink.notifications.settingDescription":
     "जब कोई ANet One विंडो सामने न हो, तब प्रत्येक नए अनुरोध या विफल कार्य के लिए एक सिस्टम सूचना एजेंट का नाम और संक्षिप्त सारांश दिखाती है।",
+
+  "anetLink.notification.agentUnknown": "एक एजेंट",
+  "anetLink.notification.decision.title": "{agent} को निर्णय की प्रतीक्षा है",
+  "anetLink.notification.decision.titleRemote": "{computer} पर {agent} को निर्णय की प्रतीक्षा है",
+  "anetLink.notification.decision.body": "ANet पेज पर अनुरोध खोलें।",
+  "anetLink.notification.failed.title": "{agent} का एक कार्य विफल हुआ",
+  "anetLink.notification.failed.titleRemote": "{computer} पर {agent} का एक कार्य विफल हुआ",
+  "anetLink.notification.failed.body": "ANet पेज पर कार्य खोलें।",
 };

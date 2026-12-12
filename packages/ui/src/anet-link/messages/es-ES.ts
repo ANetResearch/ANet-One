@@ -194,4 +194,13 @@ export const anetLinkTasksMessagesEsES: Record<string, string> = {
   "anetLink.notifications.setting": "Notificar las solicitudes de otros agentes",
   "anetLink.notifications.settingDescription":
     "Mientras ninguna ventana de ANet One esté en primer plano, una notificación del sistema indica el agente y un breve resumen de cada solicitud nueva o tarea fallida.",
+
+  "anetLink.notification.agentUnknown": "Un agente",
+  "anetLink.notification.decision.title": "{agent} está a la espera de una decisión",
+  "anetLink.notification.decision.titleRemote":
+    "{agent} en {computer} está a la espera de una decisión",
+  "anetLink.notification.decision.body": "Abra la solicitud en la página ANet.",
+  "anetLink.notification.failed.title": "{agent}: una tarea ha fallado",
+  "anetLink.notification.failed.titleRemote": "{agent} en {computer}: una tarea ha fallado",
+  "anetLink.notification.failed.body": "Abra la tarea en la página ANet.",
 };

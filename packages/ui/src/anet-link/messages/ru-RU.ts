@@ -189,4 +189,13 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.notifications.setting": "Уведомлять о запросах других агентов",
   "anetLink.notifications.settingDescription":
     "Когда ни одно окно ANet One не находится на переднем плане, системное уведомление сообщает имя агента и краткое описание каждого нового запроса или задачи, завершившейся с ошибкой.",
+
+  "anetLink.notification.agentUnknown": "Агент",
+  "anetLink.notification.decision.title": "{agent} ожидает решения",
+  "anetLink.notification.decision.titleRemote": "{agent} на компьютере {computer} ожидает решения",
+  "anetLink.notification.decision.body": "Откройте запрос на странице ANet.",
+  "anetLink.notification.failed.title": "{agent}: задача завершилась с ошибкой",
+  "anetLink.notification.failed.titleRemote":
+    "{agent} на компьютере {computer}: задача завершилась с ошибкой",
+  "anetLink.notification.failed.body": "Откройте задачу на странице ANet.",
 };

@@ -1,5 +1,6 @@
 import { Event } from "@anet-one/rpc";
-import { describe, expect, it, vi } from "vitest";
+import { ALL_PROTECTIONS_ON, setProtectionState } from "@anet-one/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CommandAck } from "@anet-one/shared/anet-one-protocol-v4";
 import type {
   ANetInboxAsk,
@@ -71,6 +72,8 @@ function fakeService(asks: ANetInboxAsk[]) {
 }
 
 describe("remote-control ANet Inbox service", () => {
+  afterEach(() => setProtectionState(ALL_PROTECTIONS_ON));
+
   it("refuses to allow a high-risk request without reaching the Inbox", async () => {
     const inner = fakeService([ask({ id: "a-1", risk: 2, highRisk: true })]);
     const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
@@ -185,6 +188,27 @@ describe("remote-control ANet Inbox service", () => {
       choice: 2,
       hold: false,
       via: "remote-control",
+    });
+  });
+
+  it("forwards every answer form to a high-risk request when the phone may approve it", async () => {
+    // Security and control, "Phone approval of high-risk requests" turned off by the owner.
+    setProtectionState({ remoteHighRiskApproval: false });
+    const inner = fakeService([ask({ id: "h-2", risk: 2, highRisk: true, deny: 2 })]);
+    const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+    await scoped.answerAsk({ id: "h-2", inbox: "", choices: [0, 1], scope: "task", hold: true });
+    await scoped.answerAsk({ id: "h-2", inbox: "", values: [["Stable"]], hold: true });
+    expect(inner.answerAsk).toHaveBeenNthCalledWith(1, {
+      id: "h-2",
+      inbox: "",
+      choices: [0, 1],
+      hold: true,
+    });
+    expect(inner.answerAsk).toHaveBeenNthCalledWith(2, {
+      id: "h-2",
+      inbox: "",
+      values: [["Stable"]],
+      hold: true,
     });
   });
 

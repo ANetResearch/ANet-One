@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type {
   ANetInboxSessionRef,
   ANetInboxTask,
@@ -9,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
 import { useANetTasks } from "@/anet-link/app/useANetTasks.js";
+import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
 import { taskAppOf, taskProgressOf, taskStatusOf } from "@/anet-link/domain/tasks.js";
 import { ANetTaskDetailDialog } from "@/anet-link/ui/ANetTaskDetailDialog.js";
 import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
@@ -86,6 +88,14 @@ export function ANetTasksSection({
   const { intl } = useANetOneIntl();
   const tasks = useANetTasks(service, active);
   const { supported, tasks: list } = tasks.state;
+  // A notification's click: the request belongs to a task, whose detail shows it with its form.
+  const [focus, clearFocus] = useANetPageFocus();
+  const { open } = tasks;
+  useEffect(() => {
+    if (!focus?.taskId || supported !== true || !active) return;
+    open(focus.taskId);
+    clearFocus();
+  }, [active, clearFocus, focus, open, supported]);
   const waiting = list?.filter((task) => taskStatusOf(task) === "waiting").length ?? 0;
   if (supported === false) {
     return (

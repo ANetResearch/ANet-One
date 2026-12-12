@@ -191,4 +191,13 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.notifications.setting": "Diğer ajanların isteklerini bildir",
   "anetLink.notifications.settingDescription":
     "Önde hiçbir ANet One penceresi yokken, her yeni istek veya başarısız görev için bir sistem bildirimi ajanın adını ve kısa bir özet gösterir.",
+
+  "anetLink.notification.agentUnknown": "Bir ajan",
+  "anetLink.notification.decision.title": "{agent} karar bekliyor",
+  "anetLink.notification.decision.titleRemote": "{agent}, {computer} üzerinde karar bekliyor",
+  "anetLink.notification.decision.body": "İsteği ANet sayfasında açın.",
+  "anetLink.notification.failed.title": "{agent} tarafından yürütülen bir görev başarısız oldu",
+  "anetLink.notification.failed.titleRemote":
+    "{agent} tarafından {computer} üzerinde yürütülen bir görev başarısız oldu",
+  "anetLink.notification.failed.body": "Görevi ANet sayfasında açın.",
 };

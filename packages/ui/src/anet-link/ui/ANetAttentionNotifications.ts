@@ -1,0 +1,81 @@
+import { useEffect } from "react";
+import type { IPlatformService } from "@anet-one/shared";
+import type { ANetInboxAttention, IANetInboxService } from "@/anet-link/contract.js";
+import { requestANetRequestOpen } from "@/anet-link/app/anetPageNavigation.js";
+import {
+  AttentionTargets,
+  attentionCopyOf,
+  isAttentionNotificationId,
+} from "@/anet-link/domain/attention.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { logger } from "@/logger.js";
+
+const targets = new AttentionTargets();
+
+/** Remembers what a notification of this window opens; returns the notification's id. */
+export function rememberANetNotification(attention: ANetInboxAttention): string {
+  return targets.remember(attention);
+}
+
+/**
+ * Desktop notifications for the requests and failed tasks of other agents (specs/anet-inbox-link.md,
+ * "Notifications"). The Host reports them while a window listens and the owner's switch
+ * "anetInboxNotificationsEnabled" is on; requests of ANet One's own sessions are not reported,
+ * because ANet One already notifies for them. The system shows nothing while an ANet One window
+ * has the focus. Each window shows the notifications it is told of; the main process drops
+ * duplicates of other windows.
+ */
+export function useANetAttentionNotifications(
+  service: IANetInboxService | null,
+  platform: Pick<IPlatformService, "showTaskNotification"> | null | undefined,
+  enabled: boolean,
+): void {
+  const { intl } = useANetOneIntl();
+  useEffect(() => {
+    if (!service || !platform || !enabled) return;
+    let subscription: ReturnType<IANetInboxService["onDidRequestAttention"]> | undefined;
+    try {
+      subscription = service.onDidRequestAttention((attention) => {
+        const copy = attentionCopyOf(
+          attention,
+          intl.formatMessage({ id: "anetLink.notification.agentUnknown" }),
+        );
+        const taskId = rememberANetNotification(attention);
+        try {
+          platform.showTaskNotification({
+            taskId,
+            status: attention.kind === "decision" ? "permission_request" : "failed",
+            requestId: attention.id,
+            title: intl.formatMessage({ id: copy.titleId }, copy.titleValues),
+            body: copy.body ?? intl.formatMessage({ id: copy.bodyId }),
+          });
+        } catch (error) {
+          logger.warn("[ANet] notification not shown", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      });
+    } catch (error) {
+      logger.warn("[ANet] attention subscription failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return () => subscription?.dispose();
+  }, [enabled, intl, platform, service]);
+}
+
+/**
+ * Handles the click on a notification of this window: opens the ANet page with the request, or
+ * the task it belongs to, brought forward. Returns false for notifications of other kinds.
+ */
+export function handleANetNotificationClick(id: string): boolean {
+  if (!isAttentionNotificationId(id)) return false;
+  const target = targets.take(id);
+  requestANetRequestOpen({
+    id: target?.id ?? "",
+    inbox: target?.inbox ?? "",
+    // Tasks are this computer's; a request of an upstream Inbox is shown in Pending approvals.
+    taskId: target && target.inbox === "" ? target.taskId : null,
+  });
+  return true;
+}

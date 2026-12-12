@@ -1,0 +1,821 @@
+Subject: Notifications for other agents and phone limits
+
+Desktop notifications: while a window listens and the setting
+"Notify about other agents' requests" is on, the Host follows ANet
+Inbox's panel and reports each new request and failed task of another
+agent once; requests of ANet One's own sessions are left out, because
+ANet One already notifies for them. The window shows a system
+notification only while no ANet One window has the focus, and only
+when task notifications are on. The content is the agent, the computer
+of an upstream Inbox and the request's summary on one line of at most
+120 characters; never details, previews, commands or paths. Clicking
+the notification opens the ANet page: a request of a task on this
+computer opens the task's detail with the request and its answer form,
+any other request is brought into view in Pending approvals.
+
+Mobile remote control: the new answer forms go through the restricted
+service. Choices, values and free text are forwarded with via
+"remote-control" so that ANet Inbox applies its rule for remote
+surfaces; any answer to a high-risk request other than the deny option
+alone is refused without reaching the Inbox, unless the owner has
+turned off "Phone approval of high-risk requests"; the task scope is
+never forwarded. The Routing tab is read-only on the phone and Agent
+connections are not offered there. The phone raises no desktop
+notification.
+
+Compatibility: ANet Inbox 0.1.0 reports no tasks, so its requests open
+in Pending approvals. The copy is translated into all ten locales.
+
+Tests: notification content and length, click targets for local and
+upstream requests, the target registry; remote forwarding of every
+answer form when high-risk phone approval is allowed.
+
+
+
+Files: 21 modified, 3 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/test/anetInboxRemoteControl.test.ts b/packages/services/test/anetInboxRemoteControl.test.ts
+index 21a577e2..41b0c72c 100644
+--- a/packages/services/test/anetInboxRemoteControl.test.ts
++++ b/packages/services/test/anetInboxRemoteControl.test.ts
+@@ -1,5 +1,6 @@
+ import { Event } from "@anet-one/rpc";
+-import { describe, expect, it, vi } from "vitest";
++import { ALL_PROTECTIONS_ON, setProtectionState } from "@anet-one/shared";
++import { afterEach, describe, expect, it, vi } from "vitest";
+ import type { CommandAck } from "@anet-one/shared/anet-one-protocol-v4";
+ import type {
+   ANetInboxAsk,
+@@ -71,6 +72,8 @@ function fakeService(asks: ANetInboxAsk[]) {
+ }
+ 
+ describe("remote-control ANet Inbox service", () => {
++  afterEach(() => setProtectionState(ALL_PROTECTIONS_ON));
++
+   it("refuses to allow a high-risk request without reaching the Inbox", async () => {
+     const inner = fakeService([ask({ id: "a-1", risk: 2, highRisk: true })]);
+     const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+@@ -188,6 +191,27 @@ describe("remote-control ANet Inbox service", () => {
+     });
+   });
+ 
++  it("forwards every answer form to a high-risk request when the phone may approve it", async () => {
++    // Security and control, "Phone approval of high-risk requests" turned off by the owner.
++    setProtectionState({ remoteHighRiskApproval: false });
++    const inner = fakeService([ask({ id: "h-2", risk: 2, highRisk: true, deny: 2 })]);
++    const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
++    await scoped.answerAsk({ id: "h-2", inbox: "", choices: [0, 1], scope: "task", hold: true });
++    await scoped.answerAsk({ id: "h-2", inbox: "", values: [["Stable"]], hold: true });
++    expect(inner.answerAsk).toHaveBeenNthCalledWith(1, {
++      id: "h-2",
++      inbox: "",
++      choices: [0, 1],
++      hold: true,
++    });
++    expect(inner.answerAsk).toHaveBeenNthCalledWith(2, {
++      id: "h-2",
++      inbox: "",
++      values: [["Stable"]],
++      hold: true,
++    });
++  });
++
+   it("forwards contract 1.1 answers to lower-risk requests from the phone", async () => {
+     const inner = fakeService([ask({ id: "q-1", type: "choice", risk: 0, deny: 2 })]);
+     const scoped = scopeANetInboxServiceForRemoteControl(inner as unknown as IANetInboxService);
+diff --git a/packages/ui/src/anet-link/CONTRACT.md b/packages/ui/src/anet-link/CONTRACT.md
+index 9749822e..4c04e269 100644
+--- a/packages/ui/src/anet-link/CONTRACT.md
++++ b/packages/ui/src/anet-link/CONTRACT.md
+@@ -7,6 +7,7 @@
+ - `requestANetPageOpen(section?)` 与 `addANetPageOpenListener(listener)`：打开 ANet 页，可指定分区（深链、组件提示）；Shell 订阅请求并切换主视图。所选分区保存在本窗口内存中（`app/anetPageNavigation.ts`），离开本页再回来时保持，不写磁盘或设置；本窗口没有所选分区时显示概览（`domain/sections.ts`）。
+ - `ANetPermissionBridgeSetting`：设置中 ANet Inbox 的三个开关——权限桥（`anetInboxPermissionBridgeEnabled`）、本机会话的任务路由（`anetInboxTaskRoutingEnabled`）、其他 Agent 请求的系统通知（`anetInboxNotificationsEnabled`），缺省均开启，写 base attachment 的设置；没有 Inbox 服务时不显示。
+ - `useANetPermissionAnswerNotices(service)`：设备经 Inbox 回答本机权限请求后，以一行提示说明哪台设备作出了什么决定。
++- `useANetAttentionNotifications(service, platform, enabled)` 与 `handleANetNotificationClick(id)`：窗口没有焦点时，为其他 Agent 的新请求与失败的任务显示系统通知（内容只有 Agent、上游电脑名与至多 120 个字符的摘要；`domain/attention.ts`）；点击经 `requestANetRequestOpen` 打开 ANet 页概览，属于任务的请求打开该任务的详情，其他请求在待决请求中滚动到可见处（`useANetPageFocus`）。Root 的通知点击先交给 `handleANetNotificationClick`。
+ - `ANetCopyButton({ value, copyLabelId, copiedLabelId, testId, compact? })`：复制一段文字（如安装命令）的按钮，复制后短暂显示已复制；`anet-services` 用它复制节点初始化给出的命令。
+ - `domain/`：纯函数——轮询档位与间隔（`polling.ts`）、应答归约（`state.ts`）、请求的操作与结果（`asks.ts`，含手机远控的限制）、合同 1.1 回答表单的组成与校验（`answerForms.ts`，规则同 Inbox 的回答裁决）、任务的状态、排序与对话（`tasks.ts`）、路由策略的草稿、差异与校验（`routing.ts`）、会话分组与接收方（`conversations.ts`）、设备类型与排序（`devices.ts`）、权限桥回答说明（`permissionAnswers.ts`）、分区选择（`sections.ts`）。
+ - `app/useANetTasks.ts`：任务分区的状态。可见且已连接时每 4 秒读取未结束的任务、每 20 秒读取最近结束的任务；打开的任务详情每 3 秒刷新；关闭页面即丢弃。
+@@ -15,7 +16,7 @@
+ 
+ 不变量：
+ 
+-- Inbox 是数据的唯一所有者；页面只保存打开期间的最近应答，不写磁盘或数据库。唯一的设置是权限桥开关。
++- Inbox 是数据的唯一所有者；页面只保存打开期间的最近应答，不写磁盘或数据库。设置只有三个开关（权限桥、任务路由、通知）。
+ - 离线（未安装、不支持、不应答）时清空数据，只显示说明与可用的操作（复制安装命令、再次检查），不留无效按钮。
+ - 允许高风险请求必须经确认对话框，回答带 `hold: true`；拒绝不需要确认。手机远控不提供高风险请求的允许操作（含问题、多选与自由文本），不提供「本任务内允许」；Host 的受限实例另行拒绝此类回答。
+ - 手机远控上「路由」分区只读（Host 的受限实例拒绝修改）；任务的消息与取消照常可用。
+diff --git a/packages/ui/src/anet-link/app/anetPageNavigation.ts b/packages/ui/src/anet-link/app/anetPageNavigation.ts
+index 64b19e3a..8c266a3a 100644
+--- a/packages/ui/src/anet-link/app/anetPageNavigation.ts
++++ b/packages/ui/src/anet-link/app/anetPageNavigation.ts
+@@ -53,3 +53,58 @@ export function addANetPageOpenListener(listener: () => void): () => void {
+   window.addEventListener(OPEN_ANET_PAGE_EVENT, handleOpen);
+   return () => window.removeEventListener(OPEN_ANET_PAGE_EVENT, handleOpen);
+ }
++
++/** A request or task to bring forward when the ANet page opens (a desktop notification's click). */
++export interface ANetPageFocus {
++  /** The request id, or the id of the result message of a failed task. */
++  readonly id: string;
++  /** "" for this computer's Inbox, else the upstream Inbox's AID. */
++  readonly inbox: string;
++  readonly taskId: string | null;
++  /** When the focus was requested (ms); a focus older than ANET_PAGE_FOCUS_TTL_MS is ignored. */
++  readonly at: number;
++}
++
++export const ANET_PAGE_FOCUS_TTL_MS = 30_000;
++
++let focus: ANetPageFocus | null = null;
++const focusListeners = new Set<() => void>();
++
++function setFocus(next: ANetPageFocus | null): void {
++  focus = next;
++  for (const listener of focusListeners) listener();
++}
++
++function subscribeFocus(onChange: () => void): () => void {
++  focusListeners.add(onChange);
++  return () => focusListeners.delete(onChange);
++}
++
++function currentFocus(): ANetPageFocus | null {
++  return focus;
++}
++
++/** The pending focus, whatever its age. */
++export function getANetPageFocus(): ANetPageFocus | null {
++  return focus;
++}
++
++/** Opens the ANet page's overview with a request or task brought forward. */
++export function requestANetRequestOpen(target: Omit<ANetPageFocus, "at">): void {
++  setFocus({ ...target, at: Date.now() });
++  requestANetPageOpen(ANET_OVERVIEW_SECTION);
++}
++
++/**
++ * The pending focus and a function that marks it handled. The Tasks section opens the task; the
++ * Approvals section brings the request into view when it has no task.
++ */
++export function useANetPageFocus(): readonly [ANetPageFocus | null, () => void] {
++  const current = useSyncExternalStore(subscribeFocus, currentFocus, currentFocus);
++  const fresh = current && Date.now() - current.at <= ANET_PAGE_FOCUS_TTL_MS ? current : null;
++  return [fresh, clearANetPageFocus];
++}
++
++export function clearANetPageFocus(): void {
++  if (focus !== null) setFocus(null);
++}
+diff --git a/packages/ui/src/anet-link/app/useANetTasks.ts b/packages/ui/src/anet-link/app/useANetTasks.ts
+index 253bddfe..fd55801b 100644
+--- a/packages/ui/src/anet-link/app/useANetTasks.ts
++++ b/packages/ui/src/anet-link/app/useANetTasks.ts
+@@ -148,15 +148,16 @@ export function useANetTasks(service: IANetInboxService, active: boolean): ANetT
+     [refresh],
+   );
+ 
++  // Stable, so that a section can open a task from an effect.
++  const openTask = useCallback((id: string) => setSelected({ id, detail: null, reason: null }), []);
++
+   return {
+     state: {
+       supported,
+       tasks: open === null ? null : mergeTaskLists(open, ended, ENDED_SHOWN),
+     },
+     selected,
+-    open: (id) => {
+-      setSelected({ id, detail: null, reason: null });
+-    },
++    open: openTask,
+     close: () => setSelected(null),
+     refresh,
+     sendMessage: (id, text) =>
+diff --git a/packages/ui/src/anet-link/contract.ts b/packages/ui/src/anet-link/contract.ts
+index b1ba935e..2cf36617 100644
+--- a/packages/ui/src/anet-link/contract.ts
++++ b/packages/ui/src/anet-link/contract.ts
+@@ -5,6 +5,7 @@ import type { ANetInboxSessionRef, IANetInboxService } from "@anet-one/services"
+ export type {
+   ANetInboxAsk,
+   ANetInboxAskOutcome,
++  ANetInboxAttention,
+   ANetInboxDevice,
+   ANetInboxIdentity,
+   ANetInboxOffline,
+diff --git a/packages/ui/src/anet-link/domain/attention.ts b/packages/ui/src/anet-link/domain/attention.ts
+new file mode 100644
+index 00000000..43a7c9be
+--- /dev/null
++++ b/packages/ui/src/anet-link/domain/attention.ts
+@@ -0,0 +1,77 @@
++import type { ANetInboxAttention } from "@/anet-link/contract.js";
++
++/**
++ * Desktop notifications for other agents' requests and failed tasks (specs/anet-inbox-link.md,
++ * "Notifications"). The content is limited to the agent, the computer for an upstream Inbox, and
++ * the request's summary of at most 120 characters: never details, previews, commands or paths.
++ */
++
++/** Notification ids of ANet Inbox start with this prefix; the click handler recognises them. */
++export const ANET_ATTENTION_NOTIFICATION_PREFIX = "anet-inbox:";
++
++const MAX_SUMMARY_CHARACTERS = 120;
++
++export interface ANetAttentionCopy {
++  readonly titleId: string;
++  readonly titleValues: Record<string, string>;
++  /** The summary, or null when the body is the fixed text of `bodyId`. */
++  readonly body: string | null;
++  readonly bodyId: string;
++}
++
++export function attentionNotificationIdOf(attention: ANetInboxAttention): string {
++  return `${ANET_ATTENTION_NOTIFICATION_PREFIX}${attention.inbox}:${attention.id}`;
++}
++
++export function isAttentionNotificationId(id: string): boolean {
++  return id.startsWith(ANET_ATTENTION_NOTIFICATION_PREFIX);
++}
++
++function clipCharacters(text: string, max: number): string {
++  const characters = Array.from(text.replace(/\s+/g, " ").trim());
++  return characters.length <= max
++    ? characters.join("")
++    : `${characters.slice(0, max - 1).join("")}…`;
++}
++
++/** The localisable copy of a notification; `agentFallback` is the localised "An agent". */
++export function attentionCopyOf(
++  attention: ANetInboxAttention,
++  agentFallback: string,
++): ANetAttentionCopy {
++  const agent = attention.agent?.trim() || agentFallback;
++  const remote = attention.inbox !== "";
++  const kind = attention.kind === "decision" ? "decision" : "failed";
++  const summary = clipCharacters(attention.summary, MAX_SUMMARY_CHARACTERS);
++  return {
++    titleId: `anetLink.notification.${kind}.title${remote ? "Remote" : ""}`,
++    titleValues: remote ? { agent, computer: attention.inboxName || attention.inbox } : { agent },
++    body: summary === "" ? null : summary,
++    bodyId: `anetLink.notification.${kind}.body`,
++  };
++}
++
++/** Remembers the targets of the notifications shown by this window, newest last. */
++export class AttentionTargets {
++  private readonly targets = new Map<string, ANetInboxAttention>();
++
++  constructor(private readonly limit = 50) {}
++
++  remember(attention: ANetInboxAttention): string {
++    const id = attentionNotificationIdOf(attention);
++    this.targets.delete(id);
++    this.targets.set(id, attention);
++    while (this.targets.size > this.limit) {
++      const oldest = this.targets.keys().next().value;
++      if (oldest === undefined) break;
++      this.targets.delete(oldest);
++    }
++    return id;
++  }
++
++  take(id: string): ANetInboxAttention | null {
++    const target = this.targets.get(id) ?? null;
++    this.targets.delete(id);
++    return target;
++  }
++}
+diff --git a/packages/ui/src/anet-link/index.ts b/packages/ui/src/anet-link/index.ts
+index 04bf1b6d..5a399a78 100644
+--- a/packages/ui/src/anet-link/index.ts
++++ b/packages/ui/src/anet-link/index.ts
+@@ -1,6 +1,10 @@
+ export { ANetPage } from "@/anet-link/ui/ANetPage.js";
+ export { ANetPermissionBridgeSetting } from "@/anet-link/ui/ANetPermissionBridgeSetting.js";
+ export { useANetPermissionAnswerNotices } from "@/anet-link/ui/ANetPermissionAnswerNotices.js";
++export {
++  handleANetNotificationClick,
++  useANetAttentionNotifications,
++} from "@/anet-link/ui/ANetAttentionNotifications.js";
+ export { useANetInboxService } from "@/anet-link/app/useANetInboxService.js";
+ export {
+   addANetPageOpenListener,
+diff --git a/packages/ui/src/anet-link/messages/en-US.ts b/packages/ui/src/anet-link/messages/en-US.ts
+index a0afb2a5..a5f19942 100644
+--- a/packages/ui/src/anet-link/messages/en-US.ts
++++ b/packages/ui/src/anet-link/messages/en-US.ts
+@@ -190,4 +190,12 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
+   "anetLink.notifications.setting": "Notify about other agents' requests",
+   "anetLink.notifications.settingDescription":
+     "While no ANet One window is in front, a system notification names the agent and a short summary of each new request or failed task.",
++
++  "anetLink.notification.agentUnknown": "An agent",
++  "anetLink.notification.decision.title": "{agent} is waiting for a decision",
++  "anetLink.notification.decision.titleRemote": "{agent} on {computer} is waiting for a decision",
++  "anetLink.notification.decision.body": "Open the request on the ANet page.",
++  "anetLink.notification.failed.title": "{agent}: a task failed",
++  "anetLink.notification.failed.titleRemote": "{agent} on {computer}: a task failed",
++  "anetLink.notification.failed.body": "Open the task on the ANet page.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/es-ES.ts b/packages/ui/src/anet-link/messages/es-ES.ts
+index cb7d641a..87a3703d 100644
+--- a/packages/ui/src/anet-link/messages/es-ES.ts
++++ b/packages/ui/src/anet-link/messages/es-ES.ts
+@@ -194,4 +194,13 @@ export const anetLinkTasksMessagesEsES: Record<string, string> = {
+   "anetLink.notifications.setting": "Notificar las solicitudes de otros agentes",
+   "anetLink.notifications.settingDescription":
+     "Mientras ninguna ventana de ANet One esté en primer plano, una notificación del sistema indica el agente y un breve resumen de cada solicitud nueva o tarea fallida.",
++
++  "anetLink.notification.agentUnknown": "Un agente",
++  "anetLink.notification.decision.title": "{agent} está a la espera de una decisión",
++  "anetLink.notification.decision.titleRemote":
++    "{agent} en {computer} está a la espera de una decisión",
++  "anetLink.notification.decision.body": "Abra la solicitud en la página ANet.",
++  "anetLink.notification.failed.title": "{agent}: una tarea ha fallado",
++  "anetLink.notification.failed.titleRemote": "{agent} en {computer}: una tarea ha fallado",
++  "anetLink.notification.failed.body": "Abra la tarea en la página ANet.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/hi-IN.ts b/packages/ui/src/anet-link/messages/hi-IN.ts
+index 7cfa3ef4..5ecde898 100644
+--- a/packages/ui/src/anet-link/messages/hi-IN.ts
++++ b/packages/ui/src/anet-link/messages/hi-IN.ts
+@@ -185,4 +185,12 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
+   "anetLink.notifications.setting": "अन्य एजेंटों के अनुरोधों की सूचना दें",
+   "anetLink.notifications.settingDescription":
+     "जब कोई ANet One विंडो सामने न हो, तब प्रत्येक नए अनुरोध या विफल कार्य के लिए एक सिस्टम सूचना एजेंट का नाम और संक्षिप्त सारांश दिखाती है।",
++
++  "anetLink.notification.agentUnknown": "एक एजेंट",
++  "anetLink.notification.decision.title": "{agent} को निर्णय की प्रतीक्षा है",
++  "anetLink.notification.decision.titleRemote": "{computer} पर {agent} को निर्णय की प्रतीक्षा है",
++  "anetLink.notification.decision.body": "ANet पेज पर अनुरोध खोलें।",
++  "anetLink.notification.failed.title": "{agent} का एक कार्य विफल हुआ",
++  "anetLink.notification.failed.titleRemote": "{computer} पर {agent} का एक कार्य विफल हुआ",
++  "anetLink.notification.failed.body": "ANet पेज पर कार्य खोलें।",
+ };
+diff --git a/packages/ui/src/anet-link/messages/id-ID.ts b/packages/ui/src/anet-link/messages/id-ID.ts
+index ac08862a..1999813d 100644
+--- a/packages/ui/src/anet-link/messages/id-ID.ts
++++ b/packages/ui/src/anet-link/messages/id-ID.ts
+@@ -190,4 +190,12 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
+   "anetLink.notifications.setting": "Beri tahu tentang permintaan Agent lain",
+   "anetLink.notifications.settingDescription":
+     "Selama tidak ada jendela ANet One di latar depan, notifikasi sistem menampilkan nama Agent dan ringkasan singkat setiap permintaan baru atau tugas yang gagal.",
++
++  "anetLink.notification.agentUnknown": "Agent",
++  "anetLink.notification.decision.title": "{agent} menunggu keputusan",
++  "anetLink.notification.decision.titleRemote": "{agent} di {computer} menunggu keputusan",
++  "anetLink.notification.decision.body": "Buka permintaan di halaman ANet.",
++  "anetLink.notification.failed.title": "Salah satu tugas {agent} gagal",
++  "anetLink.notification.failed.titleRemote": "Salah satu tugas {agent} di {computer} gagal",
++  "anetLink.notification.failed.body": "Buka tugas di halaman ANet.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/ja-JP.ts b/packages/ui/src/anet-link/messages/ja-JP.ts
+index 83dcfba4..aac260d7 100644
+--- a/packages/ui/src/anet-link/messages/ja-JP.ts
++++ b/packages/ui/src/anet-link/messages/ja-JP.ts
+@@ -188,4 +188,12 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
+   "anetLink.notifications.setting": "他のエージェントのリクエストを通知",
+   "anetLink.notifications.settingDescription":
+     "ANet One のウィンドウが前面にないとき、新しいリクエストや失敗したタスクごとに、エージェント名と短い概要を示すシステム通知が表示されます。",
++
++  "anetLink.notification.agentUnknown": "エージェント",
++  "anetLink.notification.decision.title": "{agent} が決定を待っています",
++  "anetLink.notification.decision.titleRemote": "{computer} の {agent} が決定を待っています",
++  "anetLink.notification.decision.body": "ANet ページでリクエストを開いてください。",
++  "anetLink.notification.failed.title": "{agent} のタスクが失敗しました",
++  "anetLink.notification.failed.titleRemote": "{computer} の {agent} のタスクが失敗しました",
++  "anetLink.notification.failed.body": "ANet ページでタスクを開いてください。",
+ };
+diff --git a/packages/ui/src/anet-link/messages/ko-KR.ts b/packages/ui/src/anet-link/messages/ko-KR.ts
+index 12ddbd5f..e56a3aef 100644
+--- a/packages/ui/src/anet-link/messages/ko-KR.ts
++++ b/packages/ui/src/anet-link/messages/ko-KR.ts
+@@ -185,4 +185,12 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
+   "anetLink.notifications.setting": "다른 에이전트의 요청 알림",
+   "anetLink.notifications.settingDescription":
+     "ANet One 창이 앞에 표시되어 있지 않으면 새 요청이나 실패한 작업마다 에이전트 이름과 짧은 요약이 담긴 시스템 알림이 표시됩니다.",
++
++  "anetLink.notification.agentUnknown": "에이전트",
++  "anetLink.notification.decision.title": "{agent}에서 결정을 기다리고 있습니다",
++  "anetLink.notification.decision.titleRemote": "{computer}의 {agent}에서 결정을 기다리고 있습니다",
++  "anetLink.notification.decision.body": "ANet 페이지에서 요청을 여십시오.",
++  "anetLink.notification.failed.title": "{agent}의 작업이 실패했습니다",
++  "anetLink.notification.failed.titleRemote": "{computer}의 {agent} 작업이 실패했습니다",
++  "anetLink.notification.failed.body": "ANet 페이지에서 작업을 여십시오.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/pt-BR.ts b/packages/ui/src/anet-link/messages/pt-BR.ts
+index 0cbc2875..1bab36f2 100644
+--- a/packages/ui/src/anet-link/messages/pt-BR.ts
++++ b/packages/ui/src/anet-link/messages/pt-BR.ts
+@@ -192,4 +192,12 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
+   "anetLink.notifications.setting": "Notificar sobre solicitações de outros agentes",
+   "anetLink.notifications.settingDescription":
+     "Enquanto nenhuma janela do ANet One estiver em primeiro plano, uma notificação do sistema indica o agente e um breve resumo de cada nova solicitação ou tarefa com falha.",
++
++  "anetLink.notification.agentUnknown": "Um agente",
++  "anetLink.notification.decision.title": "{agent} está aguardando uma decisão",
++  "anetLink.notification.decision.titleRemote": "{agent} em {computer} está aguardando uma decisão",
++  "anetLink.notification.decision.body": "Abra a solicitação na página ANet.",
++  "anetLink.notification.failed.title": "{agent}: uma tarefa falhou",
++  "anetLink.notification.failed.titleRemote": "{agent} em {computer}: uma tarefa falhou",
++  "anetLink.notification.failed.body": "Abra a tarefa na página ANet.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/ru-RU.ts b/packages/ui/src/anet-link/messages/ru-RU.ts
+index 5cd8fcd8..d62e64fa 100644
+--- a/packages/ui/src/anet-link/messages/ru-RU.ts
++++ b/packages/ui/src/anet-link/messages/ru-RU.ts
+@@ -189,4 +189,13 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
+   "anetLink.notifications.setting": "Уведомлять о запросах других агентов",
+   "anetLink.notifications.settingDescription":
+     "Когда ни одно окно ANet One не находится на переднем плане, системное уведомление сообщает имя агента и краткое описание каждого нового запроса или задачи, завершившейся с ошибкой.",
++
++  "anetLink.notification.agentUnknown": "Агент",
++  "anetLink.notification.decision.title": "{agent} ожидает решения",
++  "anetLink.notification.decision.titleRemote": "{agent} на компьютере {computer} ожидает решения",
++  "anetLink.notification.decision.body": "Откройте запрос на странице ANet.",
++  "anetLink.notification.failed.title": "{agent}: задача завершилась с ошибкой",
++  "anetLink.notification.failed.titleRemote":
++    "{agent} на компьютере {computer}: задача завершилась с ошибкой",
++  "anetLink.notification.failed.body": "Откройте задачу на странице ANet.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/tr-TR.ts b/packages/ui/src/anet-link/messages/tr-TR.ts
+index 460ee47e..9073ae69 100644
+--- a/packages/ui/src/anet-link/messages/tr-TR.ts
++++ b/packages/ui/src/anet-link/messages/tr-TR.ts
+@@ -191,4 +191,13 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
+   "anetLink.notifications.setting": "Diğer ajanların isteklerini bildir",
+   "anetLink.notifications.settingDescription":
+     "Önde hiçbir ANet One penceresi yokken, her yeni istek veya başarısız görev için bir sistem bildirimi ajanın adını ve kısa bir özet gösterir.",
++
++  "anetLink.notification.agentUnknown": "Bir ajan",
++  "anetLink.notification.decision.title": "{agent} karar bekliyor",
++  "anetLink.notification.decision.titleRemote": "{agent}, {computer} üzerinde karar bekliyor",
++  "anetLink.notification.decision.body": "İsteği ANet sayfasında açın.",
++  "anetLink.notification.failed.title": "{agent} tarafından yürütülen bir görev başarısız oldu",
++  "anetLink.notification.failed.titleRemote":
++    "{agent} tarafından {computer} üzerinde yürütülen bir görev başarısız oldu",
++  "anetLink.notification.failed.body": "Görevi ANet sayfasında açın.",
+ };
+diff --git a/packages/ui/src/anet-link/messages/zh-CN.ts b/packages/ui/src/anet-link/messages/zh-CN.ts
+index e12118eb..3db9e011 100644
+--- a/packages/ui/src/anet-link/messages/zh-CN.ts
++++ b/packages/ui/src/anet-link/messages/zh-CN.ts
+@@ -180,4 +180,12 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
+   "anetLink.notifications.setting": "通知其他 Agent 的请求",
+   "anetLink.notifications.settingDescription":
+     "没有 ANet One 窗口位于前台时，每个新请求或失败的任务都会触发一条系统通知，注明 Agent 名称并附简短摘要。",
++
++  "anetLink.notification.agentUnknown": "某个 Agent",
++  "anetLink.notification.decision.title": "{agent} 正在等待决定",
++  "anetLink.notification.decision.titleRemote": "{computer} 上的 {agent} 正在等待决定",
++  "anetLink.notification.decision.body": "请在 ANet 页面中打开此请求。",
++  "anetLink.notification.failed.title": "{agent} 的一项任务失败",
++  "anetLink.notification.failed.titleRemote": "{computer} 上 {agent} 的一项任务失败",
++  "anetLink.notification.failed.body": "请在 ANet 页面中打开此任务。",
+ };
+diff --git a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+index a1a30d5e..b04ff2d3 100644
+--- a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
++++ b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+@@ -1,5 +1,5 @@
+ import { Monitor, Shield, ShieldAlert } from "lucide-react";
+-import { useMemo } from "react";
++import { useEffect, useMemo, useRef } from "react";
+ import type { ANetInboxAsk } from "@/anet-link/contract.js";
+ import { Badge } from "@/components/ui/badge.js";
+ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
+@@ -16,6 +16,7 @@ import {
+   type ANetAskView,
+ } from "@/anet-link/domain/asks.js";
+ import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
++import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
+ 
+ /** 到期时间：「4 分钟后」，按最大可用单位向上取整，跟随界面语言。 */
+ export function useExpiryText(): (expires: number, nowSeconds: number) => string {
+@@ -211,6 +212,22 @@ export function ANetApprovalsSection({
+     [asks, nowSeconds, canAllowHighRisk],
+   );
+   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
++  // A notification's click for a request without a task: bring the request into view.
++  const [focus, clearFocus] = useANetPageFocus();
++  const list = useRef<HTMLUListElement | null>(null);
++  useEffect(() => {
++    if (!focus || focus.taskId || rows === null) return;
++    const key = `${focus.inbox}:${focus.id}`;
++    const item = Array.from(list.current?.children ?? []).find(
++      (child) => child instanceof HTMLElement && child.dataset.askKey === key,
++    );
++    if (item instanceof HTMLElement) {
++      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
++      item.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
++      item.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
++    }
++    clearFocus();
++  }, [clearFocus, focus, rows]);
+ 
+   return (
+     <Card data-testid="anet-approvals">
+@@ -235,10 +252,11 @@ export function ANetApprovalsSection({
+             {intl.formatMessage({ id: "anetLink.approvals.empty" })}
+           </p>
+         ) : (
+-          <ul className="flex flex-col divide-y divide-border">
++          <ul ref={list} className="flex flex-col divide-y divide-border">
+             {rows.map(({ ask, view }) => (
+               <li
+                 key={`${ask.inbox}:${ask.id}`}
++                data-ask-key={`${ask.inbox}:${ask.id}`}
+                 className="py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
+                 data-testid="anet-ask"
+                 data-phase={view.phase}
+diff --git a/packages/ui/src/anet-link/ui/ANetAttentionNotifications.ts b/packages/ui/src/anet-link/ui/ANetAttentionNotifications.ts
+new file mode 100644
+index 00000000..915e1ad2
+--- /dev/null
++++ b/packages/ui/src/anet-link/ui/ANetAttentionNotifications.ts
+@@ -0,0 +1,81 @@
++import { useEffect } from "react";
++import type { IPlatformService } from "@anet-one/shared";
++import type { ANetInboxAttention, IANetInboxService } from "@/anet-link/contract.js";
++import { requestANetRequestOpen } from "@/anet-link/app/anetPageNavigation.js";
++import {
++  AttentionTargets,
++  attentionCopyOf,
++  isAttentionNotificationId,
++} from "@/anet-link/domain/attention.js";
++import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { logger } from "@/logger.js";
++
++const targets = new AttentionTargets();
++
++/** Remembers what a notification of this window opens; returns the notification's id. */
++export function rememberANetNotification(attention: ANetInboxAttention): string {
++  return targets.remember(attention);
++}
++
++/**
++ * Desktop notifications for the requests and failed tasks of other agents (specs/anet-inbox-link.md,
++ * "Notifications"). The Host reports them while a window listens and the owner's switch
++ * "anetInboxNotificationsEnabled" is on; requests of ANet One's own sessions are not reported,
++ * because ANet One already notifies for them. The system shows nothing while an ANet One window
++ * has the focus. Each window shows the notifications it is told of; the main process drops
++ * duplicates of other windows.
++ */
++export function useANetAttentionNotifications(
++  service: IANetInboxService | null,
++  platform: Pick<IPlatformService, "showTaskNotification"> | null | undefined,
++  enabled: boolean,
++): void {
++  const { intl } = useANetOneIntl();
++  useEffect(() => {
++    if (!service || !platform || !enabled) return;
++    let subscription: ReturnType<IANetInboxService["onDidRequestAttention"]> | undefined;
++    try {
++      subscription = service.onDidRequestAttention((attention) => {
++        const copy = attentionCopyOf(
++          attention,
++          intl.formatMessage({ id: "anetLink.notification.agentUnknown" }),
++        );
++        const taskId = rememberANetNotification(attention);
++        try {
++          platform.showTaskNotification({
++            taskId,
++            status: attention.kind === "decision" ? "permission_request" : "failed",
++            requestId: attention.id,
++            title: intl.formatMessage({ id: copy.titleId }, copy.titleValues),
++            body: copy.body ?? intl.formatMessage({ id: copy.bodyId }),
++          });
++        } catch (error) {
++          logger.warn("[ANet] notification not shown", {
++            error: error instanceof Error ? error.message : String(error),
++          });
++        }
++      });
++    } catch (error) {
++      logger.warn("[ANet] attention subscription failed", {
++        error: error instanceof Error ? error.message : String(error),
++      });
++    }
++    return () => subscription?.dispose();
++  }, [enabled, intl, platform, service]);
++}
++
++/**
++ * Handles the click on a notification of this window: opens the ANet page with the request, or
++ * the task it belongs to, brought forward. Returns false for notifications of other kinds.
++ */
++export function handleANetNotificationClick(id: string): boolean {
++  if (!isAttentionNotificationId(id)) return false;
++  const target = targets.take(id);
++  requestANetRequestOpen({
++    id: target?.id ?? "",
++    inbox: target?.inbox ?? "",
++    // Tasks are this computer's; a request of an upstream Inbox is shown in Pending approvals.
++    taskId: target && target.inbox === "" ? target.taskId : null,
++  });
++  return true;
++}
+diff --git a/packages/ui/src/anet-link/ui/ANetTasksSection.tsx b/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
+index 50dc56e0..b2777b20 100644
+--- a/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
++++ b/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
+@@ -1,3 +1,4 @@
++import { useEffect } from "react";
+ import type {
+   ANetInboxSessionRef,
+   ANetInboxTask,
+@@ -9,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
+ import { useANetTasks } from "@/anet-link/app/useANetTasks.js";
++import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
+ import { taskAppOf, taskProgressOf, taskStatusOf } from "@/anet-link/domain/tasks.js";
+ import { ANetTaskDetailDialog } from "@/anet-link/ui/ANetTaskDetailDialog.js";
+ import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
+@@ -86,6 +88,14 @@ export function ANetTasksSection({
+   const { intl } = useANetOneIntl();
+   const tasks = useANetTasks(service, active);
+   const { supported, tasks: list } = tasks.state;
++  // A notification's click: the request belongs to a task, whose detail shows it with its form.
++  const [focus, clearFocus] = useANetPageFocus();
++  const { open } = tasks;
++  useEffect(() => {
++    if (!focus?.taskId || supported !== true || !active) return;
++    open(focus.taskId);
++    clearFocus();
++  }, [active, clearFocus, focus, open, supported]);
+   const waiting = list?.filter((task) => taskStatusOf(task) === "waiting").length ?? 0;
+   if (supported === false) {
+     return (
+diff --git a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+index 7ea6d549..30da4c68 100644
+--- a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
++++ b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+@@ -77,6 +77,7 @@ import {
+   ANetPage,
+   addANetPageOpenListener,
+   requestANetPageOpen,
++  useANetAttentionNotifications,
+   useANetInboxService,
+   useANetPermissionAnswerNotices,
+   type ANetPageSection,
+@@ -145,6 +146,7 @@ import {
+   isWorkspaceFilePathInside,
+ } from "@/workspace-file-tree/model.js";
+ import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
++import { useANetOneStore } from "@/store/StoreProvider.js";
+ import { isWorkspaceTab } from "@/store/tabStore.js";
+ import { isSameWorkspaceTab } from "@/store/tabWorkspaceIdentity.js";
+ import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
+@@ -1266,6 +1268,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+   const anetInboxService = useANetInboxService();
+   // 权限桥：设备经 Inbox 回答了本机的权限请求时，用一行提示说明由哪台设备决定。
+   useANetPermissionAnswerNotices(anetInboxService);
++  // 其他 Agent 的待决定请求与失败的任务：窗口没有焦点时显示系统通知，点击打开该请求。
++  const taskNotificationEnabled = useANetOneStore((s) => s.notificationEnabled);
++  useANetAttentionNotifications(anetInboxService, platform, taskNotificationEnabled);
+   // ANet 页概览之后的本机核心分区（specs/anet-local-core-link.md）：设备、服务、模型、数据、诊断；
+   // 没有本机核心的系统只有服务。手机远控时只读。
+   const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });
+diff --git a/packages/ui/src/root/useRootPlatformEffects.ts b/packages/ui/src/root/useRootPlatformEffects.ts
+index 2b6ead95..9a43a91b 100644
+--- a/packages/ui/src/root/useRootPlatformEffects.ts
++++ b/packages/ui/src/root/useRootPlatformEffects.ts
+@@ -10,6 +10,7 @@ import { useComposerClientNamespace } from "@/hooks/useServices.js";
+ import { isWorkspaceTab, type TabStoreState, type WindowTabState } from "@/store/tabStore.js";
+ import { useTabStore } from "@/store/TabStoreProvider.js";
+ import { logger } from "@/logger.js";
++import { handleANetNotificationClick } from "@/anet-link/index.js";
+ import { resolveImportedComposerConfig } from "@/v4/composer/newTaskDraft.js";
+ import { dismissToast, toast, updateToast } from "@/components/ui/toast.js";
+ import { matchesPrimaryShortcut } from "@/lib/keyboardShortcuts.js";
+@@ -266,6 +267,8 @@ export function useRootPlatformEffects({
+       : () => {};
+     const disposeNotificationClick = platform.onTaskNotificationClick((taskId: string) => {
+       logger.info("[Root] onTaskNotificationClick:", taskId);
++      // ANet Inbox 的通知（其他 Agent 的请求与失败的任务）：打开 ANet 页并定位到该请求。
++      if (handleANetNotificationClick(taskId)) return;
+       // 遍历所有 workspace 找到 taskId 所属的 workspace，然后激活对应 tab 并切换任务
+       const workspaces = useANetOneSessionStore.getState().workspaces;
+       for (const [workspacePath, workspaceState] of Object.entries(workspaces)) {
+diff --git a/packages/ui/test/anetLinkNotifications.test.ts b/packages/ui/test/anetLinkNotifications.test.ts
+new file mode 100644
+index 00000000..680c7480
+--- /dev/null
++++ b/packages/ui/test/anetLinkNotifications.test.ts
+@@ -0,0 +1,102 @@
++import { afterEach, describe, expect, it } from "vitest";
++import type { ANetInboxAttention } from "@/anet-link/contract.js";
++import {
++  ANET_PAGE_FOCUS_TTL_MS,
++  clearANetPageFocus,
++  getANetPageFocus,
++} from "@/anet-link/app/anetPageNavigation.js";
++import {
++  AttentionTargets,
++  attentionCopyOf,
++  attentionNotificationIdOf,
++  isAttentionNotificationId,
++} from "@/anet-link/domain/attention.js";
++import {
++  handleANetNotificationClick,
++  rememberANetNotification,
++} from "@/anet-link/ui/ANetAttentionNotifications.js";
++
++/* Desktop notifications for other agents' requests (specs/anet-inbox-link.md, "Notifications"):
++   the content is the agent, the computer of an upstream Inbox and a summary of at most 120
++   characters; a click opens the request on the ANet page. */
++
++function attention(overrides: Partial<ANetInboxAttention> = {}): ANetInboxAttention {
++  return {
++    kind: "decision",
++    id: "ask-1",
++    inbox: "",
++    inboxName: "",
++    agent: "claude",
++    summary: "Bash: npm publish",
++    taskId: null,
++    ...overrides,
++  };
++}
++
++afterEach(() => clearANetPageFocus());
++
++describe("notification content", () => {
++  it("names the agent and the summary only", () => {
++    expect(attentionCopyOf(attention(), "An agent")).toEqual({
++      titleId: "anetLink.notification.decision.title",
++      titleValues: { agent: "claude" },
++      body: "Bash: npm publish",
++      bodyId: "anetLink.notification.decision.body",
++    });
++  });
++
++  it("names the computer of an upstream Inbox and a failed task", () => {
++    expect(
++      attentionCopyOf(
++        attention({ kind: "failed", inbox: "aid-2", inboxName: "Studio", agent: null }),
++        "An agent",
++      ),
++    ).toMatchObject({
++      titleId: "anetLink.notification.failed.titleRemote",
++      titleValues: { agent: "An agent", computer: "Studio" },
++    });
++  });
++
++  it("keeps the summary to one line of at most 120 characters", () => {
++    const copy = attentionCopyOf(attention({ summary: `${"界".repeat(200)}\nsecond line` }), "");
++    expect(Array.from(copy.body!)).toHaveLength(120);
++    expect(copy.body!.endsWith("…")).toBe(true);
++    expect(copy.body).not.toContain("\n");
++    expect(attentionCopyOf(attention({ summary: "  " }), "").body).toBeNull();
++  });
++});
++
++describe("notification clicks", () => {
++  it("recognises only notifications of ANet Inbox", () => {
++    expect(isAttentionNotificationId(attentionNotificationIdOf(attention()))).toBe(true);
++    expect(isAttentionNotificationId("task-123")).toBe(false);
++    expect(handleANetNotificationClick("task-123")).toBe(false);
++    expect(getANetPageFocus()).toBeNull();
++  });
++
++  it("forgets the oldest targets beyond its limit", () => {
++    const targets = new AttentionTargets(2);
++    const first = targets.remember(attention({ id: "a" }));
++    targets.remember(attention({ id: "b" }));
++    targets.remember(attention({ id: "c" }));
++    expect(targets.take(first)).toBeNull();
++    expect(targets.take(attentionNotificationIdOf(attention({ id: "c" })))?.id).toBe("c");
++  });
++
++  it("brings the request, or the task it belongs to, forward on the ANet page", () => {
++    const id = rememberANetNotification(attention({ id: "ask-7", taskId: "task-3" }));
++    expect(handleANetNotificationClick(id)).toBe(true);
++    const focus = getANetPageFocus();
++    expect(focus).toMatchObject({ id: "ask-7", inbox: "", taskId: "task-3" });
++    expect(Date.now() - focus!.at).toBeLessThan(ANET_PAGE_FOCUS_TTL_MS);
++    // A click on a notification this window no longer remembers still opens the page.
++    expect(handleANetNotificationClick(id)).toBe(true);
++    expect(getANetPageFocus()).toMatchObject({ id: "", taskId: null });
++    // A request of an upstream Inbox is brought forward among the pending approvals.
++    const upstream = rememberANetNotification(
++      attention({ id: "ask-8", inbox: "aid-2", inboxName: "Studio", taskId: "task-9" }),
++    );
++    handleANetNotificationClick(upstream);
++    expect(getANetPageFocus()).toMatchObject({ id: "ask-8", inbox: "aid-2", taskId: null });
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index b1a08a18..184cd071 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -217,6 +217,7 @@
+   "packages/ui/test/anetLink.test.ts",
+   "packages/ui/test/anetLinkRemoteControl.test.ts",
+   "packages/ui/test/anetLinkTasks.test.ts",
++  "packages/ui/test/anetLinkNotifications.test.ts",
+   "packages/ui/test/modelProviderDetailView.test.ts",
+   "packages/ui/test/pluginStoreCommunity.test.ts",
+   "packages/ui/test/interfaceGlyphs.test.ts",

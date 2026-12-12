@@ -185,4 +185,12 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.notifications.setting": "다른 에이전트의 요청 알림",
   "anetLink.notifications.settingDescription":
     "ANet One 창이 앞에 표시되어 있지 않으면 새 요청이나 실패한 작업마다 에이전트 이름과 짧은 요약이 담긴 시스템 알림이 표시됩니다.",
+
+  "anetLink.notification.agentUnknown": "에이전트",
+  "anetLink.notification.decision.title": "{agent}에서 결정을 기다리고 있습니다",
+  "anetLink.notification.decision.titleRemote": "{computer}의 {agent}에서 결정을 기다리고 있습니다",
+  "anetLink.notification.decision.body": "ANet 페이지에서 요청을 여십시오.",
+  "anetLink.notification.failed.title": "{agent}의 작업이 실패했습니다",
+  "anetLink.notification.failed.titleRemote": "{computer}의 {agent} 작업이 실패했습니다",
+  "anetLink.notification.failed.body": "ANet 페이지에서 작업을 여십시오.",
 };

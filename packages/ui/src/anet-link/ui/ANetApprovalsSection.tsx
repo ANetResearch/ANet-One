@@ -1,5 +1,5 @@
 import { Monitor, Shield, ShieldAlert } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
@@ -16,6 +16,7 @@ import {
   type ANetAskView,
 } from "@/anet-link/domain/asks.js";
 import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
+import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
 
 /** 到期时间：「4 分钟后」，按最大可用单位向上取整，跟随界面语言。 */
 export function useExpiryText(): (expires: number, nowSeconds: number) => string {
@@ -211,6 +212,22 @@ export function ANetApprovalsSection({
     [asks, nowSeconds, canAllowHighRisk],
   );
   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
+  // A notification's click for a request without a task: bring the request into view.
+  const [focus, clearFocus] = useANetPageFocus();
+  const list = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    if (!focus || focus.taskId || rows === null) return;
+    const key = `${focus.inbox}:${focus.id}`;
+    const item = Array.from(list.current?.children ?? []).find(
+      (child) => child instanceof HTMLElement && child.dataset.askKey === key,
+    );
+    if (item instanceof HTMLElement) {
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      item.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      item.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
+    }
+    clearFocus();
+  }, [clearFocus, focus, rows]);
 
   return (
     <Card data-testid="anet-approvals">
@@ -235,10 +252,11 @@ export function ANetApprovalsSection({
             {intl.formatMessage({ id: "anetLink.approvals.empty" })}
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
+          <ul ref={list} className="flex flex-col divide-y divide-border">
             {rows.map(({ ask, view }) => (
               <li
                 key={`${ask.inbox}:${ask.id}`}
+                data-ask-key={`${ask.inbox}:${ask.id}`}
                 className="py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
                 data-testid="anet-ask"
                 data-phase={view.phase}

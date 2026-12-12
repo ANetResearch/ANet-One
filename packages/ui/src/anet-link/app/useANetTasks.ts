@@ -148,15 +148,16 @@ export function useANetTasks(service: IANetInboxService, active: boolean): ANetT
     [refresh],
   );
 
+  // Stable, so that a section can open a task from an effect.
+  const openTask = useCallback((id: string) => setSelected({ id, detail: null, reason: null }), []);
+
   return {
     state: {
       supported,
       tasks: open === null ? null : mergeTaskLists(open, ended, ENDED_SHOWN),
     },
     selected,
-    open: (id) => {
-      setSelected({ id, detail: null, reason: null });
-    },
+    open: openTask,
     close: () => setSelected(null),
     refresh,
     sendMessage: (id, text) =>

@@ -190,4 +190,12 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
   "anetLink.notifications.setting": "Beri tahu tentang permintaan Agent lain",
   "anetLink.notifications.settingDescription":
     "Selama tidak ada jendela ANet One di latar depan, notifikasi sistem menampilkan nama Agent dan ringkasan singkat setiap permintaan baru atau tugas yang gagal.",
+
+  "anetLink.notification.agentUnknown": "Agent",
+  "anetLink.notification.decision.title": "{agent} menunggu keputusan",
+  "anetLink.notification.decision.titleRemote": "{agent} di {computer} menunggu keputusan",
+  "anetLink.notification.decision.body": "Buka permintaan di halaman ANet.",
+  "anetLink.notification.failed.title": "Salah satu tugas {agent} gagal",
+  "anetLink.notification.failed.titleRemote": "Salah satu tugas {agent} di {computer} gagal",
+  "anetLink.notification.failed.body": "Buka tugas di halaman ANet.",
 };
