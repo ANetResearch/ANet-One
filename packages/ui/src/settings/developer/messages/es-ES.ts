@@ -125,6 +125,101 @@ export const developerMessagesEsES: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "Restablecer valor predeterminado",
   "settings.developer.prompts.restoreConfirm.cancel": "Cancelar",
 
+  "settings.developer.prompts.exchange.export": "Exportar",
+  "settings.developer.prompts.exchange.import": "Importar",
+  "settings.developer.prompts.exchange.exportNone":
+    "La exportación está disponible cuando al menos un prompt difiere de su valor predeterminado.",
+  "settings.developer.prompts.exchange.selected": "{selected} de {total} seleccionados",
+  "settings.developer.prompts.exchange.selectAll": "Seleccionar todo",
+  "settings.developer.prompts.exchange.selectNone": "Borrar selección",
+  "settings.developer.prompts.exchange.cancel": "Cancelar",
+  "settings.developer.prompts.exchange.close": "Cerrar",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "La exportación y la importación solo están disponibles mientras el modo de desarrollador está activado.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "La exportación y la importación solo están disponibles en una ventana de escritorio de ANet One.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "No se pudo procesar la solicitud. Vuelva a abrir la página Prompts e inténtelo de nuevo.",
+  "settings.developer.prompts.export.title": "Exportar sustituciones de prompts",
+  "settings.developer.prompts.export.description":
+    "Solo se muestran los prompts cuyo texto guardado difiere del valor predeterminado. El archivo contiene el texto de cada sustitución seleccionada e identifica el valor predeterminado sobre el que se escribió. No se escribe nada más.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, one {# sustitución no se muestra porque sus marcadores de posición no coinciden con el prompt.} other {# sustituciones no se muestran porque sus marcadores de posición no coinciden con los prompts.}}",
+  "settings.developer.prompts.export.action": "Exportar",
+  "settings.developer.prompts.export.done":
+    "Se {count, plural, one {exportó # sustitución de prompt} other {exportaron # sustituciones de prompts}} a {path}.",
+  "settings.developer.prompts.export.nothing":
+    "Ninguno de los prompts seleccionados difiere ya de su valor predeterminado. No se exportó nada.",
+  "settings.developer.prompts.export.failed":
+    "No se pudieron exportar las sustituciones de prompts.",
+  "settings.developer.prompts.import.title": "Importar sustituciones de prompts",
+  "settings.developer.prompts.import.description":
+    "Cada entrada del archivo se muestra con su efecto. Las entradas seleccionadas reemplazan el texto guardado de sus prompts y se aplican a partir de la siguiente solicitud. Las entradas que no se pueden aplicar no se pueden seleccionar.",
+  "settings.developer.prompts.import.risk":
+    "Los prompts importados cambian lo que se indica a los agentes y pueden eliminar sus salvaguardas. Aplique solo archivos de una fuente de confianza.",
+  "settings.developer.prompts.import.file": "Archivo: {name}",
+  "settings.developer.prompts.import.application": "Exportado por ANet One {version}.",
+  "settings.developer.prompts.import.exported": "Exportado el {date}.",
+  "settings.developer.prompts.import.none": "Ninguna entrada de este archivo se puede aplicar.",
+  "settings.developer.prompts.import.state.change": "Cambia el prompt actual",
+  "settings.developer.prompts.import.state.default": "Igual al valor predeterminado",
+  "settings.developer.prompts.import.state.earlierDefault":
+    "Escrito para otro valor predeterminado",
+  "settings.developer.prompts.import.state.same": "Igual al texto actual",
+  "settings.developer.prompts.import.state.unknownId": "Identificador desconocido",
+  "settings.developer.prompts.import.state.duplicate": "Identificador duplicado",
+  "settings.developer.prompts.import.state.placeholders": "Marcadores de posición no válidos",
+  "settings.developer.prompts.import.detail.default":
+    "Al aplicar esta entrada se elimina la sustitución guardada y se aplica el texto predeterminado.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "El valor predeterminado de este prompt ha cambiado desde que se escribió este texto. Compare las versiones antes de aplicarlo.",
+  "settings.developer.prompts.import.detail.same":
+    "El texto guardado ya es igual a esta entrada. No hay nada que aplicar.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "Ningún prompt de esta versión tiene este identificador. La entrada no se puede aplicar.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "El archivo contiene más de una entrada con este identificador. No se puede aplicar ninguna de ellas.",
+  "settings.developer.prompts.import.compare": "Comparar",
+  "settings.developer.prompts.import.compareHide": "Ocultar comparación",
+  "settings.developer.prompts.import.compare.current":
+    "Texto actual comparado con el texto importado",
+  "settings.developer.prompts.import.action": "Aplicar selección",
+  "settings.developer.prompts.import.failed": "No se pudieron aplicar las entradas seleccionadas.",
+  "settings.developer.prompts.import.summary.title": "Resultado de la importación",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, one {Se guardó # sustitución de prompt.} other {Se guardaron # sustituciones de prompts.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, one {Se eliminó # sustitución porque el texto importado es igual al valor predeterminado.} other {Se eliminaron # sustituciones porque el texto importado es igual al valor predeterminado.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, one {No se pudo aplicar # entrada. Su prompt no se modificó.} other {No se pudieron aplicar # entradas. Sus prompts no se modificaron.}}",
+  "settings.developer.prompts.import.summary.next":
+    "Los cambios se aplican a partir de la siguiente solicitud. Los prompts no seleccionados no se modificaron.",
+  "settings.developer.prompts.import.failure.unknown-prompt":
+    "Ningún prompt tiene este identificador.",
+  "settings.developer.prompts.import.failure.duplicate":
+    "El identificador aparece más de una vez en la solicitud.",
+  "settings.developer.prompts.import.failure.placeholders":
+    "Los marcadores de posición no coinciden con el prompt.",
+  "settings.developer.prompts.import.failure.too-large":
+    "El texto supera el límite de tamaño de un archivo de sustitución.",
+  "settings.developer.prompts.import.failure.write-failed":
+    "No se pudo escribir el archivo de sustitución.",
+  "settings.developer.prompts.import.error.title": "No se puede importar el archivo",
+  "settings.developer.prompts.import.error.not-a-file":
+    "El elemento seleccionado no es un archivo normal.",
+  "settings.developer.prompts.import.error.read-failed": "No se pudo leer el archivo.",
+  "settings.developer.prompts.import.error.too-large": "El archivo supera {limit}.",
+  "settings.developer.prompts.import.error.encoding": "El archivo no es texto UTF-8.",
+  "settings.developer.prompts.import.error.not-json": "El archivo no es JSON válido.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "El archivo no es una exportación de sustituciones de prompts de ANet One.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "El archivo usa la versión de formato {version}, que esta versión de ANet One no puede leer.",
+  "settings.developer.prompts.import.error.empty": "El archivo no contiene prompts.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "El archivo contiene más de {limit} entradas.",
+  "settings.developer.prompts.import.error.malformed": "El miembro {member} falta o no es válido.",
+
   "settings.developer.prompts.skills.intro":
     "Las habilidades incluidas son instrucciones que los agentes cargan cuando una tarea las requiere. Aquí se muestran en modo de solo lectura y las sustituciones de prompts no las modifican.",
   "settings.developer.prompts.skills.overrideNote":

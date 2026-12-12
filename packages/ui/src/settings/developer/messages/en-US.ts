@@ -121,6 +121,102 @@ export const developerMessagesEnUS: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "Restore default",
   "settings.developer.prompts.restoreConfirm.cancel": "Cancel",
 
+  "settings.developer.prompts.exchange.export": "Export",
+  "settings.developer.prompts.exchange.import": "Import",
+  "settings.developer.prompts.exchange.exportNone":
+    "Export is available when at least one prompt differs from its default.",
+  "settings.developer.prompts.exchange.selected": "{selected} of {total} selected",
+  "settings.developer.prompts.exchange.selectAll": "Select all",
+  "settings.developer.prompts.exchange.selectNone": "Clear selection",
+  "settings.developer.prompts.exchange.cancel": "Cancel",
+  "settings.developer.prompts.exchange.close": "Close",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "Export and import are available only while developer mode is on.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "Export and import are available only in a desktop window of ANet One.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "The request could not be processed. Reopen the Prompts page and try again.",
+
+  "settings.developer.prompts.export.title": "Export prompt overrides",
+  "settings.developer.prompts.export.description":
+    "Only prompts whose saved text differs from the default are listed. The file contains the text of each selected override and identifies the default it was written against. Nothing else is written.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, one {# override is not listed because its placeholders do not match the prompt.} other {# overrides are not listed because their placeholders do not match the prompts.}}",
+  "settings.developer.prompts.export.action": "Export",
+  "settings.developer.prompts.export.done":
+    "Exported {count, plural, one {# prompt override} other {# prompt overrides}} to {path}.",
+  "settings.developer.prompts.export.nothing":
+    "None of the selected prompts differs from its default any longer. Nothing was exported.",
+  "settings.developer.prompts.export.failed": "The prompt overrides could not be exported.",
+
+  "settings.developer.prompts.import.title": "Import prompt overrides",
+  "settings.developer.prompts.import.description":
+    "Each entry of the file is listed with its effect. Selected entries replace the saved text of their prompts and apply from the next request. Entries that cannot be applied cannot be selected.",
+  "settings.developer.prompts.import.risk":
+    "Imported prompts change what the agents are told and can remove their safeguards. Apply only files from a trusted source.",
+  "settings.developer.prompts.import.file": "File: {name}",
+  "settings.developer.prompts.import.application": "Exported by ANet One {version}.",
+  "settings.developer.prompts.import.exported": "Exported on {date}.",
+  "settings.developer.prompts.import.none": "No entry of this file can be applied.",
+  "settings.developer.prompts.import.state.change": "Changes the current prompt",
+  "settings.developer.prompts.import.state.default": "Equals the default",
+  "settings.developer.prompts.import.state.earlierDefault": "Written for a different default",
+  "settings.developer.prompts.import.state.same": "Same as the current text",
+  "settings.developer.prompts.import.state.unknownId": "Unknown id",
+  "settings.developer.prompts.import.state.duplicate": "Duplicate id",
+  "settings.developer.prompts.import.state.placeholders": "Placeholders invalid",
+  "settings.developer.prompts.import.detail.default":
+    "Applying this entry removes the saved override, and the default text applies.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "The default of this prompt has changed since this text was written. Compare the versions before applying it.",
+  "settings.developer.prompts.import.detail.same":
+    "The saved text already equals this entry. There is nothing to apply.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "No prompt of this version has this id. The entry cannot be applied.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "The file contains more than one entry with this id. None of them can be applied.",
+  "settings.developer.prompts.import.compare": "Compare",
+  "settings.developer.prompts.import.compareHide": "Hide comparison",
+  "settings.developer.prompts.import.compare.current":
+    "Current text compared with the imported text",
+  "settings.developer.prompts.import.action": "Apply selected",
+  "settings.developer.prompts.import.failed": "The selected entries could not be applied.",
+
+  "settings.developer.prompts.import.summary.title": "Import result",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, one {# prompt override was saved.} other {# prompt overrides were saved.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, one {# override was removed because the imported text equals the default.} other {# overrides were removed because the imported text equals the default.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, one {# entry could not be applied. Its prompt was not changed.} other {# entries could not be applied. Their prompts were not changed.}}",
+  "settings.developer.prompts.import.summary.next":
+    "The changes apply from the next request. Prompts that were not selected were not changed.",
+  "settings.developer.prompts.import.failure.unknown-prompt": "No prompt has this id.",
+  "settings.developer.prompts.import.failure.duplicate":
+    "The id appears more than once in the request.",
+  "settings.developer.prompts.import.failure.placeholders":
+    "The placeholders do not match the prompt.",
+  "settings.developer.prompts.import.failure.too-large":
+    "The text exceeds the size limit of an override file.",
+  "settings.developer.prompts.import.failure.write-failed":
+    "The override file could not be written.",
+
+  "settings.developer.prompts.import.error.title": "The file cannot be imported",
+  "settings.developer.prompts.import.error.not-a-file": "The selected item is not a regular file.",
+  "settings.developer.prompts.import.error.read-failed": "The file could not be read.",
+  "settings.developer.prompts.import.error.too-large": "The file is larger than {limit}.",
+  "settings.developer.prompts.import.error.encoding": "The file is not UTF-8 text.",
+  "settings.developer.prompts.import.error.not-json": "The file is not valid JSON.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "The file is not an export of ANet One prompt overrides.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "The file uses format version {version}, which this version of ANet One does not read.",
+  "settings.developer.prompts.import.error.empty": "The file contains no prompts.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "The file contains more than {limit} entries.",
+  "settings.developer.prompts.import.error.malformed":
+    "The member {member} is missing or not valid.",
+
   "settings.developer.prompts.skills.intro":
     "Bundled skills are instructions that agents load when a task calls for them. They are shown here read-only and are not changed by prompt overrides.",
   "settings.developer.prompts.skills.overrideNote":

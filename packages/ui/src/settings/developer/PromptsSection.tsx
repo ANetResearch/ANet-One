@@ -14,7 +14,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Button } from "@/components/ui/button.js";
-import { DiffViewer } from "@/components/ui/diff-viewer.js";
 import { Input } from "@/components/ui/input.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -32,6 +31,8 @@ import {
   promptEntryState,
   savedPromptText,
 } from "@/settings/developer/promptsPageModel.js";
+import { PromptExchangeToolbar } from "@/settings/developer/PromptExchange.js";
+import { StateLabel, TextDiff, ThreeWayComparison } from "@/settings/developer/PromptViewParts.js";
 
 export interface PromptsSectionProps {
   promptOverrides: DesktopPromptOverrides;
@@ -47,17 +48,6 @@ const USER_SKILLS_LOCATION = "~/.anet-one/skills/<name>/SKILL.md";
 function parentDirectory(path: string): string {
   const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return index > 0 ? path.slice(0, index) : path;
-}
-
-function StateLabel({ label, testId }: { label: string; testId?: string }) {
-  return (
-    <span
-      data-testid={testId}
-      className="inline-flex h-5 shrink-0 items-center rounded-md border border-border px-1.5 text-ui-xs font-medium text-foreground"
-    >
-      {label}
-    </span>
-  );
 }
 
 /**
@@ -168,6 +158,13 @@ export function PromptsSection({
           </p>
         ) : null}
       </div>
+      {catalog ? (
+        <PromptExchangeToolbar
+          promptOverrides={promptOverrides}
+          entries={catalog.entries}
+          onImported={() => void load()}
+        />
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="relative">
@@ -344,39 +341,6 @@ function MetaRow({ label, children }: { label: string; children: ReactNode }) {
     <div className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-3">
       <dt className="text-ui-sm font-medium text-foreground-subtle">{label}</dt>
       <dd className="min-w-0 text-ui-base text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function TextDiff({
-  before,
-  after,
-  beforeName,
-  afterName,
-}: {
-  before: string;
-  after: string;
-  beforeName: string;
-  afterName: string;
-}) {
-  const { intl } = useANetOneIntl();
-  const files = useMemo(
-    () => ({
-      oldFile: { name: beforeName, contents: before },
-      newFile: { name: afterName, contents: after },
-    }),
-    [after, afterName, before, beforeName],
-  );
-  if (before === after) {
-    return (
-      <p className="rounded-lg border border-border px-3 py-2 text-ui-base text-foreground-subtle">
-        {intl.formatMessage({ id: "settings.developer.prompts.noChanges" })}
-      </p>
-    );
-  }
-  return (
-    <div className="max-h-[32rem] overflow-auto rounded-lg border border-border">
-      <DiffViewer oldFile={files.oldFile} newFile={files.newFile} diffClassName="block" />
     </div>
   );
 }
@@ -615,51 +579,12 @@ function PromptDetail({
         </TabsContent>
         {state === "earlier" && override ? (
           <TabsContent value="threeWay" className="space-y-4">
-            {override.baseText !== undefined ? (
-              <>
-                <section className="space-y-1.5">
-                  <h4 className="text-ui-sm font-medium text-foreground-subtle">
-                    {intl.formatMessage({
-                      id: "settings.developer.prompts.threeWay.defaultChanges",
-                    })}
-                  </h4>
-                  <TextDiff
-                    before={override.baseText}
-                    after={entry.defaultText}
-                    beforeName={`${entry.id}.earlier-default.md`}
-                    afterName={`${entry.id}.default.md`}
-                  />
-                </section>
-                <section className="space-y-1.5">
-                  <h4 className="text-ui-sm font-medium text-foreground-subtle">
-                    {intl.formatMessage({
-                      id: "settings.developer.prompts.threeWay.overrideChanges",
-                    })}
-                  </h4>
-                  <TextDiff
-                    before={override.baseText}
-                    after={text}
-                    beforeName={`${entry.id}.earlier-default.md`}
-                    afterName={`${entry.id}.md`}
-                  />
-                </section>
-              </>
-            ) : (
-              <p className="text-ui-base text-foreground-subtle">
-                {intl.formatMessage({ id: "settings.developer.prompts.threeWay.unavailable" })}
-              </p>
-            )}
-            <section className="space-y-1.5">
-              <h4 className="text-ui-sm font-medium text-foreground-subtle">
-                {intl.formatMessage({ id: "settings.developer.prompts.threeWay.current" })}
-              </h4>
-              <TextDiff
-                before={entry.defaultText}
-                after={text}
-                beforeName={`${entry.id}.default.md`}
-                afterName={`${entry.id}.md`}
-              />
-            </section>
+            <ThreeWayComparison
+              id={entry.id}
+              baseText={override.baseText}
+              defaultText={entry.defaultText}
+              text={text}
+            />
           </TabsContent>
         ) : null}
       </Tabs>

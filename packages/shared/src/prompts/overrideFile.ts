@@ -17,6 +17,8 @@ import type { PromptComponent } from "./registry.js";
 
 export const PROMPT_OVERRIDE_FILE_EXTENSION = ".md";
 export const PROMPT_OVERRIDE_DEFAULTS_DIRECTORY = ".defaults";
+/** Larger override files are not read (no prompt comes near this size) and are not written. */
+export const MAX_PROMPT_OVERRIDE_BYTES = 1024 * 1024;
 
 const HEADER_PATTERN =
   /^<!-- anet-one prompt override; id=([a-z0-9.-]+); default-sha256=([0-9a-f]{64}) -->\r?\n/;
@@ -105,6 +107,8 @@ export type SavePromptOverrideResult =
       readonly unknown: readonly string[];
     }
   | { readonly ok: false; readonly code: "unknown-prompt" }
+  /** The override file, header included, would exceed `MAX_PROMPT_OVERRIDE_BYTES`. */
+  | { readonly ok: false; readonly code: "too-large" }
   | { readonly ok: false; readonly code: "write-failed"; readonly message: string };
 
 export type RestorePromptOverridesResult =

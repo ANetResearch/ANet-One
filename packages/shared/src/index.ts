@@ -286,6 +286,17 @@ export type {
   RestorePromptOverridesResult,
   SavePromptOverrideResult,
 } from "./prompts/overrideFile.js";
+export type {
+  PromptExchangeFileError,
+  PromptExportResult,
+  PromptImportApplyEntry,
+  PromptImportApplyResult,
+  PromptImportEntryState,
+  PromptImportOpenResult,
+  PromptImportOutcome,
+  PromptImportReview,
+  PromptImportReviewEntry,
+} from "./prompts/exchange.js";
 export * from "./command-types.js";
 export * from "./plugin-marketplaces.js";
 export * from "./lineChangeStat.js";

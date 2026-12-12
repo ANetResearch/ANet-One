@@ -114,6 +114,85 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "恢复默认",
   "settings.developer.prompts.restoreConfirm.cancel": "取消",
 
+  "settings.developer.prompts.exchange.export": "导出",
+  "settings.developer.prompts.exchange.import": "导入",
+  "settings.developer.prompts.exchange.exportNone": "至少有一条提示词与默认不同时，才可以导出。",
+  "settings.developer.prompts.exchange.selected": "已选择 {selected} 项，共 {total} 项",
+  "settings.developer.prompts.exchange.selectAll": "全选",
+  "settings.developer.prompts.exchange.selectNone": "清除选择",
+  "settings.developer.prompts.exchange.cancel": "取消",
+  "settings.developer.prompts.exchange.close": "关闭",
+  "settings.developer.prompts.exchange.developerModeOff": "仅在开发者模式开启时可以导出和导入。",
+  "settings.developer.prompts.exchange.notDesktop": "仅可在 ANet One 的桌面窗口中导出和导入。",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "无法处理该请求。请重新打开提示词页面后再试。",
+  "settings.developer.prompts.export.title": "导出提示词覆盖",
+  "settings.developer.prompts.export.description":
+    "此处仅列出已保存文本与默认不同的提示词。文件包含每个所选覆盖的文本，并标明其编写时所基于的默认。不写入其他任何内容。",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, other {有 # 个覆盖因占位符与提示词不一致而未列出。}}",
+  "settings.developer.prompts.export.action": "导出",
+  "settings.developer.prompts.export.done":
+    "已导出 {count, plural, other {# 个提示词覆盖}}，保存位置：{path}。",
+  "settings.developer.prompts.export.nothing": "所选提示词均已不再与默认不同，未导出任何内容。",
+  "settings.developer.prompts.export.failed": "无法导出提示词覆盖。",
+  "settings.developer.prompts.import.title": "导入提示词覆盖",
+  "settings.developer.prompts.import.description":
+    "文件中的每个条目都列出了其效果。所选条目将替换相应提示词的已保存文本，并从下一次请求起生效。无法应用的条目不可选择。",
+  "settings.developer.prompts.import.risk":
+    "导入的提示词会改变告知 Agent 的内容，并可能移除其安全措施。请仅应用来源可信的文件。",
+  "settings.developer.prompts.import.file": "文件：{name}",
+  "settings.developer.prompts.import.application": "由 ANet One {version} 导出。",
+  "settings.developer.prompts.import.exported": "导出时间：{date}。",
+  "settings.developer.prompts.import.none": "此文件中没有可以应用的条目。",
+  "settings.developer.prompts.import.state.change": "将更改当前提示词",
+  "settings.developer.prompts.import.state.default": "与默认相同",
+  "settings.developer.prompts.import.state.earlierDefault": "基于不同的默认编写",
+  "settings.developer.prompts.import.state.same": "与当前文本相同",
+  "settings.developer.prompts.import.state.unknownId": "未知标识",
+  "settings.developer.prompts.import.state.duplicate": "标识重复",
+  "settings.developer.prompts.import.state.placeholders": "占位符无效",
+  "settings.developer.prompts.import.detail.default":
+    "应用此条目将删除已保存的覆盖，改用默认文本。",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "此文本编写之后，该提示词的默认已发生变化。应用之前，请先比较各个版本。",
+  "settings.developer.prompts.import.detail.same": "已保存的文本与此条目相同，无需应用。",
+  "settings.developer.prompts.import.detail.unknownId":
+    "此版本中没有使用此标识的提示词，该条目无法应用。",
+  "settings.developer.prompts.import.detail.duplicate": "文件中有多个条目使用此标识，均无法应用。",
+  "settings.developer.prompts.import.compare": "比较",
+  "settings.developer.prompts.import.compareHide": "隐藏比较",
+  "settings.developer.prompts.import.compare.current": "当前文本与导入文本的比较",
+  "settings.developer.prompts.import.action": "应用所选条目",
+  "settings.developer.prompts.import.failed": "无法应用所选条目。",
+  "settings.developer.prompts.import.summary.title": "导入结果",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, other {已保存 # 个提示词覆盖。}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, other {有 # 个覆盖因导入的文本与默认相同而被删除。}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, other {有 # 个条目无法应用，相应的提示词未被更改。}}",
+  "settings.developer.prompts.import.summary.next":
+    "更改从下一次请求起生效。未选择的提示词未被更改。",
+  "settings.developer.prompts.import.failure.unknown-prompt": "没有使用此标识的提示词。",
+  "settings.developer.prompts.import.failure.duplicate": "请求中此标识出现了多次。",
+  "settings.developer.prompts.import.failure.placeholders": "占位符与提示词不一致。",
+  "settings.developer.prompts.import.failure.too-large": "文本超出覆盖文件的大小限制。",
+  "settings.developer.prompts.import.failure.write-failed": "无法写入覆盖文件。",
+  "settings.developer.prompts.import.error.title": "无法导入该文件",
+  "settings.developer.prompts.import.error.not-a-file": "所选项目不是普通文件。",
+  "settings.developer.prompts.import.error.read-failed": "无法读取该文件。",
+  "settings.developer.prompts.import.error.too-large": "文件大于 {limit}。",
+  "settings.developer.prompts.import.error.encoding": "文件不是 UTF-8 文本。",
+  "settings.developer.prompts.import.error.not-json": "文件不是有效的 JSON。",
+  "settings.developer.prompts.import.error.not-an-export":
+    "该文件不是 ANet One 提示词覆盖的导出文件。",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "该文件使用格式版本 {version}，此版本的 ANet One 无法读取。",
+  "settings.developer.prompts.import.error.empty": "文件中不包含任何提示词。",
+  "settings.developer.prompts.import.error.too-many-entries": "文件包含的条目超过 {limit} 个。",
+  "settings.developer.prompts.import.error.malformed": "成员 {member} 缺失或无效。",
+
   "settings.developer.prompts.skills.intro":
     "内置技能是 Agent 在任务需要时加载的说明。此处以只读方式显示，提示词覆盖不会改变它们。",
   "settings.developer.prompts.skills.overrideNote":

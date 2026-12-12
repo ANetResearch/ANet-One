@@ -72,6 +72,19 @@ Release notes
   ``ANET_ONE_SERVER_AUTH_TOKEN`` is still honoured and prints a warning.
   ``anet-one --web`` is unchanged: it listens on ``127.0.0.1`` unless
   ``--host`` is given, and protects other addresses with an access token.
+* While developer mode is on, *Settings > Developer > Prompts* has *Export*
+  and *Import*. Export writes only the prompts whose saved text differs from
+  the default, selected in a list, to a versioned JSON file chosen in the
+  system save dialog. Import reads such a file as untrusted input, lists
+  every entry with its effect (a change, equal to the default, written for a
+  different default, the same as the current text, an unknown or repeated
+  id, or placeholders that do not match) and applies only the selected valid
+  entries; an entry that fails leaves its prompt unchanged and is reported.
+  Neither is available from a phone. The file format is documented for
+  files written by hand (:doc:`developer-mode`).
+* Messages of the Developer pages that contain a count, such as the number
+  of saved overrides, now use the plural forms of each language instead of
+  showing the message pattern.
 
 4.7.0 (2026-12-12)
 ==================

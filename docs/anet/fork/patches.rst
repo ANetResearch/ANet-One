@@ -432,3 +432,6 @@ Current patches
    * - ``0099-computers-docs.patch``
      - Specification and user documentation for other computers, their tasks
        and collaborators.
+   * - ``0100-prompt-exchange.patch``
+     - Developer > Prompts exports the modified prompts as a JSON file and
+       imports such a file with a review of each entry (:doc:`../developer-mode`).

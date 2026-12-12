@@ -4,3 +4,4 @@
  */
 export * from "./registry.js";
 export * from "./overrideFile.js";
+export * from "./exchange.js";

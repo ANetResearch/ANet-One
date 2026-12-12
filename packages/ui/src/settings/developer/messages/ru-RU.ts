@@ -124,6 +124,99 @@ export const developerMessagesRuRU: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "Восстановить по умолчанию",
   "settings.developer.prompts.restoreConfirm.cancel": "Отмена",
 
+  "settings.developer.prompts.exchange.export": "Экспорт",
+  "settings.developer.prompts.exchange.import": "Импорт",
+  "settings.developer.prompts.exchange.exportNone":
+    "Экспорт доступен, если хотя бы один промпт отличается от значения по умолчанию.",
+  "settings.developer.prompts.exchange.selected": "Выбрано: {selected} из {total}",
+  "settings.developer.prompts.exchange.selectAll": "Выбрать все",
+  "settings.developer.prompts.exchange.selectNone": "Снять выбор",
+  "settings.developer.prompts.exchange.cancel": "Отмена",
+  "settings.developer.prompts.exchange.close": "Закрыть",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "Экспорт и импорт доступны только при включённом режиме разработчика.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "Экспорт и импорт доступны только в окне настольного приложения ANet One.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "Не удалось обработать запрос. Откройте страницу «Промпты» заново и повторите попытку.",
+  "settings.developer.prompts.export.title": "Экспорт переопределений промптов",
+  "settings.developer.prompts.export.description":
+    "Показаны только промпты, сохранённый текст которых отличается от значения по умолчанию. Файл содержит текст каждого выбранного переопределения и указывает значение по умолчанию, на основе которого оно написано. Больше ничего не записывается.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, one {# переопределение не показано, так как его подстановки не совпадают с промптом.} few {# переопределения не показаны, так как их подстановки не совпадают с промптами.} many {# переопределений не показано, так как их подстановки не совпадают с промптами.} other {# переопределения не показаны, так как их подстановки не совпадают с промптами.}}",
+  "settings.developer.prompts.export.action": "Экспортировать",
+  "settings.developer.prompts.export.done":
+    "Экспортировано {count, plural, one {# переопределение промпта} few {# переопределения промптов} many {# переопределений промптов} other {# переопределения промптов}} в {path}.",
+  "settings.developer.prompts.export.nothing":
+    "Ни один из выбранных промптов больше не отличается от значения по умолчанию. Ничего не экспортировано.",
+  "settings.developer.prompts.export.failed": "Не удалось экспортировать переопределения промптов.",
+  "settings.developer.prompts.import.title": "Импорт переопределений промптов",
+  "settings.developer.prompts.import.description":
+    "Каждая запись файла показана вместе с её действием. Выбранные записи заменяют сохранённый текст своих промптов и применяются начиная со следующего запроса. Записи, которые нельзя применить, выбрать нельзя.",
+  "settings.developer.prompts.import.risk":
+    "Импортированные промпты меняют то, что сообщается агентам, и могут убрать их защитные меры. Применяйте только файлы из доверенного источника.",
+  "settings.developer.prompts.import.file": "Файл: {name}",
+  "settings.developer.prompts.import.application": "Экспортировано из ANet One {version}.",
+  "settings.developer.prompts.import.exported": "Дата экспорта: {date}.",
+  "settings.developer.prompts.import.none": "Ни одну запись этого файла нельзя применить.",
+  "settings.developer.prompts.import.state.change": "Изменяет текущий промпт",
+  "settings.developer.prompts.import.state.default": "Совпадает со значением по умолчанию",
+  "settings.developer.prompts.import.state.earlierDefault":
+    "Написан для другого значения по умолчанию",
+  "settings.developer.prompts.import.state.same": "Совпадает с текущим текстом",
+  "settings.developer.prompts.import.state.unknownId": "Неизвестный идентификатор",
+  "settings.developer.prompts.import.state.duplicate": "Повторяющийся идентификатор",
+  "settings.developer.prompts.import.state.placeholders": "Неверные подстановки",
+  "settings.developer.prompts.import.detail.default":
+    "Применение этой записи удалит сохранённое переопределение, и будет действовать текст по умолчанию.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "Значение по умолчанию этого промпта изменилось после того, как был написан этот текст. Сравните версии, прежде чем применять его.",
+  "settings.developer.prompts.import.detail.same":
+    "Сохранённый текст уже совпадает с этой записью. Применять нечего.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "В этой версии нет промпта с таким идентификатором. Запись нельзя применить.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "В файле несколько записей с этим идентификатором. Ни одну из них нельзя применить.",
+  "settings.developer.prompts.import.compare": "Сравнить",
+  "settings.developer.prompts.import.compareHide": "Скрыть сравнение",
+  "settings.developer.prompts.import.compare.current": "Текущий текст в сравнении с импортируемым",
+  "settings.developer.prompts.import.action": "Применить выбранные",
+  "settings.developer.prompts.import.failed": "Не удалось применить выбранные записи.",
+  "settings.developer.prompts.import.summary.title": "Результат импорта",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, one {Сохранено # переопределение промпта.} few {Сохранено # переопределения промптов.} many {Сохранено # переопределений промптов.} other {Сохранено # переопределения промптов.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, one {Удалено # переопределение, так как импортированный текст совпадает со значением по умолчанию.} few {Удалено # переопределения, так как импортированный текст совпадает со значением по умолчанию.} many {Удалено # переопределений, так как импортированный текст совпадает со значением по умолчанию.} other {Удалено # переопределения, так как импортированный текст совпадает со значением по умолчанию.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, one {Не удалось применить # запись. Её промпт не изменён.} few {Не удалось применить # записи. Их промпты не изменены.} many {Не удалось применить # записей. Их промпты не изменены.} other {Не удалось применить # записи. Их промпты не изменены.}}",
+  "settings.developer.prompts.import.summary.next":
+    "Изменения применяются начиная со следующего запроса. Невыбранные промпты не изменены.",
+  "settings.developer.prompts.import.failure.unknown-prompt":
+    "Промпта с таким идентификатором нет.",
+  "settings.developer.prompts.import.failure.duplicate":
+    "Этот идентификатор встречается в запросе несколько раз.",
+  "settings.developer.prompts.import.failure.placeholders": "Подстановки не совпадают с промптом.",
+  "settings.developer.prompts.import.failure.too-large":
+    "Текст превышает предельный размер файла переопределения.",
+  "settings.developer.prompts.import.failure.write-failed":
+    "Не удалось записать файл переопределения.",
+  "settings.developer.prompts.import.error.title": "Файл нельзя импортировать",
+  "settings.developer.prompts.import.error.not-a-file":
+    "Выбранный элемент не является обычным файлом.",
+  "settings.developer.prompts.import.error.read-failed": "Не удалось прочитать файл.",
+  "settings.developer.prompts.import.error.too-large": "Размер файла превышает {limit}.",
+  "settings.developer.prompts.import.error.encoding": "Файл не является текстом в кодировке UTF-8.",
+  "settings.developer.prompts.import.error.not-json": "Файл не является корректным JSON.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "Файл не является экспортом переопределений промптов ANet One.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "Файл использует версию формата {version}, которую эта версия ANet One не читает.",
+  "settings.developer.prompts.import.error.empty": "Файл не содержит промптов.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "Файл содержит более {limit} записей.",
+  "settings.developer.prompts.import.error.malformed":
+    "Поле {member} отсутствует или имеет недопустимое значение.",
+
   "settings.developer.prompts.skills.intro":
     "Встроенные навыки — это инструкции, которые агенты загружают, когда они нужны для задачи. Здесь они показаны только для чтения, и переопределения промптов их не меняют.",
   "settings.developer.prompts.skills.overrideNote":

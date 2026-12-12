@@ -120,6 +120,99 @@ export const developerMessagesJaJP: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "既定値に戻す",
   "settings.developer.prompts.restoreConfirm.cancel": "キャンセル",
 
+  "settings.developer.prompts.exchange.export": "エクスポート",
+  "settings.developer.prompts.exchange.import": "インポート",
+  "settings.developer.prompts.exchange.exportNone":
+    "既定値と異なるプロンプトが 1 件以上ある場合にエクスポートできます。",
+  "settings.developer.prompts.exchange.selected": "{total} 件中 {selected} 件を選択",
+  "settings.developer.prompts.exchange.selectAll": "すべて選択",
+  "settings.developer.prompts.exchange.selectNone": "選択を解除",
+  "settings.developer.prompts.exchange.cancel": "キャンセル",
+  "settings.developer.prompts.exchange.close": "閉じる",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "エクスポートとインポートは、開発者モードがオンの場合にのみ使用できます。",
+  "settings.developer.prompts.exchange.notDesktop":
+    "エクスポートとインポートは、ANet One のデスクトップウィンドウでのみ使用できます。",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "要求を処理できませんでした。プロンプトページを開き直してから、もう一度お試しください。",
+  "settings.developer.prompts.export.title": "プロンプトの上書きをエクスポート",
+  "settings.developer.prompts.export.description":
+    "保存されたテキストが既定値と異なるプロンプトのみが表示されます。ファイルには、選択した各上書きのテキストと、その基になった既定値を識別する情報が含まれます。それ以外は書き込まれません。",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, other {プレースホルダーがプロンプトと一致しないため、# 件の上書きは表示されていません。}}",
+  "settings.developer.prompts.export.action": "エクスポート",
+  "settings.developer.prompts.export.done":
+    "{count, plural, other {# 件のプロンプトの上書き}}を {path} にエクスポートしました。",
+  "settings.developer.prompts.export.nothing":
+    "選択したプロンプトはいずれも既定値と同じになっています。何もエクスポートされませんでした。",
+  "settings.developer.prompts.export.failed": "プロンプトの上書きをエクスポートできませんでした。",
+  "settings.developer.prompts.import.title": "プロンプトの上書きをインポート",
+  "settings.developer.prompts.import.description":
+    "ファイルの各エントリーが、その効果とともに表示されます。選択したエントリーは対応するプロンプトの保存済みテキストを置き換え、次のリクエストから適用されます。適用できないエントリーは選択できません。",
+  "settings.developer.prompts.import.risk":
+    "インポートしたプロンプトはエージェントへの指示内容を変え、安全のための仕組みを取り除くことがあります。信頼できる提供元のファイルのみを適用してください。",
+  "settings.developer.prompts.import.file": "ファイル：{name}",
+  "settings.developer.prompts.import.application": "ANet One {version} でエクスポートされました。",
+  "settings.developer.prompts.import.exported": "エクスポート日時：{date}",
+  "settings.developer.prompts.import.none": "このファイルには適用できるエントリーがありません。",
+  "settings.developer.prompts.import.state.change": "現在のプロンプトを変更",
+  "settings.developer.prompts.import.state.default": "既定値と同じ",
+  "settings.developer.prompts.import.state.earlierDefault": "別の既定値に基づく",
+  "settings.developer.prompts.import.state.same": "現在のテキストと同じ",
+  "settings.developer.prompts.import.state.unknownId": "不明な ID",
+  "settings.developer.prompts.import.state.duplicate": "重複した ID",
+  "settings.developer.prompts.import.state.placeholders": "プレースホルダーが無効",
+  "settings.developer.prompts.import.detail.default":
+    "このエントリーを適用すると保存済みの上書きが削除され、既定のテキストが適用されます。",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "このテキストの作成後に、このプロンプトの既定値が変更されています。適用する前に各バージョンを比較してください。",
+  "settings.developer.prompts.import.detail.same":
+    "保存済みのテキストはこのエントリーと同じです。適用する内容はありません。",
+  "settings.developer.prompts.import.detail.unknownId":
+    "このバージョンにはこの ID のプロンプトがありません。このエントリーは適用できません。",
+  "settings.developer.prompts.import.detail.duplicate":
+    "ファイルにはこの ID のエントリーが複数あります。いずれも適用できません。",
+  "settings.developer.prompts.import.compare": "比較",
+  "settings.developer.prompts.import.compareHide": "比較を閉じる",
+  "settings.developer.prompts.import.compare.current":
+    "現在のテキストとインポートするテキストの比較",
+  "settings.developer.prompts.import.action": "選択したエントリーを適用",
+  "settings.developer.prompts.import.failed": "選択したエントリーを適用できませんでした。",
+  "settings.developer.prompts.import.summary.title": "インポート結果",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, other {# 件のプロンプトの上書きを保存しました。}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, other {インポートしたテキストが既定値と同じであるため、# 件の上書きを削除しました。}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, other {# 件のエントリーを適用できませんでした。該当するプロンプトは変更されていません。}}",
+  "settings.developer.prompts.import.summary.next":
+    "変更は次のリクエストから適用されます。選択されなかったプロンプトは変更されていません。",
+  "settings.developer.prompts.import.failure.unknown-prompt": "この ID のプロンプトはありません。",
+  "settings.developer.prompts.import.failure.duplicate":
+    "要求内でこの ID が複数回使用されています。",
+  "settings.developer.prompts.import.failure.placeholders":
+    "プレースホルダーがプロンプトと一致しません。",
+  "settings.developer.prompts.import.failure.too-large":
+    "テキストが上書きファイルのサイズ上限を超えています。",
+  "settings.developer.prompts.import.failure.write-failed":
+    "上書きファイルを書き込めませんでした。",
+  "settings.developer.prompts.import.error.title": "このファイルはインポートできません",
+  "settings.developer.prompts.import.error.not-a-file":
+    "選択した項目は通常のファイルではありません。",
+  "settings.developer.prompts.import.error.read-failed": "ファイルを読み取れませんでした。",
+  "settings.developer.prompts.import.error.too-large":
+    "ファイルのサイズが {limit} を超えています。",
+  "settings.developer.prompts.import.error.encoding": "ファイルが UTF-8 テキストではありません。",
+  "settings.developer.prompts.import.error.not-json": "ファイルが有効な JSON ではありません。",
+  "settings.developer.prompts.import.error.not-an-export":
+    "このファイルは ANet One のプロンプト上書きのエクスポートではありません。",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "このファイルは形式バージョン {version} を使用しており、このバージョンの ANet One では読み取れません。",
+  "settings.developer.prompts.import.error.empty": "ファイルにプロンプトが含まれていません。",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "ファイルに {limit} 件を超えるエントリーが含まれています。",
+  "settings.developer.prompts.import.error.malformed": "メンバー {member} がないか、無効です。",
+
   "settings.developer.prompts.skills.intro":
     "同梱スキルは、タスクで必要になったときにエージェントが読み込む指示です。ここでは読み取り専用で表示され、プロンプトの上書きによって変更されることはありません。",
   "settings.developer.prompts.skills.overrideNote":

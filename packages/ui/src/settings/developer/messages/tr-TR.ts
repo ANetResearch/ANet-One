@@ -124,6 +124,94 @@ export const developerMessagesTrTR: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "Varsayılanı geri yükle",
   "settings.developer.prompts.restoreConfirm.cancel": "İptal",
 
+  "settings.developer.prompts.exchange.export": "Dışa aktar",
+  "settings.developer.prompts.exchange.import": "İçe aktar",
+  "settings.developer.prompts.exchange.exportNone":
+    "Dışa aktarma, en az bir istem varsayılanından farklı olduğunda kullanılabilir.",
+  "settings.developer.prompts.exchange.selected": "{total} öğeden {selected} öğe seçildi",
+  "settings.developer.prompts.exchange.selectAll": "Tümünü seç",
+  "settings.developer.prompts.exchange.selectNone": "Seçimi temizle",
+  "settings.developer.prompts.exchange.cancel": "İptal",
+  "settings.developer.prompts.exchange.close": "Kapat",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "Dışa ve içe aktarma yalnızca geliştirici modu açıkken kullanılabilir.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "Dışa ve içe aktarma yalnızca ANet One masaüstü penceresinde kullanılabilir.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "İstek işlenemedi. İstemler sayfasını yeniden açın ve tekrar deneyin.",
+  "settings.developer.prompts.export.title": "İstem geçersiz kılmalarını dışa aktar",
+  "settings.developer.prompts.export.description":
+    "Yalnızca kayıtlı metni varsayılandan farklı olan istemler listelenir. Dosya, seçilen her geçersiz kılmanın metnini içerir ve yazıldığı varsayılanı tanımlar. Başka hiçbir şey yazılmaz.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, one {Yer tutucuları istemle eşleşmediği için # geçersiz kılma listelenmiyor.} other {Yer tutucuları istemlerle eşleşmediği için # geçersiz kılma listelenmiyor.}}",
+  "settings.developer.prompts.export.action": "Dışa aktar",
+  "settings.developer.prompts.export.done":
+    "{count, plural, one {# istem geçersiz kılması} other {# istem geçersiz kılması}} {path} konumuna dışa aktarıldı.",
+  "settings.developer.prompts.export.nothing":
+    "Seçilen istemlerin hiçbiri artık varsayılanından farklı değil. Hiçbir şey dışa aktarılmadı.",
+  "settings.developer.prompts.export.failed": "İstem geçersiz kılmaları dışa aktarılamadı.",
+  "settings.developer.prompts.import.title": "İstem geçersiz kılmalarını içe aktar",
+  "settings.developer.prompts.import.description":
+    "Dosyadaki her girdi etkisiyle birlikte listelenir. Seçilen girdiler ilgili istemlerin kayıtlı metninin yerini alır ve bir sonraki istekten itibaren uygulanır. Uygulanamayan girdiler seçilemez.",
+  "settings.developer.prompts.import.risk":
+    "İçe aktarılan istemler aracılara söylenenleri değiştirir ve güvenlik önlemlerini kaldırabilir. Yalnızca güvenilir bir kaynaktan gelen dosyaları uygulayın.",
+  "settings.developer.prompts.import.file": "Dosya: {name}",
+  "settings.developer.prompts.import.application": "ANet One {version} tarafından dışa aktarıldı.",
+  "settings.developer.prompts.import.exported": "Dışa aktarma tarihi: {date}.",
+  "settings.developer.prompts.import.none": "Bu dosyadaki hiçbir girdi uygulanamaz.",
+  "settings.developer.prompts.import.state.change": "Geçerli istemi değiştirir",
+  "settings.developer.prompts.import.state.default": "Varsayılanla aynı",
+  "settings.developer.prompts.import.state.earlierDefault": "Farklı bir varsayılan için yazılmış",
+  "settings.developer.prompts.import.state.same": "Geçerli metinle aynı",
+  "settings.developer.prompts.import.state.unknownId": "Bilinmeyen kimlik",
+  "settings.developer.prompts.import.state.duplicate": "Yinelenen kimlik",
+  "settings.developer.prompts.import.state.placeholders": "Yer tutucular geçersiz",
+  "settings.developer.prompts.import.detail.default":
+    "Bu girdinin uygulanması kayıtlı geçersiz kılmayı kaldırır ve varsayılan metin geçerli olur.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "Bu metin yazıldıktan sonra istemin varsayılanı değişti. Uygulamadan önce sürümleri karşılaştırın.",
+  "settings.developer.prompts.import.detail.same":
+    "Kayıtlı metin bu girdiyle zaten aynı. Uygulanacak bir şey yok.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "Bu sürümde bu kimliğe sahip bir istem yok. Girdi uygulanamaz.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "Dosyada bu kimliğe sahip birden fazla girdi var. Hiçbiri uygulanamaz.",
+  "settings.developer.prompts.import.compare": "Karşılaştır",
+  "settings.developer.prompts.import.compareHide": "Karşılaştırmayı gizle",
+  "settings.developer.prompts.import.compare.current":
+    "Geçerli metin ile içe aktarılan metnin karşılaştırması",
+  "settings.developer.prompts.import.action": "Seçilenleri uygula",
+  "settings.developer.prompts.import.failed": "Seçilen girdiler uygulanamadı.",
+  "settings.developer.prompts.import.summary.title": "İçe aktarma sonucu",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, one {# istem geçersiz kılması kaydedildi.} other {# istem geçersiz kılması kaydedildi.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, one {İçe aktarılan metin varsayılanla aynı olduğu için # geçersiz kılma kaldırıldı.} other {İçe aktarılan metin varsayılanla aynı olduğu için # geçersiz kılma kaldırıldı.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, one {# girdi uygulanamadı. İlgili istem değiştirilmedi.} other {# girdi uygulanamadı. İlgili istemler değiştirilmedi.}}",
+  "settings.developer.prompts.import.summary.next":
+    "Değişiklikler bir sonraki istekten itibaren uygulanır. Seçilmeyen istemler değiştirilmedi.",
+  "settings.developer.prompts.import.failure.unknown-prompt": "Bu kimliğe sahip bir istem yok.",
+  "settings.developer.prompts.import.failure.duplicate": "Kimlik istekte birden fazla kez geçiyor.",
+  "settings.developer.prompts.import.failure.placeholders": "Yer tutucular istemle eşleşmiyor.",
+  "settings.developer.prompts.import.failure.too-large":
+    "Metin, geçersiz kılma dosyasının boyut sınırını aşıyor.",
+  "settings.developer.prompts.import.failure.write-failed": "Geçersiz kılma dosyası yazılamadı.",
+  "settings.developer.prompts.import.error.title": "Dosya içe aktarılamıyor",
+  "settings.developer.prompts.import.error.not-a-file": "Seçilen öğe normal bir dosya değil.",
+  "settings.developer.prompts.import.error.read-failed": "Dosya okunamadı.",
+  "settings.developer.prompts.import.error.too-large": "Dosya {limit} boyutundan büyük.",
+  "settings.developer.prompts.import.error.encoding": "Dosya UTF-8 metni değil.",
+  "settings.developer.prompts.import.error.not-json": "Dosya geçerli bir JSON değil.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "Dosya, ANet One istem geçersiz kılmalarının bir dışa aktarımı değil.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "Dosya {version} biçim sürümünü kullanıyor; ANet One'ın bu sürümü bu biçimi okuyamaz.",
+  "settings.developer.prompts.import.error.empty": "Dosya hiç istem içermiyor.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "Dosya {limit} girdiden fazlasını içeriyor.",
+  "settings.developer.prompts.import.error.malformed": "{member} üyesi eksik veya geçersiz.",
+
   "settings.developer.prompts.skills.intro":
     "Paketle gelen beceriler, bir görev gerektirdiğinde aracıların yüklediği talimatlardır. Burada salt okunur olarak gösterilir ve istem geçersiz kılmalarıyla değiştirilmez.",
   "settings.developer.prompts.skills.overrideNote":
