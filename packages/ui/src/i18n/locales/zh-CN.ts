@@ -1,3 +1,4 @@
+import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
 import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
 import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
@@ -7861,6 +7862,7 @@ const zhCN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...anetServicesMessagesZhCN,
+  ...anetLinkTasksMessagesZhCN,
   ...securityControlMessagesZhCN,
   ...developerMessagesZhCN,
 };

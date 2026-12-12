@@ -1468,6 +1468,16 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     },
     [handleSelectTask, intl, isWebRemoteControlShell, showChatMainView, tabStoreApi],
   );
+  // ANet 页任务详情「打开对话」：任务路由为本机会话建立的任务指向该会话（specs/anet-inbox-link.md）。
+  const handleOpenANetSession = useCallback(
+    (session: { workspacePath: string; workspaceIdentity: string | null; sessionId: string }) =>
+      handleSelectTaskInChat(
+        session.workspacePath,
+        session.sessionId,
+        session.workspaceIdentity ?? undefined,
+      ),
+    [handleSelectTaskInChat],
+  );
   // 中枢直接启动 accepted 后切到新会话（run 卡已在顶部）：复用运行历史那条导航，
   // target 恒带工作流所属项目坐标（不变式 7），remoteSessionId 决定连接 endpoint。
   // 「已保存」芯片的落点：交给 App 切主视图并设深链（与「自动化」入口同一条导航历史）。
@@ -2444,6 +2454,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                       active={isWorkspaceVisible}
                       remoteControl={isWebRemoteControlShell}
                       sections={anetSections}
+                      onOpenSession={handleOpenANetSession}
                     />
                   </div>
                 </ScopedErrorBoundary>
@@ -2954,6 +2965,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                       active={isWorkspaceVisible}
                                       remoteControl={isWebRemoteControlShell}
                                       sections={anetSections}
+                                      onOpenSession={handleOpenANetSession}
                                     />
                                   </div>
                                 </ScopedErrorBoundary>

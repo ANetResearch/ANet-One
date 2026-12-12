@@ -214,6 +214,7 @@
   "packages/ui/test/agentRuntimeIdCompat.test.ts",
   "packages/ui/test/anetLink.test.ts",
   "packages/ui/test/anetLinkRemoteControl.test.ts",
+  "packages/ui/test/anetLinkTasks.test.ts",
   "packages/ui/test/modelProviderDetailView.test.ts",
   "packages/ui/test/pluginStoreCommunity.test.ts",
   "packages/ui/test/interfaceGlyphs.test.ts",

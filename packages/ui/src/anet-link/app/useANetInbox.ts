@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
+  ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxAsk,
   ANetInboxRecipient,
@@ -21,6 +22,12 @@ import {
 } from "@/anet-link/domain/state.js";
 import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
 
+/** An answer: an option, or a composed contract 1.1 answer; hold confirms a high-risk allow. */
+export type ANetAnswerInput = Pick<
+  ANetInboxAnswerRequest,
+  "choice" | "choices" | "values" | "text" | "scope" | "hold"
+>;
+
 export type ANetActionResult<T> =
   | { readonly kind: "done"; readonly result: T }
   | { readonly kind: "offline" }
@@ -32,8 +39,7 @@ export interface ANetInboxController {
   readonly answering: ReadonlySet<string>;
   answer(
     ask: ANetInboxAsk,
-    choice: number,
-    hold: boolean,
+    input: ANetAnswerInput,
   ): Promise<ANetActionResult<ANetInboxAnswerResult>>;
   send(to: ANetInboxRecipient, text: string): Promise<ANetActionResult<ANetInboxSendResult>>;
   /** 立即重新检查状态（「再次检查」）。 */
@@ -145,12 +151,11 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
   const answer = useCallback(
     async (
       ask: ANetInboxAsk,
-      choice: number,
-      hold: boolean,
+      input: ANetAnswerInput,
     ): Promise<ANetActionResult<ANetInboxAnswerResult>> => {
       setAnswering((current) => new Set(current).add(ask.id));
       try {
-        const reply = await service.answerAsk({ id: ask.id, inbox: ask.inbox, choice, hold });
+        const reply = await service.answerAsk({ ...input, id: ask.id, inbox: ask.inbox });
         if (reply.state !== "connected") {
           applyOffline({ type: "offline", offline: reply });
           return { kind: "offline" };

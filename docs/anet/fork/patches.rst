@@ -407,3 +407,7 @@ Current patches
      - ANet One's sessions become ANet Inbox tasks: questions and plan approvals
        are answered from the paired devices, milestones and results are sent,
        owner messages and cancellations reach the session (:doc:`../tasks`).
+   * - ``0092-tasks-and-routing.patch``
+     - The ANet page lists every agent's tasks with answer forms for each
+       request form of contract 1.1, and a Routing tab edits the routing
+       policy of ANet Inbox.

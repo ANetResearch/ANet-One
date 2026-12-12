@@ -1,14 +1,20 @@
 import type { ReactNode } from "react";
-import type { IANetInboxService } from "@anet-one/services";
+import type { ANetInboxSessionRef, IANetInboxService } from "@anet-one/services";
 
 /** 界面层经本合同取得 Inbox 服务的数据类型，不直接依赖服务包。 */
 export type {
   ANetInboxAsk,
+  ANetInboxAskOutcome,
   ANetInboxDevice,
   ANetInboxIdentity,
   ANetInboxOffline,
   ANetInboxPanel,
   ANetInboxPermissionAnswer,
+  ANetInboxRouting,
+  ANetInboxRoutingAgentRule,
+  ANetInboxSessionRef,
+  ANetInboxTask,
+  ANetRoutingClass,
   IANetInboxService,
 } from "@anet-one/services";
 
@@ -32,6 +38,11 @@ export interface ANetPageProps {
    * 所选分区由本窗口的分区导航保存（requestANetPageOpen 可指定分区），本窗口没有该分区时显示概览。
    */
   readonly sections?: readonly ANetPageSection[];
+  /**
+   * 打开本机 ANet One 会话的对话（任务详情中「打开对话」；任务路由为本机会话建立的任务才有）。
+   * 不提供时不显示该操作；手机远控不显示。
+   */
+  readonly onOpenSession?: (session: ANetInboxSessionRef) => void;
 }
 
 /** ANet 页的一个分区。 */

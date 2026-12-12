@@ -57,6 +57,13 @@ function ask(overrides: Partial<ANetInboxAsk> = {}): ANetInboxAsk {
     detail: null,
     preview: null,
     verdict: null,
+    scopes: [],
+    form: null,
+    free: 0,
+    multi: null,
+    questions: [],
+    taskId: null,
+    src: null,
     ...overrides,
   };
 }
@@ -76,6 +83,7 @@ function message(overrides: Partial<ANetInboxMessage> & { id: string }): ANetInb
     thread: null,
     replyTo: null,
     progress: null,
+    priority: null,
     ...overrides,
   };
 }

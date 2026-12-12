@@ -1,3 +1,4 @@
+import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
 import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
 import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
 import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
@@ -7871,6 +7872,7 @@ const ruRU: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
   ...anetServicesMessagesRuRU,
+  ...anetLinkTasksMessagesRuRU,
   ...securityControlMessagesRuRU,
   ...developerMessagesRuRU,
 };

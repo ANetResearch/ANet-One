@@ -1,41 +1,24 @@
 import { Monitor, Shield, ShieldAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog.js";
 import { Badge } from "@/components/ui/badge.js";
-import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
-import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
+import type { ANetAnswerInput, ANetInboxController } from "@/anet-link/app/useANetInbox.js";
+import { answerFormKindOf, isComposedForm } from "@/anet-link/domain/answerForms.js";
 import {
   answerFeedbackOf,
   describeAsk,
   sortAsksForDisplay,
-  type ANetAskAction,
   type ANetAskOutcome,
   type ANetAskView,
 } from "@/anet-link/domain/asks.js";
-
-type ConfirmableAction = Extract<ANetAskAction, { kind: "allow" | "option" }>;
-
-interface PendingConfirmation {
-  readonly ask: ANetInboxAsk;
-  readonly action: ConfirmableAction;
-}
+import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
 
 /** 到期时间：「4 分钟后」，按最大可用单位向上取整，跟随界面语言。 */
-function useExpiryText(): (expires: number, nowSeconds: number) => string {
+export function useExpiryText(): (expires: number, nowSeconds: number) => string {
   const { intl, locale } = useANetOneIntl();
   return useMemo(() => {
     const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
@@ -52,7 +35,7 @@ function useExpiryText(): (expires: number, nowSeconds: number) => string {
   }, [intl, locale]);
 }
 
-function outcomeText(outcome: ANetAskOutcome, intl: IntlInstance): string {
+export function outcomeText(outcome: ANetAskOutcome, intl: IntlInstance): string {
   const formatMessage = intl.formatMessage.bind(intl);
   switch (outcome.kind) {
     case "answered":
@@ -70,7 +53,7 @@ function outcomeText(outcome: ANetAskOutcome, intl: IntlInstance): string {
   }
 }
 
-function RiskLabel({ view }: { view: ANetAskView }) {
+export function RiskLabel({ view }: { view: ANetAskView }) {
   const { intl } = useANetOneIntl();
   const Icon = view.riskLevel === "high" ? ShieldAlert : Shield;
   return (
@@ -84,33 +67,45 @@ function RiskLabel({ view }: { view: ANetAskView }) {
   );
 }
 
-function AskRow({
+/**
+ * 一个请求：来源、风险、正文与详情、结局，以及按表单给出的回答控件（ANetAnswerForm）。
+ * 待决请求区与任务详情共用。
+ */
+export function ANetAskItem({
   ask,
   view,
   nowSeconds,
   busy,
-  onAction,
+  remoteControl,
+  onSubmit,
+  showSource = true,
 }: {
   ask: ANetInboxAsk;
   view: ANetAskView;
   nowSeconds: number;
   busy: boolean;
-  onAction: (ask: ANetInboxAsk, action: ANetAskAction) => void;
+  remoteControl: boolean;
+  onSubmit: (ask: ANetInboxAsk, input: ANetAnswerInput) => void;
+  showSource?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const expiryText = useExpiryText();
+  const kind = answerFormKindOf(ask);
   const source = ask.agent ?? ask.inboxName;
   const showInbox = ask.inbox !== "" && ask.agent !== null;
-  const contextOnly = view.phase === "open" && ask.type !== "approval" && ask.type !== "choice";
+  const contextOnly = view.phase === "open" && kind === "context";
+  const answerable =
+    view.phase === "open" &&
+    (view.actions.length > 0 || (isComposedForm(kind) && !view.allowElsewhere));
   return (
-    <li
-      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
-      data-testid="anet-ask"
-      data-phase={view.phase}
-    >
+    <div className="flex min-w-0 flex-col gap-2" data-phase={view.phase}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 truncate text-ui-base font-medium text-foreground">{source}</span>
-        {showInbox ? (
+        {showSource ? (
+          <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
+            {source}
+          </span>
+        ) : null}
+        {showSource && showInbox ? (
           <span className="min-w-0 truncate text-ui-sm text-foreground-subtle">
             {intl.formatMessage({ id: "anetLink.approvals.from" }, { inbox: ask.inboxName })}
           </span>
@@ -151,53 +146,60 @@ function AskRow({
           <Spinner className="size-3.5" />
           {intl.formatMessage({ id: "anetLink.approvals.answering" })}
         </div>
-      ) : view.actions.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-ui-sm text-foreground-subtle">
-            {expiryText(ask.expires, nowSeconds)}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {view.actions.map((action) => (
-              <Button
-                key={`${action.kind}:${action.choice}`}
-                type="button"
-                size="lg"
-                variant={action.kind === "allow" ? "default" : "outline"}
-                data-testid={`anet-ask-${action.kind}`}
-                onClick={() => onAction(ask, action)}
-              >
-                {action.kind === "allow"
-                  ? intl.formatMessage({ id: "anetLink.approvals.allow" })
-                  : action.kind === "deny"
-                    ? intl.formatMessage({ id: "anetLink.approvals.deny" })
-                    : action.label}
-              </Button>
-            ))}
-          </div>
-        </div>
+      ) : answerable ? (
+        <ANetAnswerForm
+          ask={ask}
+          kind={kind}
+          view={view}
+          remoteControl={remoteControl}
+          onSubmit={(input) => onSubmit(ask, input)}
+          trailing={expiryText(ask.expires, nowSeconds)}
+        />
       ) : null}
-    </li>
+    </div>
   );
 }
 
+/** 回答一个请求并以一行提示说明非即时的结果（已发往上游、被拒绝）。 */
+export function useANetAnswerSubmit(
+  controller: Pick<ANetInboxController, "answer">,
+): (ask: ANetInboxAsk, input: ANetAnswerInput) => Promise<boolean> {
+  const { intl } = useANetOneIntl();
+  return async (ask, input) => {
+    const outcome = await controller.answer(ask, input);
+    if (outcome.kind === "failed") {
+      toast(intl.formatMessage({ id: "anetLink.answer.failed" }));
+      return false;
+    }
+    if (outcome.kind !== "done") return false;
+    const feedback = answerFeedbackOf(outcome.result, ask);
+    if (feedback) toast(intl.formatMessage({ id: feedback.id }, feedback.values));
+    return outcome.result.outcome !== "refused";
+  };
+}
+
 /**
- * 待决请求：可操作的在前；允许高风险请求须经确认对话框（回答带 hold）。
- * 手机远控上高风险请求只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。
+ * 待决请求：可操作的在前；每个请求按其表单回答（合同 1.1 的问题、多选、多题、计划与确认）；
+ * 允许高风险请求须经确认对话框（回答带 hold）。手机远控上高风险请求只能拒绝
+ * （specs/anet-inbox-link.md「Mobile remote control」）。
  */
 export function ANetApprovalsSection({
   asks,
   nowSeconds,
   controller,
   canAllowHighRisk = true,
+  remoteControl = false,
 }: {
   asks: readonly ANetInboxAsk[] | null;
   nowSeconds: number;
   controller: Pick<ANetInboxController, "answer" | "answering">;
   /** 手机远控为 false：高风险请求只显示详情与「拒绝」，并说明允许须在何处进行。 */
   canAllowHighRisk?: boolean;
+  /** 手机远控：不提供「本任务内允许」。 */
+  remoteControl?: boolean;
 }) {
   const { intl } = useANetOneIntl();
-  const [pending, setPending] = useState<PendingConfirmation | null>(null);
+  const submit = useANetAnswerSubmit(controller);
   const rows = useMemo(
     () =>
       asks
@@ -209,25 +211,6 @@ export function ANetApprovalsSection({
     [asks, nowSeconds, canAllowHighRisk],
   );
   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
-
-  const submit = async (ask: ANetInboxAsk, choice: number, hold: boolean) => {
-    const outcome = await controller.answer(ask, choice, hold);
-    if (outcome.kind === "failed") {
-      toast(intl.formatMessage({ id: "anetLink.answer.failed" }));
-      return;
-    }
-    if (outcome.kind !== "done") return;
-    const feedback = answerFeedbackOf(outcome.result, ask);
-    if (feedback) toast(intl.formatMessage({ id: feedback.id }, feedback.values));
-  };
-
-  const handleAction = (ask: ANetInboxAsk, action: ANetAskAction) => {
-    if (action.kind !== "deny" && action.confirm) {
-      setPending({ ask, action });
-      return;
-    }
-    void submit(ask, action.choice, false);
-  };
 
   return (
     <Card data-testid="anet-approvals">
@@ -254,57 +237,25 @@ export function ANetApprovalsSection({
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {rows.map(({ ask, view }) => (
-              <AskRow
+              <li
                 key={`${ask.inbox}:${ask.id}`}
-                ask={ask}
-                view={view}
-                nowSeconds={nowSeconds}
-                busy={controller.answering.has(ask.id)}
-                onAction={handleAction}
-              />
+                className="py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
+                data-testid="anet-ask"
+                data-phase={view.phase}
+              >
+                <ANetAskItem
+                  ask={ask}
+                  view={view}
+                  nowSeconds={nowSeconds}
+                  busy={controller.answering.has(ask.id)}
+                  remoteControl={remoteControl}
+                  onSubmit={(target, input) => void submit(target, input)}
+                />
+              </li>
             ))}
           </ul>
         )}
       </CardContent>
-      <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
-        <AlertDialogContent data-testid="anet-confirm">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
-              {intl.formatMessage({ id: "anetLink.approvals.confirm.title" })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage({ id: "anetLink.approvals.confirm.description" })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {pending ? (
-            <p className="max-h-40 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
-              {pending.ask.text}
-            </p>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {intl.formatMessage({ id: "anetLink.approvals.confirm.cancel" })}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              data-testid="anet-confirm-allow"
-              onClick={() => {
-                if (!pending) return;
-                const { ask, action } = pending;
-                setPending(null);
-                void submit(ask, action.choice, true);
-              }}
-            >
-              {pending?.action.kind === "option"
-                ? intl.formatMessage(
-                    { id: "anetLink.approvals.confirm.choose" },
-                    { option: pending.action.label },
-                  )
-                : intl.formatMessage({ id: "anetLink.approvals.confirm.allow" })}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Card>
   );
 }

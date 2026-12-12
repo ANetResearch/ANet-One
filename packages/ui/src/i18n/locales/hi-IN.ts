@@ -1,3 +1,4 @@
+import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
 import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
 import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
 import { developerMessagesHiIN } from "@/settings/developer/messages/hi-IN.js";
@@ -8011,6 +8012,7 @@ const hiIN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
   ...anetServicesMessagesHiIN,
+  ...anetLinkTasksMessagesHiIN,
   ...securityControlMessagesHiIN,
   ...developerMessagesHiIN,
 };

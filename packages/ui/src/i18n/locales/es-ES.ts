@@ -1,3 +1,4 @@
+import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
 import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
 import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 import { developerMessagesEsES } from "@/settings/developer/messages/es-ES.js";
@@ -8416,6 +8417,7 @@ const esES: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
   ...anetServicesMessagesEsES,
+  ...anetLinkTasksMessagesEsES,
   ...securityControlMessagesEsES,
   ...developerMessagesEsES,
 };
