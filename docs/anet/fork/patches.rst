@@ -435,3 +435,6 @@ Current patches
    * - ``0100-prompt-exchange.patch``
      - Developer > Prompts exports the modified prompts as a JSON file and
        imports such a file with a review of each entry (:doc:`../developer-mode`).
+   * - ``0101-release-4.8.0.patch``
+     - Version 4.8.0 (carries ANet Inbox 0.3.0 and ANet Local 0.3.2), release
+       notes, third-party inventory.

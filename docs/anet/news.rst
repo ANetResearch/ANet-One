@@ -2,7 +2,7 @@
 Release notes
 =============
 
-4.8.0 (unreleased)
+4.8.0 (2026-12-12)
 ==================
 
 * ANet One's sessions are tasks of ANet Inbox. A session that runs for a
@@ -85,6 +85,13 @@ Release notes
 * Messages of the Developer pages that contain a count, such as the number
   of saved overrides, now use the plural forms of each language instead of
   showing the message pattern.
+* ANet One carries ANet Inbox 0.3.0 and the local core ANet Local 0.3.2,
+  and replaces older installed versions at the first start. Inbox 0.3.0
+  wakes paired phones with a call that carries no content, follows the
+  tasks of other computers, keeps collaborator grants and can be installed
+  on a computer without ANet One. ANet Local 0.3.2 adds the cards and
+  phones paired with it to the ANet Inbox of this computer, and its phone
+  pairing code also names that Inbox, so one code pairs a phone with both.
 
 4.7.0 (2026-12-12)
 ==================
