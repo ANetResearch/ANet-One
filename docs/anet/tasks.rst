@@ -120,6 +120,9 @@ Opening a task shows:
   that has ended;
 * *Open conversation*, for a session of ANet One on this computer.
 
+The tasks of other computers that this computer has joined are listed in the
+same section, with a filter by computer; :doc:`computers` describes them.
+
 Answering requests
 ==================
 
@@ -279,6 +282,9 @@ these limits.
      - Not allowed; the tab is shown for reference.
    * - Agent connections
      - Not offered.
+   * - Other computers and collaborators
+     - Read-only, with the tasks of other computers readable and
+       answerable (:doc:`computers`).
 
 The phone's answers are marked as coming from a remote surface, so that ANet
 Inbox applies its own limits to them as well.

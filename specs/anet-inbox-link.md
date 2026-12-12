@@ -11,9 +11,10 @@
   returns to the conversation. The entry is shown only when the window's local Host offers the
   ANet Inbox service: the desktop application, the web client served by `anet-one --web`, and
   mobile remote control of such a computer (see "Mobile remote control").
-- The page opens on its Overview tab, which has five sections. The Routing tab follows it (see
-  "Routing tab"); the further tabs Devices, Services, Models, Data, Diagnostics and Components
-  are described in `specs/anet-local-core-link.md` and `specs/anet-components.md`.
+- The page opens on its Overview tab, which has five sections. The Routing, Computers and
+  Collaborators tabs follow it (see "Routing tab", "Other computers" and "Collaborators"); the
+  further tabs Devices, Services, Models, Data, Diagnostics and Components are described in
+  `specs/anet-local-core-link.md` and `specs/anet-components.md`.
   1. Connection: whether ANet Inbox answers, its name, version and node AID, and whether the
      anet node is running.
   2. Devices: the owner's devices known to the Inbox (cards, phones, computers, registrars),
@@ -21,7 +22,8 @@
   3. Pending approvals: requests that wait for the owner, each with the answer form of its
      kind (see "Answer forms"). Allowing a high-risk request needs a second, explicit
      confirmation. Requests decided in the last minute stay visible with their outcome.
-  4. Tasks: the tasks of every agent on this computer (see "Tasks section").
+  4. Tasks: the tasks of every agent on this computer and on the other computers it has
+     joined (see "Tasks section" and "Tasks of other computers").
   5. Conversations: this computer's recent messages grouped by thread, and the recent messages
      of each Inbox this computer belongs to, with a message box that sends to an agent (on this
      computer or on such an Inbox) or to all of the owner's devices.
@@ -58,6 +60,9 @@
 | Routing policy (quiet hours, budgets, agent rules)    | ANet Inbox (`/v1/routing`)                                                         | The unsaved draft of the open Routing tab only.               |
 | Task router state (session to task, open requests)    | Task router in the Host (`taskRouter.ts`)                                          | Host memory until the session ends or the Host exits.         |
 | Task routing and notification settings                | ANet One settings (`anetInboxTaskRoutingEnabled`, `anetInboxNotificationsEnabled`) | One boolean each, default on.                                 |
+| Other computers this computer has joined              | ANet Inbox (`/v1/upstreams`) and the anet node's allow list                        | Nothing. Check and refresh results live in page memory.       |
+| Copy of the other computers' tasks (the mirror)       | ANet Inbox                                                                         | Nothing. The Tasks section reads it while it is visible.      |
+| Collaborator grants                                   | ANet Inbox (`/v1/grants`) and the anet node's allow list                           | The unsent form of the open Collaborators tab only.           |
 
 ANet One stores no Inbox data: no file and no database row. Its only persisted state is the three
 settings above. An absent value reads as on; nothing is migrated.
@@ -117,6 +122,21 @@ answering lower-risk requests and sending messages are allowed.
 - Routing. The Routing tab is read-only on the phone: it shows the policy and a note, and the
   restricted service refuses `updateRouting` and `resetRouting` with `remote_read_only`
   without calling the Inbox.
+- Other computers. The Computers tab is read-only on the phone: the list and Refresh tasks work;
+  Add a computer, Check and Remove are not offered, and the restricted service refuses
+  `joinComputer`, `addPeerComputer`, `checkComputer` and `removeComputer` with
+  `remote_read_only` without calling the Inbox. Joining and removing change this computer's
+  memberships and its node's allow list, and Check declares this computer to the other one;
+  these are decisions for the computer itself, like the other settings of the ANet page.
+- Tasks of other computers. They are readable and answerable on the phone within the rules
+  above: a high-risk request of another computer can only be declined, an answer is sent once
+  with `via: "remote-control"`, and a request of another person's computer can be allowed only
+  when its risk is low. Messages, cancellation and new tasks pass through, as does the panel's
+  change signal.
+- Collaborators. The Collaborators tab shows the grants read-only: Add a collaborator and Revoke
+  are not offered, and the restricted service refuses `createGrant` and `revokeGrant` with
+  `remote_read_only` without calling the Inbox, because a grant decides who may use this
+  computer's agents.
 - Agent connections and notifications. The Components tab, and with it Agent connections, is
   not offered on the phone (the components channel is not on the mobile allowlist). The
   restricted service reports no attention events, so the phone raises no desktop notification.
@@ -148,11 +168,33 @@ directory is `$ANET_INBOX_DIR` (made absolute) or `~/.anet-inbox`. Requests used
 | `resetRouting`               | `POST /v1/routing/reset`                                                                                                                                                             |
 | Notifications                | `GET /v1/panel?since=<cursor>&wait=60`                                                                                                                                               |
 | Task router                  | `POST /v1/agent/tasks`, `/v1/agent/tasks/{id}/finish`, `GET /v1/agent/tasks/{id}/inbound?wait=50`, `POST /v1/turns`, `POST /v1/ask`, `GET /v1/ask?id&wait=25`, `POST /v1/ask/cancel` |
+| `listComputers`              | `GET /v1/upstreams` and `GET /v1/upstreams/tasks?state=open&limit=200`                                                                                                               |
+| `joinComputer`               | `POST /v1/upstreams/join` `{text}`                                                                                                                                                   |
+| `addPeerComputer`            | `POST /v1/upstreams` `{aid, name, peer: true}`, then `GET /v1/upstreams`                                                                                                             |
+| `checkComputer`              | `POST /v1/upstreams/{aid}/hello`                                                                                                                                                     |
+| `refreshComputer`            | `POST /v1/upstreams/{aid}/tasks/refresh`                                                                                                                                             |
+| `removeComputer`             | `POST /v1/upstreams/remove` `{aid}`                                                                                                                                                  |
+| `listRemoteTasks`            | `GET /v1/upstreams` and `GET /v1/upstreams[/{aid}]/tasks?state=open\|ended\|all&limit=N`                                                                                             |
+| `getRemoteTask`              | `GET /v1/upstreams/{aid}/tasks/{id}[?refresh=1]` and `GET /v1/upstreams`                                                                                                             |
+| `sendRemoteTaskMessage`      | `POST /v1/upstreams/{aid}/tasks/{id}/message` `{text}`                                                                                                                               |
+| `cancelRemoteTask`           | `POST /v1/upstreams/{aid}/tasks/{id}/cancel`                                                                                                                                         |
+| `submitRemoteTask`           | `POST /v1/upstreams/{aid}/tasks` `{thread, text}`                                                                                                                                    |
+| `onDidChangePanel`           | `GET /v1/panel?since=<seq>&wait=60` (shared with Notifications)                                                                                                                      |
+| `listGrants`                 | `GET /v1/grants[?all=1]` and `GET /v1/upstreams/tasks?state=open&limit=1`                                                                                                            |
+| `createGrant`                | `GET /v1/status`, then `POST /v1/grants` `{aid, label, threads, may, max_risk: 0, days\|until}`                                                                                      |
+| `revokeGrant`                | `POST /v1/grants/revoke` `{id}`                                                                                                                                                      |
 
 Contract 1.1 is recognised from `contract` and `features` in `GET /v1/status`. ANet Inbox 0.1.0
 reports neither: the task and routing methods then return `supported: false` (the Inbox's 404 or
 405 is mapped to it), the task router sends nothing, and the answer body keeps only
 `{id, inbox, choice, hold}` plus `via`, which 0.1.0 ignores.
+
+ANet Inbox 0.3.0 adds other computers, their tasks and collaborator grants; no field of
+`GET /v1/status` announces them, so they are recognised by their routes. ANet Inbox 0.2.0 has
+`GET /v1/upstreams`, `GET /v1/grants` (scope grants only) and the panel, but answers the mirror
+and join routes with 404 and `POST /v1/grants` with 405: `listComputers`, `listRemoteTasks` and
+`listGrants` then return `supported: false` and every other new method reports the reason
+`unsupported`. Everything else is unchanged.
 
 Every method returns either `{state: "connected", ...data}` or an offline state:
 `not-installed` (the socket does not exist), `unsupported` (Windows) or `unavailable` with a
@@ -166,6 +208,10 @@ or a message by the Inbox (HTTP 422, or an acknowledgement with `accepted: false
 - Each request has a 5 second deadline and a 4 MiB response limit; no connection is kept
   open between requests. A waiting read (`wait=S`) extends the deadline by `S` seconds and can
   be aborted by its caller.
+- A request that the Inbox answers only after contacting another computer (join, hello,
+  refresh, a task read with `refresh=1`) has a 25 second deadline: the Inbox itself waits at
+  most 20 seconds and then refuses with `timeout`, `unreachable` or `refused`. Such a refusal is
+  a result, never an offline state, and no other call waits for it.
 - Replies are validated; unknown fields are ignored, malformed list entries are skipped.
 - Text is trimmed and limited to 4000 characters; a choice is an integer from 0 to 7. An answer's
   free text is at most 2000 bytes, `values` at most 4 entries of at most 8 values each.
@@ -402,10 +448,103 @@ system notification (`showTaskNotification`) when the setting `anetInboxNotifica
 the task notification setting are on; the main process shows nothing while an ANet One window has
 the focus and drops duplicates from other windows.
 
+The same long poll serves `onDidChangePanel`, a signal without content that fires when the
+panel's sequence number changes after the first read. It runs only while either has a listener;
+while the Inbox's socket is missing it only checks for the socket every 30 seconds.
+
 - Content: the agent, the computer of an upstream Inbox, and the request's summary on one line
   of at most 120 characters. Never details, previews, commands, paths or the plan.
 - Click: the ANet page opens on its Overview; a request of a task opens the task's detail with
   the request and its form, another request is brought into view in Pending approvals.
+
+## Other computers
+
+The Computers tab lists the computers whose ANet Inbox this computer has joined (the Inbox's
+upstreams). Each row shows the name, whether it is the owner's computer or another person's
+(icon and words), the node AID with a copy action, when it was joined, and the number of its
+open tasks and of its requests waiting for an answer, counted from the Inbox's copy of its
+tasks. The list is a local read, every 10 seconds while the tab is visible.
+
+- Check (`hello`) contacts the computer and shows its ANet Inbox version and contract, and the
+  contract it records for this computer; it also declares this computer as a contract 1.1
+  device there. Refresh tasks reads the computer's task list into the copy. Both may take up to
+  20 seconds, show their progress in the row and keep their result only while the page is open.
+- Remove asks for a confirmation that states what happens: this computer leaves that
+  computer's device group, its copy of that computer's tasks and conversations is deleted, and
+  answers and messages not yet delivered are withdrawn. The other computer keeps this computer
+  until it is removed there too.
+- Add a computer offers two ways. For the owner's own computer: install ANet Inbox there
+  (on a Linux computer without ANet One, download `install.sh` and `SHA256SUMS` of the release,
+  run `sha256sum --check --ignore-missing SHA256SUMS`, read the script, run it, then
+  `anet-inbox install` and enable the user service; an initialised anet node 0.3.9 or later is
+  required), run `anet-inbox pair` there (a pairing window of 3 minutes, `--minutes` up to 10),
+  and paste the pairing text. The text is read locally: its format, the time left, and whether
+  it is this computer's own; the computer's name and AID are shown for comparison before Join,
+  and the code never leaves the text. For another person's computer: this computer's AID is
+  shown to be handed over; after that person has made a collaborator grant, the owner enters
+  the computer's AID and a name, and it is added as a peer upstream.
+- Refusals are shown by reason: `bad_pair`, `bad_aid`, `no_window`, `node_unavailable`,
+  `node_refused`, `timeout`, `unreachable`, `refused`, `unknown_request`, `unsupported`, and the
+  Inbox's code for any other.
+- With ANet Inbox 0.2.0 the tab states that the installed Inbox does not offer other computers.
+
+## Tasks of other computers
+
+The Tasks section lists the tasks of the computers this computer has joined beside its own,
+from the Inbox's copy (`GET /v1/upstreams/tasks`): the 50 newest open tasks every 10 seconds
+and the 20 newest ended ones every 30 seconds, and at once when `onDidChangePanel` fires. A
+filter offers all computers, this computer, or one computer; each row names its computer. The
+copy's states map to the section's: `queued`, `running`, `waiting` (with requests still open),
+and the ended states.
+
+- Opening such a task shows the copy at once, then reads the task from that computer
+  (`refresh=1`, at most about 20 seconds). The reading, its failure reason and
+  "Read again from <computer>" are shown; when the computer cannot be reached, the copy stays.
+- The conversation lists the agent's messages and latest status, the owner's words written on
+  other devices, the requests, and what this computer sent with its delivery state (queued,
+  delivered, refused with its reason, not delivered), including cancellation requests.
+- An open request has the answer form of its kind (see "Answer forms"); the answer is sent with
+  `POST /v1/panel/answer` naming that computer as `inbox`, and is queued for it. A settled request
+  states whether the computer accepted the answer, whether it was decided or withdrawn
+  elsewhere, whether it expired, or that the computer no longer accepts answers from this
+  computer.
+- A request of another person's computer can be allowed only when its risk is low, and only
+  once (its collaborator grant allows no more, and this computer's Inbox forwards no more);
+  otherwise only the deny option is offered with that reason. The scope `task` is never offered
+  for it. The same rule applies in Pending approvals; the panel's upstreams carry `peer`.
+- The owner can send a message (4000 characters), cancel after a confirmation, and give a
+  computer a new task: a thread (empty for that computer's default thread, otherwise a thread
+  name of 1 to 32 characters of `[A-Za-z0-9._:-]`) and a text. Each is queued for the computer;
+  its result appears in the copy when the computer acknowledges it.
+- A notification's click is unchanged: requests of other computers are shown in Pending
+  approvals.
+- With ANet Inbox 0.2.0 the section states that the installed Inbox does not offer the tasks of
+  other computers; this computer's tasks are shown as before.
+
+## Collaborators
+
+A collaborator grant lets another person's computer work with the agents of named threads on
+this computer. The Collaborators tab lists the grants in force (newest first) with the
+collaborator's name and AID, the threads, the permissions and the time the grant ends; "Show
+all" adds expired and revoked grants, each state told in words. Scope grants created by answers
+("Allow for this task") are not listed.
+
+- The tab shows what the collaborator does on their side: in ANet One, Add a computer for
+  another person's computer with this computer's AID; with ANet Inbox alone,
+  `anet-inbox upstreams add <AID> --name '<name>' --peer`.
+- Add a collaborator: one AID, a name, 1 to 16 threads, the permissions (`view`, `answer`,
+  `message`, `submit`, each explained) and a duration of 1, 7, 14 or 30 days; `max_risk` is
+  always 0. The form applies the Inbox's rules before sending: AID format (59 characters,
+  `bafy`, base32), not this computer's node, not a device of the owner's group, a name of 1 to
+  32 bytes after control characters are removed, thread names one by one (no patterns), at
+  least one permission, 1 to 30 days (or a time within the next 30 days, not both). The Host
+  service applies the same rules (`grantRequestProblems`) with the current status, and the
+  Inbox checks again. Refusals are shown by reason: `bad_grant` with the Inbox's explanation,
+  `node_unavailable`, `node_refused`, `unknown_request`, `unsupported`.
+- Revoke asks for a confirmation that states what ends: access to the threads, deliveries still
+  waiting for the collaborator, and the collaborator's place on the node's allow list when no
+  other grant needs it.
+- With ANet Inbox 0.2.0 the tab states that the installed Inbox does not offer collaborators.
 
 ## Acceptance
 
@@ -446,6 +585,20 @@ the focus and drops duplicates from other windows.
     routing read-only, and forwarding when "Phone approval of high-risk requests" is off.
 11. Notifications: content limited to agent, computer and summary; a click opens the request or
     its task.
-12. Not covered by automation: the page in a running desktop application and on a phone
+12. Other computers against a fake Inbox on a Unix socket, with replies shaped as ANet Inbox
+    0.3.0 encodes them: the pairing text check, join and its refusals, peer add, check, refresh,
+    remove, an unreachable and a hanging computer (other reads not held), ANet Inbox 0.2.0, a
+    stopped Inbox (no connection) and the phone's refusals.
+13. Tasks of other computers against the same fake Inbox: the copy's list and detail (requests,
+    deliveries, cancellation, relayed owner texts, status), message, cancel and new task with
+    their checks and refusals, the answer to another computer's request, read-again failures,
+    0.2.0, the change signal with and without a running Inbox, and the phone's pass-through and
+    high-risk refusal; domain tests for the merged list and filter, states, outcomes, timeline
+    and the rule for another person's requests.
+14. Collaborators against the same fake Inbox: listing and states, request cleaning, every local
+    rule without contacting the Inbox, the Inbox's refusals, revoke, 0.2.0 (405) and the
+    phone's refusals; domain tests for the form, the collaborator command and the copy.
+15. Not covered by automation: the page in a running desktop application and on a phone
     (layout, both themes, narrow widths); answering, sending, the permission bridge, task routing
-    and notifications against a real Inbox and real devices.
+    and notifications, joining, collaborator grants and other computers' tasks against a real
+    Inbox, real devices and a second computer.

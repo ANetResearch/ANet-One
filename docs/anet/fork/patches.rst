@@ -429,3 +429,6 @@ Current patches
    * - ``0098-inbox-collaborators.patch``
      - Collaborators tab: grants for another person's computer, at most low
        risk, per thread, for up to 30 days.
+   * - ``0099-computers-docs.patch``
+     - Specification and user documentation for other computers, their tasks
+       and collaborators.

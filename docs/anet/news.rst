@@ -38,6 +38,33 @@ Release notes
 * With ANet Inbox 0.1.0 the Tasks section and the Routing tab state that the
   installed Inbox does not offer them, and everything else works as before.
   When ANet Inbox is stopped, sessions and windows are not delayed.
+* A new Computers tab on the ANet page lists the computers whose ANet Inbox
+  this computer has joined, with their open tasks and waiting requests,
+  *Check*, *Refresh tasks* and *Remove* after a confirmation. *Add a
+  computer* explains how to install ANet Inbox on another computer, with the
+  checksum check of the installation script and ``anet-inbox pair``, and
+  joins with the pairing text after showing the other computer's name and
+  AID for comparison; another person's computer is added by its AID
+  (:doc:`computers`).
+* The Tasks section lists the tasks of the joined computers beside this
+  computer's own, with a filter by computer. A task of another computer is
+  read again from it when opened; its requests have the same answer forms,
+  and the owner can send messages, cancel it and give a computer a new task.
+  The list follows ANet Inbox's change signal. A request of another person's
+  computer can be allowed only at low risk and only once.
+* A new Collaborators tab manages collaborator grants: another person's
+  computer may view, answer low-risk requests once, send messages to or give
+  new tasks in named threads of this computer for 1 to 30 days. The form
+  applies ANet Inbox's rules before sending and states its refusals by
+  reason; *Revoke* ends a grant after a confirmation, and *Show all* lists
+  expired and revoked grants.
+* On a phone in remote control, the tasks of other computers are readable
+  and answerable under the existing rules; adding, checking and removing
+  computers and creating or revoking grants are not offered, and the Host
+  refuses them.
+* With ANet Inbox 0.2.0 the Computers and Collaborators tabs and the tasks of
+  other computers state that the installed Inbox does not offer them; a
+  computer that cannot be reached never delays the window.
 * The HTTP server of ANet One (``packages/server``), when started without
   ``ANET_ONE_SERVER_HOST`` or ``HOST``, listens on ``127.0.0.1`` only;
   earlier versions listened on every network interface. An explicit
