@@ -2,13 +2,12 @@
 // CLI Prefix Section Builder
 // ============================================================
 
+import { promptText, SYSTEM_CLI_PREFIX_PROMPT } from "@anet-one/shared/prompts";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
-const CLI_PREFIX_PROMPT = "You are ANet One, an interactive agent";
-
 export function buildCliPrefixSection(): ContextSection {
-  const content = CLI_PREFIX_PROMPT;
+  const content = promptText(SYSTEM_CLI_PREFIX_PROMPT);
 
   return {
     name: "CLI Prefix",

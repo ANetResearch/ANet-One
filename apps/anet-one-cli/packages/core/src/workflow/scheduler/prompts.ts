@@ -3,6 +3,19 @@ import type {
   WorkflowGraphNode,
   WorkflowRunSnapshot,
 } from "@anet-one/contracts";
+import {
+  promptText,
+  WORKFLOW_ARTIFACTS_PROMPT,
+  WORKFLOW_NO_ARTIFACTS_PROMPT,
+  WORKFLOW_NODE_INSTRUCTIONS_PROMPT,
+  WORKFLOW_NODE_OBJECTIVE_PROMPT,
+  WORKFLOW_SCHEDULER_NODE_PROMPT,
+  WORKFLOW_SCHEDULER_PLANNER_GOAL_PROMPT,
+  WORKFLOW_SCHEDULER_PLANNER_METRIC_PROMPT,
+  WORKFLOW_SCHEDULER_PLANNER_NO_NODES_PROMPT,
+  WORKFLOW_SCHEDULER_PLANNER_NODES_PROMPT,
+  WORKFLOW_SCHEDULER_PLANNER_PROMPT,
+} from "@anet-one/shared/prompts";
 import { collectionNodeIdsForGraph, nodeById } from "./graph.js";
 
 export function buildDefaultNodePrompt(
@@ -13,26 +26,30 @@ export function buildDefaultNodePrompt(
   const previousArtifacts = snapshot.artifacts
     .map((artifact) => `- ${artifact.label}: ${artifact.path}`)
     .join("\n");
-  return [
-    `You are running a ANet One workflow node for phase: ${phase}.`,
-    `Workflow run: ${snapshot.runId}`,
-    `Working directory: ${snapshot.cwd}`,
-    "",
-    `User task:\n${snapshot.task}`,
-    "",
-    `Node: ${node.title}`,
-    `Node id: ${node.id}`,
-    node.description ? `Node objective:\n${node.description}` : undefined,
-    node.prompt ? `Node prompt:\n${node.prompt}` : undefined,
-    "",
-    previousArtifacts.length > 0
-      ? `Previous artifacts available on disk:\n${previousArtifacts}`
-      : "No previous artifacts yet.",
-    "",
-    "Execute only this node's scope. Return a concise Markdown artifact with changes, validation, and residual risk.",
+  // 节点目标与节点提示可有可无，各占一行，接在 Node id 行之后。
+  const details = [
+    ...(node.description
+      ? [promptText(WORKFLOW_NODE_OBJECTIVE_PROMPT, { objective: node.description })]
+      : []),
+    ...(node.prompt
+      ? [promptText(WORKFLOW_NODE_INSTRUCTIONS_PROMPT, { prompt: node.prompt })]
+      : []),
   ]
-    .filter((line): line is string => line !== undefined)
-    .join("\n");
+    .map((line) => `\n${line}`)
+    .join("");
+  return promptText(WORKFLOW_SCHEDULER_NODE_PROMPT, {
+    phase,
+    runId: snapshot.runId,
+    cwd: snapshot.cwd,
+    task: snapshot.task,
+    title: node.title,
+    nodeId: node.id,
+    details,
+    artifacts:
+      previousArtifacts.length > 0
+        ? promptText(WORKFLOW_ARTIFACTS_PROMPT, { artifacts: previousArtifacts })
+        : promptText(WORKFLOW_NO_ARTIFACTS_PROMPT),
+  });
 }
 
 export function buildDefaultPlannerPrompt(
@@ -48,28 +65,30 @@ export function buildDefaultPlannerPrompt(
         `- ${node.id} [${node.status}]: ${node.title}${node.description ? ` - ${node.description}` : ""}`,
     )
     .join("\n");
-  return [
-    `You are running a ANet One workflow exploration planner for phase: ${phase}.`,
-    `Workflow run: ${snapshot.runId}`,
-    `Working directory: ${snapshot.cwd}`,
-    "",
-    `User task:\n${snapshot.task}`,
-    "",
-    `Collection: ${collection.title ?? collection.collectionId}`,
-    `Collection id: ${collection.collectionId}`,
-    collection.goal ? `Goal:\n${collection.goal}` : undefined,
-    collection.metric ? `Metric:\n${collection.metric}` : undefined,
-    "",
-    collectionNodes.length > 0
-      ? `Existing collection nodes:\n${collectionNodes}`
-      : "No existing collection nodes.",
-    "",
-    "Return only JSON matching this shape:",
-    '{"nodes":[{"id":"string","title":"string","description":"string","dependsOn":["node-id"],"prompt":"string"}],"edges":[{"from":"node-id","to":"node-id"}],"collectionNodeIds":["node-id"],"exhausted":false,"reasoning":"string"}',
-    "Use unique node ids, avoid cycles, and set exhausted=true only when no useful expansion remains.",
+  // 集合目标与指标可有可无，各占一行，接在 Collection id 行之后。
+  const details = [
+    ...(collection.goal
+      ? [promptText(WORKFLOW_SCHEDULER_PLANNER_GOAL_PROMPT, { goal: collection.goal })]
+      : []),
+    ...(collection.metric
+      ? [promptText(WORKFLOW_SCHEDULER_PLANNER_METRIC_PROMPT, { metric: collection.metric })]
+      : []),
   ]
-    .filter((line): line is string => line !== undefined)
-    .join("\n");
+    .map((line) => `\n${line}`)
+    .join("");
+  return promptText(WORKFLOW_SCHEDULER_PLANNER_PROMPT, {
+    phase,
+    runId: snapshot.runId,
+    cwd: snapshot.cwd,
+    task: snapshot.task,
+    collection: collection.title ?? collection.collectionId,
+    collectionId: collection.collectionId,
+    details,
+    nodes:
+      collectionNodes.length > 0
+        ? promptText(WORKFLOW_SCHEDULER_PLANNER_NODES_PROMPT, { nodes: collectionNodes })
+        : promptText(WORKFLOW_SCHEDULER_PLANNER_NO_NODES_PROMPT),
+  });
 }
 
 export function safeArtifactName(value: string): string {

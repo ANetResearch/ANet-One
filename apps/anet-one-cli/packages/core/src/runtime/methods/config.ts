@@ -41,6 +41,7 @@ import {
   initializeSessionShellEnvironmentIfNeeded as initializeSessionShellEnvironment,
   type SessionShellEnvironmentCandidate,
 } from "./session-shell-environment.js";
+import { promptOverridesDigest } from "@anet-one/shared/prompt-registry";
 
 export async function setExecutionState(
   this: AgentRuntimeInternal,
@@ -133,7 +134,16 @@ export function getActiveTurnInfo(this: AgentRuntimeInternal): ActiveTurnInfo | 
   };
 }
 
+/** Overrides digest each runtime's tool contracts were built with (Developer > Prompts). */
+const toolContractPromptDigests = new WeakMap<AgentRuntimeInternal, string>();
+
 export function getTools(this: AgentRuntimeInternal, model?: Model): ModelToolContract[] {
+  // 工具说明经提示词注册表读取（docs/anet/developer-mode.rst）：覆盖集合变化后，下一个请求重建工具契约。
+  const promptDigest = promptOverridesDigest();
+  if (this.cachedTools && toolContractPromptDigests.get(this) !== promptDigest) {
+    invalidateToolCache.call(this);
+  }
+  toolContractPromptDigests.set(this, promptDigest);
   this.cachedTools ??= filterRuntimeVisibleTools.call(this, this.registry.toContracts());
   return this.cachedTools
     .filter(

@@ -6,11 +6,16 @@
 // 宽松；这条门槛必须常驻，不能等到技能加载之后。
 
 import { DYNAMIC_WORKFLOW_SKILL_NAME } from "@anet-one/contracts";
+import { defaultPromptText, promptText, TOOL_SAVE_WORKFLOW_PROMPT } from "@anet-one/shared/prompts";
 
-export const SAVE_WORKFLOW_TOOL_DESCRIPTION = [
-  "Save a dynamic-workflow script with its metadata so it can be run again later by name (CreateWorkflow's `saved` source; ListSavedWorkflows lists them). The required `scope` decides whether it lives in this project or globally.",
-  "",
-  "NEVER call this tool unsolicited: saving writes a file into the user's repository, and that is their decision. When a workflow you just built looks reusable, suggest saving it in one sentence and wait; call SaveWorkflow only after the user agrees, or when the user asks directly.",
-  "",
-  `Load the \`${DYNAMIC_WORKFLOW_SKILL_NAME}\` skill with the Skill tool first: it carries the file format, the argument declarations and the authoring rules. The call is refused until that skill has been loaded in this session. Pass \`script\` (the body only) or \`script_path\` (a draft file, saved without re-emitting it), never both.`,
-].join("\n");
+// 文案在提示词注册表（TOOL_SAVE_WORKFLOW_PROMPT）；工具描述在读取时生成，保存的覆盖从下一次请求起生效。
+
+/** 发给模型的描述（覆盖优先）。 */
+export function saveWorkflowToolDescription(): string {
+  return promptText(TOOL_SAVE_WORKFLOW_PROMPT, { skillName: DYNAMIC_WORKFLOW_SKILL_NAME });
+}
+
+/** 默认文案；只供测试读取，模型面一律经 saveWorkflowToolDescription()。 */
+export const SAVE_WORKFLOW_TOOL_DESCRIPTION = defaultPromptText(TOOL_SAVE_WORKFLOW_PROMPT, {
+  skillName: DYNAMIC_WORKFLOW_SKILL_NAME,
+});

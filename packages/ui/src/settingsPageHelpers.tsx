@@ -860,7 +860,6 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos,
   anetOneInteractionBehavior,
   askUserQuestionAutoResolutionEnabled = true,
-  modelIoRecordingEnabled = false,
   onNativeSearchEnhancementsEnabledChange,
   onTotalTokensReminderEnabledChange = async () => {},
   onAgentAlwaysBackgroundEnabledChange = async () => {},
@@ -868,7 +867,6 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange,
   onANetOneInteractionBehaviorChange,
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
-  onModelIoRecordingEnabledChange = async () => {},
   replyLanguage,
 }: {
   toolSearchMode?: AppToolSearchMode;
@@ -880,7 +878,6 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos: boolean;
   anetOneInteractionBehavior: ANetOneInteractionBehavior;
   askUserQuestionAutoResolutionEnabled?: boolean;
-  modelIoRecordingEnabled?: boolean;
   onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
   onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
   onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
@@ -888,7 +885,6 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
   onANetOneInteractionBehaviorChange: (behavior: ANetOneInteractionBehavior) => Promise<void>;
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
-  onModelIoRecordingEnabledChange?: (enabled: boolean) => Promise<void>;
   /** 本机设置快照里的 Agent 回复语言；写入走 Main（见 ReplyLanguageSetting）。 */
   replyLanguage?: string;
 }) {
@@ -1042,22 +1038,6 @@ export function AgentBehaviorSectionContent({
         {/* docs/dynamic-workflow/launch.md「The user's choice」：服务端未提供时整行不渲染。 */}
         {hasServices ? <PluginAutoRecommendationSetting /> : null}
         {hasServices ? <DynamicWorkflowModeSetting /> : null}
-        <SettingsRow
-          searchId="settings.modelIoRecording"
-          label={intl.formatMessage({ id: "settings.modelIoRecording" })}
-          description={intl.formatMessage({
-            id: "settings.modelIoRecordingDescription",
-          })}
-          control={
-            <Switch
-              aria-label={intl.formatMessage({ id: "settings.modelIoRecording" })}
-              checked={modelIoRecordingEnabled}
-              onCheckedChange={(checked) => {
-                void onModelIoRecordingEnabledChange(checked);
-              }}
-            />
-          }
-        />
         <SettingsRow
           searchId="settings.messageStreamShowReasoning"
           label={intl.formatMessage({ id: "settings.messageStreamShowReasoning" })}

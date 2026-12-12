@@ -8,6 +8,7 @@
 // 容易犯的错就是把「有哪些工作流可用」问成「有哪些工作流跑过」，然后回答用户"你没有任何
 // 工作流"——而项目里其实存着五个。
 
+import { promptText, TOOL_LIST_SAVED_WORKFLOWS_PROMPT } from "@anet-one/shared/prompts";
 import {
   LIST_SAVED_WORKFLOWS_TOOL_NAME,
   ListSavedWorkflowsInputJsonSchema,
@@ -24,15 +25,6 @@ import { listSavedWorkflows } from "./saved-workflows/index.js";
 const LIST_SAVED_WORKFLOWS_TIMEOUT_MS = 10_000;
 /** 照 ListWorkflowRuns：清单刻意轻（一次目录扫描可答），24k 足够几十条还留着余量。 */
 const LIST_SAVED_WORKFLOWS_MODEL_BYTES = 24_000;
-
-const LIST_SAVED_WORKFLOWS_DESCRIPTION = [
-  `Lists the dynamic workflows saved in this project (\`${SAVED_WORKFLOW_PROJECT_DIR}/\`, keyed on the session's working directory) and the global archive (\`~/.anet-one/workflows\`, available from every project). These are workflow DEFINITIONS you can run, not past runs — for the run history use ListWorkflowRuns instead.`,
-  "",
-  "- Each row gives the name, what the workflow does, when to reach for it, and the arguments it takes.",
-  "- Run one by passing its name to CreateWorkflow as `saved: { name, args }`. The user still confirms the run.",
-  "- Check here before writing a workflow from scratch: if the project already saved one that fits, running it beats rebuilding it.",
-  "- `invalid` lists saved files that could not be read (usually a hand-edited metadata block). They are named so they can be fixed, not silently skipped.",
-].join("\n");
 
 const listSavedWorkflowsHandler: ToolHandler = async (input, context) => {
   ListSavedWorkflowsInputSchema.parse(input);
@@ -111,7 +103,11 @@ export const listSavedWorkflowsToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: LIST_SAVED_WORKFLOWS_TOOL_NAME,
-    description: LIST_SAVED_WORKFLOWS_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_LIST_SAVED_WORKFLOWS_PROMPT, {
+        projectWorkflowDir: SAVED_WORKFLOW_PROJECT_DIR,
+      });
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

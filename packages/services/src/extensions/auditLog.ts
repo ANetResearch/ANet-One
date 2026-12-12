@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { isRecordEnabled } from "@anet-one/shared";
 import {
   EXTENSION_AUDIT_RETENTION_DAYS,
   extensionAuditEntrySchema,
@@ -57,6 +58,8 @@ export function createAuditLog(deps: AuditLogDeps): AuditLog {
 
   return {
     append(entry) {
+      // docs/anet/control.rst「Records on this computer」：审计日志是本机日志文件，日志关闭时不写。
+      if (!isRecordEnabled("logFiles")) return chain;
       const ts = now();
       const line = extensionAuditEntrySchema.parse({ v: 1, ts, ...entry });
       const today = localDate(ts);

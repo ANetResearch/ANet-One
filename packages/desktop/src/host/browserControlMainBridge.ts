@@ -4,6 +4,7 @@ import {
   BROWSER_USE_DEFAULT_BROWSER_NAMES,
   HostResponseTypes,
 } from "@anet-one/shared";
+import { PLATFORM_BROWSER_IAB_VISIBILITY_PROMPT, promptText } from "@anet-one/shared/prompts";
 import type {
   BrowserBackendDescriptor,
   BrowserClientMode,
@@ -155,8 +156,10 @@ export function createBrowserControlMainBridge(deps: {
       browser: [
         {
           id: "visibility",
-          description:
-            "Use to show or hide the browser to the user, and to determine the browser's current visibility. Keep browser work in the background unless the user asks to see it or live viewing is useful. When the browser should be visible, call set(true).",
+          // 措辞读自提示词注册表（browser.iab.visibility），每次 discovery 序列化时读取。
+          get description() {
+            return promptText(PLATFORM_BROWSER_IAB_VISIBILITY_PROMPT);
+          },
         },
       ],
       tab: [],

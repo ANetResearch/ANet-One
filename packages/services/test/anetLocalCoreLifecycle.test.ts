@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import {
   createANetComponentsHost,
   quitLocalCoreOnAppQuit,
@@ -504,6 +505,17 @@ describe("the LaunchAgent", () => {
     expect(odd).toContain("\t<key>RunAtLoad</key>\n\t<false/>");
     expect(odd).not.toContain("AssociatedBundleIdentifiers");
     expect(agentProgramOf(odd)).toBe("/Users/a&b/<x>/ANetLocal");
+    // Log files off: both standard output and standard error are discarded.
+    const discarded = renderCoreAgentPlist({
+      program: "/x/ANetLocal",
+      runAtLoad: true,
+      associatedBundleId: null,
+      stderrPath: null,
+    });
+    expect(discarded).toContain(
+      "\t<key>StandardOutPath</key>\n\t<string>/dev/null</string>\n\t<key>StandardErrorPath</key>\n\t<string>/dev/null</string>",
+    );
+    expect(discarded).not.toContain("local-core.log");
   });
 
   it("reads pid, program and last exit code from launchctl print", () => {
@@ -533,16 +545,16 @@ describe.skipIf(isWindows)("local core lifecycle (simulated launchd, temporary h
       `/bin/launchctl bootstrap gui/${UID} <plist>`,
     ]);
     const plist = await readFile(mac.plist, "utf8");
+    // 「Log files」缺省关闭（docs/anet/control.rst）：核心的输出写往 /dev/null，不建日志目录。
     expect(plist).toBe(
       renderCoreAgentPlist({
         program: mac.carriedExe,
         runAtLoad: true,
         associatedBundleId: "chat.anet.one",
-        stderrPath: join(mac.home, "Library", "Logs", "ANet One", "local-core.log"),
+        stderrPath: null,
       }),
     );
-    // launchd 不建日志目录：ANet One 写入 LaunchAgent 时建好。
-    expect(await exists(join(mac.home, "Library", "Logs", "ANet One"))).toBe(true);
+    expect(await exists(join(mac.home, "Library", "Logs", "ANet One"))).toBe(false);
     expect(mac.launchd).toMatchObject({ loaded: true, program: mac.carriedExe });
     expect(mac.serving.size).toBe(1);
     const status = await mac.host.service.getStatus();
@@ -569,6 +581,34 @@ describe.skipIf(isWindows)("local core lifecycle (simulated launchd, temporary h
     expect(await mac.host.runAutomatic()).toBeNull();
     expect(commands(mac)).toEqual([]);
     expect((await mac.host.service.getActivity()).activity).toBeNull();
+  });
+
+  it("rewrites the agent's output paths when Log files changes, without reloading", async () => {
+    const mac = await makeMac();
+    await mac.host.runAutomatic();
+    mac.calls.length = 0;
+    const logDir = join(mac.home, "Library", "Logs", "ANet One");
+    try {
+      setRecordState({ logFiles: true });
+      await mac.host.applyLogOutput();
+      const on = await readFile(mac.plist, "utf8");
+      expect(on).toContain(
+        `\t<key>StandardErrorPath</key>\n\t<string>${join(logDir, "local-core.log")}</string>`,
+      );
+      expect(on).not.toContain("StandardOutPath");
+      // launchd 不建日志目录：ANet One 写入 LaunchAgent 时建好。
+      expect(await exists(logDir)).toBe(true);
+
+      setRecordState(ALL_RECORDS_OFF);
+      await mac.host.applyLogOutput();
+      const off = await readFile(mac.plist, "utf8");
+      expect(off).toContain("\t<key>StandardErrorPath</key>\n\t<string>/dev/null</string>");
+      expect(off).toContain("<key>RunAtLoad</key>\n\t<true/>");
+      // 只改写文件：不重新载入、不重启核心。
+      expect(commands(mac)).toEqual([]);
+    } finally {
+      setRecordState(ALL_RECORDS_OFF);
+    }
   });
 
   it("loads the agent without run-at-load when the owner turned keep-running off", async () => {

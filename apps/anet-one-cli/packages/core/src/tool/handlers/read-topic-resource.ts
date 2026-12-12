@@ -1,3 +1,8 @@
+import {
+  promptText,
+  TOOL_READ_TOPIC_RESOURCE_INSTRUCTIONS_PROMPT,
+  TOOL_READ_TOPIC_RESOURCE_PROMPT,
+} from "@anet-one/shared/prompts";
 import { CoreErrorType, createCoreError, type SessionId } from "@anet-one/contracts";
 import {
   READ_TOPIC_RESOURCE_TOOL_NAME,
@@ -38,13 +43,12 @@ export const readTopicResourceToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: READ_TOPIC_RESOURCE_TOOL_NAME,
-    description:
-      "Download a file or image listed in the current task's topic history resource index to a managed local file.",
-    modelInstructions: [
-      "Use only for a resource listed in the topic history file resource index (A1, A2…). Pass its inputId, messageId and index.",
-      "The result gives a managed local file path. Read that file with an appropriate tool.",
-      "The tool reads only the current task's admitted topic. Missing host capability or authorization is an error, not permission to fetch another URL.",
-    ],
+    get description() {
+      return promptText(TOOL_READ_TOPIC_RESOURCE_PROMPT);
+    },
+    get modelInstructions() {
+      return promptText(TOOL_READ_TOPIC_RESOURCE_INSTRUCTIONS_PROMPT).split("\n");
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: true,

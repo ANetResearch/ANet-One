@@ -13,6 +13,7 @@
 // 端口缺席仍然抛 ConfigurationError（照 submit_result）：本工具只在注入了端口的 actor 会话
 // 注册，走到这里就是接线故障，不是一种结局。
 
+import { promptText, TOOL_ESCALATE_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   ESCALATE_TOOL_NAME,
@@ -29,26 +30,6 @@ import type { ToolEntry, ToolHandler } from "../types.js";
 
 /** 答案可能是一整段说明；与 submit_result 同档的模型面上限。 */
 const MAX_ESCALATE_MODEL_BYTES = 16_000;
-
-/**
- * 工具描述 = actor 侧的**使用纪律**，它比这个工具的机制更重要：机制只让 actor 能提问，
- * 纪律才让它在该提问的时候提问。文案的四条约束：最后手段（不是好奇）、
- * 一次一个聚焦问题、阻塞可能很久、per-ask 上限 3。
- */
-const ESCALATE_DESCRIPTION = [
-  "Escalates a question that is BLOCKING you to the main agent that created this workflow, and waits here for the answer.",
-  "",
-  "This is a LAST RESORT, for when you are genuinely stuck on something outside your reach:",
-  "- a gate that is broken or impossible to pass (a check capped at 95 when the threshold is 96);",
-  "- instructions that contradict each other, so no output can satisfy both;",
-  "- a fact you cannot obtain (a tradeoff, an external convention, what 'good' means here) that only whoever started this run knows.",
-  "",
-  "Do NOT use it for curiosity, progress reports, asking permission, confirming a conclusion you could verify yourself, or thinking out loud. None of those are blocked — keep working.",
-  "",
-  "Ask ONE focused question that can be answered in a sentence, and put your evidence in `context`: what you already tried, and exactly where you are stuck. The quality of the answer depends on it.",
-  "",
-  "The cost: this call BLOCKS until the main agent answers, which may take a long time. You get at most 3 escalations per ask; the 4th tells you the budget is spent and to proceed on your own best judgement. Do not spend them on questions not worth waiting for.",
-].join("\n");
 
 const escalateHandler: ToolHandler = async (input, context) => {
   const parsed = EscalateInputSchema.parse(input) as EscalateInput;
@@ -97,7 +78,9 @@ export const escalateToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: ESCALATE_TOOL_NAME,
-    description: ESCALATE_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_ESCALATE_PROMPT);
+    },
     readOnly: false,
     destructive: false,
     // 与 submit_result 刻意不同：升级**不是**终态工具。它不结束 turn，也不排斥兄弟工具——

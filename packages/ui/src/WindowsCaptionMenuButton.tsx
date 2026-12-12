@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
+import { ExportLogsMenuItem } from "@/ExportLogsMenuItem.js";
 import { ChevronDownIcon } from "lucide-react";
 
 import {
@@ -239,9 +240,7 @@ export function WindowsCaptionMenuButton({
         <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
           {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
-          {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
-        </DropdownMenuItem>
+        <ExportLogsMenuItem onSelect={helpMenuActions.exportLogs} />
         {stdioTapDevState.visible ? (
           <>
             <DropdownMenuSeparator />

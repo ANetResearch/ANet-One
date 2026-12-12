@@ -40,7 +40,7 @@ import type {
   ToolInputResolutionResult,
   ToolInputValidationResult,
 } from "../types.js";
-import { EVAL_WORKFLOW_SNIPPET_TOOL_DESCRIPTION } from "./eval-workflow-snippet-description.js";
+import { evalWorkflowSnippetToolDescription } from "./eval-workflow-snippet-description.js";
 import { readWorkflowScriptFile } from "./workflow-path-source.js";
 import { formatWorkflowDiagnosticLines } from "./workflow-script-notes.js";
 import { describeWorkflowScriptPath } from "./workflow-script-path.js";
@@ -52,7 +52,8 @@ import { requireDynamicWorkflowSkill } from "./workflow-skill-gate.js";
 const EVAL_WORKFLOW_SNIPPET_TOOL_TIMEOUT_MS = 660_000;
 const EVAL_WORKFLOW_SNIPPET_MODEL_BYTES = 24_000;
 
-const NOT_EXECUTED_NOTE = "NOTE: The snippet was NOT executed — fix the errors above and call the tool again.";
+const NOT_EXECUTED_NOTE =
+  "NOTE: The snippet was NOT executed — fix the errors above and call the tool again.";
 const UNAVAILABLE_NOTE =
   "NOTE: The snippet was NOT executed — snippet evaluation is not available in this session.";
 
@@ -268,7 +269,9 @@ export const evalWorkflowSnippetToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: EVAL_WORKFLOW_SNIPPET_TOOL_NAME,
-    description: EVAL_WORKFLOW_SNIPPET_TOOL_DESCRIPTION,
+    get description() {
+      return evalWorkflowSnippetToolDescription();
+    },
     // world.run 落地后 snippet 可表达效应：readOnly 翻面，确认门在 prepareApproval
     // （携带 world.run 站点才 ask）。
     readOnly: false,

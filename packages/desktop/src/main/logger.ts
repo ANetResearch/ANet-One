@@ -1,6 +1,7 @@
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatTimestamp } from "@anet-one/shared";
+import { formatTimestamp, isRecordEnabled } from "@anet-one/shared";
+import { applyBootstrapRecordState } from "./desktopRecordsBootstrap.js";
 import { cleanupExpiredLogFiles, LOG_RETENTION_DAYS } from "./logRetention.js";
 import { getAppConfigDir, maybeThrowInjectedFsFault } from "@anet-one/services/node";
 
@@ -13,9 +14,12 @@ function getLogDir() {
   return join(getAppConfigDir(), "logs");
 }
 
-// 启动时确保日志目录存在
+// Records on this computer（docs/anet/control.rst）：写第一行日志之前同步读取「Log files」开关。
+// 关闭时日志只输出到控制台（开发运行），不建目录、不写文件。
+applyBootstrapRecordState();
+
+// 过期日志照常清理（只删除，不创建目录）。
 const LOG_DIR = getLogDir();
-mkdirSync(LOG_DIR, { recursive: true });
 
 const logRetentionResult = cleanupExpiredLogFiles(LOG_DIR);
 if (logRetentionResult.failedFiles.length > 0) {
@@ -74,16 +78,18 @@ function write(level: LogLevel, source: string, ...args: unknown[]) {
   const now = new Date();
   const ts = formatTimestamp(now);
   const pid = process.pid;
-  const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
-  const line = `[${ts}] [${level}] [pid:${pid}] [${source}] ${message}\n`;
-  const logDir = getLogDir();
-  const filePath = join(logDir, `${formatDate(now)}.log`);
-  mkdirSync(logDir, { recursive: true });
-
   // 同时保留 console 输出，方便开发调试；console 也加时间戳和 PID，与文件格式对齐
   safeConsoleWrite(level, `[${ts}] [pid:${pid}] [${source}]`, ...args);
 
+  // docs/anet/control.rst「Records on this computer」：「Log files」关闭时不落盘。
+  if (!isRecordEnabled("logFiles")) return;
+
+  const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
+  const line = `[${ts}] [${level}] [pid:${pid}] [${source}] ${message}\n`;
   try {
+    const logDir = getLogDir();
+    const filePath = join(logDir, `${formatDate(now)}.log`);
+    mkdirSync(logDir, { recursive: true });
     maybeThrowInjectedFsFault({ operation: "appendFile", path: filePath });
     appendFileSync(filePath, line);
   } catch {
@@ -92,8 +98,8 @@ function write(level: LogLevel, source: string, ...args: unknown[]) {
 }
 
 /**
- * main 进程日志，默认写入 ~/.anet-one/v2/logs/YYYY-MM-DD.log；E2E 测试使用 worker 专属目录。
- * 同时保留 console 输出方便开发调试
+ * main 进程日志：「Log files」开启时写入 ~/.anet-one/v2/logs/YYYY-MM-DD.log（E2E 测试使用 worker
+ * 专属目录）；关闭时只输出到控制台。Host 与扩展进程的输出经 main 转写，同样遵循该开关。
  */
 export const logger = {
   // 高频 browser/CDP 等协议细节只在本地开发记录，避免生产日志量与命令流同数量级。

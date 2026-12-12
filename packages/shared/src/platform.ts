@@ -31,6 +31,20 @@ import type {
   WebRemoteControlRendererActionResult,
 } from "#src/web-remote-relay/index.js";
 import type { AppSettings, Locale } from "./protocol.js";
+import type { ClearLocalRecordsResponse, RecordId } from "./records.js";
+import type {
+  PromptCatalogView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
+} from "./prompts/overrideFile.js";
+
+/** Settings > Developer > Prompts: the operations the Electron main process performs. */
+export interface DesktopPromptOverrides {
+  list(): Promise<PromptCatalogView>;
+  save(id: string, text: string): Promise<SavePromptOverrideResult>;
+  restore(id: string): Promise<RestorePromptOverridesResult>;
+  restoreAll(): Promise<RestorePromptOverridesResult>;
+}
 import type {
   ExtensionNotificationClick,
   ExtensionNotificationPayload,
@@ -1192,8 +1206,23 @@ export interface IPlatformService {
   /** 显式 App 导航能力：只在桌面导航 owner 挂载时注册，返回真实导航提交结果。 */
   onAppControlNavigation?(handler: AppNavigationHandler): () => void;
 
-  /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在系统文件浏览器中显示 */
+  /**
+   * 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在系统文件浏览器中显示。「Log files」关闭时
+   * 不导出，返回 `{ success: false, error: EXPORT_LOGS_LOG_FILES_OFF_ERROR }`。
+   */
   exportLogs(): Promise<{ success: boolean; path?: string; error?: string }>;
+
+  /**
+   * Records on this computer：删除一个开关已记录的数据（docs/anet/control.rst）。只有桌面窗口提供；
+   * 缺席时设置页只提供关闭，不提供删除。
+   */
+  clearLocalRecords?(id: RecordId): Promise<ClearLocalRecordsResponse>;
+
+  /**
+   * Settings > Developer > Prompts（docs/anet/developer-mode.rst）：提示词目录与本机覆盖。只有桌面窗口
+   * 提供；手机远程控制与 Web 没有，页面因此不出现，覆盖也无法从那里写入。
+   */
+  promptOverrides?: DesktopPromptOverrides;
 
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
   browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;

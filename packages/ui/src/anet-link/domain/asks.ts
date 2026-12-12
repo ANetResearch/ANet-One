@@ -167,3 +167,15 @@ export function answerFeedbackOf(
       return { id: "anetLink.answer.refused", values: { reason: result.reason ?? "unknown" } };
   }
 }
+
+/**
+ * Whether this surface may allow a high-risk request. Mobile remote control may not, unless
+ * Settings > Security and control turns that restriction off on the desktop; the Host applies the
+ * same switch when it forwards the answer (docs/anet/control.rst).
+ */
+export function canSurfaceAllowHighRisk(input: {
+  readonly remoteControl: boolean;
+  readonly remoteHighRiskApprovalRestricted: boolean;
+}): boolean {
+  return !input.remoteControl || !input.remoteHighRiskApprovalRestricted;
+}

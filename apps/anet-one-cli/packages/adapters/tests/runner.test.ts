@@ -2,7 +2,8 @@ import { mkdtemp, readFile, readdir, rm, stat, truncate, writeFile } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APICallError, RetryError } from "ai";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import type {
   AiSdkGenerateTextOptions,
   AiSdkModelRuntime,
@@ -33,6 +34,11 @@ import {
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 
 describe("AiSdkModelAdapter", () => {
+  // Records on this computer (docs/anet/control.rst): model input and output files are written only
+  // while "Model input and output" is on; the tests below that check them turn it on.
+  beforeEach(() => setRecordState({ modelIo: true }));
+  afterEach(() => setRecordState(ALL_RECORDS_OFF));
+
   it("extends SSE idle timeout by 30 seconds for each retry", () => {
     expect(resolveModelStreamIdleTimeoutMs({})).toBe(600_000);
     expect(resolveModelStreamIdleTimeoutMs({ retryNumber: 1 })).toBe(630_000);
@@ -1314,7 +1320,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1488,7 +1493,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1566,7 +1570,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1633,7 +1636,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1711,14 +1713,15 @@ describe("AiSdkModelAdapter", () => {
         }
       };
 
+      setRecordState(ALL_RECORDS_OFF);
       await writeSession("sess_recording_off");
       expect(await readdir(debugDir)).toEqual([]);
 
-      adapter.setModelIoRecordingEnabled(true);
+      setRecordState({ modelIo: true });
       await writeSession("sess_recording_on");
       expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
 
-      adapter.setModelIoRecordingEnabled(false);
+      setRecordState(ALL_RECORDS_OFF);
       await writeSession("sess_recording_off_again");
       expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
     } finally {
@@ -1949,7 +1952,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,
@@ -3494,7 +3496,6 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,

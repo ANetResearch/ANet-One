@@ -1,0 +1,4 @@
+{
+  "bash.outputLostSpace": "Command output was lost: the temp filesystem at /tmp/anet-out is full (4MB free). The child process's stdout/stderr writes failed with ENOSPC. Free up space on this filesystem.",
+  "bash.outputLostInodes": "Command output was lost: the temp filesystem at /tmp/anet-out is out of inodes (12 free). The child process's stdout/stderr writes failed with ENOSPC. Free up space on this filesystem."
+}

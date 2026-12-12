@@ -2,6 +2,69 @@
 Release notes
 =============
 
+4.7.0 (2026-12-12)
+==================
+
+* Settings > Security and control lists each protection that ANet One
+  applies, with one switch, what it does and what changes when it is off.
+  Every protection is on by default. *Full control* turns all of them off
+  after a confirmation that lists them, and turning it off restores each
+  switch as it was. A phone in remote control shows the page read-only
+  (:doc:`control`).
+* *Configuration protection*, on by default: an agent asks before it
+  changes the settings, credentials, prompt overrides or agent configuration
+  of ANet One, in every permission mode, also in Full access. Reading these
+  files is not affected.
+* Records on this computer: application and agent log files, usage
+  records, the model input and output record and session debug snapshots
+  each have a switch on the same page. Every switch is off for new
+  installations, and **the upgrade to this version turns every switch off
+  once**; a switch turned on afterwards stays on. The earlier *Record model
+  I/O* switch in Behavior and tools moves to this section. Conversations,
+  settings, credentials and paired devices are not affected.
+* With log files off, nothing is written to log files by the desktop
+  application, its services, the agents it starts or the local core, whose
+  LaunchAgent then sends its output to ``/dev/null``. Help > Export logs is
+  available only while log files are on, and otherwise states why.
+* With usage records off, the Usage page shows an empty state with the
+  switch. Turning a switch off offers to delete what that switch recorded so
+  far.
+* Requests to model providers and configured services no longer carry an
+  ``x-request-id`` header. Start-up timing lines and the sampling of free
+  disk space during start-up are removed.
+* *Developer mode*, off by default, in Settings > Security and control of the
+  desktop application. Turning it on requires a confirmation that states the
+  risks of edited prompts; while it is on, the Settings navigation shows the
+  indicator *Developer mode* and the page *Developer > Prompts*. A phone in
+  remote control can neither change the switch nor edit prompts
+  (:doc:`developer-mode`).
+* Every prompt that ANet One sends to a model or writes into a model context
+  is declared in a prompt registry, 405 in all, with an id, the files that
+  use it, its placeholders and its default text. The defaults are the texts
+  of 4.6.0, byte for byte.
+* Developer > Prompts lists the prompts by component, with search, the
+  default beside the edited text, a diff, and a three-way comparison for an
+  override based on an earlier default. Saved overrides are files in
+  ``~/.anet-one/v2/prompts`` and apply from the next model request, without a
+  restart. An override must keep the placeholders of the prompt; the page
+  names missing and unknown placeholders and refuses to save it otherwise.
+* A session's stored system prompt is rebuilt once when the set of prompt
+  overrides changes. Sessions of users who never edit a prompt keep their
+  stored system prompt.
+* The skills of the bundled plugins are listed read-only on the same page,
+  with *Open in folder*.
+* ANet One carries ANet Inbox 0.2.0 and replaces an installed 0.1.0 at the
+  first start. Inbox 0.2.0 implements contract 1.1 (tasks, progress, request
+  forms and free-text answers, answers that name the surface they came
+  from), routes messages to the owner's devices by a stored policy (quiet
+  hours for cards from 22:00 to 07:30, a card budget with an hourly digest,
+  progress coalescing, the phone wake switch on by default), masks secrets
+  in what agents send, and offers Claude Code hooks in three profiles
+  (decisions, progress, messages) that are installed only by
+  ``anet-inbox hooks install claude`` after a confirmation. Devices of
+  contract 1.0, including today's card firmware, receive exactly what they
+  received before.
+
 4.6.0 (2026-12-11)
 ==================
 

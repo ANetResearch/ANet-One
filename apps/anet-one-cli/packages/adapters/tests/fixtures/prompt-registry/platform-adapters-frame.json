@@ -1,0 +1,4 @@
+{
+  "tool.frameReferenceStripped": "This tool returned a coordinate frame reference without a deliverable raster. No image_ref or raster was exposed; do not use frame-bound coordinates. Switch to an image-capable model and capture a new raster first.",
+  "tool.frameReferenceUnpaired": "This tool returned a coordinate frame reference without a deliverable raster. No image_ref or raster was exposed; do not use frame-bound coordinates. Switch to an image-capable model and capture a new raster first."
+}

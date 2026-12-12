@@ -8,6 +8,7 @@ import {
   type DesktopCommandId,
   type Locale,
 } from "@anet-one/shared";
+import { buildExportLogsMenuItem } from "./desktopExportLogsMenuItem.js";
 import { readANetOneStdioTapDevState } from "@anet-one/services/node";
 import {
   CHECK_FOR_UPDATE_MENU_ID,
@@ -307,10 +308,10 @@ function buildApplicationMenuTemplate(options: {
           label: getLabel(desktopMenuMessageIds.helpReportIssue),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ReportIssue),
         },
-        {
-          label: getLabel(desktopMenuMessageIds.helpExportLogs),
-          click: () => void options.executeDesktopCommand(DesktopCommandIds.ExportLogs),
-        },
+        buildExportLogsMenuItem(
+          getLabel,
+          () => void options.executeDesktopCommand(DesktopCommandIds.ExportLogs),
+        ),
         { type: "separator" as const },
         {
           label: getLabel(desktopMenuMessageIds.helpClearAllData),

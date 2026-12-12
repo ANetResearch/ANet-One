@@ -1,6 +1,7 @@
 import { webContents, type Session } from "electron";
 import { disableDownloadedSpellcheckDictionaries } from "../desktopNetworkPolicy.js";
 import type { PluginSandboxRegistryPort } from "./contract.js";
+import { shouldCancelSandboxNetworkRequest } from "./csp.js";
 import type { PluginSandboxPermissionGate } from "./permissionGate.js";
 import {
   createPluginSandboxProtocolHandler,
@@ -50,11 +51,11 @@ export function preparePluginSandboxSession(input: {
       const shell = guest && parsePluginSandboxUrl(guest.getURL());
       const url = new URL(details.url);
       if (url.protocol === "https:") {
-        // Gen UI 只用打包资源与内联内容；MCP App 的外部资源由其声明的 CSP 约束。
+        // Gen UI 只用打包资源与内联内容；MCP App 的外部资源由其声明的 CSP 约束（shouldCancelSandboxNetworkRequest）。
         callback({
           cancel:
             shell?.kind === "shell" &&
-            input.registry.get(shell.sandboxId)?.contentKind === "gen-ui",
+            shouldCancelSandboxNetworkRequest(input.registry.get(shell.sandboxId)?.contentKind),
         });
         return;
       }

@@ -1,5 +1,6 @@
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
 import { getAppConfigDir } from "../paths.js";
+import { subscribeRecordState } from "@anet-one/shared";
 import {
   acquireANetComponentsLock,
   readANetComponentsChoices,
@@ -88,6 +89,11 @@ export interface ANetComponentsHost {
   runAutomatic(): Promise<ANetComponentsActivity | null>;
   /** 在 delayMs 后于后台运行 runAutomatic，不阻塞窗口。 */
   scheduleAutomatic(delayMs: number): void;
+  /**
+   * 「Log files」开关变化后改写已有的本机核心 LaunchAgent（docs/anet/control.rst「Records on this
+   * computer」）：关闭时标准输出与标准错误为 /dev/null。没有 LaunchAgent 或不在 macOS 时什么都不做。
+   */
+  applyLogOutput(): Promise<void>;
 }
 
 interface LoadedBundle {
@@ -657,6 +663,13 @@ export function createANetComponentsHost(
   return {
     service,
     runAutomatic,
+    applyLogOutput: async () => {
+      if (platform !== "darwin") return;
+      const carried = await carriedCoreOf(await loadBundle());
+      if (!carried) return;
+      const choices = await readANetComponentsChoices(resolveStateDir());
+      await lifecycle.applyKeepRunning(carried, choices.coreKeepRunning);
+    },
     scheduleAutomatic: (delayMs) => {
       pending = true;
       const timer = setTimeout(() => {
@@ -676,6 +689,16 @@ export function createANetComponentsService(
   const host = createANetComponentsHost(options);
   if (options.automaticRunDelayMs !== undefined)
     host.scheduleAutomatic(options.automaticRunDelayMs);
+  // 本机核心的 LaunchAgent 随「Log files」开关改写（Host 进程生命周期内常驻，不需要退订）。
+  subscribeRecordState((state, previous) => {
+    if (state.logFiles === previous.logFiles) return;
+    host.applyLogOutput().catch((error: unknown) => {
+      (options.logger ?? createServiceLogger("anet-components")).warn(
+        undefined,
+        `Local core agent not rewritten: ${String(error)}`,
+      );
+    });
+  });
   return host.service;
 }
 

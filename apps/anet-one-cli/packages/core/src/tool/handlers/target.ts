@@ -2,6 +2,7 @@
 // Goal Tool Handlers
 // ============================================================
 
+import { promptText, TOOL_GOAL_READ_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   GoalReadInputJsonSchema,
@@ -27,7 +28,9 @@ export const targetReadToolEntry: ToolEntry = {
   capability: "Read the current session goal without modifying external state",
   metadata: {
     name: "GoalRead",
-    description: "Read the current session goal and status.",
+    get description() {
+      return promptText(TOOL_GOAL_READ_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,
@@ -65,16 +68,22 @@ export const targetReadToolEntry: ToolEntry = {
 function assertTargetStore(
   context: ToolExecutionContext,
   toolName: "GoalRead",
-): asserts context is ToolExecutionContext & { sessionStore: NonNullable<ToolExecutionContext["sessionStore"]> } {
+): asserts context is ToolExecutionContext & {
+  sessionStore: NonNullable<ToolExecutionContext["sessionStore"]>;
+} {
   if (context.sessionStore) return;
 
-  throw createCoreError(CoreErrorType.ConfigurationError, `SessionStorePort is not configured for ${toolName}`, {
-    context: {
-      toolCallId: context.toolCallId,
-      toolName,
+  throw createCoreError(
+    CoreErrorType.ConfigurationError,
+    `SessionStorePort is not configured for ${toolName}`,
+    {
+      context: {
+        toolCallId: context.toolCallId,
+        toolName,
+      },
+      recoverable: false,
     },
-    recoverable: false,
-  });
+  );
 }
 
 function targetResultBudget() {

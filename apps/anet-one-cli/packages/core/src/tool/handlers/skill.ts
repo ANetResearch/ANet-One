@@ -3,6 +3,12 @@
 // ============================================================
 
 import {
+  promptText,
+  TOOL_SKILL_PROMPT,
+  TOOL_SKILL_WORKFLOW_DEFERRED_PROMPT,
+  TOOL_SKILL_WORKFLOW_DEFERRED_SUBAGENT_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   SkillInputJsonSchema,
   SkillInputSchema,
@@ -58,7 +64,7 @@ const SKILL_SUGGESTION_MAX_DISTANCE = 2;
  * 预加载，那时探针已经是 false。文字请求仍然不是激活触发条件，这里只告知、不激活。
  */
 export const DYNAMIC_WORKFLOW_TOOLS_DEFERRED_NOTICE =
-  "Note: the workflow tools (CreateWorkflow and the others this skill names) were not enabled in this session at the moment this skill was loaded, so the instructions below cannot be followed yet. Do not try to call those tools, and do not stand in for a workflow with the Agent tool. Tell the user, in the user's language, to send a message that starts with `/workflow` to enable workflows in this session; the tools appear after that.";
+  TOOL_SKILL_WORKFLOW_DEFERRED_PROMPT.defaultText;
 
 /**
  * 子 runtime 版本的提示（Agent 子代理、`/expert` 等 workflow 子会话）。修复原因（评审 CR-01）：子 runtime
@@ -67,15 +73,19 @@ export const DYNAMIC_WORKFLOW_TOOLS_DEFERRED_NOTICE =
  * 报告给父代理」，由有命令入口的父会话去转告用户。
  */
 export const DYNAMIC_WORKFLOW_TOOLS_DEFERRED_SUBAGENT_NOTICE =
-  "Note: the workflow tools (CreateWorkflow and the others this skill names) are not available in this child agent session and will not become available in it, so the instructions below cannot be followed here. Do not try to call those tools, and do not stand in for a workflow with the Agent tool. Report this limitation in your result to the parent agent: workflows can only be started from the main session, after the user sends a message there that starts with `/workflow`.";
+  TOOL_SKILL_WORKFLOW_DEFERRED_SUBAGENT_PROMPT.defaultText;
 
-/** 未激活形态 → 提示；`none` 没有提示。 */
-const DEFERRED_NOTICE_BY_DEFERRAL: Record<DynamicWorkflowToolSurfaceDeferral, string> = {
-  none: "",
-  session: DYNAMIC_WORKFLOW_TOOLS_DEFERRED_NOTICE,
-  subagent: DYNAMIC_WORKFLOW_TOOLS_DEFERRED_SUBAGENT_NOTICE,
-};
-
+/** 未激活形态 → 提示；`none` 没有提示。提示文案在读取时经提示词注册表生成。 */
+function deferredNoticeFor(deferral: DynamicWorkflowToolSurfaceDeferral): string {
+  switch (deferral) {
+    case "session":
+      return promptText(TOOL_SKILL_WORKFLOW_DEFERRED_PROMPT);
+    case "subagent":
+      return promptText(TOOL_SKILL_WORKFLOW_DEFERRED_SUBAGENT_PROMPT);
+    default:
+      return "";
+  }
+}
 /** 工具级结果预算是静态的，所以取最大的正文上限，再加外壳与较长的那段未激活提示。 */
 const MAX_SKILL_RESULT_BYTES =
   WORKFLOW_SKILL_MAX_BYTES +
@@ -128,7 +138,7 @@ export const skillHandler: ToolHandler = async (input, context) => {
   // 判据是请求里的名字，与字节上限、技能门认的是同一个；探针缺席时不加提示。
   const deferredNotice =
     skill === DYNAMIC_WORKFLOW_SKILL_NAME
-      ? DEFERRED_NOTICE_BY_DEFERRAL[context.getDynamicWorkflowToolSurfaceDeferral?.() ?? "none"]
+      ? deferredNoticeFor(context.getDynamicWorkflowToolSurfaceDeferral?.() ?? "none")
       : "";
 
   return [
@@ -217,16 +227,10 @@ export const skillToolEntry: ToolEntry = {
   capability: "Load local skill instructions into the current session context",
   metadata: {
     name: "Skill",
-    // 描述只写已支持的能力：不含 fork/后台 skill、目录作用域 skill 名。
-    description: `Invoke a skill.
-
-A skill is a packaged set of instructions the user or project has set up for a particular kind of task (deploy steps, a review checklist, a repo-specific workflow). Available skills appear in a system-reminder listing with one-line descriptions. When the task at hand is one a listed skill covers, call this tool first — the skill's instructions load into the turn for you to follow in place of your default approach. Users may also ask for one by name (\`/<name>\`, or "slash command"); that's a request to invoke it.
-
-- \`skill\`: exact name from the listing, no leading slash. Plugin skills use \`plugin:skill\`.
-- \`args\`: optional arguments to pass through.
-
-Only names from the listing (or that the user typed explicitly) are valid. Built-in CLI commands (\`/help\`, \`/clear\`, …) aren't skills. If a \`<command-name>\` block is already present this turn, the skill is loaded — follow it directly rather than calling again.
-`,
+    // 描述只写已支持的能力（见 tool.skill 的注释）。
+    get description() {
+      return promptText(TOOL_SKILL_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

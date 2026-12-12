@@ -1,3 +1,4 @@
+import { promptText, TOOL_SEND_MESSAGE_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   SEND_MESSAGE_TOOL_NAME,
@@ -13,18 +14,6 @@ import type { ToolEntry, ToolHandler, ToolInputValidationResult } from "../types
 
 const MAX_SEND_MESSAGE_MODEL_BYTES = 4096;
 const SEND_MESSAGE_INVALID_INPUT_ERROR_CODE = 9;
-
-const SEND_MESSAGE_PROVIDER_DESCRIPTION = [
-  "# SendMessage",
-  "",
-  "Send a message to another agent.",
-  "",
-  "```json",
-  '{"to": "agent_<uuid>", "summary": "assign task 1", "message": "start on task #1"}',
-  "```",
-  "",
-  "Your plain text output is NOT visible to other agents — to communicate, you MUST call this tool. Messages from agents are delivered automatically; you don't check an inbox. Refer to local agents by the `agentId` returned in the Agent spawn result. To resume a completed agent, use its `agentId`; it resumes in the background and you'll be notified when it finishes.",
-].join("\n");
 
 const SEND_MESSAGE_TOOL_OUTPUT_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -83,7 +72,9 @@ export const sendMessageToolEntry: ToolEntry = {
     shouldDefer: true,
     name: SEND_MESSAGE_TOOL_NAME,
     searchHint: "send messages to agent teammates",
-    description: SEND_MESSAGE_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_SEND_MESSAGE_PROMPT);
+    },
     // 修复原因（ZCT-2119028473032097792）：曾声明为非只读，Plan 闸门直接拒绝，父会话在 Plan 下
     // 无法唤醒已结束的子代理补发报告；Agent 已是只读。子代理的工具由子会话自己的权限模式判定，
     // 恢复时与新开用同一规则按父会话当前状态重算，所以这里与 Agent 一致声明只读。

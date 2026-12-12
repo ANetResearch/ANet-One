@@ -2444,6 +2444,15 @@ function seedE2EStartupState(specs: string[] = []) {
               anetOneInteractionBehavior: "guide",
             }
           : {}),
+        // Records on this computer（docs/anet/control.rst）：产品缺省全部关闭。E2E 依赖 worker 专属的
+        // 运行日志、用量统计与调试快照来定性失败，这里显式打开这三项（模型 I/O 记录保持产品缺省）。
+        records: {
+          logFiles: true,
+          usageRecords: true,
+          modelIo: false,
+          debugSnapshots: true,
+        },
+        recordsOffMigrationVersion: 1,
         // 「子智能体总在后台运行」产品缺省开启。既有用例的回放按旧形态录制（Agent 可前台、
         // tools 段带 run_in_background），这里统一关闭；开启形态由专门用例保留产品缺省。
         ...(workerSpecsContain(specs, AGENT_ALWAYS_BACKGROUND_SPEC)

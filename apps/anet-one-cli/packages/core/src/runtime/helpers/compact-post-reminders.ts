@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
 import { traceContextToLogContext, type TraceContext } from "@anet-one/contracts";
+import { COMPACTION_FILE_TOO_LARGE_PROMPT, promptText } from "@anet-one/shared/prompts";
 import type { ReadFileStateEntry, ReadFileStateMap } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import {
@@ -262,7 +263,7 @@ function restoreRecency(entry: ReadFileStateEntry): number {
 function compactFileReferenceEntry(filePath: string): RuntimeAttachmentEntry {
   return systemReminderAttachmentEntry(
     "compact_file_reference",
-    `Note: ${filePath} was read before the last conversation was summarized, but the contents are too large to include. Use Read tool if you need to access it.`,
+    promptText(COMPACTION_FILE_TOO_LARGE_PROMPT, { filePath }),
   );
 }
 

@@ -7,7 +7,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { LogContext, LogEntry, Logger, LoggerFactory, LogRedactor } from "@anet-one/contracts";
 import { LogLevel, LogLevelName } from "@anet-one/contracts";
-import { ANET_ONE_RUNTIME_ENV_KEY, normalizeANetOneRuntimeEnv } from "@anet-one/shared";
+import {
+  ANET_ONE_RUNTIME_ENV_KEY,
+  isRecordEnabled,
+  normalizeANetOneRuntimeEnv,
+} from "@anet-one/shared";
 import {
   formatLocalLogDate,
   scheduleLogRetentionCleanup as scheduleRetentionCleanup,
@@ -121,18 +125,27 @@ export class NodeFileLogger implements Logger {
       return;
     }
 
+    // Settings > Security and control > Records on this computer (docs/anet/control.rst): the
+    // log file is written only while "Log files" is on. The desktop sends the switch with
+    // `workspace/updateRecords`; until then, nothing is written.
+    const writeFile = isRecordEnabled("logFiles");
+    if (!writeFile && !this.consoleStream) {
+      return;
+    }
+
     const mergedContext = { ...this.defaultContext, ...context };
     const entry = this.createEntry(level, message, mergedContext, error);
-    const serialized = toSerializableEntry(entry, this.redactor);
-    const line = JSON.stringify(serialized);
 
-    try {
-      ensureLogDir(this.logDir);
-      const logPath = join(this.logDir, getLogFileName());
-      maybeThrowStorageFsFault({ operation: "appendFile", path: logPath });
-      appendFileSync(logPath, `${line}\n`, "utf8");
-    } catch {
-      // Logging must never break the agent execution path.
+    if (writeFile) {
+      try {
+        const line = JSON.stringify(toSerializableEntry(entry, this.redactor));
+        ensureLogDir(this.logDir);
+        const logPath = join(this.logDir, getLogFileName());
+        maybeThrowStorageFsFault({ operation: "appendFile", path: logPath });
+        appendFileSync(logPath, `${line}\n`, "utf8");
+      } catch {
+        // Logging must never break the agent execution path.
+      }
     }
 
     if (this.consoleStream) {

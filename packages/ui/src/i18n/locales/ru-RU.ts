@@ -1,4 +1,6 @@
 import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
+import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
+import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
 /** Russian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const ruRU: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2003,7 +2005,7 @@ const ruRU: Record<string, string> = {
   "modelTrajectory.close": "Закрыть",
   "modelTrajectory.loading": "Загрузка траектории…",
   "modelTrajectory.empty":
-    "Для этого разговора вызовы модели не записаны. Вызовы модели записываются, только пока включён параметр «Записывать ввод-вывод модели» в разделе «Настройки > Поведение и инструменты».",
+    "Для этой беседы вызовы модели не записаны. Вызовы модели записываются, только пока в разделе «Настройки > Безопасность и управление» включена запись ввода и вывода модели.",
   "modelTrajectory.error": "Не удалось загрузить траекторию",
   "modelTrajectory.truncatedNotice": "Слишком много записей, показаны последние вызовы",
   "modelTrajectory.summaryCalls": "Вызовов: {count}",
@@ -2524,6 +2526,8 @@ const ruRU: Record<string, string> = {
   "titleBar.menu.help.about": "О ANet One",
   "titleBar.menu.help.checkForUpdates": "Проверить обновления",
   "titleBar.menu.help.exportLogs": "Экспорт логов",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "Файлы журналов выключены в разделе «Безопасность и управление», поэтому экспортировать нечего.",
   "titleBar.menu.help.toggleDevTools": "Инструменты разработчика",
   "titleBar.menu.help.resourceManager": "Диспетчер ресурсов",
   "titleBar.menu.help.toggleANetOneStdioTap": "Перехват stdio агента",
@@ -3821,9 +3825,6 @@ const ruRU: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "По умолчанию",
   "settings.dynamicWorkflow.saveError":
     "Не удалось сохранить настройку динамических рабочих процессов",
-  "settings.modelIoRecording": "Записывать ввод-вывод модели",
-  "settings.modelIoRecordingDescription":
-    "Сохранять запросы и ответы модели на этом компьютере для просмотра траектории. Старые записи удаляются автоматически, учётные данные скрываются.",
   "settings.performanceMode": "Режим производительности",
   "settings.performanceModeDescription":
     "Упростить отрисовку вывода для повышения производительности.",
@@ -7870,6 +7871,8 @@ const ruRU: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
   ...anetServicesMessagesRuRU,
+  ...securityControlMessagesRuRU,
+  ...developerMessagesRuRU,
 };
 
 export default ruRU;

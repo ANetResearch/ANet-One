@@ -170,6 +170,13 @@ export function createDesktopPlatform(options: {
       window.anetone.onDesktopZoomLevelChanged?.(handler) ?? (() => {}),
     onTaskNotificationClick: (handler) => window.anetone.onTaskNotificationClick(handler),
     exportLogs: () => window.anetone.exportLogs(),
+    clearLocalRecords: (id) => window.anetone.clearLocalRecords(id),
+    promptOverrides: {
+      list: () => window.anetone.promptOverridesList(),
+      save: (id, text) => window.anetone.promptOverridesSave(id, text),
+      restore: (id) => window.anetone.promptOverridesRestore(id),
+      restoreAll: () => window.anetone.promptOverridesRestoreAll(),
+    },
     onUpdateReady: (callback) => window.anetone.onUpdateReady(callback),
     onUpdateCheckResult: (callback) => window.anetone.onUpdateCheckResult(callback),
     onUpdateStateChanged: (callback) =>

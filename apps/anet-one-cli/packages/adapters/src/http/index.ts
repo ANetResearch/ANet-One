@@ -14,6 +14,7 @@ import {
   type HttpClientResponse,
   type HttpClientRunOptions,
 } from "@anet-one/contracts";
+import { isProtectionEnabled } from "@anet-one/shared";
 import {
   loadTlsCaCertificates,
   resolveProxyForRequest,
@@ -65,8 +66,9 @@ export class NodeHttpClientAdapter implements HttpClientPort {
       httpProxy: this.options.proxyUrl,
       noProxy: this.options.noProxy,
     });
+    // Security and control「Private-network protection」关闭时不做公网出站的 DNS 判定（docs/anet/control.rst）。
     const publicDnsLookup =
-      request.egressPolicy === "public"
+      request.egressPolicy === "public" && isProtectionEnabled("privateNetworkGuard")
         ? (this.options.dnsLookup ?? defaultPublicDnsLookup())
         : undefined;
     const tlsCaCertificates = this.resolveTlsCaCertificates();

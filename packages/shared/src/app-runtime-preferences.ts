@@ -14,7 +14,6 @@ export const ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV = "ANET_ONE_E2E_ASK_USER_QUES
 export const appRuntimePreferencesChangedBroadcastPayloadSchema = z
   .object({
     askUserQuestionAutoResolutionEnabled: z.boolean(),
-    modelIoRecordingEnabled: z.boolean().default(false),
     pluginAutoRecommendationEnabled: z.boolean().default(false),
   })
   .strict();

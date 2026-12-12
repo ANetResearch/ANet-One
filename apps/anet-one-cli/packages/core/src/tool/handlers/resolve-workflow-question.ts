@@ -10,6 +10,7 @@
 // 判别键与文案分开维护则两处迟早会说不同的话，而这里的读者是模型——它读到的就是它的下一步。
 // 因此本文件的三个拒绝分支只负责挑一个稳定的 errorCode，不重写一个字。
 
+import { promptText, TOOL_RESOLVE_WORKFLOW_QUESTION_PROMPT } from "@anet-one/shared/prompts";
 import {
   RESOLVE_WORKFLOW_QUESTION_TOOL_NAME,
   ResolveWorkflowQuestionInputJsonSchema,
@@ -20,12 +21,7 @@ import {
   type ResolveWorkflowQuestionInput,
   type ResolveWorkflowQuestionOutput,
 } from "@anet-one/contracts";
-import type {
-  ToolEntry,
-  ToolExecutionContext,
-  ToolHandler,
-  ToolHandlerFailure,
-} from "../types.js";
+import type { ToolEntry, ToolExecutionContext, ToolHandler, ToolHandlerFailure } from "../types.js";
 
 const RESOLVE_WORKFLOW_QUESTION_TIMEOUT_MS = 15_000;
 /** 输出只有一段确认文案，24k 绰绰有余（照 ResumeWorkflowRun）。 */
@@ -42,15 +38,6 @@ const RESOLVE_WORKFLOW_QUESTION_ERROR_CODE = {
   ALREADY_RESOLVED: 23,
   RUN_NOT_IN_FLIGHT: 24,
 } as const;
-
-const RESOLVE_WORKFLOW_QUESTION_DESCRIPTION = [
-  "Answers a blocking question that a subagent escalated from inside a RUNNING dynamic-workflow run.",
-  "",
-  "- Takes question_id — the ID from the escalation notification (it looks like `dwfq-...`). If that notification was lost, GetWorkflowRun lists the questions a run still owes an answer to.",
-  "- The run keeps running the whole time: only the subagent that asked is parked on its call, while every other subagent and the script's control flow keep going. Your answer becomes that call's result verbatim and the subagent continues from there.",
-  "- Answer directly and actionably. If you are not sure, look at the run first with GetWorkflowRun, or ask the user with AskUserQuestion, then come back and answer — nothing answers on your behalf, and the subagent waits indefinitely.",
-  "- If the question reveals the SCRIPT is structurally broken (a broken gate, wrong control flow), a sentence cannot fix that: cancel the run and continue with a revised script via CreateWorkflow's `resume_from`.",
-].join("\n");
 
 /**
  * 「本会话没有应答能力」。端口缺席（journal 不可用 → run service 整个不构造）与方法缺席
@@ -101,9 +88,7 @@ const resolveWorkflowQuestionHandler: ToolHandler = async (
   input,
   context: ToolExecutionContext,
 ) => {
-  const parsed = ResolveWorkflowQuestionInputSchema.parse(
-    input,
-  ) as ResolveWorkflowQuestionInput;
+  const parsed = ResolveWorkflowQuestionInputSchema.parse(input) as ResolveWorkflowQuestionInput;
 
   const port = context.dynamicWorkflowRunPort;
   if (port === undefined || typeof port.resolveQuestion !== "function") {
@@ -134,7 +119,9 @@ export const resolveWorkflowQuestionToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: RESOLVE_WORKFLOW_QUESTION_TOOL_NAME,
-    description: RESOLVE_WORKFLOW_QUESTION_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_RESOLVE_WORKFLOW_QUESTION_PROMPT);
+    },
     // 作答会让一个停驻的 actor 带着这段文字继续干活——不是只读。
     readOnly: false,
     destructive: false,

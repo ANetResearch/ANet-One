@@ -1,5 +1,7 @@
 import { completeNewModelSelection } from "@anet-one/provider";
 import { useSubagents } from "@/hooks/useSubagents.js";
+import { useProtectionEnabled } from "@/hooks/useProtectionEnabled.js";
+import { isShareDisclosureSatisfied } from "@/v4/conversationShareDisclosure.js";
 import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentationCapabilities.js";
 import { V4_PRIMARY_PANE_ID } from "@/v4/paneLayoutStore.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
@@ -712,7 +714,12 @@ export function SessionPane({
   );
   const shareDock = shareDockState ?? DEFAULT_CONVERSATION_SHARE_DOCK_STATE;
   const shareTitle = shareDock.title ?? snapshot?.meta.title?.trim() ?? sessionId ?? "";
-  const shareDisclosureAccepted = shareDock.disclosureAccepted;
+  // Settings > Security and control「Confirmation before publishing」关闭时不要求勾选隐私确认（docs/anet/control.rst）。
+  const shareConfirmationRequired = useProtectionEnabled("shareConfirmation");
+  const shareDisclosureAccepted = isShareDisclosureSatisfied(
+    shareDock.disclosureAccepted,
+    shareConfirmationRequired,
+  );
   const sharePublishing = shareDock.publishing;
   const shareProgress = shareDock.progress;
   const shareCompletedArtifacts = shareDock.completedArtifacts;
@@ -5385,6 +5392,7 @@ export function SessionPane({
         onDeselectTurn={handleDeselectShareTurn}
         onTitleChange={handleShareTitleChange}
         onAccessModeChange={handleShareAccessModeChange}
+        disclosureRequired={shareConfirmationRequired}
         disclosureAccepted={shareDisclosureAccepted}
         onDisclosureAcceptedChange={handleShareDisclosureAcceptedChange}
         onCancel={handleShareCancel}

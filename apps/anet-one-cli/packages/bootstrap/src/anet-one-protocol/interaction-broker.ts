@@ -51,7 +51,7 @@ import {
   SESSION_ALLOW_PERMISSION_OPTION_KIND,
   toLegacyPermissionOptionsPolicy,
   buildPermissionDeniedContent,
-  PERMISSION_DENIED_BY_USER_CONTENT,
+  permissionDeniedByUserContent,
 } from "./permission-options.js";
 import { withWorkflowSettingsAdjustment } from "./workflow-settings-answer.js";
 
@@ -180,7 +180,7 @@ async function requestPermission(
     // 兼容原因：legacy 客户端允许省略 reason；普通用户拒绝仍需向模型明确工具未执行，
     // 否则 core 会回退为通用的 `Permission denied for <tool>`，无法阻止绕过式尝试。
     ...(response.decision === "deny" && !response.reason?.trim()
-      ? { reason: PERMISSION_DENIED_BY_USER_CONTENT }
+      ? { reason: permissionDeniedByUserContent() }
       : {}),
     resolvedAt: new Date(),
   };

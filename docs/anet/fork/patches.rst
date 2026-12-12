@@ -375,3 +375,28 @@ Current patches
        as they now stand.
    * - ``0083-release-4.6.0.patch``
      - Version 4.6.0, release notes, third-party notices regenerated.
+   * - ``0084-protection-switches.patch``
+     - Every protection is a switch under Settings > Security and control, on by
+       default, with the master switch Full control; the command-line agent
+       receives the switches from the desktop; the phone cannot change them
+       (:doc:`../control`).
+   * - ``0085-configuration-protection.patch``
+     - Agent writes to ANet One's own configuration and data directories always
+       ask for confirmation while the configuration protection is on.
+   * - ``0086-local-records-off.patch``
+     - Log files, usage records, the model input and output record and session
+       debug snapshots are kept only when turned on (off for new installations
+       and after the upgrade); the ``x-request-id`` header, startup timing lines
+       and the startup disk sampler are removed.
+   * - ``0087-prompt-registry.patch``
+     - Every prompt the application sends to a model is read through one
+       registry (405 entries) with its default text unchanged; golden tests
+       hold the defaults byte for byte.
+   * - ``0088-developer-mode.patch``
+     - Developer mode (off by default, desktop only) with a risk confirmation and
+       the Developer > Prompts page: overrides are files under the configuration
+       directory, validated for placeholders, and apply from the next request
+       (:doc:`../developer-mode`).
+   * - ``0089-release-4.7.0.patch``
+     - Version 4.7.0 (carries ANet Inbox 0.2.0), release notes, third-party
+       inventory.

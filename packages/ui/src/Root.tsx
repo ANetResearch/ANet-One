@@ -99,6 +99,8 @@ import { RootStartupLoading } from "@/root/RootStartupLoading.js";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { useFirstRunProviderSetup } from "@/root/useFirstRunProviderSetup.js";
 import { useSettings } from "@/hooks/useSettingService.js";
+import { applyRendererProtectionSettings } from "@/hooks/useProtectionEnabled.js";
+import { applyRendererRecordSettings } from "@/hooks/useRecordEnabled.js";
 import { CLOSE_ACTIVE_CONTEXT_REQUEST_EVENT } from "@/lib/closeActiveContext.js";
 import { AssistantCodeCommentFeatureProvider } from "@/AssistantCodeCommentFeatureProvider.js";
 import { useSourceServerUpdateNotifications } from "@/root/sourceServerUpdateNotifications.js";
@@ -317,6 +319,13 @@ function RootInner({
     services.anetOneAgentService,
   ]);
 
+  // Settings > Security and control：本窗口的保护状态与本机记录开关来自本机设置（docs/anet/control.rst）。
+  useEffect(() => {
+    if (!appSettings) return;
+    applyRendererProtectionSettings(appSettings.protections);
+    applyRendererRecordSettings(appSettings.records);
+  }, [appSettings]);
+
   useEffect(() => {
     if (!appSettings) {
       return;
@@ -325,7 +334,6 @@ function RootInner({
       .syncAppRuntimePreferences({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
-        modelIoRecordingEnabled: appSettings.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
@@ -335,7 +343,6 @@ function RootInner({
       .syncAppRuntimePreferences({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
-        modelIoRecordingEnabled: appSettings.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
@@ -343,7 +350,6 @@ function RootInner({
       });
   }, [
     appSettings?.askUserQuestionAutoResolutionEnabled,
-    appSettings?.modelIoRecordingEnabled,
     appSettings?.pluginAutoRecommendationEnabled,
     services.botsService,
     services.anetOneAgentService,

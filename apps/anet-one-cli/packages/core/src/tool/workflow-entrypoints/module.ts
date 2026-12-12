@@ -4,7 +4,7 @@
  */
 export const workflowToolEntrypointsModule = {
   id: "workflow-tool-entrypoints",
-  requires: ["anet-one-cli"],
+  requires: ["anet-one-cli", "shared"],
   provides: ["workflow-tool-entrypoints"],
   publicEntrypoints: [
     "../handlers/amend-workflow.ts",

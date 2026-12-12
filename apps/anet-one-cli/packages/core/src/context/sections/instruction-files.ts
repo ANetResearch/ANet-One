@@ -4,14 +4,27 @@
 
 import { createHash } from "node:crypto";
 
+import {
+  CONTEXT_INSTRUCTIONS_CHANGED_PROMPT,
+  CONTEXT_INSTRUCTIONS_FILE_PROMPT,
+  CONTEXT_INSTRUCTIONS_PREAMBLE_PROMPT,
+  CONTEXT_INSTRUCTIONS_REASON_COMPACTION_PROMPT,
+  CONTEXT_INSTRUCTIONS_REASON_SESSION_START_PROMPT,
+  CONTEXT_INSTRUCTIONS_REMOVED_PROMPT,
+  CONTEXT_INSTRUCTIONS_REREAD_PROMPT,
+  promptText,
+  type PromptDefinition,
+} from "@anet-one/shared/prompts";
 import type {
   InstructionAnnouncement,
   InstructionFile,
   InstructionRefreshReason,
 } from "../types.js";
 
-export const INSTRUCTIONS_PREAMBLE =
-  "Codebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.";
+/** 默认写法的 preamble（不含用户覆盖）；公告正文由 renderInstructionAnnouncement 在构建时读取。 */
+export const INSTRUCTIONS_PREAMBLE = CONTEXT_INSTRUCTIONS_PREAMBLE_PROMPT.defaultText;
+
+// 文件类型标签同时是旧公告的解析键（LEGACY_HEADING），不进 registry。
 
 export const INSTRUCTION_TYPE_PROJECT = "project instructions, checked into the codebase";
 export const INSTRUCTION_TYPE_USER = "user's private global instructions for all projects";
@@ -23,18 +36,22 @@ const INSTRUCTION_TYPES = [
   INSTRUCTION_TYPE_AUTO_MEMORY,
 ] as const;
 
-const REFRESH_REASON_TEXT: Record<InstructionRefreshReason, string> = {
-  session_start: "when this session started",
-  compaction: "after the conversation was compacted",
+const REFRESH_REASON_TEXT: Record<InstructionRefreshReason, PromptDefinition<never>> = {
+  session_start: CONTEXT_INSTRUCTIONS_REASON_SESSION_START_PROMPT,
+  compaction: CONTEXT_INSTRUCTIONS_REASON_COMPACTION_PROMPT,
 };
 
 export function renderInstructionFile(file: InstructionFile): string {
-  return `Contents of ${file.path} (${file.type}):\n\n${file.body}`;
+  return promptText(CONTEXT_INSTRUCTIONS_FILE_PROMPT, {
+    path: file.path,
+    type: file.type,
+    body: file.body,
+  });
 }
 
 /** 完整公告：preamble 加全部文件块。 */
 export function renderInstructionAnnouncement(files: readonly InstructionFile[]): string {
-  return `${INSTRUCTIONS_PREAMBLE}\n\n${files.map(renderInstructionFile).join("\n\n")}`;
+  return `${promptText(CONTEXT_INSTRUCTIONS_PREAMBLE_PROMPT)}\n\n${files.map(renderInstructionFile).join("\n\n")}`;
 }
 
 /**
@@ -46,12 +63,15 @@ export function renderInstructionDelta(
   removed: readonly string[],
   reason: InstructionRefreshReason,
 ): string {
-  const reread = `Instruction files were re-read ${REFRESH_REASON_TEXT[reason]}`;
+  const reasonText = promptText(REFRESH_REASON_TEXT[reason]);
   const head =
     changed.length > 0
-      ? `${reread}; these differ from their earlier copies — each replaces its earlier copy, and the instructions preamble above still applies:\n\n${changed.map(renderInstructionFile).join("\n\n")}`
-      : `${reread}.`;
-  return [head, ...removed.map((path) => `Instructions no longer present: ${path}`)].join("\n\n");
+      ? `${promptText(CONTEXT_INSTRUCTIONS_CHANGED_PROMPT, { reason: reasonText })}\n\n${changed.map(renderInstructionFile).join("\n\n")}`
+      : promptText(CONTEXT_INSTRUCTIONS_REREAD_PROMPT, { reason: reasonText });
+  return [
+    head,
+    ...removed.map((path) => promptText(CONTEXT_INSTRUCTIONS_REMOVED_PROMPT, { path })),
+  ].join("\n\n");
 }
 
 /**

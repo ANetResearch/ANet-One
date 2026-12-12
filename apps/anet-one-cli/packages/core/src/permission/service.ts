@@ -18,7 +18,12 @@ import {
   type RiskLevel,
   type ToolPermissionSpec,
 } from "@anet-one/contracts";
-import { OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@anet-one/shared";
+import { isProtectionEnabled, OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@anet-one/shared";
+import {
+  resolveConfigurationPathRoots,
+  targetsConfiguration,
+  type ConfigurationPathRoots,
+} from "./configuration-paths.js";
 import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
 import { webFetchRuleSubjects, wildcardToRegExp } from "./rule-matching.js";
 import { isPreapprovedWorkflowDraftWrite } from "./workflow-draft-path.js";
@@ -32,6 +37,23 @@ import type { ToolPermissionRulePolicy } from "../tool/types.js";
 
 /** 草稿免确认的规则号。 */
 const WORKFLOW_DRAFT_PREAPPROVED_RULE_ID = "tool.workflowDraft.preapproved";
+
+/**
+ * Settings > Security and control「Permission prompts」关闭（docs/anet/control.rst）：任何模式下需要
+ * 询问的调用直接放行。向用户提问的工具（AskUserQuestion 等）不是权限询问，照常等待回答；拒绝（Plan
+ * 的只读限制、禁用工具、项目 deny 规则）不受影响。
+ */
+export const PERMISSION_PROMPTS_OFF_RULE_ID = "protection.permissionPrompts.off";
+const USER_INTERACTION_RULE_ID = "tool.userInteraction";
+
+/**
+ * Settings > Security and control「Configuration protection」（docs/anet/control.rst）：写入、编辑、
+ * 移动或删除 ANet One 配置与数据目录（setting.json 所在的 v2 目录、Agent 配置、个人指令）的调用
+ * 在任何模式下都单次确认，读取不受影响。判定见 configuration-paths.ts。拒绝仍优先；
+ * 该确认不提供始终允许，PreToolUse 与 PermissionRequest hook 也不能代答（approvalMode user-once）。
+ * 它独立于「Permission prompts」：那个开关关闭时，这项确认仍然询问。
+ */
+export const CONFIGURATION_PROTECTION_RULE_ID = "protection.configurationProtection";
 
 /**
  * `disallowedTools` 拒绝整个工具时模型看到的文字（2026-11-14，原来是 `Tool X is explicitly disallowed`）。
@@ -115,6 +137,68 @@ export class PermissionService {
     projectRules?: PermissionRuleset | null,
     rulePolicy?: ToolPermissionRulePolicy,
   ): PermissionDecisionResult {
+    const decision = this.decidePermission(context, toolCapability, projectRules, rulePolicy);
+    if (decision.decision !== "deny") {
+      const configurationAsk = this.checkConfigurationProtection(context, toolCapability);
+      if (configurationAsk) return configurationAsk;
+    }
+    if (
+      decision.decision !== "ask" ||
+      decision.ruleId === USER_INTERACTION_RULE_ID ||
+      isProtectionEnabled("permissionPrompts")
+    ) {
+      return decision;
+    }
+    const { approvalMode: _approvalMode, optionsPolicy: _optionsPolicy, ...rest } = decision;
+    return {
+      ...rest,
+      decision: "allow",
+      allowed: true,
+      escalated: false,
+      ruleId: PERMISSION_PROMPTS_OFF_RULE_ID,
+      reason: "Permission prompts are turned off in Security and control",
+    };
+  }
+
+  /**
+   * 「Configuration protection」开启且调用会改动受保护位置时返回单次确认；否则 undefined。
+   * 只看会改动文件的调用：解析为只读（如只读 Bash 命令）的调用不受影响。
+   */
+  private checkConfigurationProtection(
+    context: PermissionContext,
+    toolCapability?: PermissionToolCapability,
+  ): PermissionDecisionResult | undefined {
+    if (!isProtectionEnabled("configurationProtection")) return undefined;
+    const capability = this.resolveCapability(context, toolCapability);
+    if (capability.readOnly && !capability.destructive) return undefined;
+    const roots = this.config.configurationPathRoots ?? resolveConfigurationPathRoots();
+    if (
+      !targetsConfiguration({
+        input: context.input,
+        roots,
+        toolName: context.toolName,
+        workingDirectory: context.workingDirectory,
+      })
+    ) {
+      return undefined;
+    }
+    return {
+      ...this.ask(
+        context,
+        capability,
+        CONFIGURATION_PROTECTION_RULE_ID,
+        "This change affects ANet One's own configuration and requires your approval",
+      ),
+      approvalMode: "user-once",
+    };
+  }
+
+  private decidePermission(
+    context: PermissionContext,
+    toolCapability?: PermissionToolCapability,
+    projectRules?: PermissionRuleset | null,
+    rulePolicy?: ToolPermissionRulePolicy,
+  ): PermissionDecisionResult {
     const capability = this.resolveCapability(context, toolCapability);
     const planModeTransition = resolvePlanModeTransitionPermission(context);
 
@@ -137,7 +221,7 @@ export class PermissionService {
       return this.ask(
         context,
         capability,
-        "tool.userInteraction",
+        USER_INTERACTION_RULE_ID,
         `Tool ${context.toolName} requires user interaction`,
       );
     }
@@ -583,7 +667,9 @@ export class PermissionService {
       );
     }
 
-    if (capability.riskLevel === "critical") {
+    // Security and control「Risk classification」关闭时，风险等级不再单独要求确认，按副作用规则判定。
+    const riskConfirmation = isProtectionEnabled("riskConfirmation");
+    if (riskConfirmation && capability.riskLevel === "critical") {
       return this.ask(
         context,
         capability,
@@ -592,7 +678,7 @@ export class PermissionService {
       );
     }
 
-    if (capability.riskLevel === "high" && !this.config.autoApproveHighRisk) {
+    if (riskConfirmation && capability.riskLevel === "high" && !this.config.autoApproveHighRisk) {
       return this.ask(
         context,
         capability,
@@ -802,6 +888,8 @@ export interface PermissionConfig {
   disallowedTools: Set<string>;
   autoApproveHighRisk: boolean;
   allowMediumRiskInAutoMode: boolean;
+  /** Configuration protection 的受保护位置；缺席时按本进程环境解析（测试注入固定目录）。 */
+  configurationPathRoots?: ConfigurationPathRoots;
 }
 
 export const defaultPermissionConfig: PermissionConfig = {

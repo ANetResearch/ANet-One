@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
 import { isAbsolute } from "node:path";
-import { readANetOneStdioTapDevState } from "@anet-one/services/node";
+import { clearLocalRecords, readANetOneStdioTapDevState } from "@anet-one/services/node";
 import {
   DesktopCommandIds,
   appSettingsPatchSchema,
@@ -32,6 +32,7 @@ import {
   type ConfirmExecutableFileOpen,
 } from "@desktop/main/file-open-apps/index.js";
 import type { FileApplicationTarget } from "@anet-one/shared";
+import { recordIdSchema, type ClearLocalRecordsResponse } from "@anet-one/shared";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
 import { openInEditor } from "./openInEditor.js";
@@ -76,6 +77,8 @@ export function registerPlatformIpcHandlers(options: {
     warn: (...args: unknown[]) => void;
   };
   applyApplicationLocale: (locale: Locale) => Promise<void>;
+  /** Records on this computer：删除前重新读取开关，确保关闭后本进程不再写入。 */
+  refreshRecordState?: () => Promise<void>;
   updateDataBaseDir: (win: BrowserWindow, dataBaseDir: string | undefined) => Promise<void>;
   /** 系统关联应用打开可执行类文件前的用户确认（见 file-open-apps/executableOpenGuard）。 */
   confirmExecutableFileOpen: ConfirmExecutableFileOpen;
@@ -475,6 +478,26 @@ export function registerPlatformIpcHandlers(options: {
     (_event, request: string | ApplicationIconRequest) => getApplicationIcon(request),
   );
   ipcMain.handle(PlatformChannels.ExportLogs, () => exportLogs());
+  // Records on this computer（docs/anet/control.rst）：设置页关闭开关并选择删除时调用；只删除该开关的数据。
+  ipcMain.handle(
+    PlatformChannels.ClearLocalRecords,
+    async (_event, id: unknown): Promise<ClearLocalRecordsResponse> => {
+      const parsed = recordIdSchema.safeParse(id);
+      if (!parsed.success) return { success: false, error: "invalid-record" };
+      try {
+        // 先确认开关已关闭（设置页先保存再删除），删除后不留下新写的一行。
+        await options.refreshRecordState?.();
+        const result = await clearLocalRecords(parsed.data);
+        return {
+          success: true,
+          removedFiles: result.removedFiles,
+          clearedRows: result.clearedRows,
+        };
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+  );
   ipcMain.handle(
     PlatformChannels.OpenInEditor,
     (_event, payload: { editorId: string; path: string; options?: OpenInEditorOptions }) =>

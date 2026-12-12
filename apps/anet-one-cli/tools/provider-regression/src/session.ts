@@ -100,7 +100,6 @@ export async function executeSessionCase(input: {
       sourceTitle: "electron",
       providerRegistry: input.registry,
       modelAdapter: input.adapter,
-      modelIoRecordingEnabled: false,
       runtimeConfig: {
         workingDirectory: directory,
         modelSelection: {

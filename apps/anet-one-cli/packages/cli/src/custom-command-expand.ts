@@ -1,4 +1,10 @@
 import { handOffCustomCommandShellBlocks } from "@anet-one/contracts";
+import {
+  PLATFORM_COMMAND_CUSTOM_ARGUMENTS_PROMPT,
+  PLATFORM_COMMAND_CUSTOM_HEADER_PROMPT,
+  PLATFORM_COMMAND_CUSTOM_SKILLS_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 
 interface CliCustomCommandContent {
   content: string;
@@ -39,14 +45,17 @@ export function expandCliCustomCommandPrompt(input: {
   });
 
   if (args.length > 0 && !usedArgumentsPlaceholder) {
-    body = `${body.trimEnd()}\n\nUser arguments:\n${args}`;
+    body = `${body.trimEnd()}\n\n${promptText(PLATFORM_COMMAND_CUSTOM_ARGUMENTS_PROMPT, { arguments: args })}`;
   }
 
   return {
     argumentCount: positional.length,
     prompt: [
-      `Run custom command /${input.command.metadata.name}.`,
-      `Command source: ${input.command.metadata.scope}/${input.command.metadata.source}.`,
+      promptText(PLATFORM_COMMAND_CUSTOM_HEADER_PROMPT, {
+        name: input.command.metadata.name,
+        scope: input.command.metadata.scope,
+        source: input.command.metadata.source,
+      }),
       ...formatCommandSkillInstructions(input.command.metadata.skills ?? []),
       "",
       body.trim(),
@@ -58,10 +67,7 @@ export function expandCliCustomCommandPrompt(input: {
 function formatCommandSkillInstructions(skills: string[]): string[] {
   if (skills.length === 0) return [];
   const names = skills.map((skill) => `\`${skill}\``).join(", ");
-  return [
-    `Required skills: ${names}.`,
-    `Before following the command body, call the Skill tool for ${names}.`,
-  ];
+  return [promptText(PLATFORM_COMMAND_CUSTOM_SKILLS_PROMPT, { skills: names })];
 }
 
 function splitCliCustomCommandArguments(input: string): string[] {

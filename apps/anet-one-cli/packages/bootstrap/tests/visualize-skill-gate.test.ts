@@ -4,14 +4,12 @@ import { join } from "node:path";
 import { createConfig } from "@anet-one/adapters/config";
 import { createNodeSkillAdapter } from "@anet-one/adapters/skills";
 import { createSqliteSessionStore } from "@anet-one/adapters/storage";
-import type { Logger } from "@anet-one/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWorkflowChildSkillPort } from "../src/app/script-workflow-child-runtime.js";
 import { resolveStartupPlugins } from "../src/app/startup-marks.js";
 import type { ANetOneApp, ANetOneAppOptions } from "../src/app/types.js";
 import { setANetOnePluginEnabled } from "../src/plugins.js";
 import { inspectANetOneSkill, listANetOneSkills } from "../src/skills.js";
-import { StartupTimer } from "../src/startup-logging.js";
 import { getSkillReferenceCatalog } from "../src/anet-one-protocol/skill-reference-catalog.js";
 import type { ANetOneProtocolAgentServerContext } from "../src/anet-one-protocol/server-types.js";
 import { createWorkspaceANetOneApp } from "../src/anet-one-protocol/workspace-model-runtime.js";
@@ -19,12 +17,6 @@ import { createRegistryBackedTestApp } from "./helpers/registry-backed-test-app.
 
 const VISUALIZE_PLUGIN_ID = "visualize@anet-one-plugins-official";
 const VISUALIZE_SKILL = "visualize:visualize";
-const logger = {
-  debug() {},
-  info() {},
-  warn() {},
-  error() {},
-} as unknown as Logger;
 
 describe("visualize protocol-only skill discovery", () => {
   let root: string;
@@ -115,7 +107,6 @@ describe("visualize protocol-only skill discovery", () => {
         configResult,
         env,
         options: appOptions,
-        startupTimer: new StartupTimer(logger, {}),
         workingDirectory: root,
       });
       const parentPort = createNodeSkillAdapter({ extraResolvedRoots: plugins.skillRoots });

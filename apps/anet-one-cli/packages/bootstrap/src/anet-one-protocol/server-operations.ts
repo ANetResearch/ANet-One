@@ -3967,7 +3967,6 @@ async function createRecord(
     sessionStore: context.deps.sessionStore,
     traceContext,
     version: context.deps.version,
-    modelIoRecordingEnabled: context.appRuntimePreferences.modelIoRecordingEnabled,
   });
   const now = Date.now();
   const record: ANetOneProtocolSessionRecord = {

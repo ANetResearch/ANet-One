@@ -4,39 +4,32 @@
 
 import type { ContextSection, EnvInfo } from "../types.js";
 import { WINDOWS_CMD_SHELL_DISPLAY_NAME, type Model } from "@anet-one/contracts";
+import {
+  CONTEXT_DESKTOP_LEFT_PROMPT,
+  CONTEXT_ENVIRONMENT_CMD_SHELL_PROMPT,
+  CONTEXT_ENVIRONMENT_PROMPT,
+  CONTEXT_GIT_BRANCH_PROMPT,
+  CONTEXT_GIT_MAIN_BRANCH_PROMPT,
+  CONTEXT_GIT_STATUS_PROMPT,
+  CONTEXT_GIT_USER_PROMPT,
+  CONTEXT_MODEL_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { estimateTokens } from "../utils.js";
 import { buildDesktopContextContent } from "./desktop.js";
 
-const ENVIRONMENT_HEADING = "# Environment";
+// 完整环境块、cmd.exe 规则（含其修复原因）、git 快照与模型身份的文字见 registry 的 context.* 条目；
+// 下面的标签只用于逐行的环境更新与完整块里可选的行。
 const ENVIRONMENT_UPDATE_HEADING = "# Environment update";
-// 修复原因：Windows 上 Bash 工具实际由 cmd.exe 执行，但工具名与描述都说 bash，模型照 bash 写命令
-// （冻结重放 36–42% 的下一步用了 cmd 不认的 Unix 命令）。Shell 为 cmd.exe 时把这段放进 Shell 行括号，
-// 完整块与换入 cmd.exe 的 update 都是。实验验证的是中文原文放在标题前（降到 1.3%，保留集 0.3%）；
-// 英文译文与放进括号都是产品决定，未经实验；改字需重新验证。
-const CMD_SHELL_RULE =
-  "Bash tool commands are parsed by cmd.exe. Do not use Unix commands such as ls, cat, head, tail, grep, or wc; prefer the dedicated file tools for listing directories and reading files, and use dir, type, or findstr when you need a shell command.";
 const WORKING_DIRECTORY_LABEL = "Primary working directory";
 const ADDITIONAL_DIRECTORIES_LABEL = "Additional working directories";
 const ADDITIONAL_DIRECTORIES_ADDED_LABEL = "Additional working directories added";
 const ADDITIONAL_DIRECTORIES_REMOVED_LABEL = "Additional working directories removed";
 const VISUALIZATION_DIRECTORY_LABEL = "Visualization directory for this session";
 const IS_GIT_REPOSITORY_LABEL = "Is a git repository";
-const PLATFORM_LABEL = "Platform";
 const SHELL_LABEL = "Shell";
-const OS_VERSION_LABEL = "OS Version";
-const DESKTOP_CONTEXT_NO_LONGER_APPLIES =
-  "The ANet One Desktop Context above no longer applies: this session is not shown in ANet One Desktop.";
-const UNTRUSTED_DOWNLOADS_NOTE =
-  "Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.";
 // const NODE_VERSION_LABEL = "Node version";
 // const OPERATING_SYSTEM_LABEL = "Operating system";
-const GIT_SYSTEM_CONTEXT_PREFIX =
-  "# gitStatus\nThis is the git status at the start of the conversation. Note that this status is a snapshot in time, and will not update during the conversation.";
-const CURRENT_BRANCH_LABEL = "Current branch";
-const MAIN_BRANCH_LABEL = "Main branch (you will usually use this for PRs)";
-const GIT_USER_LABEL = "Git user";
-const STATUS_LABEL = "Status";
-const RECENT_COMMITS_LABEL = "Recent commits";
 const CLEAN_GIT_STATUS = "(clean)";
 const DIRTY_GIT_STATUS = "(dirty)";
 const UNKNOWN_GIT_STATUS = "(unknown)";
@@ -183,7 +176,9 @@ export function buildEnvironmentAnnouncement(
   // Desktop 段按写法比较：换了写法追加整段新写法，离开 Desktop 追加一句不再适用。
   const previousDesktop = desktopContextText(previous);
   const nextDesktop = desktopContextText(next);
-  if (previousDesktop !== nextDesktop) parts.push(nextDesktop ?? DESKTOP_CONTEXT_NO_LONGER_APPLIES);
+  if (previousDesktop !== nextDesktop) {
+    parts.push(nextDesktop ?? promptText(CONTEXT_DESKTOP_LEFT_PROMPT));
+  }
   return parts.length === 0
     ? null
     : { content: parts.join("\n\n"), environment: { full, snapshot: next } };
@@ -219,12 +214,7 @@ export function buildGitSystemContextSection(envInfo: EnvInfo): ContextSection |
     return null;
   }
 
-  const content = [
-    "As you answer the user's questions, you can use the following context:",
-    buildGitSystemContextContent(envInfo),
-    "",
-    "ANet One attached this context automatically; it isn't part of the user's message. It describes the user's own account and workspace, so they don't need it reported back.",
-  ].join("\n");
+  const content = buildGitSystemContextContent(envInfo);
 
   return {
     name: "Session Context",
@@ -240,11 +230,8 @@ export function buildGitSystemContextSection(envInfo: EnvInfo): ContextSection |
 
 function buildEnvInfoContent(info: EnvironmentSnapshot, previousShell?: string): string {
   const directories = info.additionalWorkingDirectories;
-  const lines: string[] = [
-    ENVIRONMENT_HEADING,
-    "You have been invoked in the following environment: ",
-    ` - ${WORKING_DIRECTORY_LABEL}: ${info.cwd}`,
-    ` - ${IS_GIT_REPOSITORY_LABEL}: ${info.isGitRepository}`,
+  // 可选行（附加目录、可视化目录）接在 git 行之后，每行自带前导换行。
+  const extraLines = [
     // 附加目录此前只进入能力发现，模型看不到目录范围；这里只投影本次运行已解析的路径。
     ...(directories.length > 0
       ? [` - ${ADDITIONAL_DIRECTORIES_LABEL}:`, ...pathLines(directories)]
@@ -252,22 +239,34 @@ function buildEnvInfoContent(info: EnvironmentSnapshot, previousShell?: string):
     ...(info.visualizationDirectory
       ? [` - ${VISUALIZATION_DIRECTORY_LABEL}: ${info.visualizationDirectory}`]
       : []),
-    ` - ${PLATFORM_LABEL}: ${info.platform}`,
-    shellLine(info.shell, previousShell),
-    ` - ${OS_VERSION_LABEL}: ${info.osVersion}`,
-    ` - ${UNTRUSTED_DOWNLOADS_NOTE}`,
-  ];
+  ]
+    .map((line) => `\n${line}`)
+    .join("");
+  const block = promptText(CONTEXT_ENVIRONMENT_PROMPT, {
+    cwd: info.cwd,
+    isGitRepository: String(info.isGitRepository),
+    extraLines,
+    platform: info.platform,
+    shell: shellValue(info.shell, previousShell),
+    osVersion: info.osVersion,
+  });
   const desktop = desktopContextText(info);
-  return desktop ? `${lines.join("\n")}\n\n${desktop}` : lines.join("\n");
+  return desktop ? `${block}\n\n${desktop}` : block;
 }
 
 /** Shell 行：括号里依次放 was 旧值与 CMD 规则，两者都没有时不带括号。 */
 function shellLine(shell: string, previousShell?: string): string {
+  return ` - ${SHELL_LABEL}: ${shellValue(shell, previousShell)}`;
+}
+
+function shellValue(shell: string, previousShell?: string): string {
   const notes = [
     ...(previousShell ? [`was ${previousShell}`] : []),
-    ...(shell === WINDOWS_CMD_SHELL_DISPLAY_NAME ? [CMD_SHELL_RULE] : []),
+    ...(shell === WINDOWS_CMD_SHELL_DISPLAY_NAME
+      ? [promptText(CONTEXT_ENVIRONMENT_CMD_SHELL_PROMPT)]
+      : []),
   ];
-  return ` - ${SHELL_LABEL}: ${shell}${notes.length > 0 ? ` (${notes.join("; ")})` : ""}`;
+  return `${shell}${notes.length > 0 ? ` (${notes.join("; ")})` : ""}`;
 }
 
 function pathLines(paths: readonly string[]): string[] {
@@ -275,22 +274,22 @@ function pathLines(paths: readonly string[]): string[] {
 }
 
 function buildGitSystemContextContent(info: EnvInfo): string {
-  const lines: string[] = [GIT_SYSTEM_CONTEXT_PREFIX];
-
+  const details: string[] = [];
   if (info.gitBranch) {
-    lines.push("", `${CURRENT_BRANCH_LABEL}: ${info.gitBranch}`);
+    details.push(promptText(CONTEXT_GIT_BRANCH_PROMPT, { branch: info.gitBranch }));
   }
   if (info.gitMainBranch) {
-    lines.push("", `${MAIN_BRANCH_LABEL}: ${info.gitMainBranch}`);
+    details.push(promptText(CONTEXT_GIT_MAIN_BRANCH_PROMPT, { branch: info.gitMainBranch }));
   }
   if (info.gitUser) {
-    lines.push("", `${GIT_USER_LABEL}: ${info.gitUser}`);
+    details.push(promptText(CONTEXT_GIT_USER_PROMPT, { user: info.gitUser }));
   }
 
-  lines.push("", `${STATUS_LABEL}:\n${formatGitStatus(info)}`);
-  lines.push("", `${RECENT_COMMITS_LABEL}:\n${formatRecentCommits(info)}`);
-
-  return lines.join("\n");
+  return promptText(CONTEXT_GIT_STATUS_PROMPT, {
+    details: details.map((line) => `\n\n${line}`).join(""),
+    status: formatGitStatus(info),
+    recentCommits: formatRecentCommits(info),
+  });
 }
 
 export function isEnvInfoGitRepository(
@@ -325,7 +324,9 @@ function formatRecentCommits(info: EnvInfo): string {
 export function buildModelSection(model: Model | undefined): ContextSection | null {
   if (!model) return null;
   // 模型身份只来自当前执行句柄，不从会话选择或环境快照推断。
-  const content = `You are powered by the model named ${model.providerId}/${model.modelId}.`;
+  const content = promptText(CONTEXT_MODEL_PROMPT, {
+    model: `${model.providerId}/${model.modelId}`,
+  });
   return {
     name: "Model Identity",
     source: "model",

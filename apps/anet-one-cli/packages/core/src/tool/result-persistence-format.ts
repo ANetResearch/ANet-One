@@ -1,3 +1,4 @@
+import { promptText, TOOL_PERSISTED_OUTPUT_PROMPT } from "@anet-one/shared/prompts";
 import { dropLeadingLowSurrogate, dropTrailingHighSurrogate } from "@anet-one/contracts";
 
 const PERSISTED_OUTPUT_OPEN_TAG = "<persisted-output>";
@@ -47,9 +48,11 @@ export function formatPersistedOutputEnvelope(input: PersistedOutputEnvelopeInpu
   const preview = previewFirstChars(input.content, input.previewChars);
   return [
     PERSISTED_OUTPUT_OPEN_TAG,
-    `Output too large (${input.formatBytes(input.originalBytes)}). Full output saved to: ${input.persistedPath}`,
-    "",
-    `Preview (first ${input.formatBytes(input.previewChars)}):`,
+    promptText(TOOL_PERSISTED_OUTPUT_PROMPT, {
+      originalSize: input.formatBytes(input.originalBytes),
+      persistedPath: input.persistedPath,
+      previewSize: input.formatBytes(input.previewChars),
+    }),
     preview.preview,
     preview.hasMore ? "..." : undefined,
     PERSISTED_OUTPUT_CLOSE_TAG,

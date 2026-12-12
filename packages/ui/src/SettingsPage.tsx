@@ -1,7 +1,7 @@
 import { DataSyncSection } from "@/data-sync/index.js";
 import { getWorkspaceSourceServerId } from "@/conversation-workspace-target/sourceIdentity.js";
 /* oxlint-disable eslint(max-lines) */
-import { ArrowLeft, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Wrench, type LucideIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -18,7 +18,7 @@ import type {
   IntegratedTerminalShellSelection,
   ANetOneInteractionBehavior,
 } from "@anet-one/shared";
-import { isLocale } from "@anet-one/shared";
+import { isDeveloperModeOn, isLocale } from "@anet-one/shared";
 import {
   TID_SETTINGS_BACK_BUTTON,
   TID_SETTINGS_PAGE,
@@ -70,6 +70,9 @@ import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { MemorySettingsPage } from "@/settings/MemorySettingsSection.js";
 import { PersonalizationSection } from "@/settings/PersonalizationSection.js";
+import { SecurityControlSection } from "@/settings/security-control/SecurityControlSection.js";
+import { DeveloperModeSection } from "@/settings/developer/DeveloperModeSection.js";
+import { PromptsSection } from "@/settings/developer/PromptsSection.js";
 import { BrowserSettingsSection } from "@/settings/BrowserSettingsSection.js";
 import { ComputerUseSection } from "@/settings/ComputerUseSection.js";
 import { ShortcutSettingsSection } from "@/settings/ShortcutSettingsSection.js";
@@ -191,6 +194,15 @@ export function SettingsPage({
   const { intl, localePreference, setLocalePreference } = useANetOneIntl();
   const platform = usePlatform();
   const conversationShareAvailable = platform.conversationShareAvailable === true;
+  const localHostServices = useBaseWorkspaceServices();
+  // SettingsPage 可能挂在远端 workspace 的 ServiceProvider 下；共享设置属于本机 Host，
+  // 读写必须固定走本机 settingService，否则会写进远端 setting。
+  const { settings: sharedSettings, update: updateSharedSettings } = useSettings({
+    services: localHostServices,
+  });
+  // Developer mode（docs/anet/developer-mode.rst）：只有桌面窗口提供提示词覆盖操作。
+  const promptOverrides = isDesktop ? platform.promptOverrides : undefined;
+  const developerModeOn = Boolean(promptOverrides) && isDeveloperModeOn(sharedSettings);
   const { settingsSectionGroups, settingsSections } = useMemo(
     () =>
       createSettingsPageConfig({
@@ -198,8 +210,9 @@ export function SettingsPage({
         isMacDesktop: Boolean(isMacDesktop),
         isWindowsDesktop: Boolean(isWindowsDesktop),
         conversationShareAvailable,
+        developerMode: developerModeOn,
       }),
-    [conversationShareAvailable, isDesktop, isMacDesktop, isWindowsDesktop],
+    [conversationShareAvailable, developerModeOn, isDesktop, isMacDesktop, isWindowsDesktop],
   );
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesInlineWindowControls = Boolean(isWindowsDesktop || isLinuxDesktop);
@@ -388,13 +401,18 @@ export function SettingsPage({
   );
   const selectDirectory = useSelectDirectory();
   const services = useServices();
-  const localHostServices = useBaseWorkspaceServices();
+  // Settings > Developer > Prompts 的「Bundled skills」组：按当前工作区列出本机 Host 上的技能。
+  const listWorkspaceSkills = useMemo(() => {
+    if (!activeWorkspacePath) return undefined;
+    return async () =>
+      (
+        await localHostServices.skillsService.list({
+          workspacePath: activeWorkspacePath,
+          ...(activeWorkspaceIdentity ? { workspaceIdentity: activeWorkspaceIdentity } : {}),
+        })
+      ).skills;
+  }, [activeWorkspaceIdentity, activeWorkspacePath, localHostServices.skillsService]);
   const projectDirectory = useOptionalProjectDirectory();
-  // SettingsPage 可能挂在远端 workspace 的 ServiceProvider 下；共享设置属于本机 Host，
-  // 读写必须固定走本机 settingService，否则会写进远端 setting。
-  const { settings: sharedSettings, update: updateSharedSettings } = useSettings({
-    services: localHostServices,
-  });
   const sourceManagement = localHostServices.sourceServerManagementService;
   const { snapshot: sourceManagementSnapshot } = useSourceServerManagementSnapshot(
     sourceManagement,
@@ -425,7 +443,6 @@ export function SettingsPage({
   const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
-  const modelIoRecordingEnabled = sharedSettings?.modelIoRecordingEnabled === true;
   const [dataBaseDir, setDataBaseDir] = useState("");
   const [terminalInheritSystemProfile, setTerminalInheritSystemProfile] = useState(true);
   const [terminalFontFamily, setTerminalFontFamily] = useState("");
@@ -606,12 +623,6 @@ export function SettingsPage({
   const handleAskUserQuestionAutoResolutionEnabledChange = useCallback(
     async (enabled: boolean) => {
       await updateSharedSettings({ askUserQuestionAutoResolutionEnabled: enabled });
-    },
-    [updateSharedSettings],
-  );
-  const handleModelIoRecordingEnabledChange = useCallback(
-    async (enabled: boolean) => {
-      await updateSharedSettings({ modelIoRecordingEnabled: enabled });
     },
     [updateSharedSettings],
   );
@@ -915,6 +926,19 @@ export function SettingsPage({
                 className="flex-1 overflow-y-auto px-2 pb-3 compact-web:min-w-0 compact-web:overflow-x-auto compact-web:overflow-y-hidden compact-web:py-1.5"
               >
                 <div className="space-y-4 compact-web:flex compact-web:items-center compact-web:gap-2 compact-web:space-y-0">
+                  {/* Developer mode（docs/anet/developer-mode.rst）开启时以文字标示，不只靠颜色。 */}
+                  {developerModeOn ? (
+                    <div className="px-2.5 compact-web:shrink-0 compact-web:px-0">
+                      <span
+                        role="status"
+                        data-testid="settings-developer-mode-indicator"
+                        className="inline-flex h-6 items-center gap-1.5 rounded-md border border-border px-2 text-ui-xs font-semibold text-foreground motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-quick motion-safe:ease-smooth-out"
+                      >
+                        <Wrench className="size-3" aria-hidden="true" />
+                        {intl.formatMessage({ id: "settings.developer.indicator" })}
+                      </span>
+                    </div>
+                  ) : null}
                   {settingsSectionGroups.map((group, groupIndex) => {
                     const groupLabel = intl.formatMessage({
                       id: group.titleId,
@@ -1148,6 +1172,40 @@ export function SettingsPage({
                               }
                               onOpenOnboardingDialog={() => openOccupationOnboarding()}
                             />
+                          ) : activeSection === "securityControl" ? (
+                            <SecurityControlSection
+                              protections={sharedSettings?.protections}
+                              // 手机与 Web 只读：Host 也会拒绝手机提交的 protections 补丁。
+                              readOnly={!isDesktop}
+                              loading={!sharedSettings}
+                              onChange={async (next) => {
+                                await updateSharedSettings({ protections: next });
+                              }}
+                              records={sharedSettings?.records}
+                              onRecordsChange={async (next) => {
+                                await updateSharedSettings({ records: next });
+                              }}
+                              clearRecords={
+                                isDesktop ? platform.clearLocalRecords?.bind(platform) : undefined
+                              }
+                            />
+                          ) : null}
+                          {activeSection === "securityControl" && promptOverrides ? (
+                            <DeveloperModeSection
+                              enabled={isDeveloperModeOn(sharedSettings)}
+                              loading={!sharedSettings}
+                              onChange={async (next) => {
+                                await updateSharedSettings({ developerMode: next });
+                              }}
+                              promptOverrides={promptOverrides}
+                              onOpenPrompts={() => navigateToSettingsSection("developerPrompts")}
+                            />
+                          ) : activeSection === "developerPrompts" && promptOverrides ? (
+                            <PromptsSection
+                              promptOverrides={promptOverrides}
+                              listSkills={listWorkspaceSkills}
+                              openInFileManager={(path) => platform.openInFileManager(path)}
+                            />
                           ) : activeSection === "agentBehavior" ? (
                             <AgentBehaviorSectionContent
                               toolSearchMode={toolSearchMode}
@@ -1170,7 +1228,6 @@ export function SettingsPage({
                               askUserQuestionAutoResolutionEnabled={
                                 askUserQuestionAutoResolutionEnabled
                               }
-                              modelIoRecordingEnabled={modelIoRecordingEnabled}
                               onMessageStreamShowReasoningChange={
                                 handleMessageStreamShowReasoningChange
                               }
@@ -1181,7 +1238,6 @@ export function SettingsPage({
                               onAskUserQuestionAutoResolutionEnabledChange={
                                 handleAskUserQuestionAutoResolutionEnabledChange
                               }
-                              onModelIoRecordingEnabledChange={handleModelIoRecordingEnabledChange}
                               replyLanguage={sharedSettings?.replyLanguage}
                             />
                           ) : activeSection === "dataSync" ? (
@@ -1416,7 +1472,14 @@ export function SettingsPage({
                               {...(onOpenTask ? { onOpenTask } : {})}
                             />
                           ) : activeSection === "usage" ? (
-                            <UsageStatsSection />
+                            <UsageStatsSection
+                              records={sharedSettings?.records}
+                              loading={!sharedSettings}
+                              readOnly={!isDesktop}
+                              onRecordsChange={async (next) => {
+                                await updateSharedSettings({ records: next });
+                              }}
+                            />
                           ) : activeSection === "subagents" ? (
                             <SubagentsSection
                               onManageModels={handleOpenModelProviderSettings}

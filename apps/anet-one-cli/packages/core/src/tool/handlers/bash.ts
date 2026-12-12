@@ -2,6 +2,7 @@
 // Bash Tool Handler
 // ============================================================
 
+import { isProtectionEnabled } from "@anet-one/shared";
 import { matchDangerousCommand } from "./guarded/command.js";
 import { analyzeCmdCommand } from "./guarded/cmd.js";
 import { analyzeBashCommand, directAdbWord } from "./bash-command-parser.js";
@@ -76,11 +77,6 @@ import {
 
 const MAX_INLINE_OUTPUT_BYTES = 30_000;
 const MAX_RUNTIME_PERSISTED_OUTPUT_BYTES = 5 * 1024 * 1024 * 1024;
-const BASH_PROVIDER_DESCRIPTION = createBashProviderDescription({
-  defaultTimeoutMs: DEFAULT_BASH_TIMEOUT_POLICY.defaultTimeoutMs,
-  maxTimeoutMs: DEFAULT_BASH_TIMEOUT_POLICY.maxTimeoutMs,
-});
-
 export function getBashPrompt(
   timeoutPolicy: BashTimeoutPolicy = DEFAULT_BASH_TIMEOUT_POLICY,
 ): string {
@@ -113,7 +109,8 @@ export function resolveBashPermissionCapability(
   context?: ToolRuntimePermissionCapabilityContext,
 ): ToolRuntimePermissionCapability | undefined {
   const command = readStringProperty(input, "command");
-  if (command && context?.mode === "guarded") {
+  // Security and control「Risk classification」关闭时，Autonomous 模式不再对危险命令单次确认。
+  if (command && context?.mode === "guarded" && isProtectionEnabled("riskConfirmation")) {
     // selection 缺失是基础设施状态而非语法边界；与下方 isRuntimeReadOnlyBashCommand 一致按 POSIX
     // 文法匹配，避免 guarded 在 selection 尚未初始化时静默退回 YOLO。显式 legacy-shell 仍 unsupported。
     const match = matchDangerousCommand(
@@ -526,7 +523,10 @@ export const bashToolEntry: ToolEntry = {
   capability: "Execute platform shell commands through the execution adapter",
   metadata: {
     name: "Bash",
-    description: BASH_PROVIDER_DESCRIPTION,
+    // 描述在读取时经提示词注册表生成，保存的覆盖从下一次请求起生效。
+    get description() {
+      return getBashPrompt();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,
@@ -605,11 +605,13 @@ export function createBashToolEntry(
     resolveTimeoutBudgetMs: createBashTimeoutBudgetResolver(timeoutPolicy),
     metadata: {
       ...bashToolEntry.metadata,
-      description: createBashProviderDescription({
-        defaultTimeoutMs: timeoutPolicy.defaultTimeoutMs,
-        embeddedSearchEnabled: options.embeddedSearchEnabled,
-        maxTimeoutMs: timeoutPolicy.maxTimeoutMs,
-      }),
+      get description() {
+        return createBashProviderDescription({
+          defaultTimeoutMs: timeoutPolicy.defaultTimeoutMs,
+          embeddedSearchEnabled: options.embeddedSearchEnabled,
+          maxTimeoutMs: timeoutPolicy.maxTimeoutMs,
+        });
+      },
       timeoutMs: timeoutPolicy.defaultTimeoutMs,
     },
     timeout: {

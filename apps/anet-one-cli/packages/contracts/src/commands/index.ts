@@ -4,6 +4,11 @@
 
 import type { HookPluginContext } from "../hooks/index.js";
 import type { ExecutionContext, TraceContext } from "../tracing/tracer.js";
+import {
+  PLATFORM_COMMAND_CUSTOM_HEADER_PROMPT,
+  PLATFORM_COMMAND_CUSTOM_SKILLS_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 
 export type CustomCommandScope = "project" | "user" | "system" | "admin";
 
@@ -268,8 +273,11 @@ function formatCustomCommandPrompt(input: {
   return {
     argumentCount: input.argumentCount,
     prompt: [
-      `Run custom command /${input.command.metadata.name}.`,
-      `Command source: ${input.command.metadata.scope}/${input.command.metadata.source}.`,
+      promptText(PLATFORM_COMMAND_CUSTOM_HEADER_PROMPT, {
+        name: input.command.metadata.name,
+        scope: input.command.metadata.scope,
+        source: input.command.metadata.source,
+      }),
       ...formatCommandSkillInstructions(input.command.metadata.skills ?? []),
       "",
       input.body.trim(),
@@ -281,10 +289,7 @@ function formatCustomCommandPrompt(input: {
 function formatCommandSkillInstructions(skills: string[]): string[] {
   if (skills.length === 0) return [];
   const names = skills.map((skill) => `\`${skill}\``).join(", ");
-  return [
-    `Required skills: ${names}.`,
-    `Before following the command body, call the Skill tool for ${names}.`,
-  ];
+  return [promptText(PLATFORM_COMMAND_CUSTOM_SKILLS_PROMPT, { skills: names })];
 }
 
 export function splitCustomCommandArguments(input: string): string[] {

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { createTestModelFormatProperties } from "./test-runtime-model.js";
 import { join, resolve } from "node:path";
@@ -142,6 +143,11 @@ function registerShellSnapshotProbe(
   });
   return () => capturedContext;
 }
+
+// Records on this computer (docs/anet/control.rst): these tests check the usage ledger, which is
+// written only while "Usage records" is on.
+beforeAll(() => setRecordState({ usageRecords: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
 
 describe("AgentRuntime session persistence", () => {
   it.each(["anchor", "journal", "clear", "unsupported-store"] as const)(

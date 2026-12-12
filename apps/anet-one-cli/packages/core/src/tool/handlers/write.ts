@@ -1,3 +1,4 @@
+import { promptText, TOOL_WRITE_PROMPT } from "@anet-one/shared/prompts";
 import { performFileMutation } from "../executor/timeout.js";
 // ============================================================
 // Write Tool Handler
@@ -36,12 +37,6 @@ import type {
   ToolExecutionContext,
   ToolHandlerFailure,
 } from "../types.js";
-
-const WRITE_PROVIDER_DESCRIPTION = [
-  "Writes a file to the local filesystem, overwriting if one exists.",
-  "",
-  "When to use: creating a new file, or fully replacing one you've already Read. Overwriting an existing file you haven't Read will fail. For partial changes, use Edit instead.",
-].join("\n");
 
 const WRITE_STORAGE_SUFFIX =
   " (file state is current in your context \u2014 no need to Read it back)";
@@ -201,7 +196,9 @@ export const writeToolEntry: ToolEntry = {
   capability: "Create or overwrite a file through the file-system adapter",
   metadata: {
     name: "Write",
-    description: WRITE_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_WRITE_PROMPT);
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,

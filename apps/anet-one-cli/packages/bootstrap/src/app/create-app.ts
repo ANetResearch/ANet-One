@@ -63,7 +63,6 @@ import {
 } from "@anet-one/shared/anet-one-protocol-v4";
 
 import { createModelAdapter } from "../model-factory.js";
-import { StartupTimer, startupNow } from "../startup-logging.js";
 import { scheduleStartupLogRetentionCleanup } from "../log-retention.js";
 import type {
   PrepareUserExecutionBoundary,
@@ -133,16 +132,7 @@ import {
 } from "../subagents.js";
 import { createRuntimeAiSdkModelExecutionConfig } from "../model-config.js";
 import { ApiProviderModelRuntime } from "./provider-registry-model-runtime.js";
-import {
-  completeAppStartup,
-  debugRuntimeConfigResolved,
-  markConfigurationLoaded,
-  markMcpAdapterInitialized,
-  markRuntimeConstructed,
-  markStorageAdaptersInitialized,
-  resolveStartupPlugins,
-  startAppStartup,
-} from "./startup-marks.js";
+import { debugRuntimeConfigResolved, resolveStartupPlugins } from "./startup-marks.js";
 
 function decodePromptAttachmentDataUrl(
   content: string,
@@ -186,7 +176,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
   if (!options?.providerRegistry) {
     throw new Error("createANetOneApp requires a Provider Registry");
   }
-  const startupStartedAt = startupNow();
   const appVersion = options.version ?? "0.0.0";
   const sessionId = options.sessionId ?? createSessionId();
   const traceContext = options.traceContext ?? createRootTraceContext({ sessionId });
@@ -217,24 +206,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
   const logger = loggerFactory.createLogger("anetone").child({
     ...traceContextToLogContext(traceContext),
     module: "bootstrap",
-  });
-  const startupTimer = new StartupTimer(
-    logger,
-    {
-      ...traceContextToLogContext(traceContext),
-      module: "bootstrap",
-      startupKind: "anet_one_app",
-    },
-    startupStartedAt,
-  );
-  startAppStartup({
-    hasInjectedModelAdapter: options.modelAdapter !== undefined,
-    resume: options.resume === true,
-    startupTimer,
-  });
-  markConfigurationLoaded({
-    configResult,
-    startupTimer,
   });
   const modelLogger = loggerFactory.createLogger("anetone").child({
     ...traceContextToLogContext(traceContext),
@@ -275,7 +246,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       env: options.env,
       logger,
       options,
-      startupTimer,
       workingDirectory,
     });
     // 随 CLI 内置的技能包（dynamic-workflows 等）：不属于任何插件，用户无法停用或卸载。
@@ -303,7 +273,7 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     const subagentProfiles = [...anetOneSubagentProfiles, ...pluginSubagentProfiles];
     const ownsSessionStore = options.sessionStore === undefined;
     const sessionStore =
-      options.sessionStore ?? (await openStartupSessionStore(configResult, startupTimer));
+      options.sessionStore ?? (await openStartupSessionStore(configResult, logger));
     // 独立 CLI/TUI 同样登记持有关系，其他 App 进程不能把未加载误判为全局空闲。
     if (ownsSessionStore) await sessionStore.registerSessionRuntime?.(sessionId);
     let sessionControl = options.sessionControl;
@@ -461,10 +431,9 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     // 协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；MCP 工具调用以它为
     // 身份，不按工作目录重算（docs/git/worktree.md §9.3）。
     if (options.workspaceKey) runtimeConfig.workspaceKey = options.workspaceKey;
-    startupTimer.mark("ANet One runtime configuration resolved", {
-      context: runtimeConfigLogContext(runtimeConfig, workingDirectory),
+    logger.info("ANet One runtime configuration resolved", {
+      ...runtimeConfigLogContext(runtimeConfig, workingDirectory),
       event: "bootstrap.app.startup.runtime_config.completed",
-      stage: "resolve_runtime_config",
     });
     // Plugin 对话引用：身份 catalog 在 App（Session runtime）
     // 创建时冻结一次。冷恢复会重建 App，天然拿到新 catalog；已有 Session 不热加载新 Plugin。
@@ -552,13 +521,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             ),
           })
         : undefined);
-    markStorageAdaptersInitialized({
-      cliStorageRoot,
-      hasInjectedArtifactStore: options.artifactStore !== undefined,
-      hasInjectedSessionStore: options.sessionStore !== undefined,
-      startupTimer,
-      storageRoot,
-    });
     const rawMcpPort =
       options.mcpPort ??
       // MCP 开关可由配置热更新打开，所以端口始终创建，不按启动时的开关省略。
@@ -619,13 +581,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         noProxy: configResult.config.network.noProxy,
         caCertFile: configResult.config.network.caCertFile,
       });
-    markMcpAdapterInitialized({
-      configuredMcpServers,
-      hasInjectedMcpPort: options.mcpPort !== undefined,
-      mcpEnabled: runtimeConfig.mcp?.enabled !== false,
-      startupTimer,
-      trustedMcpServerCount: Object.keys(runtimeConfig.mcp?.servers ?? {}).length,
-    });
     debugRuntimeConfigResolved({
       configResult,
       logger,
@@ -761,7 +716,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         env: options.env,
         logger: modelLogger,
         modelIoDir,
-        modelIoRecordingEnabled: options.modelIoRecordingEnabled,
         executionConfig: modelExecutionConfig,
         streamIdleTimeoutMs: configResult.config.modelStream.idleTimeoutMs,
       });
@@ -770,7 +724,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     // 不排队、不看冷却，但计入在飞并喂信号。进程级单例——配额本就在账号上，不按会话分。
     // 治理器只经 ticket 喂信号：同一事件只能沿 ticket 喂一次。
     const workflowConcurrencyGovernor = getWorkflowConcurrencyGovernor();
-    modelAdapter.setModelIoRecordingEnabled(options.modelIoRecordingEnabled ?? false);
     providerModelRuntime = new ApiProviderModelRuntime({
       registry: options.providerRegistry,
       modelAdapter,
@@ -1054,14 +1007,10 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       appVersion,
       traceContext,
     });
-    markRuntimeConstructed({
-      hasInjectedModelAdapter: options.modelAdapter !== undefined,
+    logger.info("ANet One app started", {
+      event: "bootstrap.app.startup.completed",
+      resume: options.resume === true,
       sessionId,
-      startupTimer,
-    });
-    completeAppStartup({
-      sessionId,
-      startupTimer,
       workingDirectory,
     });
     scheduleStartupLogRetentionCleanup(loggerFactory, logger);
@@ -1323,8 +1272,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         workspaceHookRuntimeSecurity?.reloadTrust() ?? Promise.resolve(),
       reloadWorkspaceMcpTrust: () =>
         mcpPort?.refreshWorkspaceTrustAdmission?.() ?? Promise.resolve(),
-      setModelIoRecordingEnabled: (enabled) =>
-        modelAdapter.setModelIoRecordingEnabled(enabled),
       readToolResultArtifact: (uri) =>
         artifactStore.readToolResultArtifact({ uri, trace: traceContext }),
       // wire/staging 全程是 decoded chunk；只有完整 checksum commit 后才在
@@ -1633,11 +1580,11 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     );
     providerModelRuntime?.dispose();
     void ownedNodeReplBrowserBroker?.close();
-    startupTimer.fail("ANet One app startup failed", error, {
-      context: { sessionId, workingDirectory },
-      event: "bootstrap.app.startup.failed",
-      stage: "total",
-    });
+    logger.error(
+      "ANet One app startup failed",
+      error instanceof Error ? error : new Error(String(error)),
+      { event: "bootstrap.app.startup.failed", sessionId, workingDirectory },
+    );
     throw error;
   }
 }

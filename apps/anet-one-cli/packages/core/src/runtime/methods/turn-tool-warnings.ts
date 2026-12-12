@@ -1,3 +1,4 @@
+import { isProtectionEnabled } from "@anet-one/shared";
 import type { ModelToolCall, TraceContext } from "../deps.js";
 import type { ToolExecutionResult } from "../../tool/types.js";
 import {
@@ -23,6 +24,8 @@ export async function handleToolCallAnomalyWarnings(
     results?: readonly ToolExecutionResult[];
   },
 ): Promise<void> {
+  // Security and control「Repetition guard」关闭时不注入重复调用、重复结果与调用次数提醒。
+  if (!isProtectionEnabled("repetitionGuard")) return;
   const budgetWarning = detectToolCallBudgetWarning(
     state.toolCallCount,
     options.toolCalls.length,

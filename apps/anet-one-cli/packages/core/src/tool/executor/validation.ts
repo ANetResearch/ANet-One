@@ -1,3 +1,4 @@
+import { promptText, TOOL_HOOK_REWRITE_INVALID_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   createCoreError,
@@ -15,8 +16,6 @@ import type { ToolInputValidationIssue } from "../tool-input-validation-issues.j
 import type { ToolEntry } from "../types.js";
 
 const INITIAL_INPUT_VALIDATION_MODEL_CONTENT_KEY = "initialInputValidationModelContent";
-const HOOK_REWRITE_INVALID_NOTE =
-  "The tool input from the model was valid; the hook's rewrite of it was not.";
 
 export function validateOutput(output: unknown, entry: ToolEntry): void {
   const runtimeSchemaValidation = validateRuntimeSchema(output, entry.runtimeOutputSchema);
@@ -122,7 +121,7 @@ export function validateHookUpdatedInput(input: unknown, entry: ToolEntry): Erro
     `PreToolUse hook for ${toolName} returned updatedInput that failed schema validation: ${formatToolInputValidationError(
       toolName,
       validation.issues,
-    )}\n${HOOK_REWRITE_INVALID_NOTE}`,
+    )}\n${promptText(TOOL_HOOK_REWRITE_INVALID_PROMPT)}`,
     {
       context: { errors: validation.errors.slice(0, 20), toolName },
       recoverable: true,

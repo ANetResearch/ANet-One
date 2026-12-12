@@ -1,5 +1,6 @@
 import { expandCustomCommandPrompt, type CustomCommandContent } from "@anet-one/contracts";
 import { BUILTIN_ANET_ONE_SLASH_COMMAND_HELP_ENTRIES } from "@anet-one/shared";
+import { PLATFORM_COMMAND_WORKFLOW_PROMPT, promptText } from "@anet-one/shared/prompts";
 import { DYNAMIC_WORKFLOW_SKILL_NAME } from "./app/bundled-skills.js";
 
 /**
@@ -28,22 +29,21 @@ export const BUILTIN_WORKFLOW_COMMAND_ARGUMENT_HINT = helpEntry.usage.startsWith
   ? helpEntry.usage.slice(USAGE_PREFIX.length)
   : "";
 
-/** `$ARGUMENTS` 必须在场：否则展开会把参数追加成位置不受控的 "User arguments:" 尾块。 */
-const BUILTIN_WORKFLOW_COMMAND_BODY = [
-  `Use the \`${DYNAMIC_WORKFLOW_SKILL_NAME}\` skill to design and launch a dynamic workflow for this request:`,
-  "",
-  "$ARGUMENTS",
-  "",
-  "Decide the subagent topology before writing any code: how many subagents, which of them",
-  "share a context, what result each one returns. Then write the script and call the",
-  "`CreateWorkflow` tool. (`CreateWorkflow` is the dynamic-workflow tool. Do not use the",
-  "legacy `Workflow` tool, and do not substitute the `Agent` tool.)",
-  "",
-].join("\n");
+/**
+ * 命令正文读自提示词注册表（PLATFORM_COMMAND_WORKFLOW_PROMPT），在展开时读取，保存的覆盖从下一次展开起生效。
+ * `$ARGUMENTS` 必须在场：否则展开会把参数追加成位置不受控的 "User arguments:" 尾块。
+ */
+function builtinWorkflowCommandBody(): string {
+  return promptText(PLATFORM_COMMAND_WORKFLOW_PROMPT, { skillName: DYNAMIC_WORKFLOW_SKILL_NAME });
+}
 
 export const BUILTIN_WORKFLOW_COMMAND: CustomCommandContent = {
-  bytesRead: Buffer.byteLength(BUILTIN_WORKFLOW_COMMAND_BODY),
-  content: BUILTIN_WORKFLOW_COMMAND_BODY,
+  get bytesRead() {
+    return Buffer.byteLength(builtinWorkflowCommandBody());
+  },
+  get content() {
+    return builtinWorkflowCommandBody();
+  },
   metadata: {
     allowedTools: [],
     argumentHint: BUILTIN_WORKFLOW_COMMAND_ARGUMENT_HINT,
@@ -57,7 +57,9 @@ export const BUILTIN_WORKFLOW_COMMAND: CustomCommandContent = {
     skills: [DYNAMIC_WORKFLOW_SKILL_NAME],
     source: "anetone",
   },
-  sizeBytes: Buffer.byteLength(BUILTIN_WORKFLOW_COMMAND_BODY),
+  get sizeBytes() {
+    return Buffer.byteLength(builtinWorkflowCommandBody());
+  },
   truncated: false,
 };
 

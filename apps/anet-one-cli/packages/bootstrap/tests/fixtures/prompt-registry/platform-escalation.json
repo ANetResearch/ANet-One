@@ -1,0 +1,5 @@
+{
+  "alreadyResolved": "{\"ok\":false,\"reason\":\"already_resolved\",\"message\":\"Question q-1.1 was already answered and the subagent has moved on with that answer. No need to answer again; if you have more to add, wait for its next escalation.\"}",
+  "runNotInFlight": "{\"ok\":false,\"reason\":\"run_not_in_flight\",\"message\":\"The ask that raised question q-1.2 is no longer in flight (the run was cancelled, or that ask already failed), so nobody is waiting for this answer. Use GetWorkflowRun to see the run's current state before deciding what to do next.\"}",
+  "unknownQuestion": "{\"ok\":false,\"reason\":\"unknown_question\",\"message\":\"Unknown question id q-9.9. It may be misspelled, or it may come from a process that is gone: parked questions are not persisted, so they vanish on restart (a resume makes the subagent ask again under a new id). Use GetWorkflowRun to read the run's pendingQuestions for the ids that are actually awaiting an answer.\"}"
+}

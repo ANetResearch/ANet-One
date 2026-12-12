@@ -47,7 +47,8 @@ modules:
   - id: cli-session-control-tools
     roots: [apps/anet-one-cli/packages/core/src/tool/session-control]
     managed: true
-    requires: [session-control, anet-one-cli]
+    # shared：提示词注册表（@anet-one/shared/prompts，docs/anet/developer-mode.rst）。
+    requires: [session-control, anet-one-cli, shared]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/tool/session-control/contract.ts
       - apps/anet-one-cli/packages/core/src/tool/session-control/index.ts
@@ -701,7 +702,8 @@ modules:
       - apps/anet-one-cli/packages/core/src/tool/handlers/fill-workflow-hole.ts
       - apps/anet-one-cli/packages/core/tests/workflow-entrypoints
     managed: true
-    requires: [anet-one-cli]
+    # shared：提示词注册表（@anet-one/shared/prompts，docs/anet/developer-mode.rst）。
+    requires: [anet-one-cli, shared]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/tool/handlers/amend-workflow.ts
       - apps/anet-one-cli/packages/core/src/tool/handlers/list-models.ts
@@ -919,7 +921,8 @@ modules:
       - apps/anet-one-cli/packages/core/tests/tool-search
       - apps/anet-one-cli/packages/core/src/agent/tool-search-hydration.ts
     managed: true
-    requires: [anet-one-cli]
+    # shared：提示词注册表（@anet-one/shared/prompts，docs/anet/developer-mode.rst）。
+    requires: [anet-one-cli, shared]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/tool/search/contract.ts
       - apps/anet-one-cli/packages/core/src/tool/search/exposure.ts
@@ -951,7 +954,8 @@ modules:
       - apps/anet-one-cli/packages/core/src/runtime/provider-tool-rounds
       - apps/anet-one-cli/packages/core/tests/provider-tool-rounds
     managed: true
-    requires: [anet-one-cli]
+    # shared：提示词注册表（@anet-one/shared/prompts，docs/anet/developer-mode.rst）。
+    requires: [anet-one-cli, shared]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/runtime/provider-tool-rounds/contract.ts
     layers: {app: .}
@@ -972,7 +976,8 @@ modules:
       - apps/anet-one-cli/packages/core/src/runtime/helpers/conversation-quotes.ts
       - apps/anet-one-cli/packages/core/tests/conversation-quote-context
     managed: true
-    requires: [anet-one-cli]
+    # shared：提示词注册表（@anet-one/shared/prompts，docs/anet/developer-mode.rst）。
+    requires: [anet-one-cli, shared]
     publicEntrypoints:
       - apps/anet-one-cli/packages/core/src/runtime/conversation-quote-context/contract.ts
       - apps/anet-one-cli/packages/core/src/runtime/helpers/conversation-quotes.ts

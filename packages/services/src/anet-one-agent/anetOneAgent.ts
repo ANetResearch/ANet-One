@@ -645,7 +645,6 @@ export type ANetOneAgentServiceEvent =
 
 export interface ANetOneAgentAppRuntimePreferences {
   askUserQuestionAutoResolutionEnabled: boolean;
-  modelIoRecordingEnabled?: boolean;
   pluginAutoRecommendationEnabled?: boolean;
 }
 

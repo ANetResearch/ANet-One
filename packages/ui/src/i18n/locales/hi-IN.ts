@@ -1,4 +1,6 @@
 import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
+import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
+import { developerMessagesHiIN } from "@/settings/developer/messages/hi-IN.js";
 /** Hindi translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const hiIN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2352,7 +2354,7 @@ const hiIN: Record<string, string> = {
   "modelTrajectory.close": "बंद करें",
   "modelTrajectory.loading": "कॉल ट्रेस लोड हो रहा है...",
   "modelTrajectory.empty":
-    "इस बातचीत के लिए कोई मॉडल कॉल रिकॉर्ड नहीं है। मॉडल कॉल केवल तभी रिकॉर्ड होती हैं जब सेटिंग्स > व्यवहार और टूल में मॉडल I/O रिकॉर्ड करें चालू हो।",
+    "इस बातचीत के लिए कोई मॉडल कॉल रिकॉर्ड नहीं है। मॉडल कॉल केवल तब रिकॉर्ड होते हैं जब सेटिंग > सुरक्षा और नियंत्रण में मॉडल इनपुट और आउटपुट रिकॉर्ड चालू हो।",
   "modelTrajectory.error": "कॉल ट्रेस लोड नहीं हो सका",
   "modelTrajectory.truncatedNotice": "रिकॉर्ड बहुत ज़्यादा हैं। सबसे हाल के कॉल दिखाए जा रहे हैं",
   "modelTrajectory.summaryCalls": "{count} कॉल",
@@ -2856,6 +2858,8 @@ const hiIN: Record<string, string> = {
   "titleBar.menu.help.about": "ANet One के बारे में",
   "titleBar.menu.help.checkForUpdates": "अपडेट की जाँच करें",
   "titleBar.menu.help.exportLogs": "लॉग एक्सपोर्ट करें",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "सुरक्षा और नियंत्रण में लॉग फ़ाइलें बंद हैं, इसलिए एक्सपोर्ट करने के लिए कोई लॉग नहीं है।",
   "titleBar.menu.help.toggleDevTools": "डेवलपर टूल्स दिखाएँ या छिपाएँ",
   "titleBar.menu.help.resourceManager": "रिसोर्स मैनेजर",
   "titleBar.menu.help.toggleANetOneStdioTap": "एजेंट का stdio ट्रैफ़िक कैप्चर करें",
@@ -4107,9 +4111,6 @@ const hiIN: Record<string, string> = {
     "आप /workflow टाइप कर सकते हैं। आपके अनुरोध के लिए वर्कफ़्लो की ज़रूरत होने पर मॉडल उसे खुद भी शुरू कर सकता है।",
   "settings.dynamicWorkflow.defaultTag": "डिफ़ॉल्ट",
   "settings.dynamicWorkflow.saveError": "डायनेमिक वर्कफ़्लो सेटिंग सहेजी नहीं जा सकी",
-  "settings.modelIoRecording": "मॉडल I/O रिकॉर्ड करें",
-  "settings.modelIoRecordingDescription":
-    "मॉडल ट्रैजेक्टरी दृश्य के लिए मॉडल के अनुरोध और जवाब इस कंप्यूटर पर सहेजे जाते हैं। पुराने रिकॉर्ड अपने आप हटा दिए जाते हैं और क्रेडेंशियल छिपाए जाते हैं।",
   "settings.performanceMode": "परफ़ॉर्मेंस मोड",
   "settings.performanceModeDescription": "परफ़ॉर्मेंस बेहतर करने के लिए रेंडर किए गए आउटपुट को सरल बनाएँ।",
   "settings.taskAutoArchive": "पुराने सेशन अपने आप आर्काइव करें",
@@ -8010,6 +8011,8 @@ const hiIN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
   ...anetServicesMessagesHiIN,
+  ...securityControlMessagesHiIN,
+  ...developerMessagesHiIN,
 };
 
 export default hiIN;

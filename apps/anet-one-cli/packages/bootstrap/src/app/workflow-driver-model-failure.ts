@@ -20,7 +20,7 @@ import {
 } from "@anet-one/dynamic-workflow";
 import {
   PROVIDER_STOP_RAW_MESSAGE_MAX_CHARS,
-  TRANSIENT_CONTINUE_PROMPT,
+  transientContinuePrompt,
   defaultSchedule,
   readRetryAfterMs,
   subagentLabel,
@@ -120,7 +120,7 @@ function scheduleTransientRedrive(
     ) {
       return;
     }
-    host.runTurn(state, instance, TRANSIENT_CONTINUE_PROMPT, 0);
+    host.runTurn(state, instance, transientContinuePrompt(), 0);
   }, delayMs);
 }
 

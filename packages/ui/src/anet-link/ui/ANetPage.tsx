@@ -1,9 +1,11 @@
 import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useProtectionEnabled } from "@/hooks/useProtectionEnabled.js";
 import { StatusDot } from "@/settings/StatusDot.js";
 import type { ANetPageProps } from "@/anet-link/contract.js";
 import { ANET_OVERVIEW_SECTION, currentANetPageSection } from "@/anet-link/domain/sections.js";
+import { canSurfaceAllowHighRisk } from "@/anet-link/domain/asks.js";
 import { useANetPageSection } from "@/anet-link/app/anetPageNavigation.js";
 import { useANetInbox } from "@/anet-link/app/useANetInbox.js";
 import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
@@ -41,6 +43,9 @@ export function ANetPage({ service, active, remoteControl = false, sections = []
     overviewActive && state.connection === "connected",
   );
 
+  // Security and control「Phone approval of high-risk requests」关闭时，手机也可确认允许高风险请求；
+  // Host 按同一开关决定是否转交（scopeANetInboxServiceForRemoteControl）。
+  const remoteHighRiskRestricted = useProtectionEnabled("remoteHighRiskApproval");
   const overview =
     state.connection === "checking" ? (
       <Card data-testid="anet-checking">
@@ -61,7 +66,10 @@ export function ANetPage({ service, active, remoteControl = false, sections = []
           asks={state.panel?.asks ?? null}
           nowSeconds={nowSeconds}
           controller={controller}
-          canAllowHighRisk={!remoteControl}
+          canAllowHighRisk={canSurfaceAllowHighRisk({
+            remoteControl,
+            remoteHighRiskApprovalRestricted: remoteHighRiskRestricted,
+          })}
         />
         <ANetConversationsSection
           panel={state.panel}

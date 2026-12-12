@@ -26,9 +26,16 @@ export interface CoreAgentSpec {
   readonly runAtLoad: boolean;
   /** ANet One 的 bundle identifier：系统设置的「登录项」把这一项记在 ANet One 名下。 */
   readonly associatedBundleId: string | null;
-  /** 核心的标准错误输出（`~/Library/Logs/ANet One/local-core.log`）。 */
-  readonly stderrPath: string;
+  /**
+   * 核心的标准错误输出：Settings > Security and control「Log files」开启时为
+   * `~/Library/Logs/ANet One/local-core.log`；关闭时为 null，标准输出与标准错误都写入 /dev/null
+   * （docs/anet/control.rst「Records on this computer」）。
+   */
+  readonly stderrPath: string | null;
 }
+
+/** 日志关闭时 LaunchAgent 的标准输出与标准错误。 */
+export const DISCARDED_OUTPUT_PATH = "/dev/null";
 
 function xmlText(value: string): string {
   return value
@@ -68,8 +75,14 @@ export function renderCoreAgentPlist(spec: CoreAgentSpec): string {
     "\t<string>Interactive</string>",
     "\t<key>LimitLoadToSessionType</key>",
     "\t<string>Aqua</string>",
-    "\t<key>StandardErrorPath</key>",
-    `\t<string>${xmlText(spec.stderrPath)}</string>`,
+    ...(spec.stderrPath === null
+      ? [
+          "\t<key>StandardOutPath</key>",
+          `\t<string>${DISCARDED_OUTPUT_PATH}</string>`,
+          "\t<key>StandardErrorPath</key>",
+          `\t<string>${DISCARDED_OUTPUT_PATH}</string>`,
+        ]
+      : ["\t<key>StandardErrorPath</key>", `\t<string>${xmlText(spec.stderrPath)}</string>`]),
   ];
   if (spec.associatedBundleId) {
     lines.push(
@@ -106,13 +119,18 @@ export async function readCoreAgentPlist(layout: ANetComponentsLayout): Promise<
   }
 }
 
-/** 原子写入 LaunchAgent（同目录临时文件后改名），权限 644；同时建好日志目录（launchd 不建目录）。 */
+/**
+ * 原子写入 LaunchAgent（同目录临时文件后改名），权限 644。LaunchAgent 写日志时同时建好日志目录
+ * （launchd 不建目录）；日志关闭时不建。
+ */
 export async function writeCoreAgentPlist(
   layout: ANetComponentsLayout,
   content: string,
 ): Promise<void> {
   await mkdir(layout.launchAgentsDir, { recursive: true });
-  await mkdir(dirname(layout.coreLogFile), { recursive: true });
+  if (content.includes(xmlText(layout.coreLogFile))) {
+    await mkdir(dirname(layout.coreLogFile), { recursive: true });
+  }
   const temporary = `${layout.coreAgentPlist}.${randomBytes(4).toString("hex")}.tmp`;
   await writeFile(temporary, content, { mode: 0o644 });
   try {

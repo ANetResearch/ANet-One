@@ -34,6 +34,7 @@ import {
   type FileSystemStatResult,
   type TraceContext,
 } from "@anet-one/contracts";
+import { promptText, TOOL_READ_PROMPT } from "@anet-one/shared/prompts";
 import { levenshteinDistance } from "../levenshtein.js";
 import { resolveWorkspacePath } from "../path-policy.js";
 import {
@@ -66,18 +67,9 @@ import {
 
 export { addReadLineNumbers } from "./read-text.js";
 
-const READ_PROVIDER_DESCRIPTION = [
-  "Reads a file from the local filesystem.",
-  "",
-  "- `file_path` must be an absolute path.",
-  `- Reads up to ${READ_DEFAULT_MAX_LINES} lines by default.`,
-  "- When you already know which part of the file you need, only read that part. This can be important for larger files.",
-  "- Results are returned using cat -n format, with line numbers starting at 1",
-  "- Reads images (PNG, JPG, …) and presents them visually.",
-  "- Reads videos (MP4, MOV, WEBM, …) and presents them as video input (subject to ANet One's video input limit).",
-  "- Reading a directory, a missing file, or an empty file returns an error or system reminder rather than content.",
-  "- Do NOT re-read a file you just edited to verify — Edit/Write would have errored if the change failed, and the harness tracks file state for you.",
-].join("\n");
+function readProviderDescription(): string {
+  return promptText(TOOL_READ_PROMPT, { defaultMaxLines: String(READ_DEFAULT_MAX_LINES) });
+}
 
 const fallbackReadFileStates = new WeakMap<ToolExecutionContext, ReadFileStateMap>();
 
@@ -506,7 +498,9 @@ export const readToolEntry: ToolEntry = {
     "Read text files and supported images from the file-system adapter without modifying files",
   metadata: {
     name: "Read",
-    description: READ_PROVIDER_DESCRIPTION,
+    get description() {
+      return readProviderDescription();
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,
@@ -519,7 +513,7 @@ export const readToolEntry: ToolEntry = {
   handler: readHandler,
   validateInput: validateReadInput,
   resolveModelContract: (context) => ({
-    description: resolveReadProviderDescription(READ_PROVIDER_DESCRIPTION, context),
+    description: resolveReadProviderDescription(readProviderDescription(), context),
     inputSchema: resolveReadInputSchema(context),
   }),
   resolveTimeoutBudgetMs: resolveReadTimeoutBudgetMs,

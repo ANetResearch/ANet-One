@@ -1,18 +1,26 @@
 import type { PermissionOptionsPolicy, PermissionUpdate } from "@anet-one/contracts";
 import { OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME, type ANetOnePermissionOption } from "@anet-one/shared";
+import {
+  PLATFORM_PERMISSION_DENIED_FEEDBACK_PROMPT,
+  PLATFORM_PERMISSION_DENIED_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 
 const PROJECT_RULE_INPUT_KEYS = ["command", "url", "file_path", "path", "pattern"] as const;
 
 // 普通交互 permission 的用户拒绝需要明确告知模型工具未执行，
 // 并等待用户后续指示；该 reason 同时作为 provider-visible tool_result.content。
-export const PERMISSION_DENIED_BY_USER_CONTENT =
-  "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.";
+// 措辞读自提示词注册表（permission.denied-by-user），在拒绝发生时读取。
+export function permissionDeniedByUserContent(): string {
+  return promptText(PLATFORM_PERMISSION_DENIED_PROMPT);
+}
 
 export function buildPermissionDeniedContent(feedback?: string): string {
   const trimmed = feedback?.trim();
+  const denial = permissionDeniedByUserContent();
   return trimmed
-    ? `${PERMISSION_DENIED_BY_USER_CONTENT} To tell you how to proceed, the user said:\n${trimmed}`
-    : PERMISSION_DENIED_BY_USER_CONTENT;
+    ? promptText(PLATFORM_PERMISSION_DENIED_FEEDBACK_PROMPT, { denial, feedback: trimmed })
+    : denial;
 }
 
 /**
@@ -96,7 +104,7 @@ export function buildProtocolPermissionOptions(
       optionId: "deny",
       response: {
         decision: "deny",
-        reason: PERMISSION_DENIED_BY_USER_CONTENT,
+        reason: permissionDeniedByUserContent(),
       },
     },
   ];

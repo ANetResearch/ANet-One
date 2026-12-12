@@ -5,6 +5,11 @@ import type {
   ModelId,
   ModelProviderId,
 } from "@anet-one/contracts";
+import {
+  PLATFORM_ADAPTER_EMPTY_ASSISTANT_CONTENT_PROMPT,
+  PLATFORM_ADAPTER_THINKING_REMOVED_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { hasGoogleSignature, withoutGoogleSignature } from "./runner-normalization.js";
 import { inspectProviderFailure } from "./failure-classifier.js";
 import { getHttpResponseStatus, getStatusCode, unwrapRetryError } from "./failure-inspection.js";
@@ -15,8 +20,6 @@ import {
   type OrderedAssistantItem,
 } from "./transform.js";
 
-const EMPTY_ASSISTANT_CONTENT_FALLBACK = "(no content)";
-const REJECTED_REASONING_FALLBACK = "[Thinking removed]";
 // OpenAI Responses 拒绝带回的加密推理时的结构化错误码。
 const OPENAI_INVALID_ENCRYPTED_CONTENT_CODE = "invalid_encrypted_content";
 // 不带 code 的兼容网关的已确认原文：先点名密文，再说明校验失败或过期。
@@ -91,7 +94,7 @@ export function removeRejectedReasoning(messages: ModelInputMessage[]): ModelInp
         ...content,
         {
           type: "text",
-          text: REJECTED_REASONING_FALLBACK,
+          text: promptText(PLATFORM_ADAPTER_THINKING_REMOVED_PROMPT),
           // 有序条目的占位块排在最后，条目仍然有序，下面的规则才会重新执行。
           ...(ordered ? { blockIndex: maxBlockIndex(original) + 1 } : {}),
         },
@@ -458,7 +461,9 @@ function repairEmptyAssistantContent(messages: ModelInputMessage[]): ModelInputM
     result ??= messages.slice();
     result[index] = {
       ...message,
-      content: [{ type: "text", text: EMPTY_ASSISTANT_CONTENT_FALLBACK }],
+      content: [
+        { type: "text", text: promptText(PLATFORM_ADAPTER_EMPTY_ASSISTANT_CONTENT_PROMPT) },
+      ],
     };
   }
 

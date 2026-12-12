@@ -21,7 +21,12 @@ import { dirname, join, posix } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { ZipFile } from "yazl";
-import { sanitizeSensitiveLogChunk } from "@anet-one/shared";
+import {
+  EXPORT_LOGS_LOG_FILES_OFF_ERROR,
+  isProtectionEnabled,
+  isRecordEnabled,
+  sanitizeSensitiveLogChunk,
+} from "@anet-one/shared";
 
 import {
   getAppConfigDir,
@@ -452,6 +457,14 @@ function splitByCompleteLine(content: string): {
   return { completeChunk: "", pendingChunk: content };
 }
 
+/**
+ * Settings > Security and control「Secret redaction」关闭时（docs/anet/control.rst），导出的日志
+ * 按原样写入归档。凭据存储文件始终不进归档：它不是日志。
+ */
+export function redactExportedLogChunk(chunk: string): string {
+  return isProtectionEnabled("secretRedaction") ? sanitizeSensitiveLogChunk(chunk) : chunk;
+}
+
 function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncoding): Transform {
   const decoder = new TextDecoder(encoding);
   let pendingChunk = "";
@@ -469,7 +482,7 @@ function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncodin
           callback();
           return;
         }
-        const sanitizedChunk = sanitizeSensitiveLogChunk(completeChunk);
+        const sanitizedChunk = redactExportedLogChunk(completeChunk);
         callback(null, encodeTextWithEncoding(sanitizedChunk, encoding));
       } catch (error) {
         callback(error as Error);
@@ -482,7 +495,7 @@ function createSensitiveContentSanitizerTransform(encoding: SupportedTextEncodin
           callback();
           return;
         }
-        const sanitizedChunk = sanitizeSensitiveLogChunk(remainingContent);
+        const sanitizedChunk = redactExportedLogChunk(remainingContent);
         callback(null, encodeTextWithEncoding(sanitizedChunk, encoding));
       } catch (error) {
         callback(error as Error);
@@ -914,6 +927,11 @@ export async function writeLogArchiveDirectory(
 export async function exportLogs(
   dependencies: ExportLogsDependencies = {},
 ): Promise<{ success: boolean; path?: string; error?: string }> {
+  // docs/anet/control.rst「Records on this computer」：只有「Log files」开启时才导出；关闭时
+  // 菜单项不可用并说明原因，这里同样拒绝（启动错误页与命令入口不经菜单）。
+  if (!isRecordEnabled("logFiles")) {
+    return { success: false, error: EXPORT_LOGS_LOG_FILES_OFF_ERROR };
+  }
   try {
     const now = dependencies.now ?? (() => new Date());
     const getSourceDir = dependencies.getANetOneDataDir ?? getANetOneDataDir;

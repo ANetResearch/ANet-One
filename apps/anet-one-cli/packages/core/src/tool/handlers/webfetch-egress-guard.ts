@@ -1,4 +1,5 @@
 import ipaddr from "ipaddr.js";
+import { isProtectionEnabled } from "@anet-one/shared";
 import { webFetchError } from "./webfetch-errors.js";
 
 const IPV4_BENCHMARK_NETWORK = ipaddr.parseCIDR("198.18.0.0/15") as [ipaddr.IPv4, number];
@@ -12,6 +13,8 @@ const SPECIAL_USE_IPV6_NETWORKS: Array<[ipaddr.IPv6, number]> = [
 const DNS64_WELL_KNOWN_PREFIX = [0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0];
 
 export function assertWebFetchLiteralEgress(url: URL): void {
+  // Security and control「Private-network protection」关闭时，本地、链路本地、私网与元数据地址照常请求。
+  if (!isProtectionEnabled("privateNetworkGuard")) return;
   const hostname = normalizeHostname(url.hostname);
 
   if (isLocalHostname(hostname)) {
@@ -56,6 +59,11 @@ function normalizeHostname(hostname: string): string {
 
 export function isWebFetchIpLiteral(hostname: string): boolean {
   return isIpLiteral(normalizeHostname(hostname));
+}
+
+/** 字面量 IP 是否为公网地址；不看 Private-network protection 开关（判定用于 http 升级等形态决策）。 */
+export function isPublicWebFetchIpLiteral(hostname: string): boolean {
+  return isPublicIpAddress(hostname);
 }
 
 function isIpLiteral(hostname: string): boolean {

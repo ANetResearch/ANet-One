@@ -2,6 +2,7 @@
 // Grep Tool Handler
 // ============================================================
 
+import { promptText, TOOL_GREP_PROMPT } from "@anet-one/shared/prompts";
 import { isAbsolute, relative, sep } from "node:path";
 import {
   CoreErrorType,
@@ -22,12 +23,6 @@ import type { ToolEntry, ToolHandler } from "../types.js";
 
 const MAX_GREP_MODEL_BYTES = 20_000;
 const DEFAULT_GREP_TIMEOUT_MS = 30_000;
-const GREP_TOOL_DESCRIPTION = `Content search built on ripgrep. Prefer this over \`grep\`/\`rg\` via Bash — results integrate with the permission UI and file links.
-
-- Full regex syntax (e.g. "log.*Error", "function\\s+\\w+"). Ripgrep, not grep — escape literal braces (\`interface\\{\\}\`).
-- Filter with \`glob\` (e.g. "**/*.tsx") or \`type\` (e.g. "js", "py", "rust").
-- \`output_mode\`: "content" (matching lines), "files_with_matches" (paths only, default), or "count".
-- \`multiline: true\` for patterns that span lines.`;
 
 export const grepHandler: ToolHandler = async (input, context) => {
   const parsed = GrepInputSchema.parse(input) as GrepInput;
@@ -141,7 +136,9 @@ export const grepToolEntry: ToolEntry = {
   capability: "Search file contents with ripgrep-compatible regular expressions",
   metadata: {
     name: "Grep",
-    description: GREP_TOOL_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_GREP_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

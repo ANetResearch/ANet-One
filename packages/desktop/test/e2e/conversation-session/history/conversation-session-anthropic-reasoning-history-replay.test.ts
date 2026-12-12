@@ -584,9 +584,6 @@ function expectAttemptTrajectory(
 ) {
   expect(records.map((record) => record.replay?.fixtureId)).toEqual(expectedFixtureIds);
   expect(records.map((record) => record.statusCode)).toEqual(expectedStatusCodes);
-  const requestIds = records.map((record) => record.requestHeaders["x-request-id"]);
-  expect(
-    requestIds.every((requestId) => typeof requestId === "string" && requestId.length > 0),
-  ).toBe(true);
-  expect(new Set(requestIds).size).toBe(records.length);
+  // Model requests carry no request identifier (docs/anet/fork/services.rst, "Model requests").
+  expect(records.every((record) => record.requestHeaders["x-request-id"] === undefined)).toBe(true);
 }

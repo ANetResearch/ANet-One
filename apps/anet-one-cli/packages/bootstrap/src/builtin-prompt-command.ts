@@ -1,5 +1,10 @@
 import { join } from "node:path";
 import {
+  PLATFORM_COMMAND_INIT_ADDITIONAL_PROMPT,
+  PLATFORM_COMMAND_INIT_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
+import {
   BUILTIN_WORKFLOW_COMMAND_NAME,
   expandBuiltinWorkflowCommandPrompt,
 } from "./builtin-workflow-command.js";
@@ -82,45 +87,14 @@ function buildInitAgentsPrompt(params: {
   workingDirectory: string;
 }): string {
   const additionalInstructions = params.args
-    ? [
-        "",
-        "Additional user instructions supplied with /init:",
-        "```text",
-        params.args,
-        "```",
-      ].join("\n")
+    ? `\n${promptText(PLATFORM_COMMAND_INIT_ADDITIONAL_PROMPT, { instructions: params.args })}`
     : "";
 
-  return [
-    "You are running ANet One's built-in /init command.",
-    "",
-    "Your task is to create or update a concise workspace instruction file for future ANet One agents.",
-    "",
-    "Target:",
-    `- Workspace directory: ${params.workingDirectory}`,
-    `- Instruction file: ${params.targetPath}`,
-    `- Existing hidden instruction candidates: ${join(params.workingDirectory, ".anet-one", "AGENTS.md")} and ${join(params.workingDirectory, ".agents", "AGENTS.md")}`,
-    "- File name must be exactly AGENTS.md.",
-    "- This command targets the current workspace only. Do not write ~/.anet-one/AGENTS.md.",
+  return promptText(PLATFORM_COMMAND_INIT_PROMPT, {
+    workingDirectory: params.workingDirectory,
+    targetPath: params.targetPath,
+    anetOneInstructionPath: join(params.workingDirectory, ".anet-one", "AGENTS.md"),
+    agentsInstructionPath: join(params.workingDirectory, ".agents", "AGENTS.md"),
     additionalInstructions,
-    "",
-    "Process:",
-    "1. First check whether .anet-one/AGENTS.md or .agents/AGENTS.md exists in the workspace. If either exists, tell the user they already have an instructions file, mention the path found, and stop without creating a new AGENTS.md.",
-    "2. Inspect the repository before writing. Prefer Read, Glob, Grep, and safe Bash commands such as ls, find, git status, and package-manager script inspection.",
-    "3. If AGENTS.md already exists, read it first and update it with Edit instead of replacing it wholesale.",
-    "4. If AGENTS.md does not exist, create it at the workspace root.",
-    "5. Keep the file practical and short enough for future agents to read quickly.",
-    "6. Include only project-specific facts future ANet One agents would otherwise miss.",
-    "7. Ask the user only if a repository-specific decision cannot be inferred and would materially change the file.",
-    "",
-    "Recommended AGENTS.md content:",
-    "- Repository purpose and major directories.",
-    "- Build, typecheck, lint, and focused test commands discovered from the repo.",
-    "- Architecture boundaries and layer rules that matter for edits.",
-    "- Coding conventions, import/path rules, logging rules, UI/design rules, and platform compatibility constraints if present.",
-    "- Known gotchas for desktop app, web, remote, stdio, protocols, or agent runtime if this repo has them.",
-    "- Any documentation files that agents should read before changing sensitive areas.",
-    "",
-    "After creating or editing AGENTS.md, summarize the main sections you wrote and mention the file path.",
-  ].join("\n");
+  });
 }

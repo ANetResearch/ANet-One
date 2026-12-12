@@ -58,6 +58,8 @@ export function useSessionDebug({
       clearTimeout(timer);
     };
   }, [enabled, scopeKey, taskId, workspaceIdentity, workspacePath, anetOneAgentService]);
-  const current = result?.key === scopeKey && result.service === anetOneAgentService ? result : null;
+  // 停用（例如「Session debug snapshots」关闭）后不再显示此前读到的快照。
+  const current =
+    enabled && result?.key === scopeKey && result.service === anetOneAgentService ? result : null;
   return { ...(current?.data ?? EMPTY_DEBUG), error: current?.error ?? false };
 }

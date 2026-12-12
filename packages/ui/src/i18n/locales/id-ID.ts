@@ -1,4 +1,6 @@
 import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
+import { securityControlMessagesIdID } from "@/settings/security-control/messages/id-ID.js";
+import { developerMessagesIdID } from "@/settings/developer/messages/id-ID.js";
 /** Indonesian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const idID: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2428,7 +2430,7 @@ const idID: Record<string, string> = {
   "modelTrajectory.close": "Tutup",
   "modelTrajectory.loading": "Memuat jejak panggilan…",
   "modelTrajectory.empty":
-    "Tidak ada panggilan model yang terekam untuk percakapan ini. Panggilan model hanya direkam saat Rekam I/O model diaktifkan di Pengaturan > Perilaku dan alat.",
+    "Tidak ada panggilan model yang tercatat untuk percakapan ini. Panggilan model hanya dicatat selama Catatan masukan dan keluaran model aktif di Pengaturan > Keamanan dan kontrol.",
   "modelTrajectory.error": "Gagal memuat jejak panggilan",
   "modelTrajectory.truncatedNotice":
     "Terlalu banyak catatan. Hanya panggilan terbaru yang ditampilkan",
@@ -2954,6 +2956,8 @@ const idID: Record<string, string> = {
   "titleBar.menu.help.about": "Tentang ANet One",
   "titleBar.menu.help.checkForUpdates": "Periksa pembaruan",
   "titleBar.menu.help.exportLogs": "Ekspor log",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "File log dinonaktifkan di Keamanan dan kontrol, sehingga tidak ada log untuk diekspor.",
   "titleBar.menu.help.toggleDevTools": "Tampilkan atau sembunyikan alat pengembang",
   "titleBar.menu.help.resourceManager": "Pengelola sumber daya",
   "titleBar.menu.help.toggleANetOneStdioTap": "Rekam lalu lintas stdio agen",
@@ -4233,9 +4237,6 @@ const idID: Record<string, string> = {
     "Anda dapat mengetik /workflow. Model juga dapat memulai alur kerja sendiri jika permintaan Anda memerlukannya.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Gagal menyimpan pengaturan alur kerja dinamis",
-  "settings.modelIoRecording": "Rekam I/O model",
-  "settings.modelIoRecordingDescription":
-    "Simpan permintaan dan respons model di komputer ini untuk tampilan lintasan model. Catatan lama dihapus secara otomatis, dan kredensial disamarkan.",
   "settings.performanceMode": "Mode performa",
   "settings.performanceModeDescription":
     "Sederhanakan hasil perenderan untuk meningkatkan performa.",
@@ -8289,6 +8290,8 @@ const idID: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
   ...anetServicesMessagesIdID,
+  ...securityControlMessagesIdID,
+  ...developerMessagesIdID,
 };
 
 export default idID;

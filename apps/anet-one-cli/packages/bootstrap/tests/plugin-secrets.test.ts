@@ -21,7 +21,6 @@ vi.mock("node:os", async (importOriginal) => {
 });
 
 import { createConfig } from "@anet-one/adapters/config";
-import type { Logger } from "@anet-one/contracts";
 import { anetOnePluginsListResultSchema } from "@anet-one/shared";
 import { resolveStartupPlugins } from "../src/app/startup-marks.js";
 import type { ANetOneAppOptions } from "../src/app/types.js";
@@ -32,7 +31,6 @@ import {
   resolveANetOnePlugins,
   uninstallANetOneMarketplacePlugin,
 } from "../src/plugins.js";
-import { StartupTimer } from "../src/startup-logging.js";
 import { configurePlugin, listPlugins } from "../src/anet-one-protocol/plugins.js";
 import { readPluginUserOptions } from "../src/anet-one-protocol/plugin-user-options.js";
 import type { ANetOneProtocolAgentServerContext } from "../src/anet-one-protocol/server-types.js";
@@ -187,7 +185,6 @@ describe("plugin sensitive option storage", () => {
         }),
         env: {},
         options: { pluginStorageRoot: fixture.pluginStorageRoot } as ANetOneAppOptions,
-        startupTimer: createNoopStartupTimer(),
         workingDirectory: fixture.root,
       });
 
@@ -510,16 +507,4 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
 async function writeTestFile(path: string, contents: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, contents);
-}
-
-function createNoopStartupTimer(): StartupTimer {
-  const noop = () => {};
-  const logger: Logger = {
-    debug: noop,
-    info: noop,
-    warn: noop,
-    error: noop,
-    child: () => logger,
-  };
-  return new StartupTimer(logger, {});
 }

@@ -10,15 +10,41 @@ import type {
   DynamicWorkflowRunHole,
   DynamicWorkflowRunPendingQuestion,
 } from "@anet-one/contracts";
+import {
+  promptText,
+  WORKFLOW_BLOCKED_CLOSING_PROMPT,
+  WORKFLOW_BLOCKED_HOLES_PROMPT,
+  WORKFLOW_BLOCKED_LAST_REMINDER_PROMPT,
+  WORKFLOW_BLOCKED_MANY_PROMPT,
+  WORKFLOW_BLOCKED_MORE_PROMPT,
+  WORKFLOW_BLOCKED_NEXT_REMINDER_PROMPT,
+  WORKFLOW_BLOCKED_ONE_PROMPT,
+  WORKFLOW_BLOCKED_QUESTIONS_PROMPT,
+  WORKFLOW_BLOCKED_READ_DRAFT_PROMPT,
+  WORKFLOW_BLOCKED_READ_SCRIPT_PROMPT,
+  WORKFLOW_ESCALATION_PROMPT,
+  WORKFLOW_HOLE_PROMPT,
+  WORKFLOW_HOLE_READ_DRAFT_PROMPT,
+  WORKFLOW_HOLE_READ_SCRIPT_PROMPT,
+  WORKFLOW_NOTIFICATION_BANNER_PROMPT,
+  WORKFLOW_PROVIDER_STOP_AUTH_PROMPT,
+  WORKFLOW_PROVIDER_STOP_INVALID_REQUEST_PROMPT,
+  WORKFLOW_PROVIDER_STOP_MODEL_UNAVAILABLE_PROMPT,
+  WORKFLOW_PROVIDER_STOP_NOT_CONFIGURED_PROMPT,
+  WORKFLOW_PROVIDER_STOP_PERMANENT_PROMPT,
+  WORKFLOW_PROVIDER_STOP_QUOTA_PROMPT,
+  WORKFLOW_PROVIDER_STOP_RESUME_PROMPT,
+  WORKFLOW_PROVIDER_STOP_USAGE_CAP_PROMPT,
+  WORKFLOW_STALL_PROMPT,
+  WORKFLOW_STALL_REASON_PROMPT,
+  WORKFLOW_STALL_REASON_UNKNOWN_PROMPT,
+} from "@anet-one/shared/prompts";
 import { escapeXml, truncateTaskNotification } from "./notification.js";
 
-/** run 中通知共用的抬头：让模型不把系统通知读成用户输入。 */
-const SYSTEM_NOTIFICATION_BANNER = [
-  "[SYSTEM NOTIFICATION - NOT USER INPUT]",
-  "This is an automated workflow event, NOT a message from the user.",
-  "Do NOT interpret this as user acknowledgement, confirmation, or response to any pending question.",
-  "",
-] as const;
+/** run 中通知共用的抬头（registry 的 workflow.notification.banner）与其后的空行。 */
+function systemNotificationBanner(): string[] {
+  return [promptText(WORKFLOW_NOTIFICATION_BANNER_PROMPT), ""];
+}
 
 /**
  * `stopped(provider)` 的 `<error>` 块：
@@ -41,46 +67,56 @@ export function formatWorkflowProviderStopError(
   const phase = details.phase === undefined ? "" : ` (phase "${details.phase}")`;
   const model = details.modelId ?? "the current model";
   const code = details.providerCode ?? details.reason;
-  const resume = `then call ResumeWorkflowRun with run_id="${runId}"`;
-  const sentences = ((): [string, string] => {
+  const resume = promptText(WORKFLOW_PROVIDER_STOP_RESUME_PROMPT, { runId });
+  // 每种 kind 两句（什么错了 / 做什么），文字见 registry 的 workflow.provider-stop.*。
+  const explanation = ((): string => {
     switch (details.kind) {
       case "auth":
-        return [
-          `Sign-in to ${providerRef} expired while subagent ${subagent}${phase} was running.`,
-          `Ask the user to sign in to ${provider} again, ${resume}. Finished steps are kept.`,
-        ];
+        return promptText(WORKFLOW_PROVIDER_STOP_AUTH_PROMPT, {
+          providerRef,
+          subagent,
+          phase,
+          provider,
+          resume,
+        });
       case "not_configured":
-        return [
-          `Provider ${details.providerId ?? provider} is not configured on this machine, so subagent ${subagent}${phase} could not send its request.`,
-          `Ask the user to configure the provider or switch this session to another model, ${resume}.`,
-        ];
+        return promptText(WORKFLOW_PROVIDER_STOP_NOT_CONFIGURED_PROMPT, {
+          providerId: details.providerId ?? provider,
+          subagent,
+          phase,
+          resume,
+        });
       case "model_unavailable":
-        return [
-          `Model ${model} is not available on ${provider} (not in the user's plan, or retired).`,
-          `Ask the user to switch this session to a model the plan includes, ${resume}. Subagents follow the session's model.`,
-        ];
+        return promptText(WORKFLOW_PROVIDER_STOP_MODEL_UNAVAILABLE_PROMPT, {
+          model,
+          provider,
+          resume,
+        });
       case "invalid_request":
-        return [
-          `${provider} rejected subagent ${subagent}${phase}'s request as invalid (code ${code}).`,
-          `Switching the session to another model usually clears this; ${resume}. If it stops again with the same code, show the raw message to the user.`,
-        ];
+        return promptText(WORKFLOW_PROVIDER_STOP_INVALID_REQUEST_PROMPT, {
+          provider,
+          subagent,
+          phase,
+          code,
+          resume,
+        });
       case "quota":
+        // 带重置时刻的额度停止由宿主自动续跑（bootstrap 的 dynamic-workflow-quota-resume.ts）。
         return details.resetAt === undefined
-          ? [
-              `${provider} reports the user's quota is exhausted (code ${code}).`,
-              `Ask the user to top up or upgrade the plan, or switch to another provider, ${resume}.`,
-            ]
-          : [
-              `${provider} reports the user's usage cap is reached (code ${code}); it resets at ${new Date(details.resetAt).toISOString()}.`,
-              // 带重置时刻的额度停止由宿主自动续跑（bootstrap 的 dynamic-workflow-quota-resume.ts）：
-              // 原先这句让主代理「重置后自己 Resume」，于是 run 一直等到有人记起来。
-              `ANet One resumes this run by itself a minute after the reset, while this session is open or the next time it is opened. Tell the user; do not call ResumeWorkflowRun before the reset, and do not rebuild the workflow.`,
-            ];
+          ? promptText(WORKFLOW_PROVIDER_STOP_QUOTA_PROMPT, { provider, code, resume })
+          : promptText(WORKFLOW_PROVIDER_STOP_USAGE_CAP_PROMPT, {
+              provider,
+              code,
+              resetAt: new Date(details.resetAt).toISOString(),
+            });
       default:
-        return [
-          `${provider} refused subagent ${subagent}${phase}'s request with a permanent error (code ${code}).`,
-          `Resolve it with the user (the raw message below says what the provider wants), ${resume}.`,
-        ];
+        return promptText(WORKFLOW_PROVIDER_STOP_PERMANENT_PROMPT, {
+          provider,
+          subagent,
+          phase,
+          code,
+          resume,
+        });
     }
   })();
   const facts = [
@@ -91,8 +127,7 @@ export function formatWorkflowProviderStopError(
     `code=${code}`,
   ].join(" ");
   return [
-    sentences[0],
-    sentences[1],
+    explanation,
     facts,
     ...(details.rawMessage === undefined ? [] : [`raw: ${details.rawMessage}`]),
   ].join("\n");
@@ -115,7 +150,7 @@ export interface WorkflowStallNotificationInput {
 export function formatWorkflowStallNotification(input: WorkflowStallNotificationInput): string {
   const minutes = Math.max(1, Math.round(input.sinceMs / 60_000));
   const lines = [
-    ...SYSTEM_NOTIFICATION_BANNER,
+    ...systemNotificationBanner(),
     "<workflow-stall>",
     `  <run-id>${escapeXml(input.runId)}</run-id>`,
     `  <run>${escapeXml(input.runLabel)}</run>`,
@@ -127,14 +162,19 @@ export function formatWorkflowStallNotification(input: WorkflowStallNotification
   if (input.cap !== undefined) lines.push(`  <cap>${input.cap}</cap>`);
   const reasonClause =
     input.reason === undefined
-      ? "the provider keeps failing requests"
-      : `the provider keeps answering ${input.reason}`;
+      ? promptText(WORKFLOW_STALL_REASON_UNKNOWN_PROMPT)
+      : promptText(WORKFLOW_STALL_REASON_PROMPT, { reason: input.reason });
   const capClause = input.cap === undefined ? "" : ` (current fan-out ${input.cap})`;
   lines.push(
     "</workflow-stall>",
     "",
-    `Workflow run ${input.runLabel} (${input.runId}) has not completed a model request in ${minutes} minutes; ${reasonClause} and the run is retrying with backoff${capClause}.`,
-    "It is still running and needs nothing from you. Tell the user if they are waiting on it; they can stop it from the run card. Do not cancel or rebuild it on your own.",
+    promptText(WORKFLOW_STALL_PROMPT, {
+      runLabel: input.runLabel,
+      runId: input.runId,
+      minutes: String(minutes),
+      reasonClause,
+      capClause,
+    }),
   );
   return truncateTaskNotification(lines.join("\n"));
 }
@@ -166,7 +206,7 @@ export function formatWorkflowEscalationNotification(
   input: WorkflowEscalationNotificationInput,
 ): string {
   const lines = [
-    ...SYSTEM_NOTIFICATION_BANNER,
+    ...systemNotificationBanner(),
     "<workflow-escalation>",
     `  <run-id>${escapeXml(input.runId)}</run-id>`,
     `  <run>${escapeXml(input.runLabel)}</run>`,
@@ -180,10 +220,12 @@ export function formatWorkflowEscalationNotification(
   lines.push(
     "</workflow-escalation>",
     "",
-    `Subagent ${input.actor} in workflow run ${input.runLabel} (${input.runId}) escalated a blocking question and is parked on that call waiting for your answer.`,
-    `Next step: call ResolveWorkflowQuestion with question_id="${input.qid}" and your answer.`,
-    "The run is still running: only the subagent that asked is parked — every other subagent and the script's control flow keep going. So do not drop what you are doing, but do not leave it unanswered either: nothing times out on its behalf.",
-    "If this notification is ever lost, GetWorkflowRun lists the questions this run still owes an answer to.",
+    promptText(WORKFLOW_ESCALATION_PROMPT, {
+      actor: input.actor,
+      runLabel: input.runLabel,
+      runId: input.runId,
+      qid: input.qid,
+    }),
   );
   return truncateTaskNotification(lines.join("\n"));
 }
@@ -209,7 +251,7 @@ export interface WorkflowHoleNotificationInput {
 
 export function formatWorkflowHoleNotification(input: WorkflowHoleNotificationInput): string {
   const lines = [
-    ...SYSTEM_NOTIFICATION_BANNER,
+    ...systemNotificationBanner(),
     "<workflow-hole>",
     `  <run-id>${escapeXml(input.runId)}</run-id>`,
     `  <run>${escapeXml(input.runLabel)}</run>`,
@@ -232,18 +274,25 @@ export function formatWorkflowHoleNotification(input: WorkflowHoleNotificationIn
         : input.after !== undefined
           ? ` before phase "${input.after}"`
           : "";
-  const draft =
+  const readStep =
     input.draftPath === undefined
-      ? "Read the run's script with GetWorkflowRun for the context"
-      : `Read the draft at ${input.draftPath}${input.line === undefined ? "" : ` (the hole is on line ${input.line})`} for the context`;
+      ? promptText(WORKFLOW_HOLE_READ_SCRIPT_PROMPT)
+      : promptText(WORKFLOW_HOLE_READ_DRAFT_PROMPT, {
+          draftPath: input.draftPath,
+          lineNote: input.line === undefined ? "" : ` (the hole is on line ${input.line})`,
+        });
   lines.push(
     "</workflow-hole>",
     "",
-    `Workflow run ${input.runLabel} (${input.runId}) reached the hole "${input.name}" (${input.holeId})${where} and is waiting for you to write its body.`,
-    `Next step: ${draft}, write the statements of the hole's function, and call FillWorkflowHole with run_id="${input.runId}" and hole_id="${input.holeId}" and the body as \`script\`.`,
-    `The body is compiled where the hole stands and sees every binding declared before it; it must return a value of type \`${input.type}\` — or, when the next step is not known yet, do one step and end with a new tail hole of the same type named for the next step (\`return await hole<${input.type}>("…", …)\`); the last fill returns. Write only the statements — not the hole call, not an arrow, not the script around it.`,
-    "Only this branch of the script is parked — every other subagent and the rest of the control flow keep going. So do not drop what you are doing, but do not leave it unfilled either: nothing times out on its behalf.",
-    "If this notification is ever lost, GetWorkflowRun lists the holes this run is still waiting at.",
+    promptText(WORKFLOW_HOLE_PROMPT, {
+      runLabel: input.runLabel,
+      runId: input.runId,
+      name: input.name,
+      holeId: input.holeId,
+      where,
+      readStep,
+      type: input.type,
+    }),
   );
   return truncateTaskNotification(lines.join("\n"));
 }
@@ -293,7 +342,7 @@ function countNoun(count: number, noun: string): string {
 export function formatWorkflowBlockedNotification(input: WorkflowBlockedNotificationInput): string {
   const { questions, holes, now, runId } = input;
   const lines: string[] = [
-    ...SYSTEM_NOTIFICATION_BANNER,
+    ...systemNotificationBanner(),
     "<workflow-blocked>",
     `  <run-id>${escapeXml(runId)}</run-id>`,
     `  <run>${escapeXml(input.runLabel)}</run>`,
@@ -342,33 +391,34 @@ export function formatWorkflowBlockedNotification(input: WorkflowBlockedNotifica
     ...(holes.length > 0 ? [countNoun(holes.length, "hole")] : []),
   ].join(" and ");
   lines.push(
-    total === 1
-      ? `Workflow run ${input.runLabel} (${runId}) is still waiting on you: ${what} is open, for ${minutes} minutes, and you have not acted on it since your last turn ended.`
-      : `Workflow run ${input.runLabel} (${runId}) is still waiting on you: ${what} are open, the oldest for ${minutes} minutes, and you have not acted on them since your last turn ended.`,
+    promptText(total === 1 ? WORKFLOW_BLOCKED_ONE_PROMPT : WORKFLOW_BLOCKED_MANY_PROMPT, {
+      runLabel: input.runLabel,
+      runId,
+      what,
+      minutes: String(minutes),
+    }),
   );
   if (questions.length > 0) {
-    lines.push(
-      "Next step for each question: call ResolveWorkflowQuestion with its id as question_id and your answer.",
-    );
+    lines.push(promptText(WORKFLOW_BLOCKED_QUESTIONS_PROMPT));
   }
   if (holes.length > 0) {
-    const context =
+    const readStep =
       input.draftPath === undefined
-        ? `read the run's script with GetWorkflowRun (run_id="${runId}")`
-        : `read the draft at ${input.draftPath}`;
-    lines.push(
-      `Next step for each hole: ${context} for the context, write only the statements of the hole's function returning its type, and call FillWorkflowHole with run_id="${runId}" and its id as hole_id and the body as \`script\`.`,
-    );
+        ? promptText(WORKFLOW_BLOCKED_READ_SCRIPT_PROMPT, { runId })
+        : promptText(WORKFLOW_BLOCKED_READ_DRAFT_PROMPT, { draftPath: input.draftPath });
+    lines.push(promptText(WORKFLOW_BLOCKED_HOLES_PROMPT, { readStep, runId }));
   }
   if (questions.length > shownQuestions.length || holes.length > shownHoles.length) {
-    lines.push(`GetWorkflowRun lists the ones not shown here (run_id="${runId}").`);
+    lines.push(promptText(WORKFLOW_BLOCKED_MORE_PROMPT, { runId }));
   }
   lines.push(
-    "If a decision needs the user, tell the user exactly what you need from them and end your turn; do not guess an answer to make the reminders stop.",
-    input.ordinal < input.total
-      ? "One more reminder follows if nothing changes."
-      : "This is the last reminder: nothing further is sent until the user writes or this run's open decisions change.",
-    "Either way the parked branches keep waiting; nothing times out on their behalf.",
+    promptText(WORKFLOW_BLOCKED_CLOSING_PROMPT, {
+      reminderLine: promptText(
+        input.ordinal < input.total
+          ? WORKFLOW_BLOCKED_NEXT_REMINDER_PROMPT
+          : WORKFLOW_BLOCKED_LAST_REMINDER_PROMPT,
+      ),
+    }),
   );
   return truncateTaskNotification(lines.join("\n"));
 }

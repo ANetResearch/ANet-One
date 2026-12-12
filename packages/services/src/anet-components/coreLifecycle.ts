@@ -1,4 +1,5 @@
 import { rm } from "node:fs/promises";
+import { isRecordEnabled } from "@anet-one/shared";
 import { dirname } from "node:path";
 import { type LocalCoreProbe, type LocalCoreSnapshot } from "../anet-local/node.js";
 import type { ANetCoreAction, ANetCoreBackup, ANetCoreRun, ANetCoreStatus } from "./contract.js";
@@ -148,12 +149,16 @@ export function createCoreLifecycle(context: CoreContext) {
     return true;
   }
 
+  /**
+   * 期望的 LaunchAgent。标准错误输出在写入时读取「Log files」开关（docs/anet/control.rst
+   * 「Records on this computer」）：关闭时标准输出与标准错误都是 /dev/null。
+   */
   function desiredPlist(carried: CarriedCore, keepRunning: boolean): string {
     return renderCoreAgentPlist({
       program: carried.executable ?? "",
       runAtLoad: keepRunning,
       associatedBundleId: carried.hostBundleId,
-      stderrPath: layout.coreLogFile,
+      stderrPath: isRecordEnabled("logFiles") ? layout.coreLogFile : null,
     });
   }
 
@@ -721,7 +726,10 @@ export function createCoreLifecycle(context: CoreContext) {
     return runOf(action, steps, false);
   }
 
-  /** 改写 LaunchAgent 的 RunAtLoad（只在已有 LaunchAgent 时；不重新载入，下次登录生效）。 */
+  /**
+   * 按当前选择改写已有的 LaunchAgent（RunAtLoad 与「Log files」决定的输出路径）：只在已有
+   * LaunchAgent、且它属于这份 ANet One 时；不重新载入，launchd 下次载入时（下次登录）生效。
+   */
   async function applyKeepRunning(carried: CarriedCore, keepRunning: boolean): Promise<void> {
     const existing = await readCoreAgentPlist(layout);
     if (existing === null) return;

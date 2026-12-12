@@ -23,6 +23,14 @@ import {
   type Violation,
   type WorkflowReportSink,
 } from "@anet-one/dynamic-workflow";
+import {
+  PLATFORM_WORKFLOW_ASK_NUDGE_PROMPT,
+  PLATFORM_WORKFLOW_ASK_SCHEMA_EPILOGUE_PROMPT,
+  PLATFORM_WORKFLOW_ASK_TRANSIENT_CONTINUE_PROMPT,
+  PLATFORM_WORKFLOW_ASK_TYPED_TOOL_EPILOGUE_PROMPT,
+  PLATFORM_WORKFLOW_ESCALATION_BUDGET_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import type { ActorToolCounts } from "./workflow-driver-tool-activity.js";
 import type { Deferred, SessionState } from "./workflow-driver-types.js";
 
@@ -83,11 +91,12 @@ function sanitizeIdSegment(value: string): string {
  */
 export const MAX_ESCALATIONS_PER_ASK = 3;
 
-/** 预算耗尽时回给模型的工具结果文案（普通结果，不是错误）。 */
-export const ESCALATION_BUDGET_EXHAUSTED =
-  `Escalation budget exhausted: at most ${MAX_ESCALATIONS_PER_ASK} escalations per task. ` +
-  "Do not call escalate again. Proceed on your best judgement with the information you have, " +
-  "and state in your final result the assumptions you relied on and the doubts that remain.";
+/** 预算耗尽时回给模型的工具结果文案（普通结果，不是错误）；措辞读自提示词注册表。 */
+export function escalationBudgetExhaustedMessage(): string {
+  return promptText(PLATFORM_WORKFLOW_ESCALATION_BUDGET_PROMPT, {
+    maxEscalations: String(MAX_ESCALATIONS_PER_ASK),
+  });
+}
 
 /** actor 会话 id 片段之外，qid 片段的候选序列（由短到长，最后一个是完整 runId）。 */
 export function questionIdFragments(runId: string): string[] {
@@ -123,9 +132,10 @@ export function normalizeEscalationContext(context: string | undefined): string 
   return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
 }
 
-/** turn 结束未提交时促模型提交的 nudge 提示。 */
-export const NUDGE_PROMPT =
-  "You ended your turn without submitting a result. Call the submit_result tool now with a payload conforming to the required schema.";
+/** turn 结束未提交时促模型提交的 nudge 提示（读自提示词注册表）。 */
+export function nudgePrompt(): string {
+  return promptText(PLATFORM_WORKFLOW_ASK_NUDGE_PROMPT);
+}
 
 /**
  * typed ask 的 schema 尾注：追加到指令正文，告诉模型用 submit_result 提交符合 schema 的结果。
@@ -138,11 +148,7 @@ export function schemaEpilogue(schema: unknown): string {
     "",
     "",
     "---",
-    "When you have finished, call the `submit_result` tool to submit your final result. Its `result` argument must be a JSON value conforming to this JSON Schema:",
-    "",
-    rendered,
-    "",
-    "Pass the conforming JSON as the `result` argument — do not wrap it or add commentary.",
+    promptText(PLATFORM_WORKFLOW_ASK_SCHEMA_EPILOGUE_PROMPT, { schema: rendered }),
   ].join("\n");
 }
 
@@ -150,12 +156,9 @@ export function schemaEpilogue(schema: unknown): string {
  * mono 子代理的 typed ask 尾注：schema 已在工具声明里，这里只剩一句「做完就调工具」。与 {@link schemaEpilogue}
  * 同一格式骨架（两个空行 + 分隔线），GUI 的尾注折叠按边界索引而不是文本，不受影响。
  */
-export const TYPED_TOOL_EPILOGUE = [
-  "",
-  "",
-  "---",
-  "When you have finished, call the `submit_result` tool to submit your final result. Its `result` argument must match the tool's declared schema — pass the conforming JSON directly, do not wrap it or add commentary.",
-].join("\n");
+export function typedToolEpilogue(): string {
+  return ["", "", "---", promptText(PLATFORM_WORKFLOW_ASK_TYPED_TOOL_EPILOGUE_PROMPT)].join("\n");
+}
 
 /** 引擎 Violation → contracts SubmitViolation（结构同构，1:1）。 */
 export function mapViolations(violations: readonly Violation[]): SubmitViolation[] {
@@ -212,9 +215,10 @@ export function toWorkflowError(error: unknown): WorkflowError {
 /** ProviderStop 明细里 provider 原文的上界（通知与 journal 都带它，不能无界）。 */
 export const PROVIDER_STOP_RAW_MESSAGE_MAX_CHARS = 2000;
 
-/** 瞬态重驱的续跑提示（与 nudge 同一机制：同一持久 runtime 上的一轮新 turn）。 */
-export const TRANSIENT_CONTINUE_PROMPT =
-  "The previous model request failed transiently and was abandoned; continue from where you left off.";
+/** 瞬态重驱的续跑提示（与 nudge 同一机制：同一持久 runtime 上的一轮新 turn；读自提示词注册表）。 */
+export function transientContinuePrompt(): string {
+  return promptText(PLATFORM_WORKFLOW_ASK_TRANSIENT_CONTINUE_PROMPT);
+}
 
 const TRANSIENT_BACKOFF_BASE_MS = 2_000;
 const TRANSIENT_BACKOFF_MAX_MS = 60_000;

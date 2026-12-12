@@ -1,0 +1,10 @@
+{
+  "user.emptyContent": "[{\"role\":\"user\",\"content\":\"(no content)\"},{\"role\":\"user\",\"content\":\"(no content)\"}]",
+  "user.brokenImage": "[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"ERROR: Image file is empty or corrupted. Inform the user.\"}]}]",
+  "user.brokenVideo": "[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"ERROR: Video file is empty or corrupted. Inform the user.\"}]}]",
+  "tool.brokenImage": "[{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_1\",\"toolName\":\"Read\",\"output\":{\"type\":\"content\",\"value\":[{\"type\":\"text\",\"text\":\"ERROR: Image file is empty or corrupted. Inform the user.\"}]}}]}]",
+  "tool.mediaIntro": "[{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_2\",\"toolName\":\"Read\",\"output\":{\"type\":\"text\",\"value\":\"[Attached image/jpeg: Read image]\"}}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Tool result media from Read:\"},{\"type\":\"image\",\"image\":\"cmVhZC1pbWFnZQ==\",\"mediaType\":\"image/jpeg\"}]}]",
+  "assistant.thinkingRemoved": "[{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"unsigned\"},{\"type\":\"text\",\"text\":\"[Thinking removed]\"}]},{\"role\":\"user\",\"content\":\"next\"}]",
+  "assistant.emptyContent": "[{\"role\":\"assistant\",\"providerId\":\"provider-a\",\"modelId\":\"model-a\",\"content\":[{\"type\":\"text\",\"text\":\"(no content)\"}]},{\"role\":\"user\",\"content\":\"next\"}]",
+  "context.gitStatusTruncated": "... (truncated because it exceeds 2k characters. If you need more information, run \"git status\" using Bash)"
+}

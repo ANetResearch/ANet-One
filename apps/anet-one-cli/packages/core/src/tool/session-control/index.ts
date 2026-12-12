@@ -1,6 +1,26 @@
 import { z } from "zod";
 import * as schemas from "@anet-one/session-control/contracts";
 import type { ToolEntry, ToolExecutionContext } from "../types.js";
+import {
+  promptText,
+  TOOL_CREATE_SESSION_PROMPT,
+  TOOL_FORK_SESSION_PROMPT,
+  TOOL_INTERRUPT_SESSION_PROMPT,
+  TOOL_LIST_PROJECTS_PROMPT,
+  TOOL_LIST_SESSIONS_APP_PROMPT,
+  TOOL_LIST_SESSIONS_CLI_PROMPT,
+  TOOL_OPEN_SESSION_PROMPT,
+  TOOL_READ_SESSION_PROMPT,
+  TOOL_RENAME_SESSION_PROMPT,
+  TOOL_SEND_TO_SESSION_PROMPT,
+  TOOL_SESSION_CONTROL_INSTRUCTIONS_PROMPT,
+  TOOL_SESSION_CONTROL_RETRY_PROMPT,
+  TOOL_SESSION_CONTROL_UNSETTLED_PROMPT,
+  TOOL_SET_SESSION_ARCHIVED_PROMPT,
+  TOOL_SET_SESSION_PINNED_PROMPT,
+  TOOL_WAIT_SESSIONS_PROMPT,
+  type PromptDefinition,
+} from "@anet-one/shared/prompts";
 export type { SessionControlBinding } from "./contract.js";
 
 const OUTPUT_BYTES = 32_768;
@@ -40,7 +60,9 @@ function withRequestId(parsed: unknown, context: ToolExecutionContext): Record<s
  * 同源（requestIdentity），否则模型照做也对不上原请求。
  */
 function describeUnsettledRequest(input: unknown, toolCallId: string): string {
-  return `This request may already have been admitted. Its identity is requestId=${requestIdentity(input, toolCallId)}: to retry this exact request, pass it as \`retryOf\`. Do not start a new request.`;
+  return promptText(TOOL_SESSION_CONTROL_UNSETTLED_PROMPT, {
+    requestId: requestIdentity(input, toolCallId),
+  });
 }
 
 /** 该工具是否需要请求身份：工具面有 `retryOf` 的，端口那边就要 `requestId`。 */
@@ -49,22 +71,16 @@ function needsRequestId(schema: Shape): boolean {
   return shape !== undefined && "retryOf" in shape;
 }
 
-const sharedInstructions = [
-  "Target an existing session by its sessionId. When you do not know the id, find it with ListSessions by title substring; never infer identity from a title or a path.",
-  "Create or send work only when authorized by the user or an existing delegation. Keep the target session's permissions; this tool never approves its later permission requests.",
-  "Accepted or queued means admitted, not completed. Wait for the returned operation, and surface needs_attention to the user.",
-] as const;
 /**
  * 重试指令只给真正收 `retryOf` 的写工具（规格 0.14）。
  *
  * 过去这一条和其余三条一起发给全部 12 个工具，于是 ListSessions 这类只读工具也被告知一个它
  * 不接受的参数——模型可见文案必须与该工具的 schema 一致，否则就是在教它传会被拒的字段。
  */
-const retryInstruction =
-  "An inconclusive result needs reconciliation, not a fresh call: take the requestId from that result and pass it as `retryOf`. Otherwise leave `retryOf` out — there is no requestId input to set." as const;
 function instructionsFor(schema: Shape): readonly string[] {
+  const sharedInstructions = promptText(TOOL_SESSION_CONTROL_INSTRUCTIONS_PROMPT).split("\n");
   return needsRequestId(modelFacing(schema))
-    ? [...sharedInstructions, retryInstruction]
+    ? [...sharedInstructions, promptText(TOOL_SESSION_CONTROL_RETRY_PROMPT)]
     : sharedInstructions;
 }
 
@@ -72,7 +88,8 @@ type Definition = {
   name: string;
   method: string;
   hint: string;
-  description: string;
+  /** 模型可见的描述（提示词注册表条目）；capability 与权限理由用它的默认文案。 */
+  description: PromptDefinition<never>;
   input: Shape;
   output: Shape;
   readOnly?: boolean;
@@ -85,10 +102,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
       kind === "cli"
         ? "find sessions in the bound workspace by title"
         : "find App sessions across projects by title substring",
-    description:
-      kind === "cli"
-        ? "List authorized sessions and their actual available actions without resuming or navigating."
-        : 'List App sessions across projects by case-insensitive title substring, not full-text message search. Search unarchived sessions first: omit archived or use archived:"exclude". If the target is not found, explicitly search archived:"only"; use archived:"include" or "only" immediately only when the user asks for archived sessions. A project filter narrows the search. searchScope.scopes reports searched ranges; empty results apply only there. Empty scopes means no range was successfully searched. Non-empty unavailableSources means partial coverage. availableActions reports supported operations. Does not resume or navigate.',
+    description: kind === "cli" ? TOOL_LIST_SESSIONS_CLI_PROMPT : TOOL_LIST_SESSIONS_APP_PROMPT,
     input: kind === "cli" ? schemas.cliListSessionsInputSchema : schemas.appListSessionsInputSchema,
     output: kind === "cli" ? schemas.listSessionsResultSchema : schemas.appListSessionsResultSchema,
     readOnly: true,
@@ -97,8 +111,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "ReadSession",
     method: "readSession",
     hint: "read session status or message history",
-    description:
-      "Read a session summary or bounded history without execution, navigation or marking it read.",
+    description: TOOL_READ_SESSION_PROMPT,
     input: kind === "cli" ? schemas.cliReadSessionInputSchema : schemas.appReadSessionInputSchema,
     output: schemas.readSessionResultSchema,
     readOnly: true,
@@ -107,8 +120,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "CreateSession",
     method: "createSession",
     hint: "create an independent session with a first prompt",
-    description:
-      "Create a root session and submit its first prompt. Creation and input admission are reported separately. Does not steal focus.",
+    description: TOOL_CREATE_SESSION_PROMPT,
     input:
       kind === "cli" ? schemas.cliCreateSessionInputSchema : schemas.appCreateSessionInputSchema,
     output: schemas.createSessionResultSchema,
@@ -117,8 +129,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "ForkSession",
     method: "forkSession",
     hint: "fork a session at a stable message",
-    description:
-      "Fork at an explicit stable message boundary. Does not copy running tools, permission approvals, pending inputs, or change workspace files. Does not send a prompt.",
+    description: TOOL_FORK_SESSION_PROMPT,
     input: kind === "cli" ? schemas.cliForkSessionInputSchema : schemas.appForkSessionInputSchema,
     output: schemas.forkSessionResultSchema,
   },
@@ -126,8 +137,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "SendToSession",
     method: "sendToSession",
     hint: "send a prompt to an existing session",
-    description:
-      "Submit input to the target session owner. Busy targets queue it. Preserve the target model, mode and permissions.",
+    description: TOOL_SEND_TO_SESSION_PROMPT,
     input:
       kind === "cli" ? schemas.cliSendToSessionInputSchema : schemas.appSendToSessionInputSchema,
     output: schemas.sendToSessionResultSchema,
@@ -136,8 +146,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "WaitSessions",
     method: "waitSessions",
     hint: "wait for specific session operations",
-    description:
-      "Wait for the exact create/send operations, using any or all. timeoutMs=0 queries now. Cancelling this wait does not stop target execution. Never wait for your own future completion.",
+    description: TOOL_WAIT_SESSIONS_PROMPT,
     input: kind === "cli" ? schemas.cliWaitSessionsInputSchema : schemas.appWaitSessionsInputSchema,
     output: schemas.waitSessionsResultSchema,
     readOnly: true,
@@ -146,8 +155,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "InterruptSession",
     method: "interruptSession",
     hint: "interrupt an observed session execution",
-    description:
-      "Interrupt only expectedExecutionId. A changed execution is rejected; session history is retained.",
+    description: TOOL_INTERRUPT_SESSION_PROMPT,
     input:
       kind === "cli"
         ? schemas.cliInterruptSessionInputSchema
@@ -158,7 +166,7 @@ const commonDefinitions = (kind: "cli" | "app"): Definition[] => [
     name: "RenameSession",
     method: "renameSession",
     hint: "rename a session title",
-    description: "Set the target session title through its metadata owner.",
+    description: TOOL_RENAME_SESSION_PROMPT,
     input:
       kind === "cli" ? schemas.cliRenameSessionInputSchema : schemas.appRenameSessionInputSchema,
     output: schemas.mutationResultSchema,
@@ -202,12 +210,16 @@ function createEntry(kind: "cli" | "app", definition: Definition): ToolEntry {
   const sideEffectScope = readOnly ? "none" : "system";
   const riskLevel = readOnly ? "low" : "medium";
   return {
-    capability: definition.description,
+    capability: definition.description.defaultText,
     metadata: {
       name,
-      description: definition.description,
+      get description() {
+        return promptText(definition.description);
+      },
       searchHint: definition.hint,
-      modelInstructions: instructionsFor(definition.input),
+      get modelInstructions() {
+        return instructionsFor(definition.input);
+      },
       shouldDefer: true,
       readOnly,
       destructive: false,
@@ -226,7 +238,7 @@ function createEntry(kind: "cli" | "app", definition: Definition): ToolEntry {
     runtimeOutputSchema: definition.output,
     permission: {
       permission: `session_control.${definition.method}`,
-      reason: definition.description,
+      reason: definition.description.defaultText,
       riskLevel,
       sideEffectScope,
       needsApproval: !readOnly,
@@ -285,8 +297,7 @@ const appOnlyTools: ToolEntry[] = [
     name: "ListProjects",
     method: "listProjects",
     hint: "list accessible App projects and devices",
-    description:
-      "List projects in trusted discovery scopes across connected sources without starting a session. searchScope.scopes reports successfully searched ranges; empty results mean no matches only there. Empty scopes means no range was successfully searched. Non-empty unavailableSources means partial coverage. Discovery does not grant read or control access.",
+    description: TOOL_LIST_PROJECTS_PROMPT,
     input: schemas.appListProjectsInputSchema,
     output: schemas.listProjectsResultSchema,
     readOnly: true,
@@ -295,8 +306,7 @@ const appOnlyTools: ToolEntry[] = [
     name: "OpenSession",
     method: "openSession",
     hint: "open a session in an App interface",
-    description:
-      "Explicitly open the session in the UI bound to this caller. Unavailable UI is reported without fallback navigation.",
+    description: TOOL_OPEN_SESSION_PROMPT,
     input: schemas.appOpenSessionInputSchema,
     output: schemas.openSessionResultSchema,
   },
@@ -304,8 +314,7 @@ const appOnlyTools: ToolEntry[] = [
     name: "SetSessionArchived",
     method: "setSessionArchived",
     hint: "archive or restore an App session",
-    description:
-      "Archive or restore a product session. Archiving does not interrupt its execution.",
+    description: TOOL_SET_SESSION_ARCHIVED_PROMPT,
     input: schemas.appSetSessionArchivedInputSchema,
     output: schemas.mutationResultSchema,
   },
@@ -313,7 +322,7 @@ const appOnlyTools: ToolEntry[] = [
     name: "SetSessionPinned",
     method: "setSessionPinned",
     hint: "pin or unpin an App session",
-    description: "Pin or unpin a product session without changing its execution.",
+    description: TOOL_SET_SESSION_PINNED_PROMPT,
     input: schemas.appSetSessionPinnedInputSchema,
     output: schemas.mutationResultSchema,
   },

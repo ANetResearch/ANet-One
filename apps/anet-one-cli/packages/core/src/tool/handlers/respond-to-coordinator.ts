@@ -1,4 +1,9 @@
 import {
+  promptText,
+  TOOL_RESPOND_TO_COORDINATOR_INSTRUCTIONS_PROMPT,
+  TOOL_RESPOND_TO_COORDINATOR_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   RESPOND_TO_COORDINATOR_TOOL_NAME,
   RespondToCoordinatorInputJsonSchema,
@@ -54,15 +59,12 @@ export const respondToCoordinatorToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: RESPOND_TO_COORDINATOR_TOOL_NAME,
-    description: "Respond to the coordinator that owns this subagent.",
-    modelInstructions: [
-      'When you receive "The coordinator sent a message while you were working:" (or the legacy "Message from coordinator:" prefix), use this tool to answer it.',
-      "Use this tool for a concise response or progress update to the coordinator.",
-      "When replying while work remains, do not use assistant text as the reply.",
-      "Place this call before or alongside the next work tool call when possible.",
-      "Continue the current task unless the coordinator explicitly changed or ended it.",
-      "Do not use this tool as a substitute for the final task result.",
-    ],
+    get description() {
+      return promptText(TOOL_RESPOND_TO_COORDINATOR_PROMPT);
+    },
+    get modelInstructions() {
+      return promptText(TOOL_RESPOND_TO_COORDINATOR_INSTRUCTIONS_PROMPT).split("\n");
+    },
     allowedInPlanMode: true,
     readOnly: false,
     destructive: false,

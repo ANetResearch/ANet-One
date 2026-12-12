@@ -16,6 +16,7 @@ import {
 } from "electron-updater";
 import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Provider.js";
 import { parse as parseYaml } from "yaml";
+import { admitManifestFileWithoutChecksum } from "./updateVerificationPolicy.js";
 
 const MANIFEST_ACCEPT_HEADER = "application/x-yaml,text/yaml,text/plain,*/*";
 const UPDATER_STAGING_ID_HEADER = "x-user-staging-id";
@@ -170,7 +171,12 @@ function resolveManifestFiles(
     throw new Error(`Manifest contains no update file for ${linuxExtensions?.join(" / ")}`);
   }
   const resolved: ResolvedUpdateFileInfo[] = updateFiles.map((fileInfo) => {
-    if (!fileInfo.sha512 && !("sha2" in fileInfo && fileInfo.sha2)) {
+    // Security and control「Update verification」关闭时接受并记下该版本未校验，安装前再由对话框确认。
+    if (
+      !fileInfo.sha512 &&
+      !("sha2" in fileInfo && fileInfo.sha2) &&
+      !admitManifestFileWithoutChecksum(updateInfo.version)
+    ) {
       throw new Error(`Manifest file is missing checksum: ${fileInfo.url}`);
     }
 
@@ -215,11 +221,14 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
     this.options = options;
     this.linuxExtensions = getLinuxUpdateExtensions(updater);
     this.releasePlatform = options.releasePlatform?.trim() || getElectronReleasePlatform();
-    this.resolveBaseUrl = new URL("./", buildElectronManifestUrl({
-      manifestUrl: options.manifestUrl,
-      platform: this.releasePlatform,
-      channel: normalizeReleaseChannel(options.releaseChannel),
-    }));
+    this.resolveBaseUrl = new URL(
+      "./",
+      buildElectronManifestUrl({
+        manifestUrl: options.manifestUrl,
+        platform: this.releasePlatform,
+        channel: normalizeReleaseChannel(options.releaseChannel),
+      }),
+    );
   }
 
   override get isUseMultipleRangeRequest(): boolean {

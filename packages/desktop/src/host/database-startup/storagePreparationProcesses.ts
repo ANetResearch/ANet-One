@@ -88,7 +88,6 @@ export async function prepareSessionStorage(options: {
     details?: { databaseId: string; migration?: DatabaseMigrationFacts },
   ) => void;
   preparedPaths?: Set<string>;
-  observePath: (path: string) => Promise<void>;
 }): Promise<void> {
   const command = resolveDefaultANetOneAgentCommand({
     workspacePath: options.cwd,
@@ -149,7 +148,6 @@ export async function prepareSessionStorage(options: {
             );
             if (settled || failure || options.signal.aborted) return;
             const reuse = options.preparedPaths?.has(preparedPath) ?? false;
-            if (!reuse) await options.observePath(frame.params.path);
             if (!settled && !failure && !options.signal.aborted)
               input.write(`${JSON.stringify({ method: "startup/storagePathReady", reuse })}\n`);
           })().catch((error) => {

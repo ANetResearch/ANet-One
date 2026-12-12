@@ -10,7 +10,11 @@ import {
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ModelTextResult } from "@anet-one/contracts";
-import { ANET_ONE_RUNTIME_ENV_KEY, normalizeANetOneRuntimeEnv } from "@anet-one/shared";
+import {
+  ANET_ONE_RUNTIME_ENV_KEY,
+  isRecordEnabled,
+  normalizeANetOneRuntimeEnv,
+} from "@anet-one/shared";
 import { redactAnthropicRequestMetadata } from "./anthropic-request-metadata.js";
 import type { EnvRecord } from "./model-execution.js";
 import { sanitizeModelIODebugRecord } from "./runner-debug-redaction.js";
@@ -61,14 +65,14 @@ interface ModelIOCompactionState {
 
 const modelIOCompactionStates = new Map<string, ModelIOCompactionState>();
 
-export function shouldRecordModelIO(env: EnvRecord, recordingEnabled: boolean): boolean {
-  // 测试态(ANET_ONE_RUNTIME_ENV=test)从不写;开发态写 debug 目录供本地调试;
-  // 生产态(未设时同样按生产处理)只在用户于设置中打开模型 I/O 记录后写 rollout 目录,默认不写。
-  const runtimeEnv = normalizeRuntimeEnv(env);
-  if (runtimeEnv === "test") {
+export function shouldRecordModelIO(env: EnvRecord): boolean {
+  // 测试态(ANET_ONE_RUNTIME_ENV=test)从不写。其余(开发态写 debug 目录、生产态写 rollout 目录)
+  // 只在 Settings > Security and control > Records on this computer 的「Model input and output」
+  // 开启时写(docs/anet/control.rst),默认不写。开关由 Host 经 workspace/updateRecords 下发。
+  if (normalizeRuntimeEnv(env) === "test") {
     return false;
   }
-  return runtimeEnv === "development" || recordingEnabled;
+  return isRecordEnabled("modelIo");
 }
 
 // 判定当前是否开发态,用于选择落盘目录(debug vs rollout)。

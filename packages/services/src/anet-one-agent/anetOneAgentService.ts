@@ -142,7 +142,12 @@ import {
   anetOneWorkspaceGenerateTextResultSchema,
   anetOneWorkspaceHookTrustGrantResultSchema,
   anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
-  anetOneWorkspaceUpdateModelIoRecordingResultSchema,
+  anetOneWorkspaceUpdateProtectionsResultSchema,
+  anetOneWorkspaceUpdateRecordsResultSchema,
+  getProtectionState,
+  getRecordState,
+  subscribeProtectionState,
+  subscribeRecordState,
   type ANetOneSessionStateSnapshot,
   type ANetOneAutomation,
   type ANetOneAutomationRun,
@@ -1342,6 +1347,8 @@ export function createANetOneAgentService(
   >();
   const activeClientsByWorkspaceKey = new Map<string, ActiveWorkspaceClient>();
   const interactionPreferenceSyncByClient = new WeakMap<ANetOneProtocolClient, Promise<void>>();
+  /** Security and control 的保护状态同步链（每个物理 CLI 串行，发送时读取本进程最新状态）。 */
+  const protectionSyncByClient = new WeakMap<ANetOneProtocolClient, Promise<void>>();
   let latestAppRuntimePreferences: ANetOneAgentAppRuntimePreferences | undefined;
   /** 服务端「提供」的进程内单次读取；见 resolveDynamicWorkflowGate 的注释。 */
   let dynamicWorkflowOffer: Promise<DynamicWorkflowClientConfig | undefined> | undefined;
@@ -1500,6 +1507,79 @@ export function createANetOneAgentService(
     );
   }
 
+  /**
+   * docs/anet/control.rst：把本 Host 进程的保护状态（Host 从本机设置读取）发给一个 CLI。
+   * 同一 CLI 的发送串行，且每次发送时才读取状态，所以最后到达的总是最新状态。
+   * 旧 CLI 不认识该方法时保持其缺省（全部开启）。
+   */
+  function enqueueProtectionSync(params: {
+    client: ANetOneProtocolClient;
+    workspace: ANetOneAgentWorkspaceTarget;
+  }): Promise<void> {
+    const previous = protectionSyncByClient.get(params.client) ?? Promise.resolve();
+    const current = previous
+      .catch(() => {
+        // 前一次失败不影响后续提交；当前状态仍需送达。
+      })
+      .then(async () => {
+        try {
+          await params.client.request(
+            anetOneProtocolMethods.workspaceUpdateProtections,
+            {
+              workspace: buildWorkspaceRef(params.workspace),
+              protections: { ...getProtectionState() },
+            },
+            anetOneWorkspaceUpdateProtectionsResultSchema,
+          );
+        } catch (error) {
+          if (!isProtocolMethodNotFoundError(error)) throw error;
+        }
+        // Records on this computer：同一条串行链，发送时读取本 Host 的最新状态；旧 CLI 不认识该方法时
+        // 不降级为记录（新 CLI 在收到之前什么都不记录）。
+        try {
+          await params.client.request(
+            anetOneProtocolMethods.workspaceUpdateRecords,
+            {
+              workspace: buildWorkspaceRef(params.workspace),
+              records: { ...getRecordState() },
+            },
+            anetOneWorkspaceUpdateRecordsResultSchema,
+          );
+        } catch (error) {
+          if (!isProtocolMethodNotFoundError(error)) throw error;
+        }
+      });
+    protectionSyncByClient.set(params.client, current);
+    void current.then(
+      () => {
+        if (protectionSyncByClient.get(params.client) === current) {
+          protectionSyncByClient.delete(params.client);
+        }
+      },
+      () => {
+        if (protectionSyncByClient.get(params.client) === current) {
+          protectionSyncByClient.delete(params.client);
+        }
+      },
+    );
+    return current;
+  }
+
+  const resendProtectionsAndRecords = () => {
+    for (const entry of activeClientsByWorkspaceKey.values()) {
+      enqueueProtectionSync({ client: entry.client, workspace: entry.workspace }).catch(
+        (error: unknown) => {
+          logger.warn(undefined, "保护状态同步失败", {
+            workspaceKey: resolveWorkspaceKey(entry.workspace),
+            errorMessage: error instanceof Error ? error.message : String(error),
+          });
+        },
+      );
+    }
+  };
+  const unsubscribeProtectionState = subscribeProtectionState(resendProtectionsAndRecords);
+  const unsubscribeRecordState = subscribeRecordState(resendProtectionsAndRecords);
+
   function enqueueInteractionPreferenceSync(params: {
     client: ANetOneProtocolClient;
     preferences: ANetOneAgentAppRuntimePreferences;
@@ -1523,19 +1603,6 @@ export function createANetOneAgentService(
           },
           anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
         );
-        try {
-          await params.client.request(
-            anetOneProtocolMethods.workspaceUpdateModelIoRecording,
-            {
-              workspace: buildWorkspaceRef(params.workspace),
-              recordingEnabled: params.preferences.modelIoRecordingEnabled === true,
-            },
-            anetOneWorkspaceUpdateModelIoRecordingResultSchema,
-          );
-        } catch (error) {
-          // 新 Host 兼容尚未升级的 CLI：只有 method-not-found 可降级，其他同步失败仍需上抛。
-          if (!isProtocolMethodNotFoundError(error)) throw error;
-        }
       });
     interactionPreferenceSyncByClient.set(params.client, current);
     void current.then(
@@ -3061,12 +3128,23 @@ export function createANetOneAgentService(
           throw error;
       }
     })();
+    // Security and control：在允许任何 session 工作前送达保护状态，关闭的保护从第一轮起生效。
+    // 送达失败时 CLI 保持缺省（全部开启），不阻断启动。
+    const protectionsReady = enqueueProtectionSync({ client, workspace: params }).catch(
+      (error: unknown) => {
+        logger.warn(undefined, "保护状态同步失败", {
+          workspaceKey,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
     entry.interactionPreferencesReady = Promise.all([
       // 共享 CLI 的进程 cwd 不代表任务目录；每个逻辑工作区都必须先准备自己的配置快照。
       options?.prepareRuntimeWorkspace?.(params),
       directorySourceReady,
       interactionPreferencesReady,
       dynamicWorkflowPolicyReady,
+      protectionsReady,
     ]).then(() => undefined);
     try {
       // 新建或重启 runtime 在允许任何 session 工作前追平缓存；同步期间的新开关
@@ -3291,6 +3369,8 @@ export function createANetOneAgentService(
   }
 
   function disposeLocalState(): void {
+    unsubscribeProtectionState();
+    unsubscribeRecordState();
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
     for (const emitter of sessionEmitters.values()) {
@@ -3611,7 +3691,6 @@ export function createANetOneAgentService(
     async syncAppRuntimePreferences(preferences: ANetOneAgentAppRuntimePreferences): Promise<void> {
       const normalizedPreferences: ANetOneAgentAppRuntimePreferences = {
         ...preferences,
-        modelIoRecordingEnabled: preferences.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: preferences.pluginAutoRecommendationEnabled === true,
       };
       latestAppRuntimePreferences = normalizedPreferences;

@@ -1,3 +1,4 @@
+import { promptText, TOOL_DEFERRED_TOOL_CALL_PROMPT } from "@anet-one/shared/prompts";
 import { z } from "zod";
 import {
   DEFERRED_TOOL_CALL_NAME,
@@ -12,8 +13,9 @@ export const deferredToolCallEntry: ToolEntry = {
   capability: "Call a deferred tool using its loaded definition",
   metadata: {
     name: DEFERRED_TOOL_CALL_NAME,
-    description:
-      "Immediately call one deferred tool and return its result. Use LocalToolSearch to load its complete definition, then pass its exact name and input object. Only deferred tools can be called here; call resident tools directly using their normal tool calls.",
+    get description() {
+      return promptText(TOOL_DEFERRED_TOOL_CALL_PROMPT);
+    },
     // 调度前解包并使用目标属性，控制入口本身不声明只读或并发安全。
     readOnly: false,
     concurrentSafe: false,

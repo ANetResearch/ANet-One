@@ -3,6 +3,13 @@
 // ============================================================
 
 import {
+  promptText,
+  TOOL_WEBSEARCH_NATIVE_TOOL_PROMPT,
+  TOOL_WEBSEARCH_PROMPT,
+  TOOL_WEBSEARCH_SEARCH_REQUEST_PROMPT,
+  TOOL_WEBSEARCH_SEARCH_SYSTEM_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   WEBSEARCH_PROVIDER_NATIVE_SPEC,
   WEBSEARCH_TOOL_CONTRACT,
@@ -38,16 +45,10 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_USES = 8;
 const WEBSEARCH_DOMAIN_FILTER_CONFLICT_ERROR_CODE = 2;
 
-// 当前月份不写进描述：模型从会话里的当前日期得知月份，描述保持逐字节稳定，跨月不让 tools 缓存失效。
-const WEBSEARCH_PROVIDER_DESCRIPTION = [
-  "Search the web. Returns result blocks with titles and URLs. US-only.",
-  "",
-  "- The current month is (provided in the conversation below) — use this when searching for recent information.",
-  "- `allowed_domains` / `blocked_domains` filter results.",
-  '- After answering from results, end with a "Sources:" list of the URLs you used as markdown links.',
-].join("\n");
-
-const webSearchHandler: ToolHandler<WebSearchInput, WebSearchOutput | ToolHandlerFailure> = async (input, context) => {
+const webSearchHandler: ToolHandler<WebSearchInput, WebSearchOutput | ToolHandlerFailure> = async (
+  input,
+  context,
+) => {
   // hook 改写后的输入不再经过 validateInput，这里用同一个检查再拒绝一次。
   const invalid = validateWebSearchInput(input);
   if (!invalid.result) return invalid;
@@ -91,11 +92,11 @@ const webSearchHandler: ToolHandler<WebSearchInput, WebSearchOutput | ToolHandle
     messages: [
       {
         role: "system",
-        content: "You are an assistant for performing a web search tool use.",
+        content: promptText(TOOL_WEBSEARCH_SEARCH_SYSTEM_PROMPT),
       },
       {
         role: "user",
-        content: `Perform a web search for the query: ${input.query}`,
+        content: promptText(TOOL_WEBSEARCH_SEARCH_REQUEST_PROMPT, { query: input.query }),
       },
     ],
     tools: [createProviderNativeWebSearchContract(input)],
@@ -157,7 +158,9 @@ export const webSearchToolEntry: ToolEntry = {
   metadata: {
     name: WEBSEARCH_TOOL_NAME,
     searchHint: "search the web for current information",
-    description: WEBSEARCH_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_WEBSEARCH_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,
@@ -180,7 +183,7 @@ function createProviderNativeWebSearchContract(input: WebSearchInput): ModelTool
   return {
     name: PROVIDER_WEBSEARCH_TOOL_NAME,
     capability: "web_search",
-    description: "Provider-native web search used internally by the WebSearch tool",
+    description: promptText(TOOL_WEBSEARCH_NATIVE_TOOL_PROMPT),
     executionMode: "providerNative",
     providerNative: {
       ...WEBSEARCH_PROVIDER_NATIVE_SPEC,

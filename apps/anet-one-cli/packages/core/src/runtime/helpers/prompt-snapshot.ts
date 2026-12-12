@@ -7,6 +7,7 @@
 // undefined 表示还没有快照，null 表示 compaction 已清掉。
 
 import { SESSION_ENTRY_PROMPT_SNAPSHOT, type ModelInputMessage } from "@anet-one/contracts";
+import { promptOverrideTexts, promptOverridesDigest } from "@anet-one/shared/prompt-registry";
 import {
   countContextPrefixMessages,
   type RuntimeMessageEntry,
@@ -20,6 +21,12 @@ type ModelIdentity = Pick<Model, "providerId" | "modelId">;
 export interface PromptSnapshot {
   model: { providerId: string; modelId: string };
   system: ModelInputMessage[];
+  /**
+   * Developer > Prompts（docs/anet/developer-mode.rst）：记录快照时生效的提示词覆盖摘要；没有覆盖时缺省。
+   * 快照的键是「模型 + 覆盖摘要」：覆盖集合变化后快照不再适用，下一次请求按当前覆盖重建 system 并重新记录。
+   * 旧版本记录的快照没有该字段，等同于没有覆盖，未编辑过提示词的用户不受影响。
+   */
+  promptOverrides?: string;
 }
 
 /**
@@ -45,6 +52,7 @@ export function promptSnapshotFor(
 ): PromptSnapshot | undefined {
   const snapshot = runtime.promptSnapshot;
   if (!snapshot || !model || !usesPromptSnapshot(runtime)) return undefined;
+  if ((snapshot.promptOverrides ?? "") !== promptOverridesDigest()) return undefined;
   return snapshot.model.providerId === model.providerId && snapshot.model.modelId === model.modelId
     ? snapshot
     : undefined;
@@ -95,9 +103,11 @@ export async function recordPromptSnapshot(
 ): Promise<void> {
   if (!usesPromptSnapshot(runtime) || promptSnapshotFor(runtime, input.model)) return;
   if (input.modelSelectionScope === "execution" || !isSessionModel(runtime, input.model)) return;
+  const overrides = promptOverridesDigest();
   const snapshot: PromptSnapshot = {
     model: { providerId: input.model.providerId, modelId: input.model.modelId },
     system: leadingSystemMessages(input.entries),
+    ...(overrides ? { promptOverrides: overrides } : {}),
   };
   runtime.promptSnapshot = snapshot;
   await savePromptSnapshotEntry(runtime, snapshot, input.traceContext);
@@ -143,12 +153,18 @@ export async function copyPromptSnapshotToFork(
 }
 
 function containsRetiredClause(snapshot: PromptSnapshot): boolean {
+  // 用户在提示词覆盖里自己写回的条款不算退役条款：否则每次冷恢复都丢弃快照、按同样的文字重建。
+  const overrideTexts = promptOverrideTexts();
+  const retired = RETIRED_SYSTEM_CLAUSES.filter(
+    (clause) => !overrideTexts.some((text) => text.includes(clause)),
+  );
+  if (retired.length === 0) return false;
   return snapshot.system.some((message) => {
     const text =
       typeof message.content === "string"
         ? message.content
         : message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
-    return RETIRED_SYSTEM_CLAUSES.some((clause) => text.includes(clause));
+    return retired.some((clause) => text.includes(clause));
   });
 }
 
@@ -232,9 +248,11 @@ export function parsePromptSnapshot(data: unknown): PromptSnapshot | null | unde
       (message.cacheControl === undefined || isRecord(message.cacheControl)),
   );
   if (!systemValid) return undefined;
+  const { promptOverrides } = data;
   return {
     model: { providerId: model.providerId, modelId: model.modelId },
     system: system as ModelInputMessage[],
+    ...(typeof promptOverrides === "string" && promptOverrides ? { promptOverrides } : {}),
   };
 }
 

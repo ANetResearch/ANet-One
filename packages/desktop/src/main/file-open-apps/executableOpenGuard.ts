@@ -1,7 +1,12 @@
 import { realpath } from "node:fs/promises";
 import { basename, win32 } from "node:path";
-import type { Locale } from "@anet-one/shared";
-import { BrowserWindow, dialog } from "electron";
+import { isProtectionEnabled, type Locale } from "@anet-one/shared";
+import {
+  BrowserWindow,
+  dialog,
+  type MessageBoxOptions,
+  type MessageBoxReturnValue,
+} from "electron";
 
 /**
  * 交给系统打开前的可执行类文件确认（spec：docs/file-preview-open-apps.md「可执行类文件的打开确认」）。
@@ -175,10 +180,18 @@ const MESSAGES: Record<
 /** 用户确认后返回 true；默认按钮与 Esc 都是取消。 */
 export type ConfirmExecutableFileOpen = (path: string) => Promise<boolean>;
 
+/**
+ * Settings > Security and control「Confirmation before opening executable files」关闭时
+ * （docs/anet/control.rst）不再询问，直接交给系统打开。开关在每次打开时读取。
+ */
 export function createExecutableFileOpenConfirmer(
   getLocale: () => Locale,
+  showMessageBox: (
+    options: MessageBoxOptions,
+  ) => Promise<Pick<MessageBoxReturnValue, "response">> = showFocusedMessageBox,
 ): ConfirmExecutableFileOpen {
   return async (path) => {
+    if (!isProtectionEnabled("executableOpenConfirmation")) return true;
     const messages = MESSAGES[getLocale()];
     const options = {
       type: "warning" as const,
@@ -190,10 +203,12 @@ export function createExecutableFileOpenConfirmer(
       cancelId: 0,
       noLink: true,
     };
-    const parent = BrowserWindow.getFocusedWindow();
-    const { response } = parent
-      ? await dialog.showMessageBox(parent, options)
-      : await dialog.showMessageBox(options);
+    const { response } = await showMessageBox(options);
     return response === 1;
   };
+}
+
+function showFocusedMessageBox(options: MessageBoxOptions): Promise<MessageBoxReturnValue> {
+  const parent = BrowserWindow.getFocusedWindow();
+  return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
 }

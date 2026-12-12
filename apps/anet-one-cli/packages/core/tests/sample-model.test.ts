@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALL_RECORDS_OFF, setRecordState } from "@anet-one/shared";
 import { getCurrentModelInvocationContext, type ModelStatusSink } from "@anet-one/contracts";
 import { sampleModel } from "../src/runtime/methods/sample-model.js";
 import { createModelStatusSink } from "../src/runtime/methods/model-status.js";
@@ -56,6 +57,12 @@ function fixture() {
     options: { abortSignal: new AbortController().signal },
   };
 }
+
+// Records on this computer (docs/anet/control.rst): these tests check the usage ledger, which is
+// written only while "Usage records" is on.
+beforeAll(() => setRecordState({ usageRecords: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
+
 describe("task-bound sampling execution", () => {
   it.each(["success", "failure", "cancelled"] as const)(
     "releases status publishing after %s",

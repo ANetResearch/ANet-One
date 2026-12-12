@@ -1,3 +1,5 @@
+import { isProtectionEnabled } from "@anet-one/shared";
+
 const HEADER_REDACTION_VALUE = "[redacted]";
 
 const redactedHeaderNames = new Set([
@@ -23,6 +25,8 @@ export function sanitizeModelNetworkHeaders(value: unknown): Record<string, stri
 }
 
 function shouldRedactHeader(normalizedName: string): boolean {
+  // Security and control「Secret redaction」关闭时，模型 I/O 记录与网络诊断保留原始请求头。
+  if (!isProtectionEnabled("secretRedaction")) return false;
   return (
     redactedHeaderNames.has(normalizedName) ||
     normalizedName.includes("authorization") ||

@@ -7,9 +7,11 @@ import type {
 } from "@anet-one/contracts";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-
-const STRUCTURED_OUTPUT_PROMPT =
-  "Return only JSON that conforms to the provided JSON Schema. Do not wrap it in Markdown.";
+import {
+  PLATFORM_WORKFLOW_SCRIPT_SKILLS_PROMPT,
+  PLATFORM_WORKFLOW_SCRIPT_STRUCTURED_OUTPUT_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 
 export class WorkflowLimiter {
   private active = 0;
@@ -45,11 +47,17 @@ export function buildAgentPrompt(input: WorkflowAgentCallInput): string {
   const blocks = [];
   if (input.opts?.instructions) blocks.push(input.opts.instructions);
   if (input.opts?.skills?.length) {
-    blocks.push(`Use these skills if they are available: ${input.opts.skills.join(", ")}`);
+    blocks.push(
+      promptText(PLATFORM_WORKFLOW_SCRIPT_SKILLS_PROMPT, { skills: input.opts.skills.join(", ") }),
+    );
   }
   blocks.push(input.prompt);
   if (input.opts?.schema) {
-    blocks.push(`${STRUCTURED_OUTPUT_PROMPT}\nSchema:\n${JSON.stringify(input.opts.schema)}`);
+    blocks.push(
+      promptText(PLATFORM_WORKFLOW_SCRIPT_STRUCTURED_OUTPUT_PROMPT, {
+        schema: JSON.stringify(input.opts.schema),
+      }),
+    );
   }
   return blocks.join("\n\n");
 }

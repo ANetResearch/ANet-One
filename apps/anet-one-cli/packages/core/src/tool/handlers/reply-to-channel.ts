@@ -1,3 +1,4 @@
+import { promptText, TOOL_REPLY_TO_CHANNEL_PROMPT } from "@anet-one/shared/prompts";
 import { z } from "zod";
 import { channelReplyPartsSchema, channelReplyResultSchema } from "@anet-one/shared";
 import type { SessionId } from "@anet-one/contracts";
@@ -53,8 +54,9 @@ export const replyToChannelToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: "ReplyToChannel",
-    description:
-      "Send an additional reply to the current Feishu/Lark conversation ONLY when the user explicitly asks you to send or mention someone. No additional tool approval is needed for this authorized conversation. Prefer trusted mention refIds; when the user supplies only a name, use mentionName and let Host resolve the current group directory and trusted task mentions. Preserve spaces inside a full name (Alex Smith is one recipient); split multiple recipients only on explicit list delimiters such as 、, commas, or newlines, never whitespace alone. Host uses name containment and automatically selects a unique candidate or a unique exact name among multiple matches. Never guess platform IDs. needs_clarification lists ALL unresolved names after checking every requested name and means NOTHING was sent. Only report the returned facts; never claim delivery or invent a match. Keep all original recipients when retrying after clarification: show candidate labels and ask the user to choose; never select an ambiguous candidate yourself. After an explicit choice use a new call with name and the returned candidateRef. For not_found/unavailable/selection_expired or truncated candidates, explain the issue and ask for a native @ mention. Group member APIs do not enumerate bots; unknown bots need a native mention first. Normal final answers are delivered automatically. After sent, do not duplicate that request. A sent message does not mean another bot responded.",
+    get description() {
+      return promptText(TOOL_REPLY_TO_CHANNEL_PROMPT);
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,

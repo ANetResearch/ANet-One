@@ -6,7 +6,6 @@ import {
   databaseMigrationFactsSchema,
   type DatabaseStartupState,
   type DatabaseMigrationFacts,
-  type StartupDiskSummary,
 } from "@anet-one/shared";
 
 type Report = (
@@ -50,10 +49,6 @@ export class DatabaseStartupCoordinator {
     } catch {
       /* 通知故障不能改变数据库执行结果。 */
     }
-  }
-  updateDisk(disk: StartupDiskSummary[]): void {
-    this.state = { ...this.state, disk, sequence: this.state.sequence + 1, updatedAt: Date.now() };
-    this.publish();
   }
   async start(): Promise<void> {
     if (this.started) return;

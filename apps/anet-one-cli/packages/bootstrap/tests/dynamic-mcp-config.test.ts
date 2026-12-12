@@ -158,9 +158,6 @@ it("produces the same first snapshot as the startup configuration path", async (
       configResult,
       env: {},
       options: { pluginStorageRoot },
-      startupTimer: { mark() {} } as unknown as Parameters<
-        typeof resolveStartupPlugins
-      >[0]["startupTimer"],
       workingDirectory: workspace,
     });
     const builtInMcpServers = { host: { type: "stdio" as const, command: "host" } };

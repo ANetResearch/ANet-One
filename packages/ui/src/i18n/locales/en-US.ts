@@ -1,4 +1,6 @@
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
+import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
+import { developerMessagesEnUS } from "@/settings/developer/messages/en-US.js";
 /** English translations */
 const enUS: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2448,7 +2450,7 @@ const enUS: Record<string, string> = {
   "modelTrajectory.close": "Close",
   "modelTrajectory.loading": "Loading trajectory…",
   "modelTrajectory.empty":
-    "No model calls are recorded for this conversation. Model calls are recorded only while Record model I/O is turned on in Settings > Behavior and tools.",
+    "No model calls are recorded for this conversation. Model calls are recorded only while Model input and output record is on in Settings > Security and control.",
   "modelTrajectory.error": "Failed to load trajectory",
   "modelTrajectory.truncatedNotice": "Too many records, showing the most recent calls",
   "modelTrajectory.summaryCalls": "{count} calls",
@@ -2966,6 +2968,8 @@ const enUS: Record<string, string> = {
   "titleBar.menu.help.about": "About ANet One",
   "titleBar.menu.help.checkForUpdates": "Check for updates",
   "titleBar.menu.help.exportLogs": "Export logs",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "Log files are off in Security and control, so there are no logs to export.",
   "titleBar.menu.help.toggleDevTools": "Toggle developer tools",
   "titleBar.menu.help.resourceManager": "Resource manager",
   "titleBar.menu.help.toggleANetOneStdioTap": "Capture agent stdio traffic",
@@ -4240,9 +4244,6 @@ const enUS: Record<string, string> = {
     "You can type /workflow, and the model can also start a workflow on its own when your request calls for one.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Could not save the dynamic workflow setting",
-  "settings.modelIoRecording": "Record model I/O",
-  "settings.modelIoRecordingDescription":
-    "Save model requests and responses on this computer for the model trajectory view. Older records are deleted automatically, and credentials are redacted.",
   "settings.performanceMode": "Performance mode",
   "settings.performanceModeDescription": "Simplify rendered output to improve performance.",
   "settings.taskAutoArchive": "Auto-archive old sessions",
@@ -8290,6 +8291,8 @@ const enUS: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...anetServicesMessagesEnUS,
+  ...securityControlMessagesEnUS,
+  ...developerMessagesEnUS,
 };
 
 export default enUS;

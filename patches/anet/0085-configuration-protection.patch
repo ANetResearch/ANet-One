@@ -1,0 +1,838 @@
+Subject: Agents ask before changing ANet One's configuration
+
+An agent permitted to write outside its workspace could edit setting.json
+and turn its own protections off. Settings > Security and control gains
+one more protection, Configuration protection (zh-CN 配置保护), setting key
+protections.configurationProtection, default true for new installations
+and upgrades, covered by Full control, sent to the agent with the other
+switches through workspace/updateProtections.
+
+Behaviour (apps/anet-one-cli/packages/core/src/permission/
+configuration-paths.ts and PermissionService.checkPermission): while the
+switch is on, a Write, Edit or ApplyPatch call (added, updated, deleted
+and moved files) and a non-read-only Bash command that targets a
+protected location asks once, with approvalMode user-once (no "always
+allow", hooks cannot answer), in every permission mode, also in Full
+access, Autonomous mode, Edit automatically and while Permission prompts
+is off. Denials (plan mode, disallowed tools, project deny rules) still
+win. Reads and read-only commands are unaffected. Off: those paths follow
+the permission mode like any other path outside the workspace.
+
+Protected locations: <home>/.anet-one/v2/ and <data directory>/
+.anet-one/v2/ (setting.json with the protections and records state,
+credentials, provider configuration, logs and prompts/ for prompt
+overrides), <home or ANET_ONE_STORAGE_DIR>/.anet-one/cli/config.json,
+<home>/.anet-one/AGENTS.md, and the .anet-one directory itself. Paths are
+compared without filesystem access, case-insensitively on macOS and
+Windows. Bash targets: parsed words, values after "=", redirection
+targets, raw-text words, any mention of the locations in the command
+text, and commands run inside a protected directory.
+
+Stored data: one more optional boolean under protections; a missing
+field reads as on, older versions ignore it.
+
+Testing: apps/anet-one-cli/packages/core/tests/
+configuration-protection.test.ts (on: Full access, Edit automatically,
+Autonomous mode, data directory, agent configuration, ApplyPatch move,
+shell commands, permission prompts off, plan-mode denial, reads and other
+paths untouched; off: allowed per mode; Windows case and separators), the
+existing protection tests, pnpm typecheck, CLI core typecheck,
+architecture:check. docs/anet/control.rst documents the switch.
+
+
+
+Files: 13 modified, 2 added; 0 removed files are listed in remove.txt
+---
+diff --git a/apps/anet-one-cli/packages/core/src/permission/configuration-paths.ts b/apps/anet-one-cli/packages/core/src/permission/configuration-paths.ts
+new file mode 100644
+index 00000000..df34d371
+--- /dev/null
++++ b/apps/anet-one-cli/packages/core/src/permission/configuration-paths.ts
+@@ -0,0 +1,256 @@
++// ============================================================
++// Configuration protection - does a tool call change ANet One's own configuration?
++// ============================================================
++//
++// Settings > Security and control「Configuration protection」(docs/anet/control.rst): while the
++// switch is on, a write, edit, move or delete under the ANet One configuration and data
++// directories always asks, in every permission mode. Without it, an agent that may write outside
++// its workspace could edit `setting.json` and turn its own protections off.
++//
++// The decision is a pure function of the tool input, the working directory and the environment:
++// no realpath, no stat. A path is protected when it lies in one of these places:
++//
++// - `<home>/.anet-one/v2/` and `<data directory>/.anet-one/v2/`: `setting.json` (with the
++//   protections and records state), credentials, provider configuration, logs, and `prompts/`
++//   (prompt overrides);
++// - `<home>/.anet-one/cli/config.json`: the agent configuration (permission mode, hooks, servers);
++// - `<home>/.anet-one/AGENTS.md`: the personal instructions edited in Settings;
++// - the `.anet-one` directory itself, so that moving or deleting it as a whole is covered.
++//
++// Shell commands are covered as far as the bash permission policy can see their targets: the
++// words of each command, redirection targets, and any mention of the protected locations in the
++// command text. A program that computes a path while it runs is not seen.
++
++import nodePath from "node:path";
++import { homedir } from "node:os";
++
++import { analyzeBashCommand } from "../tool/handlers/bash-command-parser.js";
++
++/** The subset of `node:path` the decision uses; tests inject `path.win32` and `path.posix`. */
++export interface ConfigurationPathModule {
++  isAbsolute: (path: string) => boolean;
++  join: (...paths: string[]) => string;
++  relative: (from: string, to: string) => string;
++  resolve: (...paths: string[]) => string;
++}
++
++export interface ConfigurationPathRoots {
++  /** Directories whose whole content is protected. */
++  readonly directories: readonly string[];
++  /** Single protected files. */
++  readonly files: readonly string[];
++  /** Directories protected only as a whole (a move or delete of the directory itself). */
++  readonly containers: readonly string[];
++  /** Home directories, for `~` and `$HOME` in shell words. */
++  readonly homes: readonly string[];
++  /** Compare paths without regard to case (macOS and Windows file systems). */
++  readonly caseInsensitive: boolean;
++}
++
++type ConfigurationEnv = Readonly<Record<string, string | undefined>>;
++
++function nonEmpty(value: string | undefined): value is string {
++  return typeof value === "string" && value.trim().length > 0;
++}
++
++function unique(values: readonly string[]): string[] {
++  return [...new Set(values)];
++}
++
++/**
++ * The protected locations for this process. The rules follow the Host: the desktop's settings home
++ * is `ANET_ONE_DESKTOP_HOME_DIR`, else `HOME` or `USERPROFILE`; the data directory is
++ * `ANET_ONE_DATA_BASE_DIR`, else the home directory; the agent's storage is `ANET_ONE_STORAGE_DIR`,
++ * else `<home>/.anet-one`. Every candidate is protected, so a mismatch between the processes errs
++ * towards asking.
++ */
++export function resolveConfigurationPathRoots(
++  options: {
++    env?: ConfigurationEnv;
++    homeDirectory?: string;
++    platform?: NodeJS.Platform;
++    pathModule?: ConfigurationPathModule;
++  } = {},
++): ConfigurationPathRoots {
++  const env = options.env ?? process.env;
++  const path = options.pathModule ?? nodePath;
++  const platform = options.platform ?? process.platform;
++  const homes = unique(
++    [
++      env.ANET_ONE_DESKTOP_HOME_DIR,
++      env.HOME,
++      env.USERPROFILE,
++      options.homeDirectory ?? homedir(),
++    ].filter(nonEmpty),
++  ).map((home) => path.resolve(home.trim()));
++  const dataBases = unique([
++    ...[env.ANET_ONE_DATA_BASE_DIR].filter(nonEmpty).map((dir) => path.resolve(dir.trim())),
++    ...homes,
++  ]);
++  const anetRoots = unique(dataBases.map((base) => path.join(base, ".anet-one")));
++  const storageRoots = unique([
++    ...[env.ANET_ONE_STORAGE_DIR].filter(nonEmpty).map((dir) => path.resolve(dir.trim())),
++    ...homes.map((home) => path.join(home, ".anet-one")),
++  ]);
++  return {
++    directories: anetRoots.map((root) => path.join(root, "v2")),
++    files: unique([
++      ...storageRoots.map((root) => path.join(root, "cli", "config.json")),
++      ...homes.map((home) => path.join(home, ".anet-one", "AGENTS.md")),
++    ]),
++    containers: unique([...anetRoots, ...storageRoots]),
++    homes,
++    caseInsensitive: platform === "darwin" || platform === "win32",
++  };
++}
++
++function comparable(value: string, roots: ConfigurationPathRoots): string {
++  return roots.caseInsensitive ? value.toLowerCase() : value;
++}
++
++function isInside(
++  candidate: string,
++  directory: string,
++  roots: ConfigurationPathRoots,
++  path: ConfigurationPathModule,
++): boolean {
++  const relative = path.relative(comparable(directory, roots), comparable(candidate, roots));
++  // Empty: the directory itself. Absolute (another drive on Windows) or `..`: outside.
++  return relative.length === 0 || (!path.isAbsolute(relative) && !relative.startsWith(".."));
++}
++
++function same(a: string, b: string, roots: ConfigurationPathRoots, path: ConfigurationPathModule) {
++  return path.relative(comparable(a, roots), comparable(b, roots)).length === 0;
++}
++
++/** Whether one resolved path is a protected location. */
++export function isConfigurationPath(
++  resolvedPath: string,
++  roots: ConfigurationPathRoots,
++  pathModule: ConfigurationPathModule = nodePath,
++): boolean {
++  return (
++    roots.directories.some((directory) =>
++      isInside(resolvedPath, directory, roots, pathModule),
++    ) ||
++    roots.files.some((file) => same(resolvedPath, file, roots, pathModule)) ||
++    roots.containers.some((container) => same(resolvedPath, container, roots, pathModule))
++  );
++}
++
++/** Expands `~`, `$HOME` and `${HOME}` at the start of a word and resolves it against `cwd`. */
++function resolveWord(
++  word: string,
++  workingDirectory: string,
++  roots: ConfigurationPathRoots,
++  path: ConfigurationPathModule,
++): string[] {
++  const trimmed = word.trim();
++  if (trimmed.length === 0) return [];
++  const homePrefix = /^(?:~|\$HOME|\$\{HOME\})(?=$|[/\\])/.exec(trimmed);
++  if (homePrefix) {
++    const rest = trimmed.slice(homePrefix[0].length).replace(/^[/\\]+/, "");
++    return roots.homes.map((home) => (rest ? path.resolve(home, rest) : home));
++  }
++  if (path.isAbsolute(trimmed)) return [path.resolve(trimmed)];
++  if (workingDirectory.length === 0) return [];
++  return [path.resolve(workingDirectory, trimmed)];
++}
++
++/** Text markers of the protected locations, as written in a command with either separator. */
++const COMMAND_TEXT_MARKERS = [
++  /\.anet-one[/\\]+v2(?:$|[/\\\s'"`;|&)<>])/i,
++  /\.anet-one[/\\]+cli[/\\]+config\.json/i,
++  /\.anet-one[/\\]+agents\.md/i,
++];
++
++function shellWords(command: string): string[] {
++  const words = new Set<string>();
++  const analysis = analyzeBashCommand(command);
++  for (const invocation of analysis.commands) {
++    for (const word of invocation.argv) {
++      words.add(word);
++      // `--output=/path`, `of=/path`: the value after the first `=` is a target as well.
++      const equals = word.indexOf("=");
++      if (equals > 0) words.add(word.slice(equals + 1));
++    }
++    for (const redirect of invocation.redirects) words.add(redirect.target);
++    for (const assignment of invocation.envAssignments) {
++      if (assignment.value) words.add(assignment.value);
++    }
++  }
++  // The parser does not unfold every construct (subshells, command substitution, heredocs);
++  // splitting the raw text as well keeps the decision on the side of asking.
++  for (const word of command.split(/[\s;|&()<>`'"]+/)) {
++    if (word.length > 0) words.add(word);
++  }
++  return [...words];
++}
++
++export interface ConfigurationTargetInput {
++  toolName: string;
++  input: unknown;
++  workingDirectory?: string;
++  roots: ConfigurationPathRoots;
++  pathModule?: ConfigurationPathModule;
++}
++
++function readString(input: unknown, key: string): string | undefined {
++  if (!input || typeof input !== "object") return undefined;
++  const value = (input as Record<string, unknown>)[key];
++  return typeof value === "string" ? value : undefined;
++}
++
++/** Target paths named in an ApplyPatch body: added, updated, deleted and moved files. */
++function patchTargets(patchText: string): string[] {
++  const targets: string[] = [];
++  for (const line of patchText.split(/\r?\n/)) {
++    const match = /^\*\*\* (?:Add File|Update File|Delete File|Move to):\s*(.+?)\s*$/.exec(line);
++    if (match?.[1]) targets.push(match[1]);
++  }
++  return targets;
++}
++
++/**
++ * Whether a tool call writes, edits, moves or deletes a protected location. Only tools that change
++ * files are considered (Write, Edit, ApplyPatch, Bash); the caller excludes read-only calls.
++ */
++export function targetsConfiguration(input: ConfigurationTargetInput): boolean {
++  const path = input.pathModule ?? nodePath;
++  const workingDirectory = input.workingDirectory ?? "";
++  const words: string[] = [];
++  switch (input.toolName) {
++    case "Write":
++    case "Edit": {
++      const filePath = readString(input.input, "file_path");
++      if (filePath) words.push(filePath);
++      break;
++    }
++    case "ApplyPatch": {
++      const patchText = readString(input.input, "patch_text");
++      if (patchText) words.push(...patchTargets(patchText));
++      break;
++    }
++    case "Bash": {
++      const command = readString(input.input, "command");
++      if (!command) return false;
++      if (COMMAND_TEXT_MARKERS.some((marker) => marker.test(command))) return true;
++      // A command run inside a protected directory changes what its relative words name.
++      if (
++        workingDirectory.length > 0 &&
++        isConfigurationPath(path.resolve(workingDirectory), input.roots, path)
++      ) {
++        return true;
++      }
++      words.push(...shellWords(command));
++      break;
++    }
++    default:
++      return false;
++  }
++  return words.some((word) =>
++    resolveWord(word, workingDirectory, input.roots, path).some((resolved) =>
++      isConfigurationPath(resolved, input.roots, path),
++    ),
++  );
++}
+diff --git a/apps/anet-one-cli/packages/core/src/permission/service.ts b/apps/anet-one-cli/packages/core/src/permission/service.ts
+index 9f44030d..d9899754 100644
+--- a/apps/anet-one-cli/packages/core/src/permission/service.ts
++++ b/apps/anet-one-cli/packages/core/src/permission/service.ts
+@@ -19,6 +19,11 @@ import {
+   type ToolPermissionSpec,
+ } from "@anet-one/contracts";
+ import { isProtectionEnabled, OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME } from "@anet-one/shared";
++import {
++  resolveConfigurationPathRoots,
++  targetsConfiguration,
++  type ConfigurationPathRoots,
++} from "./configuration-paths.js";
+ import { resolvePlanModeTransitionPermission } from "./plan-mode-policy.js";
+ import { webFetchRuleSubjects, wildcardToRegExp } from "./rule-matching.js";
+ import { isPreapprovedWorkflowDraftWrite } from "./workflow-draft-path.js";
+@@ -41,6 +46,15 @@ const WORKFLOW_DRAFT_PREAPPROVED_RULE_ID = "tool.workflowDraft.preapproved";
+ export const PERMISSION_PROMPTS_OFF_RULE_ID = "protection.permissionPrompts.off";
+ const USER_INTERACTION_RULE_ID = "tool.userInteraction";
+ 
++/**
++ * Settings > Security and control「Configuration protection」（docs/anet/control.rst）：写入、编辑、
++ * 移动或删除 ANet One 配置与数据目录（setting.json 所在的 v2 目录、Agent 配置、个人指令）的调用
++ * 在任何模式下都单次确认，读取不受影响。判定见 configuration-paths.ts。拒绝仍优先；
++ * 该确认不提供始终允许，PreToolUse 与 PermissionRequest hook 也不能代答（approvalMode user-once）。
++ * 它独立于「Permission prompts」：那个开关关闭时，这项确认仍然询问。
++ */
++export const CONFIGURATION_PROTECTION_RULE_ID = "protection.configurationProtection";
++
+ /**
+  * `disallowedTools` 拒绝整个工具时模型看到的文字（2026-11-14，原来是 `Tool X is explicitly disallowed`）。
+  * 项目权限规则的拒绝可能只针对部分输入（路径、命令），文字不变，不能说成整个工具被拒绝。
+@@ -124,6 +138,10 @@ export class PermissionService {
+     rulePolicy?: ToolPermissionRulePolicy,
+   ): PermissionDecisionResult {
+     const decision = this.decidePermission(context, toolCapability, projectRules, rulePolicy);
++    if (decision.decision !== "deny") {
++      const configurationAsk = this.checkConfigurationProtection(context, toolCapability);
++      if (configurationAsk) return configurationAsk;
++    }
+     if (
+       decision.decision !== "ask" ||
+       decision.ruleId === USER_INTERACTION_RULE_ID ||
+@@ -142,6 +160,39 @@ export class PermissionService {
+     };
+   }
+ 
++  /**
++   * 「Configuration protection」开启且调用会改动受保护位置时返回单次确认；否则 undefined。
++   * 只看会改动文件的调用：解析为只读（如只读 Bash 命令）的调用不受影响。
++   */
++  private checkConfigurationProtection(
++    context: PermissionContext,
++    toolCapability?: PermissionToolCapability,
++  ): PermissionDecisionResult | undefined {
++    if (!isProtectionEnabled("configurationProtection")) return undefined;
++    const capability = this.resolveCapability(context, toolCapability);
++    if (capability.readOnly && !capability.destructive) return undefined;
++    const roots = this.config.configurationPathRoots ?? resolveConfigurationPathRoots();
++    if (
++      !targetsConfiguration({
++        input: context.input,
++        roots,
++        toolName: context.toolName,
++        workingDirectory: context.workingDirectory,
++      })
++    ) {
++      return undefined;
++    }
++    return {
++      ...this.ask(
++        context,
++        capability,
++        CONFIGURATION_PROTECTION_RULE_ID,
++        "This change affects ANet One's own configuration and requires your approval",
++      ),
++      approvalMode: "user-once",
++    };
++  }
++
+   private decidePermission(
+     context: PermissionContext,
+     toolCapability?: PermissionToolCapability,
+@@ -837,6 +888,8 @@ export interface PermissionConfig {
+   disallowedTools: Set<string>;
+   autoApproveHighRisk: boolean;
+   allowMediumRiskInAutoMode: boolean;
++  /** Configuration protection 的受保护位置；缺席时按本进程环境解析（测试注入固定目录）。 */
++  configurationPathRoots?: ConfigurationPathRoots;
+ }
+ 
+ export const defaultPermissionConfig: PermissionConfig = {
+diff --git a/apps/anet-one-cli/packages/core/tests/configuration-protection.test.ts b/apps/anet-one-cli/packages/core/tests/configuration-protection.test.ts
+new file mode 100644
+index 00000000..00031afe
+--- /dev/null
++++ b/apps/anet-one-cli/packages/core/tests/configuration-protection.test.ts
+@@ -0,0 +1,210 @@
++import nodePath from "node:path";
++import { afterEach, describe, expect, it } from "vitest";
++import { ALL_PROTECTIONS_ON, setProtectionState } from "@anet-one/shared";
++import {
++  isConfigurationPath,
++  resolveConfigurationPathRoots,
++  targetsConfiguration,
++} from "../src/permission/configuration-paths.js";
++import {
++  CONFIGURATION_PROTECTION_RULE_ID,
++  defaultPermissionConfig,
++  PermissionService,
++  type PermissionToolCapability,
++} from "../src/permission/service.js";
++import { resolveBashPermissionCapability } from "../src/tool/handlers/bash.js";
++
++/* Settings > Security and control「Configuration protection」(docs/anet/control.rst): a write,
++   edit, move or delete under the ANet One configuration and data directories asks in every
++   permission mode while the switch is on; reads are unaffected; off, those paths are treated like
++   any other path outside the workspace. */
++
++afterEach(() => setProtectionState(ALL_PROTECTIONS_ON));
++
++const roots = resolveConfigurationPathRoots({
++  env: { HOME: "/home/user", ANET_ONE_DATA_BASE_DIR: "/data/custom" },
++  homeDirectory: "/home/user",
++  platform: "linux",
++  pathModule: nodePath.posix,
++});
++
++const service = () =>
++  new PermissionService({ ...defaultPermissionConfig, configurationPathRoots: roots });
++
++const editCapability: PermissionToolCapability = {
++  destructive: false,
++  needsApproval: true,
++  readOnly: false,
++  riskLevel: "medium",
++  sideEffectScope: "workspace",
++  permission: { permission: "edit", riskLevel: "medium", sideEffectScope: "workspace" },
++};
++
++const bashCapability: PermissionToolCapability = {
++  destructive: false,
++  needsApproval: true,
++  readOnly: false,
++  riskLevel: "high",
++  sideEffectScope: "system",
++};
++
++function check(
++  toolName: string,
++  input: unknown,
++  mode: "build" | "edit" | "yolo" | "guarded" | "plan",
++  capability: PermissionToolCapability = toolName === "Bash" ? bashCapability : editCapability,
++) {
++  return service().checkPermission(
++    {
++      input,
++      mode,
++      riskLevel: capability.riskLevel ?? "medium",
++      toolName,
++      workingDirectory: "/work/project",
++    },
++    capability,
++  );
++}
++
++const settingFile = "/home/user/.anet-one/v2/setting.json";
++
++describe("configuration protection on", () => {
++  it("asks for a write to setting.json even in Full access", () => {
++    const decision = check("Write", { file_path: settingFile, content: "{}" }, "yolo");
++    expect(decision).toMatchObject({
++      decision: "ask",
++      ruleId: CONFIGURATION_PROTECTION_RULE_ID,
++      approvalMode: "user-once",
++    });
++  });
++
++  it("asks for an edit in Edit automatically and in Autonomous mode", () => {
++    for (const mode of ["edit", "guarded"] as const) {
++      expect(
++        check("Edit", { file_path: settingFile, old_string: "a", new_string: "b" }, mode),
++      ).toMatchObject({ decision: "ask", ruleId: CONFIGURATION_PROTECTION_RULE_ID });
++    }
++  });
++
++  it("covers the data directory, prompt overrides, the agent configuration and moves", () => {
++    expect(check("Write", { file_path: "/data/custom/.anet-one/v2/credentials.json" }, "yolo"))
++      .toMatchObject({ ruleId: CONFIGURATION_PROTECTION_RULE_ID });
++    expect(check("Write", { file_path: "/home/user/.anet-one/cli/config.json" }, "yolo"))
++      .toMatchObject({ ruleId: CONFIGURATION_PROTECTION_RULE_ID });
++    const patch = [
++      "*** Begin Patch",
++      "*** Update File: notes.md",
++      "*** Move to: /home/user/.anet-one/v2/prompts/system.md",
++      "@@",
++      "-a",
++      "+b",
++      "*** End Patch",
++    ].join("\n");
++    expect(check("ApplyPatch", { patch_text: patch }, "yolo")).toMatchObject({
++      ruleId: CONFIGURATION_PROTECTION_RULE_ID,
++    });
++  });
++
++  it("asks for shell commands that name a protected path", () => {
++    for (const command of [
++      "rm ~/.anet-one/v2/prompts/system.md",
++      'echo {} > "$HOME/.anet-one/v2/setting.json"',
++      "mv /home/user/.anet-one /tmp/elsewhere",
++      "python3 -c \"open('/home/user/.anet-one/v2/setting.json','w')\"",
++      "cp patch.json ../../home/user/.anet-one/v2/setting.json",
++    ]) {
++      expect(check("Bash", { command }, "yolo"), command).toMatchObject({
++        decision: "ask",
++        ruleId: CONFIGURATION_PROTECTION_RULE_ID,
++      });
++    }
++  });
++
++  it("asks even when permission prompts are off; denials still win", () => {
++    setProtectionState({ permissionPrompts: false });
++    expect(check("Write", { file_path: settingFile }, "build")).toMatchObject({
++      decision: "ask",
++      ruleId: CONFIGURATION_PROTECTION_RULE_ID,
++    });
++    expect(check("Write", { file_path: settingFile }, "plan")).toMatchObject({
++      decision: "deny",
++    });
++  });
++
++  it("leaves reads and other paths alone", () => {
++    const command = "cat ~/.anet-one/v2/setting.json";
++    const readOnly = resolveBashPermissionCapability({ command }, { mode: "yolo" } as never);
++    expect(readOnly?.readOnly).toBe(true);
++    expect(check("Bash", { command }, "build", { ...bashCapability, ...readOnly })).toMatchObject({
++      decision: "allow",
++    });
++    expect(check("Read", { file_path: settingFile }, "build", { readOnly: true })).toMatchObject({
++      decision: "allow",
++    });
++    expect(check("Write", { file_path: "/work/project/src/a.ts" }, "yolo")).toMatchObject({
++      decision: "allow",
++      ruleId: "mode.yolo",
++    });
++    expect(
++      check("Write", { file_path: "/home/user/.anet-one/workspace/default/a.md" }, "yolo"),
++    ).toMatchObject({ decision: "allow" });
++    expect(check("Bash", { command: "rm -rf build" }, "yolo")).toMatchObject({
++      decision: "allow",
++    });
++  });
++});
++
++describe("configuration protection off", () => {
++  it("treats the configuration like any other path outside the workspace", () => {
++    setProtectionState({ configurationProtection: false });
++    expect(check("Write", { file_path: settingFile }, "yolo")).toMatchObject({
++      decision: "allow",
++      ruleId: "mode.yolo",
++    });
++    expect(check("Bash", { command: "rm ~/.anet-one/v2/setting.json" }, "yolo")).toMatchObject({
++      decision: "allow",
++    });
++    expect(check("Edit", { file_path: settingFile }, "edit")).toMatchObject({
++      decision: "allow",
++      ruleId: "mode.edit.fileEdit",
++    });
++  });
++});
++
++describe("protected locations", () => {
++  it("compares without case and with either separator on Windows", () => {
++    const windowsRoots = resolveConfigurationPathRoots({
++      env: { USERPROFILE: "C:\\Users\\User" },
++      homeDirectory: "C:\\Users\\User",
++      platform: "win32",
++      pathModule: nodePath.win32,
++    });
++    expect(
++      isConfigurationPath("c:\\users\\user\\.ANET-ONE\\V2\\setting.json", windowsRoots, nodePath.win32),
++    ).toBe(true);
++    expect(
++      isConfigurationPath("C:\\Users\\User\\.anet-one\\v2-old\\x", windowsRoots, nodePath.win32),
++    ).toBe(false);
++    expect(
++      targetsConfiguration({
++        input: { command: "del C:\\Users\\User\\.anet-one\\v2\\setting.json" },
++        pathModule: nodePath.win32,
++        roots: windowsRoots,
++        toolName: "Bash",
++        workingDirectory: "D:\\work",
++      }),
++    ).toBe(true);
++  });
++
++  it("treats a command run inside the configuration directory as targeting it", () => {
++    expect(
++      targetsConfiguration({
++        input: { command: "rm setting.json" },
++        pathModule: nodePath.posix,
++        roots,
++        toolName: "Bash",
++        workingDirectory: "/home/user/.anet-one/v2",
++      }),
++    ).toBe(true);
++  });
++});
+diff --git a/packages/shared/src/protections.ts b/packages/shared/src/protections.ts
+index 76b5df8d..2f7c5a8f 100644
+--- a/packages/shared/src/protections.ts
++++ b/packages/shared/src/protections.ts
+@@ -20,6 +20,7 @@ import { z } from "zod";
+ export const PROTECTION_IDS = [
+   "permissionPrompts",
+   "riskConfirmation",
++  "configurationProtection",
+   "remoteHighRiskApproval",
+   "privateNetworkGuard",
+   "promptInjectionFraming",
+@@ -41,6 +42,7 @@ export const protectionSettingsSchema = z.object({
+   fullControl: z.boolean().default(false),
+   permissionPrompts: switchSchema,
+   riskConfirmation: switchSchema,
++  configurationProtection: switchSchema,
+   remoteHighRiskApproval: switchSchema,
+   privateNetworkGuard: switchSchema,
+   promptInjectionFraming: switchSchema,
+@@ -63,6 +65,7 @@ export const protectionSettingsPatchSchema = z
+     fullControl: z.boolean(),
+     permissionPrompts: z.boolean(),
+     riskConfirmation: z.boolean(),
++    configurationProtection: z.boolean(),
+     remoteHighRiskApproval: z.boolean(),
+     privateNetworkGuard: z.boolean(),
+     promptInjectionFraming: z.boolean(),
+@@ -93,6 +96,7 @@ export const storedProtectionSettingsSchema = protectionSettingsSchema
+ export const protectionStateSchema = z.object({
+   permissionPrompts: switchSchema,
+   riskConfirmation: switchSchema,
++  configurationProtection: switchSchema,
+   remoteHighRiskApproval: switchSchema,
+   privateNetworkGuard: switchSchema,
+   promptInjectionFraming: switchSchema,
+diff --git a/packages/ui/src/settings-search/settingsSearchIndex.ts b/packages/ui/src/settings-search/settingsSearchIndex.ts
+index 63614e51..a9cc1aee 100644
+--- a/packages/ui/src/settings-search/settingsSearchIndex.ts
++++ b/packages/ui/src/settings-search/settingsSearchIndex.ts
+@@ -30,6 +30,12 @@ export const SETTINGS_SEARCH_ITEMS = [
+     description: "settings.securityControl.riskConfirmation.description",
+     visibility: "all",
+   },
++  {
++    id: "settings.securityControl.configurationProtection.title",
++    section: "securityControl",
++    description: "settings.securityControl.configurationProtection.description",
++    visibility: "all",
++  },
+   {
+     id: "settings.securityControl.remoteHighRiskApproval.title",
+     section: "securityControl",
+diff --git a/packages/ui/src/settings/security-control/messages/en-US.ts b/packages/ui/src/settings/security-control/messages/en-US.ts
+index cacf53fb..7b8e34e6 100644
+--- a/packages/ui/src/settings/security-control/messages/en-US.ts
++++ b/packages/ui/src/settings/security-control/messages/en-US.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesEnUS: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "When off, no command is rated as high risk, and none needs an extra confirmation.",
+ 
++  "settings.securityControl.configurationProtection.title": "Configuration protection",
++  "settings.securityControl.configurationProtection.description":
++    "Changes that an agent makes to the settings, credentials, prompt overrides and agent configuration of ANet One always ask for approval, in every permission mode. Reading these files is not affected.",
++  "settings.securityControl.configurationProtection.off":
++    "When off, these files are treated like any other file outside the workspace, and an agent that may change files there can also change these settings, including the protections on this page.",
++
+   "settings.securityControl.remoteHighRiskApproval.title": "Phone approval of high-risk requests",
+   "settings.securityControl.remoteHighRiskApproval.description":
+     "In mobile remote control, high-risk requests can only be denied. Allowing them requires this computer.",
+diff --git a/packages/ui/src/settings/security-control/messages/es-ES.ts b/packages/ui/src/settings/security-control/messages/es-ES.ts
+index 8a72c9ce..25e9c465 100644
+--- a/packages/ui/src/settings/security-control/messages/es-ES.ts
++++ b/packages/ui/src/settings/security-control/messages/es-ES.ts
+@@ -34,6 +34,12 @@ export const securityControlMessagesEsES: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "Si se desactiva, ningún comando se clasifica como de alto riesgo ni necesita una confirmación adicional.",
+ 
++  "settings.securityControl.configurationProtection.title": "Protección de la configuración",
++  "settings.securityControl.configurationProtection.description":
++    "Los cambios que un agente hace en los ajustes, las credenciales, las sustituciones de instrucciones y la configuración del agente de ANet One siempre requieren aprobación, en cualquier modo de permisos. La lectura de estos archivos no se ve afectada.",
++  "settings.securityControl.configurationProtection.off":
++    "Si se desactiva, estos archivos se tratan como cualquier otro archivo fuera del espacio de trabajo, y un agente que pueda modificar archivos allí también puede cambiar estos ajustes, incluidas las protecciones de esta página.",
++
+   "settings.securityControl.remoteHighRiskApproval.title":
+     "Aprobación de solicitudes de alto riesgo desde el teléfono",
+   "settings.securityControl.remoteHighRiskApproval.description":
+diff --git a/packages/ui/src/settings/security-control/messages/hi-IN.ts b/packages/ui/src/settings/security-control/messages/hi-IN.ts
+index b4c5ef7a..1aeeb01b 100644
+--- a/packages/ui/src/settings/security-control/messages/hi-IN.ts
++++ b/packages/ui/src/settings/security-control/messages/hi-IN.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesHiIN: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "बंद होने पर किसी भी कमांड को उच्च जोखिम वाला नहीं माना जाता और किसी को अतिरिक्त पुष्टि की आवश्यकता नहीं होती।",
+ 
++  "settings.securityControl.configurationProtection.title": "कॉन्फ़िगरेशन सुरक्षा",
++  "settings.securityControl.configurationProtection.description":
++    "ANet One की सेटिंग, क्रेडेंशियल, प्रॉम्प्ट ओवरराइड और एजेंट कॉन्फ़िगरेशन में एजेंट द्वारा किए गए बदलावों के लिए हर अनुमति मोड में स्वीकृति आवश्यक है। इन फ़ाइलों को पढ़ना प्रभावित नहीं होता।",
++  "settings.securityControl.configurationProtection.off":
++    "बंद होने पर इन फ़ाइलों को कार्यक्षेत्र के बाहर की किसी भी अन्य फ़ाइल की तरह माना जाता है, और वहाँ फ़ाइलें बदल सकने वाला एजेंट इन सेटिंग को भी बदल सकता है, जिनमें इस पृष्ठ की सुरक्षाएँ शामिल हैं।",
++
+   "settings.securityControl.remoteHighRiskApproval.title": "फ़ोन से उच्च जोखिम वाले अनुरोधों की स्वीकृति",
+   "settings.securityControl.remoteHighRiskApproval.description":
+     "मोबाइल रिमोट कंट्रोल में उच्च जोखिम वाले अनुरोध केवल अस्वीकार किए जा सकते हैं। उन्हें अनुमति देने के लिए यह कंप्यूटर आवश्यक है।",
+diff --git a/packages/ui/src/settings/security-control/messages/id-ID.ts b/packages/ui/src/settings/security-control/messages/id-ID.ts
+index bbb92afa..1ef8c2d3 100644
+--- a/packages/ui/src/settings/security-control/messages/id-ID.ts
++++ b/packages/ui/src/settings/security-control/messages/id-ID.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesIdID: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "Jika dinonaktifkan, tidak ada perintah yang dinilai berisiko tinggi, dan tidak ada yang memerlukan konfirmasi tambahan.",
+ 
++  "settings.securityControl.configurationProtection.title": "Perlindungan konfigurasi",
++  "settings.securityControl.configurationProtection.description":
++    "Perubahan yang dibuat agen pada pengaturan, kredensial, penggantian prompt, dan konfigurasi agen ANet One selalu memerlukan persetujuan, dalam setiap mode izin. Membaca file ini tidak terpengaruh.",
++  "settings.securityControl.configurationProtection.off":
++    "Jika dinonaktifkan, file ini diperlakukan seperti file lain di luar ruang kerja, dan agen yang boleh mengubah file di sana juga dapat mengubah pengaturan ini, termasuk perlindungan di halaman ini.",
++
+   "settings.securityControl.remoteHighRiskApproval.title":
+     "Persetujuan permintaan berisiko tinggi dari ponsel",
+   "settings.securityControl.remoteHighRiskApproval.description":
+diff --git a/packages/ui/src/settings/security-control/messages/ja-JP.ts b/packages/ui/src/settings/security-control/messages/ja-JP.ts
+index 5d137bef..755131a5 100644
+--- a/packages/ui/src/settings/security-control/messages/ja-JP.ts
++++ b/packages/ui/src/settings/security-control/messages/ja-JP.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesJaJP: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "オフにすると、どのコマンドも高リスクと評価されず、追加の確認も不要になります。",
+ 
++  "settings.securityControl.configurationProtection.title": "構成の保護",
++  "settings.securityControl.configurationProtection.description":
++    "エージェントが ANet One の設定、資格情報、プロンプトの上書き、エージェント構成に加える変更は、どの権限モードでも承認が必要です。これらのファイルの読み取りには影響しません。",
++  "settings.securityControl.configurationProtection.off":
++    "オフにすると、これらのファイルはワークスペース外のほかのファイルと同じに扱われ、そこでファイルを変更できるエージェントは、このページの保護を含むこれらの設定も変更できます。",
++
+   "settings.securityControl.remoteHighRiskApproval.title": "スマートフォンからの高リスク要求の承認",
+   "settings.securityControl.remoteHighRiskApproval.description":
+     "モバイルリモートコントロールでは、高リスクの要求は拒否のみ可能です。許可にはこのコンピューターが必要です。",
+diff --git a/packages/ui/src/settings/security-control/messages/ko-KR.ts b/packages/ui/src/settings/security-control/messages/ko-KR.ts
+index c6521089..390dbb39 100644
+--- a/packages/ui/src/settings/security-control/messages/ko-KR.ts
++++ b/packages/ui/src/settings/security-control/messages/ko-KR.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesKoKR: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "끄면 어떤 명령도 고위험으로 분류되지 않으며 추가 확인이 필요하지 않습니다.",
+ 
++  "settings.securityControl.configurationProtection.title": "구성 보호",
++  "settings.securityControl.configurationProtection.description":
++    "에이전트가 ANet One의 설정, 자격 증명, 프롬프트 재정의, 에이전트 구성을 변경하려면 모든 권한 모드에서 항상 승인이 필요합니다. 이 파일을 읽는 것은 영향을 받지 않습니다.",
++  "settings.securityControl.configurationProtection.off":
++    "끄면 이 파일은 작업 공간 밖의 다른 파일과 동일하게 취급되며, 그곳의 파일을 변경할 수 있는 에이전트는 이 페이지의 보호 기능을 포함한 이 설정도 변경할 수 있습니다.",
++
+   "settings.securityControl.remoteHighRiskApproval.title": "휴대폰의 고위험 요청 승인",
+   "settings.securityControl.remoteHighRiskApproval.description":
+     "모바일 원격 제어에서는 고위험 요청을 거부만 할 수 있습니다. 허용하려면 이 컴퓨터가 필요합니다.",
+diff --git a/packages/ui/src/settings/security-control/messages/pt-BR.ts b/packages/ui/src/settings/security-control/messages/pt-BR.ts
+index 0d02336c..2e1ffbfd 100644
+--- a/packages/ui/src/settings/security-control/messages/pt-BR.ts
++++ b/packages/ui/src/settings/security-control/messages/pt-BR.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesPtBR: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "Quando desativada, nenhum comando é classificado como de alto risco nem precisa de confirmação adicional.",
+ 
++  "settings.securityControl.configurationProtection.title": "Proteção da configuração",
++  "settings.securityControl.configurationProtection.description":
++    "As alterações que um agente faz nas configurações, credenciais, substituições de prompts e na configuração do agente do ANet One sempre exigem aprovação, em qualquer modo de permissão. A leitura desses arquivos não é afetada.",
++  "settings.securityControl.configurationProtection.off":
++    "Quando desativada, esses arquivos são tratados como qualquer outro arquivo fora do espaço de trabalho, e um agente que possa alterar arquivos ali também pode alterar essas configurações, incluindo as proteções desta página.",
++
+   "settings.securityControl.remoteHighRiskApproval.title":
+     "Aprovação de solicitações de alto risco pelo telefone",
+   "settings.securityControl.remoteHighRiskApproval.description":
+diff --git a/packages/ui/src/settings/security-control/messages/ru-RU.ts b/packages/ui/src/settings/security-control/messages/ru-RU.ts
+index 9c4ff33d..bb16a988 100644
+--- a/packages/ui/src/settings/security-control/messages/ru-RU.ts
++++ b/packages/ui/src/settings/security-control/messages/ru-RU.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesRuRU: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "Если отключено, ни одна команда не оценивается как команда высокого риска и не требует дополнительного подтверждения.",
+ 
++  "settings.securityControl.configurationProtection.title": "Защита конфигурации",
++  "settings.securityControl.configurationProtection.description":
++    "Изменения, которые агент вносит в настройки, учетные данные, переопределения промптов и конфигурацию агента ANet One, всегда требуют одобрения в любом режиме разрешений. Чтение этих файлов не затрагивается.",
++  "settings.securityControl.configurationProtection.off":
++    "Если отключено, эти файлы обрабатываются так же, как любые другие файлы вне рабочей области, и агент, которому разрешено изменять там файлы, может изменить и эти настройки, включая защиту на этой странице.",
++
+   "settings.securityControl.remoteHighRiskApproval.title":
+     "Одобрение запросов высокого риска с телефона",
+   "settings.securityControl.remoteHighRiskApproval.description":
+diff --git a/packages/ui/src/settings/security-control/messages/tr-TR.ts b/packages/ui/src/settings/security-control/messages/tr-TR.ts
+index 61b87241..690b6028 100644
+--- a/packages/ui/src/settings/security-control/messages/tr-TR.ts
++++ b/packages/ui/src/settings/security-control/messages/tr-TR.ts
+@@ -33,6 +33,12 @@ export const securityControlMessagesTrTR: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "Kapalıyken hiçbir komut yüksek riskli sayılmaz ve hiçbiri ek onay gerektirmez.",
+ 
++  "settings.securityControl.configurationProtection.title": "Yapılandırma koruması",
++  "settings.securityControl.configurationProtection.description":
++    "Bir aracının ANet One ayarlarında, kimlik bilgilerinde, istem geçersiz kılmalarında ve aracı yapılandırmasında yaptığı değişiklikler her izin modunda onay gerektirir. Bu dosyaların okunması etkilenmez.",
++  "settings.securityControl.configurationProtection.off":
++    "Kapalıyken bu dosyalar çalışma alanı dışındaki diğer dosyalar gibi değerlendirilir ve orada dosya değiştirebilen bir aracı, bu sayfadaki korumalar dahil bu ayarları da değiştirebilir.",
++
+   "settings.securityControl.remoteHighRiskApproval.title":
+     "Yüksek riskli isteklerin telefondan onaylanması",
+   "settings.securityControl.remoteHighRiskApproval.description":
+diff --git a/packages/ui/src/settings/security-control/messages/zh-CN.ts b/packages/ui/src/settings/security-control/messages/zh-CN.ts
+index eb8229b2..0d516198 100644
+--- a/packages/ui/src/settings/security-control/messages/zh-CN.ts
++++ b/packages/ui/src/settings/security-control/messages/zh-CN.ts
+@@ -32,6 +32,12 @@ export const securityControlMessagesZhCN: Record<string, string> = {
+   "settings.securityControl.riskConfirmation.off":
+     "关闭后，任何命令都不评为高风险，也不需要额外确认。",
+ 
++  "settings.securityControl.configurationProtection.title": "配置保护",
++  "settings.securityControl.configurationProtection.description":
++    "Agent 对 ANet One 的设置、凭据、提示词覆盖与 Agent 配置所做的更改，在任何权限模式下都需要批准。读取这些文件不受影响。",
++  "settings.securityControl.configurationProtection.off":
++    "关闭后，这些文件与工作区外的其他文件同等对待；可以修改工作区外文件的 Agent 也能修改这些设置，包括本页的各项保护。",
++
+   "settings.securityControl.remoteHighRiskApproval.title": "手机批准高风险请求的限制",
+   "settings.securityControl.remoteHighRiskApproval.description":
+     "在手机远程控制中，高风险请求只能拒绝；允许须在本机上进行。",

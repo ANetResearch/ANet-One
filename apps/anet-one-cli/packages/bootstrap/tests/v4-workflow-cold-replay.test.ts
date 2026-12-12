@@ -127,7 +127,6 @@ function makeContext(input: {
   return {
     appRuntimePreferences: {
       askUserQuestionAutoResolutionEnabled: false,
-      modelIoRecordingEnabled: false,
     },
     deps: { sessionStore: input.store },
     logger: {

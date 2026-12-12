@@ -1,4 +1,10 @@
 import {
+  promptText,
+  TOOL_CRON_CREATE_LIMIT_PROMPT,
+  TOOL_EXIT_PLAN_MODE_DENIED_PROMPT,
+  TOOL_WORKFLOW_RUN_DENIED_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   isAutomationCreateLimitError,
   CoreErrorType,
   AMEND_WORKFLOW_TOOL_NAME,
@@ -9,13 +15,6 @@ import {
 import type { ToolEntry, ToolExecutionResult } from "../types.js";
 
 const DEFAULT_EXIT_PLAN_DENIED_MESSAGE = `Permission denied for ${EXIT_PLAN_MODE_TOOL_NAME}`;
-const EXIT_PLAN_DENIED_BY_USER_MESSAGE = "The plan was not approved by the user.";
-const WORKFLOW_REFINE_DENIED_BY_USER_MESSAGE = "The workflow run was not approved by the user.";
-const AUTOMATION_CREATE_LIMIT_MODEL_MESSAGE =
-  "Automation creation was not performed because the global retained-task limit of 20 was reached. " +
-  "This limit cannot be recovered automatically in the current turn. Do not list, delete, overwrite, " +
-  "retry, or use another tool. Reply once in the user's language that they must manually delete an " +
-  "existing task on the Automations page and then retry.";
 
 export function withAutomationCreateLimitTurnStop(
   result: ToolExecutionResult,
@@ -33,7 +32,7 @@ export function withAutomationCreateLimitTurnStop(
   // 给模型隐藏带有“Delete...”诱导性的原始错误，并请求 executor 取消当前 step 的后续工具。
   return {
     ...result,
-    modelContent: AUTOMATION_CREATE_LIMIT_MODEL_MESSAGE,
+    modelContent: promptText(TOOL_CRON_CREATE_LIMIT_PROMPT),
     turnControl: {
       reason: "automation_create_limit",
       stopTurnAfterResult: true,
@@ -67,7 +66,7 @@ export function withPlanExitDeniedTurnStop(
       },
       // feedback 会通过 steer 成为真实 user message；tool_result 只能表达计划被拒绝，
       // 不能承诺反馈一定跟随，否则 steer 被拒绝时 provider 会看到不存在的后续 user message。
-      modelContent: EXIT_PLAN_DENIED_BY_USER_MESSAGE,
+      modelContent: promptText(TOOL_EXIT_PLAN_MODE_DENIED_PROMPT),
     };
   }
 
@@ -126,7 +125,7 @@ export function withWorkflowRefineDeniedFollowUp(
     },
     // tool_result 只能表达运行未获批准，不能承诺反馈一定跟随，
     // 否则 steer 被拒绝时 provider 会看到不存在的后续 user message。
-    modelContent: WORKFLOW_REFINE_DENIED_BY_USER_MESSAGE,
+    modelContent: promptText(TOOL_WORKFLOW_RUN_DENIED_PROMPT),
   };
 }
 

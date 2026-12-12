@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { canRetryDatabaseStartup, type DatabaseStartupState } from "@anet-one/shared";
+import {
+  canRetryDatabaseStartup,
+  EXPORT_LOGS_LOG_FILES_OFF_ERROR,
+  type DatabaseStartupState,
+} from "@anet-one/shared";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
 import { RootStartupLoading } from "@/root/RootStartupLoading.js";
@@ -21,7 +25,7 @@ export function GlobalDatabaseStartupLoading({
   const [now, setNow] = useState(Date.now);
   const [copyStatus, setCopyStatus] = useState<"copied" | "copyFailed" | null>(null);
   const [exportStatus, setExportStatus] = useState<
-    "exporting" | "exported" | "exportFailed" | null
+    "exporting" | "exported" | "exportFailed" | "logFilesOff" | null
   >(null);
   // 新 attempt 会作废仍在打包的旧导出结果，避免迟到结果落到下一次失败页。
   const exportGenerationRef = useRef(0);
@@ -62,7 +66,13 @@ export function GlobalDatabaseStartupLoading({
     try {
       const result = await onExportLogs();
       if (exportGenerationRef.current === generation)
-        setExportStatus(result.success ? "exported" : "exportFailed");
+        setExportStatus(
+          result.success
+            ? "exported"
+            : result.error === EXPORT_LOGS_LOG_FILES_OFF_ERROR
+              ? "logFilesOff"
+              : "exportFailed",
+        );
     } catch {
       if (exportGenerationRef.current === generation) setExportStatus("exportFailed");
     }
@@ -161,6 +171,11 @@ export function GlobalDatabaseStartupLoading({
         {exportStatus === "exported" ? (
           <p role="status" className="text-ui-caption">
             {intl.formatMessage({ id: "startup.global.exportedLogs" })}
+          </p>
+        ) : null}
+        {exportStatus === "logFilesOff" ? (
+          <p role="status" className="text-ui-caption">
+            {intl.formatMessage({ id: "titleBar.menu.help.exportLogsUnavailable" })}
           </p>
         ) : null}
         {exportStatus === "exportFailed" ? (

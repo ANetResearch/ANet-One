@@ -27,6 +27,11 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import type {
   AppSettings,
   ApplicationIconRequest,
+  ClearLocalRecordsResponse,
+  RecordId,
+  PromptCatalogView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
   BindRemoteWorkspaceSessionContextIpcResult,
   BrowserViewOperationPayload,
   BrowserGuestAttachResult,
@@ -792,6 +797,18 @@ contextBridge.exposeInMainWorld("anetone", {
     path?: string;
     error?: string;
   }> => ipcRenderer.invoke(PlatformChannels.ExportLogs),
+  /** Records on this computer：删除一个开关已记录的数据（docs/anet/control.rst）。 */
+  clearLocalRecords: (id: RecordId): Promise<ClearLocalRecordsResponse> =>
+    ipcRenderer.invoke(PlatformChannels.ClearLocalRecords, id),
+  /** Settings > Developer > Prompts：本机提示词覆盖（docs/anet/developer-mode.rst）。 */
+  promptOverridesList: (): Promise<PromptCatalogView> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesList),
+  promptOverridesSave: (id: string, text: string): Promise<SavePromptOverrideResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesSave, { id, text }),
+  promptOverridesRestore: (id: string): Promise<RestorePromptOverridesResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesRestore, { id }),
+  promptOverridesRestoreAll: (): Promise<RestorePromptOverridesResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesRestoreAll),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),

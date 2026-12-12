@@ -1,3 +1,4 @@
+import { promptText, TOOL_WEBFETCH_EXTRACTION_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   createCoreError,
@@ -101,18 +102,6 @@ function shouldReturnMarkdownDirectly(
   );
 }
 
-const PROCESSING_INSTRUCTION =
-  "Provide a concise response based on the content above. Include relevant details, code examples, and documentation excerpts as needed.";
-
 function buildProcessingPrompt(content: string, prompt: string): string {
-  return `
-Web page content:
----
-${content}
----
-
-${prompt}
-
-${PROCESSING_INSTRUCTION}
-`;
+  return promptText(TOOL_WEBFETCH_EXTRACTION_PROMPT, { content, prompt });
 }

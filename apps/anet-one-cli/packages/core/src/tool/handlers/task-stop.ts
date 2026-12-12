@@ -1,4 +1,9 @@
 import {
+  promptText,
+  TOOL_TASK_STOP_NOT_FOUND_PROMPT,
+  TOOL_TASK_STOP_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   TASK_STOP_TOOL_NAME,
   TaskStopInputJsonSchema,
@@ -12,20 +17,6 @@ import {
 import type { ToolEntry, ToolHandler, ToolHandlerFailure } from "../types.js";
 
 const MAX_TASK_STOP_MODEL_BYTES = 100_000;
-const TASK_STOP_LOOKUP_FAILURE_GUIDANCE =
-  "This lookup failure does not mean the task has completed or stopped; use the full task_id returned when the task started to stop it.";
-
-// provider 请求直接使用 metadata.description，内部短说明会让模型看不到
-// 参数、返回值和使用时机。capability 继续保留短说明。
-const TASK_STOP_PROVIDER_DESCRIPTION = [
-  "",
-  "- Stops a running background task by its ID",
-  "- Takes a task_id parameter identifying the task to stop",
-  "- Returns a success or failure status",
-  "- Use this tool when you need to terminate a long-running task",
-  "",
-].join("\n");
-
 const taskStopHandler: ToolHandler = async (input, context) => {
   const parsed = TaskStopInputSchema.parse(input) as TaskStopInput;
   const taskId = parsed.task_id ?? parsed.shell_id;
@@ -73,7 +64,7 @@ const taskStopHandler: ToolHandler = async (input, context) => {
     // 单纯提示未找到任务容易被模型误读为已停止；明确查找失败不代表终态，并要求使用完整 ID。
     return taskStopFailure(
       1,
-      `No task found with ID: ${taskId}. ${TASK_STOP_LOOKUP_FAILURE_GUIDANCE}`,
+      `No task found with ID: ${taskId}. ${promptText(TOOL_TASK_STOP_NOT_FOUND_PROMPT)}`,
     );
   }
 
@@ -94,7 +85,9 @@ export const taskStopToolEntry: ToolEntry = {
     shouldDefer: true,
     name: TASK_STOP_TOOL_NAME,
     searchHint: "kill a running background task",
-    description: TASK_STOP_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_TASK_STOP_PROMPT);
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: true,

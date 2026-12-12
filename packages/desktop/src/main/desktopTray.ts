@@ -8,6 +8,7 @@ import {
   type DesktopCommandId,
   type Locale,
 } from "@anet-one/shared";
+import { buildExportLogsMenuItem } from "./desktopExportLogsMenuItem.js";
 
 let desktopTray: Tray | null = null;
 let rebuildDesktopTrayContextMenu: (() => void) | null = null;
@@ -96,11 +97,9 @@ export function createDesktopTray(options: {
           label: getLabel(desktopMenuMessageIds.helpAbout),
           click: () => executeTrayCommand(DesktopCommandIds.ShowAbout),
         },
-        {
-          // 托盘只提供日志诊断入口，避免右键菜单暴露清除全部数据操作；复用应用菜单导出命令。
-          label: getLabel(desktopMenuMessageIds.helpExportLogs),
-          click: () => executeTrayCommand(DesktopCommandIds.ExportLogs),
-        },
+        // 托盘只提供日志诊断入口，避免右键菜单暴露清除全部数据操作；复用应用菜单导出命令。
+        // 「Log files」关闭时不可用并说明原因（docs/anet/control.rst）。
+        buildExportLogsMenuItem(getLabel, () => executeTrayCommand(DesktopCommandIds.ExportLogs)),
         { type: "separator" },
         {
           label: getLabel(desktopMenuMessageIds.trayQuit),

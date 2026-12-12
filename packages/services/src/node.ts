@@ -309,6 +309,12 @@ export {
   type ANetLocalServiceOptions,
 } from "./anet-local/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
+export {
+  clearLocalRecords,
+  resolveLocalRecordLocations,
+  type ClearLocalRecordsResult,
+  type LocalRecordLocations,
+} from "./local-records/clearLocalRecords.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
 export { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
 export { createPluginsService } from "./plugins/pluginsService.js";
@@ -490,6 +496,13 @@ import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
 import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
 import { resolveConfigServiceUrl } from "@anet-one/shared";
+import {
+  resolveProtectionState,
+  resolveRecordState,
+  setProtectionState,
+  setRecordState,
+} from "@anet-one/shared";
+import { installPromptOverrideFileSource } from "@anet-one/shared/prompts/node";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
 import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
@@ -1285,6 +1298,35 @@ export function createLocalServices(options: {
   const settingService = createObservableSettingService(
     options?.settingService ?? localSettings!.service,
   );
+  // Settings > Security and control（docs/anet/control.rst）：本 Host 进程的保护状态只来自本 Host 的
+  // 设置权威，启动时读取一次，之后随 protections 的提交更新；Agent 服务据此推给它启动的 CLI。
+  // 读取完成前与读取失败时保持缺省（全部开启）。
+  const refreshProtectionState = async (): Promise<void> => {
+    try {
+      setProtectionState(resolveProtectionState((await settingService.get()).protections));
+    } catch (error) {
+      console.warn(formatLogPrefix("protections", process.pid), "read failed:", error);
+    }
+  };
+  void refreshProtectionState();
+  settingService.onDidUpdate((event) => {
+    if (event.keys.includes("protections")) void refreshProtectionState();
+  });
+  // Records on this computer（docs/anet/control.rst）：同一来源；读取完成前与读取失败时什么都不记录。
+  const refreshRecordState = async (): Promise<void> => {
+    try {
+      setRecordState(resolveRecordState((await settingService.get()).records));
+    } catch (error) {
+      console.warn(formatLogPrefix("records", process.pid), "read failed:", error);
+    }
+  };
+  void refreshRecordState();
+  settingService.onDidUpdate((event) => {
+    if (event.keys.includes("records")) void refreshRecordState();
+  });
+  // Developer > Prompts（docs/anet/developer-mode.rst）：本 Host 组装的提示词按 <appConfigDir>/prompts 的
+  // 覆盖文件读取，保存后下一次组装即生效。
+  installPromptOverrideFileSource(() => join(resolveAppConfigDir(), "prompts"));
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const credentialCipherProvider =
@@ -2497,7 +2539,6 @@ export function createLocalServices(options: {
           return {
             askUserQuestionAutoResolutionEnabled:
               settings.askUserQuestionAutoResolutionEnabled !== false,
-            modelIoRecordingEnabled: settings.modelIoRecordingEnabled === true,
             pluginAutoRecommendationEnabled: settings.pluginAutoRecommendationEnabled === true,
           };
         },

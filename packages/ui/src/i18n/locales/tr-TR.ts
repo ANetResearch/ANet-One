@@ -1,4 +1,6 @@
 import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
+import { securityControlMessagesTrTR } from "@/settings/security-control/messages/tr-TR.js";
+import { developerMessagesTrTR } from "@/settings/developer/messages/tr-TR.js";
 /** Turkish translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const trTR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2449,7 +2451,7 @@ const trTR: Record<string, string> = {
   "modelTrajectory.close": "Kapat",
   "modelTrajectory.loading": "Çağrı geçmişi yükleniyor...",
   "modelTrajectory.empty":
-    "Bu konuşma için kaydedilmiş model çağrısı yok. Model çağrıları yalnızca Ayarlar > Davranış ve araçlar bölümündeki Model girdilerini ve çıktılarını kaydet seçeneği açıkken kaydedilir.",
+    "Bu konuşma için kaydedilmiş model çağrısı yok. Model çağrıları yalnızca Ayarlar > Güvenlik ve denetim bölümünde Model girdi ve çıktı kaydı açıkken kaydedilir.",
   "modelTrajectory.error": "Çağrı geçmişi yüklenemedi",
   "modelTrajectory.truncatedNotice": "Çok fazla kayıt var. En son çağrılar gösteriliyor",
   "modelTrajectory.summaryCalls": "{count} çağrı",
@@ -2970,6 +2972,8 @@ const trTR: Record<string, string> = {
   "titleBar.menu.help.about": "ANet One hakkında",
   "titleBar.menu.help.checkForUpdates": "Güncellemeleri denetle",
   "titleBar.menu.help.exportLogs": "Günlükleri dışa aktar",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "Güvenlik ve denetim bölümünde günlük dosyaları kapalı olduğundan dışa aktarılacak günlük yok.",
   "titleBar.menu.help.toggleDevTools": "Geliştirici araçlarını aç/kapat",
   "titleBar.menu.help.resourceManager": "Kaynak yöneticisi",
   "titleBar.menu.help.toggleANetOneStdioTap": "Ajanın stdio trafiğini yakala",
@@ -4241,9 +4245,6 @@ const trTR: Record<string, string> = {
     "/workflow yazabilirsiniz. Model de isteğiniz gerektirdiğinde kendiliğinden bir iş akışı başlatabilir.",
   "settings.dynamicWorkflow.defaultTag": "Varsayılan",
   "settings.dynamicWorkflow.saveError": "Dinamik iş akışı ayarı kaydedilemedi",
-  "settings.modelIoRecording": "Model girdilerini ve çıktılarını kaydet",
-  "settings.modelIoRecordingDescription":
-    "Model isteklerini ve yanıtlarını, model izleği görünümü için bu bilgisayarda saklar. Eski kayıtlar otomatik olarak silinir ve kimlik bilgileri gizlenir.",
   "settings.performanceMode": "Performans modu",
   "settings.performanceModeDescription":
     "Performansı artırmak için görüntülenen çıktıyı sadeleştirir.",
@@ -8297,6 +8298,8 @@ const trTR: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
   ...anetServicesMessagesTrTR,
+  ...securityControlMessagesTrTR,
+  ...developerMessagesTrTR,
 };
 
 export default trTR;

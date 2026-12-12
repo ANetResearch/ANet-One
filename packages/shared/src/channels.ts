@@ -21,6 +21,12 @@ import type {
   WebRemoteControlRendererActionResult,
 } from "#src/web-remote-relay/index.js";
 import type { AppSettings, Locale } from "./protocol.js";
+import type { ClearLocalRecordsResponse, RecordId } from "./records.js";
+import type {
+  PromptCatalogView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
+} from "./prompts/overrideFile.js";
 import type { StorageCleanRequest, StorageCleanResult, StorageUsageSnapshot } from "./storage.js";
 import type {
   ExtensionNotificationClick,
@@ -411,6 +417,19 @@ export const PlatformChannels = {
   ExtensionNotificationClick: "anet-one:extension-notification-click",
   /** Renderer → Main：导出日志（把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示） */
   ExportLogs: "anet-one:export-logs",
+  /**
+   * Renderer → Main：Records on this computer 关闭某个开关时删除它已记录的数据
+   * （docs/anet/control.rst）。只在桌面窗口可用，手机与 Web 没有这个通道。
+   */
+  ClearLocalRecords: "anet-one:clear-local-records",
+  /**
+   * Renderer → Main：Settings > Developer > Prompts（docs/anet/developer-mode.rst）读取目录与覆盖、
+   * 保存、恢复默认。只在桌面窗口可用，手机与 Web 没有这些通道。
+   */
+  PromptOverridesList: "anet-one:prompt-overrides-list",
+  PromptOverridesSave: "anet-one:prompt-overrides-save",
+  PromptOverridesRestore: "anet-one:prompt-overrides-restore",
+  PromptOverridesRestoreAll: "anet-one:prompt-overrides-restore-all",
 
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
@@ -664,6 +683,16 @@ export const HostMessageTypes = {
   NetworkCapture: "network-capture",
   /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
   ReplyLanguageChanged: "reply-language-changed",
+  /**
+   * main → host：Settings > Security and control 的有效状态变化（docs/anet/control.rst）。
+   * 提交设置的窗口之外的 Host 由此得知，再推给各自启动的 CLI。
+   */
+  ProtectionsChanged: "protections-changed",
+  /**
+   * main → host：Settings > Security and control > Records on this computer 的有效状态变化。
+   * Host 据此决定自己写不写记录，再推给它启动的 CLI。
+   */
+  RecordsChanged: "records-changed",
 } as const;
 
 /** host process → main process 的反馈消息类型 */
@@ -1132,6 +1161,26 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExportLogs]: {
     request: void;
     response: { success: boolean; path?: string; error?: string };
+  };
+  [PlatformChannels.ClearLocalRecords]: {
+    request: RecordId;
+    response: ClearLocalRecordsResponse;
+  };
+  [PlatformChannels.PromptOverridesList]: {
+    request: void;
+    response: PromptCatalogView;
+  };
+  [PlatformChannels.PromptOverridesSave]: {
+    request: { id: string; text: string };
+    response: SavePromptOverrideResult;
+  };
+  [PlatformChannels.PromptOverridesRestore]: {
+    request: { id: string };
+    response: RestorePromptOverridesResult;
+  };
+  [PlatformChannels.PromptOverridesRestoreAll]: {
+    request: void;
+    response: RestorePromptOverridesResult;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

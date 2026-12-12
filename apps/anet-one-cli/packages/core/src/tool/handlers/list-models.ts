@@ -12,6 +12,7 @@
 // 连同候选一起退回），这条是主动的（「我们有哪些模型可用？」）。两条读的是同一份**活**目录
 // ——端口每次调用现读注册表视图，绝不返回构造期的冻结拷贝。
 
+import { promptText, TOOL_LIST_MODELS_PROMPT } from "@anet-one/shared/prompts";
 import {
   LIST_MODELS_TOOL_NAME,
   ListModelsInputJsonSchema,
@@ -34,15 +35,6 @@ const LIST_MODELS_MODEL_BYTES = 24_000;
  * 视觉不撞车。
  */
 const LIST_MODELS_ERROR_CODE = { CATALOG_UNAVAILABLE: 31 } as const;
-
-const LIST_MODELS_DESCRIPTION = [
-  "Lists the models this host has configured, so another tool can be pointed at one.",
-  "",
-  "- Each row's `id` (`providerId/modelId`) pastes verbatim into the `model` field of CreateSession, or the `subagent_model` field of CreateWorkflow or AmendWorkflow. Append `$<level>` to pick a reasoning level from that row's `reasoningLevels`.",
-  "- This tool does NOT change the model you are running on, and no tool changes an existing session's model. It only picks the model for a session or a workflow subagent you are about to create.",
-  "- The model the session is on right now is marked `[current]`. Omitting the field uses the configured default, which is not necessarily that one.",
-  "- A row marked `disabled` cannot be used (no API key, disabled by policy). Resolve that with the user rather than picking around it silently.",
-].join("\n");
 
 /**
  * 「本会话没有模型目录」。**绝不**静默回空列表：那会让模型把「这台机器没配模型」和
@@ -136,7 +128,9 @@ export const listModelsToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: LIST_MODELS_TOOL_NAME,
-    description: LIST_MODELS_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_LIST_MODELS_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

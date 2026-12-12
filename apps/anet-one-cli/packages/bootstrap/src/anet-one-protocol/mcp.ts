@@ -4,7 +4,7 @@ import {
   type ANetOneWorkspaceMcpTrustResult,
 } from "@anet-one/shared";
 import { createConfig, resolvePath } from "@anet-one/adapters/config";
-import type { Logger, McpConnectionSnapshot, McpPort, McpServerStatus } from "@anet-one/contracts";
+import type { McpConnectionSnapshot, McpPort, McpServerStatus } from "@anet-one/contracts";
 import {
   anetOneMcpListParamsSchema,
   anetOneMcpListResultSchema,
@@ -15,19 +15,10 @@ import {
   omitMcpServers,
   resolveTrustedOfficialCuaServerNames,
 } from "../mcp-config.js";
-import { StartupTimer, startupNow } from "../startup-logging.js";
 import { getCliStorageRoot } from "../app/paths.js";
 import { resolveStartupPlugins } from "../app/startup-marks.js";
 import { protocolMcpServersToRuntimeMcpConfig } from "./protocol-mcp-config.js";
 import { parseParams, type ANetOneProtocolAgentServerContext } from "./server-types.js";
-
-const noopLogger: Logger = {
-  debug: () => undefined,
-  info: () => undefined,
-  warn: () => undefined,
-  error: () => undefined,
-  child: () => noopLogger,
-};
 
 const MCP_OAUTH_AUTHORIZATION_STATUS_WAIT_MS = 5_000;
 const MCP_OAUTH_AUTHORIZATION_STATUS_POLL_MS = 100;
@@ -43,15 +34,6 @@ export async function listMcpServers(
     workingDirectory,
   });
   const cliStorageRoot = getCliStorageRoot(resolvePath(configResult.config.storage.dir));
-  const startupTimer = new StartupTimer(
-    context.logger ?? noopLogger,
-    {
-      module: "bootstrap.anet_one_protocol.mcp",
-      workspaceKey: params.workspace.workspaceKey,
-      workspacePath: params.workspace.workspacePath,
-    },
-    startupNow(),
-  );
   const pluginOutcome = await resolveStartupPlugins({
     cliStorageRoot,
     configResult,
@@ -65,7 +47,6 @@ export async function listMcpServers(
         remoteSessionId: params.workspace.remoteSessionId,
       },
     },
-    startupTimer,
     workingDirectory,
   });
   const explicitMcpServersProvided = params.mcpServers !== undefined;

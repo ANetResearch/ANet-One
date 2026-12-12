@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { SUBMIT_RESULT_TOOL_NAME } from "@anet-one/contracts";
 import { GENERIC_SUBMIT_PROFILE, type ActorSubmitProfile } from "@anet-one/dynamic-workflow";
-import { TYPED_TOOL_EPILOGUE } from "../src/app/workflow-driver-helpers.js";
+import { typedToolEpilogue } from "../src/app/workflow-driver-helpers.js";
 import { actorSubmitProfilesFor, runDriverScript } from "./workflow-driver.helpers.js";
 
 const FULL_SCHEMA_EPILOGUE = "conforming to this JSON Schema";
@@ -64,11 +64,11 @@ describe("workflow driver — submit profile: mono subagent", () => {
     const prompt = modelCalls["actor#1@1"]?.prompts[0] ?? "";
     expect(prompt).toContain("Summarize the repo");
     expect(prompt).toContain("Standard for this result:");
-    expect(prompt).toContain(TYPED_TOOL_EPILOGUE);
+    expect(prompt).toContain(typedToolEpilogue());
     expect(prompt).not.toContain(FULL_SCHEMA_EPILOGUE);
     // 质量尾注仍在，且在 typed 尾注之前。
     expect(prompt.indexOf("Standard for this result:")).toBeLessThan(
-      prompt.indexOf(TYPED_TOOL_EPILOGUE),
+      prompt.indexOf(typedToolEpilogue()),
     );
   });
 
@@ -112,7 +112,7 @@ describe("workflow driver — submit profile: generic and untyped subagents", ()
         .result;
       expect(result.type).toBeUndefined();
       expect(log?.prompts[index]).toContain(FULL_SCHEMA_EPILOGUE);
-      expect(log?.prompts[index]).not.toContain(TYPED_TOOL_EPILOGUE);
+      expect(log?.prompts[index]).not.toContain(typedToolEpilogue());
     }
     // 两个 ask 之间工具声明逐字节不变（缓存不变式）。
     expect(submitTool(log, 0)?.inputSchema).toEqual(submitTool(log, 1)?.inputSchema);

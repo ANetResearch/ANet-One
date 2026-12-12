@@ -4,6 +4,7 @@
 
 import { join } from "node:path";
 
+import { CONTEXT_INSTRUCTIONS_TRUNCATED_PROMPT, promptText } from "@anet-one/shared/prompts";
 import { formatProjectMemoryIndexContent } from "../../memory/index-content.js";
 import type {
   ContextSection,
@@ -98,7 +99,7 @@ export function normalizedInstructionSources(
 
 function buildInstructionSourceFile(source: ResolvedUserInstructionSource): InstructionFile | null {
   const body = source.truncated
-    ? `${source.content}\n\n[File truncated: ${source.fileName}]`
+    ? `${source.content}\n\n${promptText(CONTEXT_INSTRUCTIONS_TRUNCATED_PROMPT, { fileName: source.fileName })}`
     : source.content;
   const trimmedBody = body.trim();
   if (!trimmedBody) {

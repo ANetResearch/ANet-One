@@ -1,3 +1,4 @@
+import { isProtectionEnabled } from "@anet-one/shared";
 import {
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
   type ANetInboxAnswerRequest,
@@ -17,23 +18,27 @@ import {
  *   needs_hold 拒绝未经本人确认的高风险允许，本机请求与上游请求都如此。
  *
  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
+ *
+ * Settings > Security and control「Phone approval of high-risk requests」关闭时（只能在桌面上关闭），
+ * 高风险请求的允许照常转交，并带上手机界面确认对话框给出的 hold；开关在每次回答时读取。
  */
 export function scopeANetInboxServiceForRemoteControl(
   service: IANetInboxService,
 ): IANetInboxService {
   const answerAsk: IANetInboxService["answerAsk"] = async (request: ANetInboxAnswerRequest) => {
+    const restricted = isProtectionEnabled("remoteHighRiskApproval");
     const forwarded: ANetInboxAnswerRequest = {
       id: request?.id,
       inbox: request?.inbox,
       choice: request?.choice,
-      hold: false,
+      hold: !restricted && request?.hold === true,
     };
     const reply = await service.getPanel();
     if (reply.state !== "connected") return reply;
     const ask = reply.panel.asks.find(
       (item) => item.id === forwarded.id && item.inbox === forwarded.inbox,
     );
-    if (ask?.highRisk && forwarded.choice !== ask.deny) {
+    if (restricted && ask?.highRisk && forwarded.choice !== ask.deny) {
       return {
         state: "connected",
         answer: { outcome: "refused", reason: ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL, by: null },

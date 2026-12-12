@@ -237,6 +237,7 @@ export type {
   WSLDistro,
   WindowControlsOverlayReadyPayload,
   ANetOneStdioTapDevState,
+  DesktopPromptOverrides,
 } from "./platform.js";
 export type {
   CuaAccessibilitySettingsResult,
@@ -271,6 +272,20 @@ export * from "./subagents-types.js";
 export * from "./settings-source.js";
 export * from "./settings-errors.js";
 export * from "./app-runtime-preferences.js";
+export * from "./protections.js";
+export * from "./records.js";
+export * from "./developerMode.js";
+// Settings > Developer > Prompts: view types only; the registry and catalogue have their own entries
+// (`@anet-one/shared/prompt-registry`, `@anet-one/shared/prompts`).
+export type {
+  BundledSkillView,
+  PromptCatalogView,
+  PromptEntryView,
+  PromptOverrideBaseState,
+  PromptOverrideView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
+} from "./prompts/overrideFile.js";
 export * from "./command-types.js";
 export * from "./plugin-marketplaces.js";
 export * from "./lineChangeStat.js";

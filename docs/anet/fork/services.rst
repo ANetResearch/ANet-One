@@ -21,11 +21,11 @@ Principles
 * **No device or installation identifier.** The application creates no
   persistent identifier for the computer, the installation or the user, and
   sends none: not to model providers, not with the update check, not to
-  configured services. The only identifiers sent are those a protocol needs,
-  each random and limited to its use: a per-request identifier on
-  configuration requests, the conversation's session identifier for the
-  OpenCode Go service, and the registration identifier at a remote control
-  relay.
+  configured services. No request carries a per-request identifier such as
+  ``x-request-id``. The only identifiers sent are those a protocol needs,
+  each random and limited to its use: the conversation's session identifier
+  for the OpenCode Go service, and the registration identifier at a remote
+  control relay.
 * **No service of its own.** Every request goes to an address that the user
   configured, that a distribution configured at build time, or that the user
   or the agent addressed in a conversation. An empty address turns the
@@ -33,9 +33,14 @@ Principles
 * **No content restriction of its own.** The application adds no content
   policy to system prompts, tools, skills or sharing. A refusal or content
   filter applied by a model provider is reported as the provider's decision.
+* **Records are off by default.** Log files, usage records, the record of
+  model requests and responses and session debug snapshots are each kept only
+  while their switch in Settings > Security and control > Records on this
+  computer is on; every switch is off for new installations and after the
+  upgrade to this version (:doc:`../control`). No start-up timing is logged
+  and no periodic sampling runs.
 * **Logs stay local.** Logs are written on the computer and leave it only
-  when the user exports them (:ref:`export-logs`). The record of model
-  requests and responses is off by default.
+  when the user exports them (:ref:`export-logs`).
 
 Requests the application makes
 ==============================
@@ -441,16 +446,21 @@ Local logs and records
 ======================
 
 Everything in this section stays on the computer. The data directory is
-``~/.anet-one`` unless a custom data directory is set.
+``~/.anet-one`` unless a custom data directory is set. Each record below is
+written only while its switch in Settings > Security and control > Records on
+this computer is on, and every switch is off by default; turning a switch off
+offers to delete what it recorded (:doc:`../control`). Conversations,
+settings, credentials and paired devices are not records and are not affected
+by the switches.
 
 .. list-table::
    :header-rows: 1
    :widths: 28 32 40
 
-   * - Record
+   * - Record (switch)
      - Location and retention
      - Content
-   * - Desktop application log
+   * - Desktop application log (Log files)
      - ``<data directory>/v2/logs/<date>.log``, one file per day; files
        older than 14 days are deleted at startup.
      - Operational events, warnings and errors of the desktop processes,
@@ -458,32 +468,51 @@ Everything in this section stays on the computer. The data directory is
        or unresponsive window that fails writes one line without page
        addresses; an unexpected agent exit is logged with its exit code and
        a redacted stderr excerpt.
-   * - Agent log
+   * - Agent log (Log files)
      - ``~/.anet-one/cli/log``; files older than 7 days are deleted.
      - Operational events, warnings and errors of the agent, including
-       model request identifiers. Credentials in structured fields are
-       redacted.
-   * - Usage records
-     - The local session database.
+       the identifiers that model providers return. Credentials in
+       structured fields are redacted.
+   * - Local core log (Log files)
+     - ``~/Library/Logs/ANet One/local-core.log`` on macOS, the standard
+       error of the LaunchAgent ``chat.anet.one.core``. With the switch off,
+       the LaunchAgent's standard output and standard error are
+       ``/dev/null``.
+     - Diagnostic output of the local core.
+   * - Skill and extension activity (Log files)
+     - ``~/.anet-one/v2/skills-audit.log`` and
+       ``<data directory>/v2/extensions/audit/<date>.jsonl``; extension
+       activity is kept for 30 days.
+     - The skills activated in a workspace, and each extension's grants and
+       actions without prompts or content.
+   * - Usage records (Usage records)
+     - The tables ``model_usage``, ``turn_usage`` and ``tool_usage`` of the
+       local session database.
      - Token counts, durations and outcomes per model call, tool call and
-       turn, shown in Settings > Usage stats.
-   * - Model I/O record
+       turn, shown in Settings > Usage and in the summary of a task.
+   * - Model I/O record (Model input and output record)
      - ``~/.anet-one/cli/rollout``, at most three session files of 64 MB
-       each; written only while the switch is on.
+       each.
      - Full model requests and responses, with sensitive request headers
-       and inline image and video data redacted. Off by default; see below.
+       and inline image and video data redacted. See below.
+   * - Session debug snapshots (Session debug snapshots)
+     - The memory of the agent only; never written to disk.
+     - Network status, timing and cache figures of recent model requests,
+       shown in the developer tools of a conversation.
    * - Resource manager
      - Nothing is kept.
      - Process figures are read only while the resource manager window is
        open and asks for them.
 
-Model I/O recording is opt-in. In release builds, model requests and
-responses are recorded only while Settings > Behavior and tools > Record model
-I/O is turned on; it is off by default, and turning it off stops the
-recording. The model trajectory view shows the recorded calls of a
-conversation, or an empty state that points to the switch. Development builds
-started from source write the same record to a debug directory for local
-debugging; tests write none.
+The redaction described in this section applies while Settings > Security
+and control > Secret redaction is on, which is the default (:doc:`../control`).
+
+Model I/O recording is opt-in. Model requests and responses are recorded
+only while Settings > Security and control > Model input and output record is
+on; it is off by default, and turning it off stops the recording. The model
+trajectory view shows the recorded calls of a conversation, or an empty state
+that points to the switch. Development builds started from source follow the
+same switch and write to a debug directory; tests write none.
 
 .. _export-logs:
 
@@ -491,7 +520,9 @@ Export logs
 -----------
 
 Help > Export logs (also in the tray menu, the Windows caption menu and the
-startup error screen) is started only by the user. It writes a ZIP archive to
+startup error screen) is started only by the user, and only while Log files
+is on. With Log files off, the menu items are disabled and state why in one
+sentence, and the export refuses with the error code ``log-files-off``. It writes a ZIP archive to
 ``<data directory>/export-log/`` and reveals it in the file manager; if the
 archive cannot be written, a folder with the same content is written
 instead. Nothing is uploaded. The archive contains:
@@ -506,7 +537,8 @@ instead. Nothing is uploaded. The archive contains:
   Chromium and Node.js versions, the operating system and the host name.
 
 Credential files are skipped, and secrets in the text files are redacted
-before they are copied. The model I/O record, usage records, conversations and attachments
+before they are copied while Secret redaction is on
+(:doc:`../control`). The model I/O record, usage records, conversations and attachments
 are never part of the archive.
 
 Data left by earlier versions

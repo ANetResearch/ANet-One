@@ -1,3 +1,4 @@
+import { isProtectionEnabled } from "@anet-one/shared";
 import { traceContextToLogContext } from "../deps.js";
 import type { ModelToolCall, TraceContext } from "../deps.js";
 import {
@@ -37,6 +38,8 @@ export function createModelStepRepetitionGuard(
   runtime: AgentRuntimeInternal,
   state: RegularTurnLoopState,
 ): ModelStepRepetitionGuard {
+  // Security and control「Repetition guard」关闭时不检测重复循环，回复按原样走完。
+  if (!isProtectionEnabled("repetitionGuard")) return INACTIVE_GUARD;
   const maxResends =
     runtime.config.modelAnomalyGuard?.repetitionLoopMaxResends ??
     DEFAULT_REPETITION_LOOP_MAX_RESENDS;

@@ -1,13 +1,23 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { describe, expect, it, vi } from "vitest";
-import { createAgentStateId, type SubagentRuntimeConfig } from "@anet-one/shared";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  ALL_RECORDS_OFF,
+  createAgentStateId,
+  setRecordState,
+  type SubagentRuntimeConfig,
+} from "@anet-one/shared";
 import type { ModelRequest } from "@anet-one/contracts";
 import { createNodeLoggerFactory } from "@anet-one/adapters/logging";
 import { parseRuntimeSubagentConfig } from "../src/runtime-subagents/index.js";
 import * as subagents from "../src/subagents.js";
 import { createRegistryBackedTestApp } from "./helpers/registry-backed-test-app.js";
+
+// Records on this computer (docs/anet/control.rst): these tests read the agent log, which is
+// written only while "Log files" is on.
+beforeAll(() => setRecordState({ logFiles: true }));
+afterAll(() => setRecordState(ALL_RECORDS_OFF));
 
 describe("runtime subagent source parsing", () => {
   it("preserves complete profiles, strips project permission and applies disabled user ids", () => {

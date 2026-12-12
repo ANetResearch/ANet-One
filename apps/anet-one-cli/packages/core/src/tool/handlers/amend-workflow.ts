@@ -28,7 +28,7 @@ import type {
   ToolHandler,
   ToolHandlerFailure,
 } from "../types.js";
-import { AMEND_WORKFLOW_TOOL_DESCRIPTION } from "./amend-workflow-description.js";
+import { amendWorkflowToolDescription } from "./amend-workflow-description.js";
 import {
   AMEND_WORKFLOW_ERROR_CODE,
   predecessorNotFoundFailure,
@@ -334,7 +334,9 @@ export const amendWorkflowToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: AMEND_WORKFLOW_TOOL_NAME,
-    description: AMEND_WORKFLOW_TOOL_DESCRIPTION,
+    get description() {
+      return amendWorkflowToolDescription();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: true,

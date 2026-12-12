@@ -1,5 +1,6 @@
+import { promptText, TOOL_SEARCH_NO_MATCH_PROMPT } from "@anet-one/shared/prompts";
 import { renderMcpSearchMiss } from "../search/mcp-diagnostics.js";
-import { NATIVE_TOOL_SEARCH_DESCRIPTION } from "../search/description.js";
+import { nativeToolSearchDescription } from "../search/description.js";
 import {
   TOOL_SEARCH_NAME,
   LOCAL_TOOL_SEARCH_NAME,
@@ -14,8 +15,6 @@ import { searchTools } from "../search/search.js";
 
 const MAX_SEARCH_RESULT_BYTES = 100_000;
 const SEARCH_TIMEOUT_MS = 10_000;
-const NO_MATCHING_TOOLS_MESSAGE =
-  "No matching deferred tools found. Loaded tools are not searchable here and need no loading. Check your loaded tool list and query; try corrected spelling, alternative names, or broader keywords before concluding a tool is missing.";
 const MCP_SEARCH_WAIT_MS = 5_000;
 
 export const toolSearchToolEntry: ToolEntry = {
@@ -24,7 +23,9 @@ export const toolSearchToolEntry: ToolEntry = {
   metadata: {
     name: TOOL_SEARCH_NAME,
     // 模型侧说明使用固定文案；schema 展开由 provider 处理，客户端仍只返回真实引用。
-    description: NATIVE_TOOL_SEARCH_DESCRIPTION,
+    get description() {
+      return nativeToolSearchDescription();
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,
@@ -111,7 +112,7 @@ export const toolSearchToolEntry: ToolEntry = {
     // 没有 MCP server 在连接或失败时用通用未命中提示；有时改用带 MCP 诊断的文案。
     return pending.length || failed.length
       ? renderMcpSearchMiss({ pending, failed })
-      : NO_MATCHING_TOOLS_MESSAGE;
+      : promptText(TOOL_SEARCH_NO_MATCH_PROMPT);
   },
   permission: {
     permission: "tool.search",

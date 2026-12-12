@@ -1,3 +1,4 @@
+import { promptText, REMINDER_OUTPUT_TOKEN_CONTINUE_PROMPT } from "@anet-one/shared/prompts";
 import type { RuntimeModelTextResult } from "../types.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { toTokenUsageInfo } from "../helpers/index.js";
@@ -21,8 +22,8 @@ import { buildProjectionAnchor } from "./projection-anchor.js";
 import { persistRuntimeReminderMessage } from "./runtime-reminder-persistence.js";
 import type { RegularTurnLoopState, TurnRequestState } from "./turn-loop-state.js";
 
-export const OUTPUT_TOKEN_CONTINUE_PROMPT =
-  "Output token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.";
+/** 默认写法的续写提示（不含用户覆盖）；写入历史时按 registry 的 reminder.output-token-continue 读取。 */
+export const OUTPUT_TOKEN_CONTINUE_PROMPT = REMINDER_OUTPUT_TOKEN_CONTINUE_PROMPT.defaultText;
 
 export const OUTPUT_TOKEN_LIMIT_ERROR_MESSAGE =
   "The model's response exceeded the output token maximum.";
@@ -70,7 +71,7 @@ export function isOutputTokenLimitFinishReason(
 
 function createOutputTokenContinuationEntry(): RuntimeMessageEntry {
   return {
-    message: { role: "user", content: OUTPUT_TOKEN_CONTINUE_PROMPT },
+    message: { role: "user", content: promptText(REMINDER_OUTPUT_TOKEN_CONTINUE_PROMPT) },
     metadata: { source: OUTPUT_TOKEN_CONTINUATION_SOURCE },
   };
 }

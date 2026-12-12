@@ -7,6 +7,7 @@ import {
   type PermissionRuleset,
 } from "@anet-one/contracts";
 import type { ExecutionState } from "@anet-one/shared";
+import { promptText, REMINDER_SIDE_CHAT_BOUNDARY_PROMPT } from "@anet-one/shared/prompts";
 import { systemReminderRuntimeMetadata } from "../../agent/message-history.js";
 import {
   CoreErrorType,
@@ -476,12 +477,6 @@ export function buildAtomicForkNotice(
   ];
 }
 
-const SELECTION_SIDE_CHAT_BOUNDARY = [
-  "The preceding conversation was inherited from the parent task for reference only.",
-  "Do not continue the parent's active work automatically; answer only new questions sent in this side chat.",
-  "Modify the workspace only when the user explicitly asks you to do so in this side chat.",
-].join(" ");
-
 export function buildSelectionSideChatBoundary(
   runtime: AgentRuntimeInternal,
   childSessionId: SessionId,
@@ -523,7 +518,7 @@ export function buildSelectionSideChatBoundary(
         sessionID: childSessionId,
         messageID: messageId,
         type: "text",
-        text: SELECTION_SIDE_CHAT_BOUNDARY,
+        text: promptText(REMINDER_SIDE_CHAT_BOUNDARY_PROMPT),
         synthetic: true,
         time: { start: created, end: created },
         // hydrate 读取 part metadata；只写 info.source 会退化为普通 user 文本。

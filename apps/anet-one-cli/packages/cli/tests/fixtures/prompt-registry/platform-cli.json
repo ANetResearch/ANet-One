@@ -1,0 +1,7 @@
+{
+  "skill.withTask": "Use the skill named `pdf-tools` for this turn.\nFirst call the `Skill` tool with name `pdf-tools` before doing the task.\nAfter the skill content is loaded, follow its instructions and continue.\n\nUser request:\nFill the form in invoice.pdf.",
+  "skill.noTask": "Use the skill named `pdf-tools` for this turn.\nFirst call the `Skill` tool with name `pdf-tools` before doing the task.\nAfter the skill content is loaded, follow its instructions and continue.\n\nNo additional user request was provided. Load the skill and respond according to its instructions.",
+  "custom.plain": "Run custom command /review.\nCommand source: project/anetone.\n\nReview the staged changes.",
+  "custom.argumentsToken": "Run custom command /review.\nCommand source: project/anetone.\nRequired skills: `code-review`.\nBefore following the command body, call the Skill tool for `code-review`.\n\nReview src/app carefully.",
+  "custom.trailingArguments": "Run custom command /review.\nCommand source: project/anetone.\nRequired skills: `code-review`, `security`.\nBefore following the command body, call the Skill tool for `code-review`, `security`.\n\nReview the staged changes.\n\nUser arguments:\nsrc/app --strict"
+}

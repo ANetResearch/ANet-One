@@ -260,6 +260,13 @@ lists the login item under ANet One.
 </plist>
 ```
 
+- Output paths follow Settings > Security and control > Records on this computer > Application and
+  agent log files (docs/anet/control.rst). On: `StandardErrorPath` is
+  `~/Library/Logs/ANet One/local-core.log`, as shown above, and ANet One creates the directory when
+  it writes the agent. Off (the default): `StandardOutPath` and `StandardErrorPath` are both
+  `/dev/null`, and no directory is created. When the switch changes, the Host rewrites an existing
+  agent that belongs to this copy of ANet One, without reloading it; the paths apply from the next
+  load, at the latest at the next login.
 - `KeepAlive {SuccessfulExit: false}`: launchd restarts the core after a crash, never after it
   quit normally through its interface. The core is started only through this agent, in the GUI
   domain `gui/<uid>`.

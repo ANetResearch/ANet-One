@@ -33,7 +33,10 @@
     "./web-remote-relay": "./src/web-remote-relay/index.ts",
     "./preinstalled-tools": "./src/preinstalled-tools/contract.ts",
     "./preinstalled-tools/node": "./src/preinstalled-tools/node.ts",
-    "./credential-security": "./src/credential-security/module.ts"
+    "./credential-security": "./src/credential-security/module.ts",
+    "./prompts": "./src/prompts/index.ts",
+    "./prompt-registry": "./src/prompts/browser.ts",
+    "./prompts/node": "./src/prompts/node.ts"
   },
   "scripts": {
     "lint": "oxlint",

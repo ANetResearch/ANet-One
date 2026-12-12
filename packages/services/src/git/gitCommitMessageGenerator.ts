@@ -5,6 +5,11 @@ import type {
   Locale,
   ANetOneWorkspaceGenerateTextParams,
 } from "@anet-one/shared";
+import {
+  PLATFORM_DESKTOP_COMMIT_MESSAGE_NO_DIFF_PROMPT,
+  PLATFORM_DESKTOP_COMMIT_MESSAGE_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
 
 const MAX_PROMPT_FILES = 20;
@@ -189,36 +194,21 @@ function buildGitCommitMessageGenerationPrompt(params: {
   const diffSummary = buildDiffSummary(params.diffs);
   const conversationSummary = buildConversationContextSummary(params.conversationContext);
 
-  return [
-    "Write exactly one Git commit message for the workspace changes below.",
-    "Return only the commit message text.",
-    "",
-    "Hard requirements:",
-    "- The first line must be a valid Conventional Commit subject.",
-    "- Use one of: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert.",
-    "- Keep the Conventional Commit type and optional scope in English.",
-    "- Write the subject and any body in the current language.",
-    "- Keep the subject under 72 characters.",
-    "- Use the current session conversation context only to infer user intent.",
-    "- Do not mention the conversation, chat, prompt, or user request explicitly.",
-    "- Do not explain your reasoning.",
-    "- Do not repeat these instructions.",
-    "",
-    `Current branch: ${normalizedBranchName}`,
-    `Current language: ${language}`,
-    "",
-    "Current session conversation context:",
-    conversationSummary || "(not provided)",
-    "",
-    "Changed files:",
+  // 措辞读自提示词注册表（desktop.commit-message）。占位值都不为空：各自有缺省文本，
+  // 与旧实现「过滤空行后按行拼接」的结果逐字节相同。
+  const changedFiles = [
     fileSummary || "- (no file summary available)",
     omittedFileCount > 0 ? `- ... ${omittedFileCount} more files` : "",
-    "",
-    "Diff excerpts:",
-    diffSummary || "(diff unavailable; infer only from the changed file summary)",
   ]
     .filter((line) => line !== "")
     .join("\n");
+  return promptText(PLATFORM_DESKTOP_COMMIT_MESSAGE_PROMPT, {
+    branchName: normalizedBranchName,
+    language,
+    conversationContext: conversationSummary || "(not provided)",
+    changedFiles,
+    diffExcerpts: diffSummary || promptText(PLATFORM_DESKTOP_COMMIT_MESSAGE_NO_DIFF_PROMPT),
+  });
 }
 
 function resolveCommitMessageLanguage(locale?: Locale): "Chinese" | "English" {

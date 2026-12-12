@@ -88,8 +88,8 @@ import {
   type EscalationHost,
 } from "./workflow-driver-escalation.js";
 import {
-  NUDGE_PROMPT,
-  TYPED_TOOL_EPILOGUE,
+  nudgePrompt,
+  typedToolEpilogue,
   effectiveActorName,
   isTurnCancelled,
   mapViolations,
@@ -388,7 +388,7 @@ class AgentRuntimeWorkflowDriver implements WorkflowDriver {
     }
     const input = message.typed
       ? `${message.instructions}${qualityEpilogue(message.schema)}${
-          state.submitProfile.kind === "mono" ? TYPED_TOOL_EPILOGUE : schemaEpilogue(message.schema)
+          state.submitProfile.kind === "mono" ? typedToolEpilogue() : schemaEpilogue(message.schema)
         }`
       : `${message.instructions}${qualityEpilogue(undefined)}`;
     // 尾注边界：GUI 据此把尾注折进披露。指令正文
@@ -419,7 +419,7 @@ class AgentRuntimeWorkflowDriver implements WorkflowDriver {
       case "nudge": {
         // turn 已结束、无 parked deferred：在同一持久 runtime 上发起一次全新 turn 促其提交。
         // nudge 整条都是引擎文本：边界 0。
-        this.runTurn(state, instance, NUDGE_PROMPT, 0);
+        this.runTurn(state, instance, nudgePrompt(), 0);
         return;
       }
     }

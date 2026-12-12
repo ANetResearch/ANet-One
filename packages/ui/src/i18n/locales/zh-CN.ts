@@ -1,4 +1,6 @@
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
+import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
+import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2265,7 +2267,7 @@ const zhCN: Record<string, string> = {
   "modelTrajectory.close": "关闭",
   "modelTrajectory.loading": "正在加载调用轨迹…",
   "modelTrajectory.empty":
-    "此对话没有模型调用记录。仅当“设置 > 行为与工具”中的“记录模型 I/O”开启时，才会记录模型调用。",
+    "此对话没有模型调用记录。仅当“设置 > 安全与控制”中的“模型输入与输出记录”开启时，才会记录模型调用。",
   "modelTrajectory.error": "读取调用轨迹失败",
   "modelTrajectory.truncatedNotice": "记录过多，仅展示最近的调用",
   "modelTrajectory.summaryCalls": "{count} 次调用",
@@ -2743,6 +2745,8 @@ const zhCN: Record<string, string> = {
   "titleBar.menu.help.about": "关于 ANet One",
   "titleBar.menu.help.checkForUpdates": "检查更新",
   "titleBar.menu.help.exportLogs": "导出日志",
+  "titleBar.menu.help.exportLogsUnavailable":
+    "“安全与控制”中的日志文件已关闭，因此没有可导出的日志。",
   "titleBar.menu.help.toggleDevTools": "切换开发者工具",
   "titleBar.menu.help.resourceManager": "资源管理器",
   "titleBar.menu.help.toggleANetOneStdioTap": "抓取 Agent stdio 通信",
@@ -3957,9 +3961,6 @@ const zhCN: Record<string, string> = {
     "除了 /workflow 命令，模型也会根据您的意图主动运行工作流。",
   "settings.dynamicWorkflow.defaultTag": "默认",
   "settings.dynamicWorkflow.saveError": "保存动态工作流设置失败",
-  "settings.modelIoRecording": "记录模型 I/O",
-  "settings.modelIoRecordingDescription":
-    "在本机保存模型请求与响应，供调用轨迹查看。较早的记录会被自动删除，凭据会被脱敏。",
   "settings.performanceMode": "性能模式",
   "settings.performanceModeDescription": "精简渲染输出，提高性能。",
   "settings.taskAutoArchive": "自动归档旧会话",
@@ -7860,6 +7861,8 @@ const zhCN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...anetServicesMessagesZhCN,
+  ...securityControlMessagesZhCN,
+  ...developerMessagesZhCN,
 };
 
 export default zhCN;

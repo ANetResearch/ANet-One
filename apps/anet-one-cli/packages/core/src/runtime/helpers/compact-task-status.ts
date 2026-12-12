@@ -1,4 +1,15 @@
 import {
+  COMPACTION_TASK_AGENT_ENDED_PROMPT,
+  COMPACTION_TASK_AGENT_PROGRESS_PROMPT,
+  COMPACTION_TASK_AGENT_RETRIEVE_PROMPT,
+  COMPACTION_TASK_AGENT_RUNNING_PROMPT,
+  COMPACTION_TASK_AGENT_STOPPED_PROMPT,
+  COMPACTION_TASK_SHELL_COMMAND_PROMPT,
+  COMPACTION_TASK_SHELL_OUTPUT_PROMPT,
+  COMPACTION_TASK_SHELL_RUNNING_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
+import {
   systemReminderAttachmentEntry,
   type RuntimeAttachmentEntry,
 } from "../../agent/message-history.js";
@@ -48,14 +59,13 @@ function agentStatusText(
   const id = escapeText(task.taskId);
   const description = escapeText(task.description ?? "");
   if (task.status === "running") {
-    return [
-      `Background agent "${description}" (${id}) is still running.`,
-      `Do NOT spawn a duplicate. You will be notified when it completes.${
-        input.canContinueAgent
-          ? " Send it a message with SendMessage if you need a progress report before then."
-          : ""
-      }`,
-    ].join(" ");
+    return promptText(COMPACTION_TASK_AGENT_RUNNING_PROMPT, {
+      description,
+      id,
+      progressHint: input.canContinueAgent
+        ? ` ${promptText(COMPACTION_TASK_AGENT_PROGRESS_PROMPT)}`
+        : "",
+    });
   }
   const completedAt = task.completedAt?.getTime();
   if (
@@ -64,17 +74,18 @@ function agentStatusText(
   ) {
     return undefined;
   }
-  if (STOPPED_STATUSES.has(task.status)) return `Task "${description}" (${id}) was stopped.`;
-  return [
-    `Task ${id}`,
-    "(type: local_agent)",
-    `(status: ${escapeText(task.status)})`,
-    `(description: ${description})`,
-    ...(task.error ? [`Delta: ${escapeText(task.error)}`] : []),
-    ...(input.canContinueAgent
-      ? ["Send it a message with SendMessage to retrieve its result."]
-      : []),
-  ].join(" ");
+  if (STOPPED_STATUSES.has(task.status)) {
+    return promptText(COMPACTION_TASK_AGENT_STOPPED_PROMPT, { description, id });
+  }
+  return promptText(COMPACTION_TASK_AGENT_ENDED_PROMPT, {
+    id,
+    status: escapeText(task.status),
+    description,
+    delta: task.error ? ` Delta: ${escapeText(task.error)}` : "",
+    retrieveHint: input.canContinueAgent
+      ? ` ${promptText(COMPACTION_TASK_AGENT_RETRIEVE_PROMPT)}`
+      : "",
+  });
 }
 
 function shellStatusText(
@@ -88,14 +99,18 @@ function shellStatusText(
   const command =
     task.command === undefined
       ? ""
-      : ` (command, shown on one line: \`${truncate(oneLine(task.command), SHELL_COMMAND_MAX_CHARS)}\`)`;
-  return [
-    `Background shell ${escapeText(task.taskId)} ("${description}") is still running${command}.`,
-    "Do not start it again; to restart it, stop it with TaskStop first.",
-    ...(canReadOutputFile && task.outputFile
-      ? [`You can read its output at ${escapePath(task.outputFile)}.`]
-      : []),
-  ].join(" ");
+      : ` ${promptText(COMPACTION_TASK_SHELL_COMMAND_PROMPT, {
+          command: truncate(oneLine(task.command), SHELL_COMMAND_MAX_CHARS),
+        })}`;
+  return promptText(COMPACTION_TASK_SHELL_RUNNING_PROMPT, {
+    id: escapeText(task.taskId),
+    description,
+    command,
+    outputHint:
+      canReadOutputFile && task.outputFile
+        ? ` ${promptText(COMPACTION_TASK_SHELL_OUTPUT_PROMPT, { path: escapePath(task.outputFile) })}`
+        : "",
+  });
 }
 
 // 去掉不可见字符和控制字符（空白类控制字符 \t \n \v \f \r 留给下一步），连续空白换成一个空格。
