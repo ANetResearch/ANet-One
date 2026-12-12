@@ -41,6 +41,13 @@ export interface ANetAskView {
   readonly outcome: ANetAskOutcome | null;
   /** 这个表面不能允许它（手机远控上的高风险请求）：只能拒绝，允许须在电脑或本人设备上进行。 */
   readonly allowElsewhere: boolean;
+  /**
+   * 另一个人的电脑的请求，风险不是低：只能拒绝。那台电脑的协作授权只接受低风险、只一次的允许，
+   * 本机的 Inbox 也不转交更高风险的允许。
+   */
+  readonly lowRiskOnly: boolean;
+  /** 请求来自另一个人的电脑：回答只一次，不提供「本任务内允许」。 */
+  readonly peer: boolean;
 }
 
 export interface ANetAskSurface {
@@ -49,6 +56,8 @@ export interface ANetAskSurface {
    * Host 也会拒绝这样的回答。缺省为 true（电脑本身）。
    */
   readonly canAllowHighRisk?: boolean;
+  /** 请求来自另一个人的电脑（协作授权的上游）：只能允许低风险请求，且只一次。 */
+  readonly peer?: boolean;
 }
 
 function isValidChoice(ask: ANetInboxAsk, choice: number): boolean {
@@ -119,13 +128,22 @@ export function describeAsk(
     ask.highRisk &&
     surface.canAllowHighRisk === false &&
     (ask.type === "approval" || ask.type === "choice");
+  const lowRiskOnly =
+    phase === "open" &&
+    !allowElsewhere &&
+    surface.peer === true &&
+    (ask.risk >= 1 || ask.highRisk) &&
+    ask.type !== "context";
   const actions = phase === "open" ? actionsOf(ask) : [];
   return {
     phase,
     riskLevel: riskLevelOf(ask),
-    actions: allowElsewhere ? actions.filter((action) => action.kind === "deny") : actions,
+    actions:
+      allowElsewhere || lowRiskOnly ? actions.filter((action) => action.kind === "deny") : actions,
     outcome: outcomeOf(ask, phase),
     allowElsewhere,
+    lowRiskOnly,
+    peer: surface.peer === true,
   };
 }
 

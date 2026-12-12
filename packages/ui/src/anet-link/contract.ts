@@ -14,6 +14,7 @@ export type {
   ANetInboxOffline,
   ANetInboxPanel,
   ANetInboxPermissionAnswer,
+  ANetInboxRemoteTask,
   ANetInboxRouting,
   ANetInboxRoutingAgentRule,
   ANetInboxSessionRef,

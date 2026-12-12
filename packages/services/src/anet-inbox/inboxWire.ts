@@ -130,7 +130,12 @@ export const wirePanelItemSchema = z.object({
 });
 export type WirePanelItem = z.output<typeof wirePanelItemSchema>;
 
-export const wireUpstreamSchema = z.object({ aid: z.string(), name: z.string() });
+export const wireUpstreamSchema = z.object({
+  aid: z.string(),
+  name: z.string(),
+  /** Inbox 0.3.0：另一个人的电脑（协作授权）。 */
+  peer: z.boolean().optional(),
+});
 
 export const wirePanelSchema = z.object({
   seq: z.number(),

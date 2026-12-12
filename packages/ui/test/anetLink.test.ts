@@ -217,6 +217,8 @@ describe("pending approvals", () => {
       ],
       outcome: null,
       allowElsewhere: false,
+      lowRiskOnly: false,
+      peer: false,
     });
   });
 
@@ -313,7 +315,7 @@ describe("pending approvals", () => {
 });
 
 describe("conversations", () => {
-  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office" };
+  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office", peer: false };
 
   it("groups local messages by thread and adds one conversation per upstream Inbox", () => {
     const conversations = buildConversations({

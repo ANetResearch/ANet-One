@@ -10,6 +10,7 @@ import {
   type ANetInboxFailure,
   type ANetInboxInteractionAnswer,
   type ANetInboxOffline,
+  type ANetInboxPanelChange,
   type ANetInboxPermissionAnswer,
   type ANetInboxReply,
   type ANetInboxRoutingChange,
@@ -41,7 +42,7 @@ import {
 } from "./inboxMapping.js";
 import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
 import type { WirePanel, WirePanelItem } from "./inboxWire.js";
-import { createComputerOperations } from "./remoteOperations.js";
+import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
 import { delayUnlessAborted } from "./routerSupport.js";
 import {
   checkId,
@@ -293,22 +294,44 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
 
   const sessionOfTask = options.sessionOfTask ?? (() => null);
 
-  // ---------------------------------------------------------------- attention
-  // 其他 Agent 的新请求与失败的任务（系统通知）。只在有订阅者时长轮询面板；第一次读取只记下
-  // 已有的事项，不为它们通知。Inbox 不存在时每 30 秒检查一次套接字，不连接、不记日志。
+  // ---------------------------------------------------------------- attention and changes
+  // 其他 Agent 的新请求与失败的任务（系统通知），以及面板的变化信号（其他电脑的任务）。只在有
+  // 订阅者时长轮询面板，两者共用一个轮询；第一次读取只记下已有的事项，不为它们通知。Inbox 不存在
+  // 时每 30 秒检查一次套接字，不连接、不记日志。
   const attentionRetryMs = options.attentionRetryMs ?? ATTENTION_RETRY_MS;
   const attentionWaitSeconds = options.attentionWaitSeconds ?? ATTENTION_WAIT_SECONDS;
-  let attentionAbort: AbortController | null = null;
+  let watchAbort: AbortController | null = null;
+  let attentionListening = false;
+  let changesListening = false;
+  const syncWatch = () => {
+    const wanted = attentionListening || changesListening;
+    if (wanted && !watchAbort) {
+      const abort = new AbortController();
+      watchAbort = abort;
+      void watchPanel(abort.signal).catch(() => undefined);
+    } else if (!wanted && watchAbort) {
+      watchAbort.abort();
+      watchAbort = null;
+    }
+  };
   const attention = new Emitter<ANetInboxAttention>({
     onWillAddFirstListener: () => {
-      if (attentionAbort) return;
-      const abort = new AbortController();
-      attentionAbort = abort;
-      void watchAttention(abort.signal).catch(() => undefined);
+      attentionListening = true;
+      syncWatch();
     },
     onDidRemoveLastListener: () => {
-      attentionAbort?.abort();
-      attentionAbort = null;
+      attentionListening = false;
+      syncWatch();
+    },
+  });
+  const panelChanges = new Emitter<ANetInboxPanelChange>({
+    onWillAddFirstListener: () => {
+      changesListening = true;
+      syncWatch();
+    },
+    onDidRemoveLastListener: () => {
+      changesListening = false;
+      syncWatch();
     },
   });
 
@@ -320,10 +343,12 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     }
   }
 
-  async function watchAttention(signal: AbortSignal): Promise<void> {
+  async function watchPanel(signal: AbortSignal): Promise<void> {
     const knownAsks = new Set<string>();
     const knownResults = new Set<string>();
     let since: number | null = null;
+    let lastSeq: number | null = null;
+    let attentionPrimed = false;
     while (!signal.aborted) {
       const location = resolveSocket();
       if (!location.supported) return;
@@ -345,8 +370,21 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
         await delayUnlessAborted(attentionRetryMs, signal);
         continue;
       }
-      const baseline = since === null;
+      const first = since === null;
       since = panel.seq;
+      // 序号改变即为变化（Inbox 重启后序号重新开始，同样算变化）；第一次读取只是基线。
+      if (lastSeq !== null && panel.seq !== lastSeq && changesListening) {
+        panelChanges.fire({ seq: panel.seq });
+      }
+      lastSeq = panel.seq;
+      if (!attentionListening) {
+        attentionPrimed = false;
+        knownAsks.clear();
+        knownResults.clear();
+        continue;
+      }
+      const baseline = first || !attentionPrimed;
+      attentionPrimed = true;
       const fresh: ANetInboxAttention[] = [];
       const asksNow = new Set<string>();
       for (const item of panel.asks) {
@@ -597,6 +635,8 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
       }));
     },
     ...createComputerOperations(withInbox),
+    ...createRemoteTaskOperations(withInbox),
+    onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
     onDidRequestAttention: attention.event,

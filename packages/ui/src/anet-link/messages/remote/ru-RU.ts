@@ -108,4 +108,65 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
     "Запросы компьютера другого человека можно разрешать здесь только при низком риске и только однократно. ANet Inbox этого человека решает, что этот компьютер видит и может делать.",
   "anetLink.computers.addDialog.peer.add": "Добавить компьютер",
   "anetLink.computers.addDialog.peer.added": "{name} добавлен.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "Этот запрос поступил с компьютера другого человека. Разрешить можно только запросы с низким риском и только однократно.",
+  "anetLink.remoteTasks.filter.label": "Компьютер",
+  "anetLink.remoteTasks.filter.all": "Все компьютеры",
+  "anetLink.remoteTasks.filter.this": "Этот компьютер",
+  "anetLink.remoteTasks.unsupported":
+    "Для задач других компьютеров требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
+  "anetLink.remoteTasks.newTask": "Новая задача",
+  "anetLink.remoteTasks.newTask.title": "Новая задача на другом компьютере",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox доставляет задачу на выбранный компьютер, где её принимают агенты этой ветки. Задача появится в этом списке, когда тот компьютер сообщит о ней.",
+  "anetLink.remoteTasks.newTask.computer": "Компьютер",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "Компьютер другого человека принимает новые задачи только в тех ветках, в которых его владелец разрешил этому компьютеру отправлять задачи.",
+  "anetLink.remoteTasks.newTask.thread": "Ветка",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "Оставьте пустым, чтобы использовать ветку по умолчанию на том компьютере.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "Имя ветки содержит от 1 до 32 символов: буквы, цифры и . _ : -",
+  "anetLink.remoteTasks.newTask.text": "Задача",
+  "anetLink.remoteTasks.newTask.submit": "Отправить задачу",
+  "anetLink.remoteTasks.newTask.sending": "Отправка",
+  "anetLink.remoteTasks.newTask.sent": "Задача поставлена в очередь для {computer}.",
+  "anetLink.remoteTasks.detail.reading":
+    "Чтение задачи с {computer}. Это может занять до 20 секунд.",
+  "anetLink.remoteTasks.detail.readAgain": "Прочитать снова с {computer}",
+  "anetLink.remoteTasks.detail.copyShown": "Показана последняя полученная копия.",
+  "anetLink.remoteTasks.detail.noCopy": "На этом компьютере нет копии задачи.",
+  "anetLink.remoteTasks.detail.missing":
+    "На этом компьютере нет копии задачи, и другой компьютер её не перечисляет.",
+  "anetLink.remoteTasks.ask.answering": "Ответ отправлен. Ожидается подтверждение от {computer}.",
+  "anetLink.remoteTasks.ask.answered": "{computer} принял ответ.",
+  "anetLink.remoteTasks.ask.expired": "Срок действия запроса истёк.",
+  "anetLink.remoteTasks.ask.refused": "{computer} больше не принимает ответы с этого компьютера.",
+  "anetLink.remoteTasks.ask.closed": "Решено или отозвано в другом месте.",
+  "anetLink.remoteTasks.ask.closedBy": "Решено на {device}.",
+  "anetLink.remoteTasks.ownerElsewhere": "Отправлено с другого устройства владельца",
+  "anetLink.remoteTasks.sent.sent": "В очереди для {computer}",
+  "anetLink.remoteTasks.sent.delivered": "Доставлено на {computer}",
+  "anetLink.remoteTasks.sent.refused": "Отклонено {computer}",
+  "anetLink.remoteTasks.sent.failed": "Не доставлено на {computer}",
+  "anetLink.remoteTasks.sent.cancel": "Запрошена отмена",
+  "anetLink.remoteTasks.message.queued": "Сообщение поставлено в очередь для {computer}.",
+  "anetLink.remoteTasks.cancel.queued": "Запрос на отмену поставлен в очередь для {computer}.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox попросит {computer} отменить задачу. Агент на том компьютере остановится, когда компьютер примет запрос.",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox не знает эту задачу или этот компьютер.",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "Другой компьютер не принимает это действие от этого компьютера.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "Задача завершена, и другой компьютер не запускает последующие задачи.",
+  "anetLink.remoteTasks.refusal.timeout": "Другой компьютер не ответил в течение 20 секунд.",
+  "anetLink.remoteTasks.refusal.unreachable": "Другой компьютер недоступен.",
+  "anetLink.remoteTasks.refusal.refused": "Другой компьютер отклонил запрос.",
+  "anetLink.remoteTasks.refusal.node_unavailable": "Узел anet этого компьютера не запущен.",
+  "anetLink.remoteTasks.refusal.bad_text": "Текст пуст.",
+  "anetLink.remoteTasks.refusal.unsupported":
+    "Установленный ANet Inbox не поддерживает эту функцию.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
 };

@@ -149,6 +149,8 @@ export interface ANetInboxMessage {
 export interface ANetInboxUpstream {
   readonly aid: string;
   readonly name: string;
+  /** 另一个人的电脑（协作授权）：只能允许低风险请求，且只一次。 */
+  readonly peer: boolean;
 }
 
 /** 面板：待决请求、最近条目与本机最近消息。 */

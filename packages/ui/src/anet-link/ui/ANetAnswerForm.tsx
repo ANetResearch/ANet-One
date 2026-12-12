@@ -333,7 +333,7 @@ export function ANetAnswerForm({
   const scopeId = useId();
   const deny = view.actions.find((action) => action.kind === "deny") ?? null;
   const showTaskScope = offersTaskScope(ask, kind, { remoteControl });
-  const composed = isComposedForm(kind) && !view.allowElsewhere;
+  const composed = isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly;
 
   const send = (input: ANetAnswerInput, confirm: boolean, label: string) => {
     if (confirm) {

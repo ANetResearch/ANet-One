@@ -110,4 +110,63 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
     "Requests of another person's computer can be allowed here only at low risk and only once. The ANet Inbox of that person decides what this computer sees and may do.",
   "anetLink.computers.addDialog.peer.add": "Add computer",
   "anetLink.computers.addDialog.peer.added": "{name} is added.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "This request comes from another person's computer. Only low-risk requests from it can be allowed, and only once.",
+  "anetLink.remoteTasks.filter.label": "Computer",
+  "anetLink.remoteTasks.filter.all": "All computers",
+  "anetLink.remoteTasks.filter.this": "This computer",
+  "anetLink.remoteTasks.unsupported":
+    "Tasks of other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
+  "anetLink.remoteTasks.newTask": "New task",
+  "anetLink.remoteTasks.newTask.title": "New task on another computer",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox delivers the task to the chosen computer, whose agents for the thread take it up. The task appears in this list once that computer reports it.",
+  "anetLink.remoteTasks.newTask.computer": "Computer",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "Another person's computer accepts a new task only in the threads for which its owner allows this computer to submit tasks.",
+  "anetLink.remoteTasks.newTask.thread": "Thread",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "Leave empty to use the default thread of that computer.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "A thread name has 1 to 32 characters: letters, digits and . _ : -",
+  "anetLink.remoteTasks.newTask.text": "Task",
+  "anetLink.remoteTasks.newTask.submit": "Send task",
+  "anetLink.remoteTasks.newTask.sending": "Sending",
+  "anetLink.remoteTasks.newTask.sent": "The task has been queued for {computer}.",
+  "anetLink.remoteTasks.detail.reading":
+    "Reading the task from {computer}. This can take up to 20 seconds.",
+  "anetLink.remoteTasks.detail.readAgain": "Read again from {computer}",
+  "anetLink.remoteTasks.detail.copyShown": "The copy shown is the last one received.",
+  "anetLink.remoteTasks.detail.noCopy": "This computer has no copy of the task.",
+  "anetLink.remoteTasks.detail.missing":
+    "This computer has no copy of the task, and the other computer does not list it.",
+  "anetLink.remoteTasks.ask.answering": "Answer sent. Awaiting confirmation from {computer}.",
+  "anetLink.remoteTasks.ask.answered": "{computer} accepted the answer.",
+  "anetLink.remoteTasks.ask.expired": "The request has expired.",
+  "anetLink.remoteTasks.ask.refused": "{computer} no longer accepts answers from this computer.",
+  "anetLink.remoteTasks.ask.closed": "Decided or withdrawn elsewhere.",
+  "anetLink.remoteTasks.ask.closedBy": "Decided on {device}.",
+  "anetLink.remoteTasks.ownerElsewhere": "Sent from another of the owner's devices",
+  "anetLink.remoteTasks.sent.sent": "Queued for {computer}",
+  "anetLink.remoteTasks.sent.delivered": "Delivered to {computer}",
+  "anetLink.remoteTasks.sent.refused": "Refused by {computer}",
+  "anetLink.remoteTasks.sent.failed": "Not delivered to {computer}",
+  "anetLink.remoteTasks.sent.cancel": "Cancellation requested",
+  "anetLink.remoteTasks.message.queued": "The message has been queued for {computer}.",
+  "anetLink.remoteTasks.cancel.queued": "The cancellation request has been queued for {computer}.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox asks {computer} to cancel the task. The agent there stops once that computer accepts the request.",
+  "anetLink.remoteTasks.refusal.unknown_request": "ANet Inbox does not know this task or computer.",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "The other computer does not accept this from this computer.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "The task has ended, and the other computer does not start follow-up tasks.",
+  "anetLink.remoteTasks.refusal.timeout": "The other computer did not answer within 20 seconds.",
+  "anetLink.remoteTasks.refusal.unreachable": "The other computer cannot be reached.",
+  "anetLink.remoteTasks.refusal.refused": "The other computer refused the request.",
+  "anetLink.remoteTasks.refusal.node_unavailable": "The anet node of this computer is not running.",
+  "anetLink.remoteTasks.refusal.bad_text": "The text is empty.",
+  "anetLink.remoteTasks.refusal.unsupported": "The installed ANet Inbox does not offer this.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox refused the request ({reason}).",
 };

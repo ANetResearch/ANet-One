@@ -10,7 +10,10 @@ import { createServiceDescriptor } from "../descriptors.js";
  * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
  */
 
-import type { IANetInboxComputerOperations } from "./remoteContract.js";
+import type {
+  IANetInboxComputerOperations,
+  IANetInboxRemoteTaskOperations,
+} from "./remoteContract.js";
 import type { IANetInboxTaskOperations } from "./taskContract.js";
 import type {
   ANetInboxAnswerRequest,
@@ -52,6 +55,7 @@ export {
   clipUtf8,
   isComputerNameValid,
   isInboxAid,
+  isThreadName,
   readInboxJoinText,
   type ANetInboxComputer,
   type ANetInboxComputerActionResult,
@@ -59,7 +63,14 @@ export {
   type ANetInboxComputerRef,
   type ANetInboxJoinText,
   type ANetInboxJoinTextProblem,
+  type ANetInboxPanelChange,
+  type ANetInboxRemoteAsk,
+  type ANetInboxRemoteSendResult,
+  type ANetInboxRemoteSent,
+  type ANetInboxRemoteTask,
+  type ANetInboxRemoteTaskDetail,
   type IANetInboxComputerOperations,
+  type IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
 export {
   ANET_ROUTING_CLASSES,
@@ -88,9 +99,11 @@ export {
 
 /**
  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
- * 其他电脑见 IANetInboxComputerOperations（remoteContract.ts）。
+ * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
+ * （remoteContract.ts）。
  */
-export interface IANetInboxService extends IANetInboxTaskOperations, IANetInboxComputerOperations {
+export interface IANetInboxService
+  extends IANetInboxTaskOperations, IANetInboxComputerOperations, IANetInboxRemoteTaskOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;

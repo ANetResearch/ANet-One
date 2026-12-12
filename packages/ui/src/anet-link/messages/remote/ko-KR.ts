@@ -106,4 +106,62 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
     "다른 사람의 컴퓨터에서 온 요청은 여기에서 낮은 위험의 요청만 한 번에 한해 허용할 수 있습니다. 이 컴퓨터가 보고 할 수 있는 것은 상대의 ANet Inbox가 결정합니다.",
   "anetLink.computers.addDialog.peer.add": "컴퓨터 추가",
   "anetLink.computers.addDialog.peer.added": "{name}을(를) 추가했습니다.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "이 요청은 다른 사람의 컴퓨터에서 왔습니다. 저위험 요청만 허용할 수 있으며 1회에 한합니다.",
+  "anetLink.remoteTasks.filter.label": "컴퓨터",
+  "anetLink.remoteTasks.filter.all": "모든 컴퓨터",
+  "anetLink.remoteTasks.filter.this": "이 컴퓨터",
+  "anetLink.remoteTasks.unsupported":
+    "다른 컴퓨터의 작업에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이를 제공하지 않습니다.",
+  "anetLink.remoteTasks.newTask": "새 작업",
+  "anetLink.remoteTasks.newTask.title": "다른 컴퓨터의 새 작업",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox는 선택한 컴퓨터에 작업을 전달하고, 해당 스레드를 담당하는 에이전트가 작업을 맡습니다. 그 컴퓨터가 보고하면 작업이 이 목록에 표시됩니다.",
+  "anetLink.remoteTasks.newTask.computer": "컴퓨터",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "다른 사람의 컴퓨터는 소유자가 이 컴퓨터에 작업 제출을 허용한 스레드에서만 새 작업을 받습니다.",
+  "anetLink.remoteTasks.newTask.thread": "스레드",
+  "anetLink.remoteTasks.newTask.threadHint": "비워 두면 해당 컴퓨터의 기본 스레드를 사용합니다.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "스레드 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
+  "anetLink.remoteTasks.newTask.text": "작업",
+  "anetLink.remoteTasks.newTask.submit": "작업 보내기",
+  "anetLink.remoteTasks.newTask.sending": "보내는 중",
+  "anetLink.remoteTasks.newTask.sent": "작업을 {computer}로 보낼 대기열에 넣었습니다.",
+  "anetLink.remoteTasks.detail.reading":
+    "{computer}에서 작업을 읽는 중입니다. 최대 20초가 걸릴 수 있습니다.",
+  "anetLink.remoteTasks.detail.readAgain": "{computer}에서 다시 읽기",
+  "anetLink.remoteTasks.detail.copyShown": "표시된 내용은 마지막으로 받은 사본입니다.",
+  "anetLink.remoteTasks.detail.noCopy": "이 컴퓨터에는 이 작업의 사본이 없습니다.",
+  "anetLink.remoteTasks.detail.missing":
+    "이 컴퓨터에는 이 작업의 사본이 없으며, 다른 컴퓨터도 이 작업을 표시하지 않습니다.",
+  "anetLink.remoteTasks.ask.answering": "답변을 보냈습니다. {computer}의 확인을 기다리는 중입니다.",
+  "anetLink.remoteTasks.ask.answered": "{computer}이(가) 답변을 수락했습니다.",
+  "anetLink.remoteTasks.ask.expired": "요청이 만료되었습니다.",
+  "anetLink.remoteTasks.ask.refused": "{computer}은(는) 더 이상 이 컴퓨터의 답변을 받지 않습니다.",
+  "anetLink.remoteTasks.ask.closed": "다른 곳에서 결정되었거나 철회되었습니다.",
+  "anetLink.remoteTasks.ask.closedBy": "{device}에서 결정되었습니다.",
+  "anetLink.remoteTasks.ownerElsewhere": "소유자의 다른 기기에서 보냄",
+  "anetLink.remoteTasks.sent.sent": "{computer}로 보낼 대기열에 있음",
+  "anetLink.remoteTasks.sent.delivered": "{computer}에 전달됨",
+  "anetLink.remoteTasks.sent.refused": "{computer}이(가) 거부함",
+  "anetLink.remoteTasks.sent.failed": "{computer}에 전달되지 않음",
+  "anetLink.remoteTasks.sent.cancel": "취소 요청됨",
+  "anetLink.remoteTasks.message.queued": "메시지를 {computer}로 보낼 대기열에 넣었습니다.",
+  "anetLink.remoteTasks.cancel.queued": "취소 요청을 {computer}로 보낼 대기열에 넣었습니다.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox가 {computer}에 작업 취소를 요청합니다. 그 컴퓨터가 요청을 수락하면 해당 에이전트가 중지됩니다.",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox가 이 작업 또는 컴퓨터를 알지 못합니다.",
+  "anetLink.remoteTasks.refusal.not_owner": "다른 컴퓨터가 이 컴퓨터의 이 작업을 받지 않습니다.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "작업이 끝났으며 다른 컴퓨터는 후속 작업을 시작하지 않습니다.",
+  "anetLink.remoteTasks.refusal.timeout": "다른 컴퓨터가 20초 안에 응답하지 않았습니다.",
+  "anetLink.remoteTasks.refusal.unreachable": "다른 컴퓨터에 연결할 수 없습니다.",
+  "anetLink.remoteTasks.refusal.refused": "다른 컴퓨터가 요청을 거부했습니다.",
+  "anetLink.remoteTasks.refusal.node_unavailable": "이 컴퓨터의 anet 노드가 실행 중이 아닙니다.",
+  "anetLink.remoteTasks.refusal.bad_text": "텍스트가 비어 있습니다.",
+  "anetLink.remoteTasks.refusal.unsupported": "설치된 ANet Inbox는 이 기능을 제공하지 않습니다.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
 };

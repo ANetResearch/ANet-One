@@ -112,4 +112,67 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
     "Las solicitudes del ordenador de otra persona solo pueden permitirse aquí si son de riesgo bajo y solo una vez. El ANet Inbox de esa persona decide lo que este ordenador ve y puede hacer.",
   "anetLink.computers.addDialog.peer.add": "Añadir ordenador",
   "anetLink.computers.addDialog.peer.added": "Se ha añadido {name}.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "Esta solicitud procede del ordenador de otra persona. Solo pueden permitirse sus solicitudes de riesgo bajo, y solo una vez.",
+  "anetLink.remoteTasks.filter.label": "Ordenador",
+  "anetLink.remoteTasks.filter.all": "Todos los ordenadores",
+  "anetLink.remoteTasks.filter.this": "Este ordenador",
+  "anetLink.remoteTasks.unsupported":
+    "Las tareas de otros ordenadores requieren ANet Inbox 0.3.0 o posterior. La versión instalada no las ofrece.",
+  "anetLink.remoteTasks.newTask": "Nueva tarea",
+  "anetLink.remoteTasks.newTask.title": "Nueva tarea en otro ordenador",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox entrega la tarea al ordenador elegido, cuyos agentes del hilo la asumen. La tarea aparece en esta lista cuando ese ordenador la notifica.",
+  "anetLink.remoteTasks.newTask.computer": "Ordenador",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "El ordenador de otra persona solo acepta tareas nuevas en los hilos en los que su propietario permite a este ordenador enviar tareas.",
+  "anetLink.remoteTasks.newTask.thread": "Hilo",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "Déjelo vacío para usar el hilo predeterminado de ese ordenador.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "Un nombre de hilo tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
+  "anetLink.remoteTasks.newTask.text": "Tarea",
+  "anetLink.remoteTasks.newTask.submit": "Enviar tarea",
+  "anetLink.remoteTasks.newTask.sending": "Enviando",
+  "anetLink.remoteTasks.newTask.sent": "La tarea se ha puesto en cola para {computer}.",
+  "anetLink.remoteTasks.detail.reading":
+    "Leyendo la tarea desde {computer}. Puede tardar hasta 20 segundos.",
+  "anetLink.remoteTasks.detail.readAgain": "Volver a leer desde {computer}",
+  "anetLink.remoteTasks.detail.copyShown": "La copia mostrada es la última recibida.",
+  "anetLink.remoteTasks.detail.noCopy": "Este ordenador no tiene ninguna copia de la tarea.",
+  "anetLink.remoteTasks.detail.missing":
+    "Este ordenador no tiene ninguna copia de la tarea y el otro ordenador no la incluye.",
+  "anetLink.remoteTasks.ask.answering":
+    "Respuesta enviada. En espera de la confirmación de {computer}.",
+  "anetLink.remoteTasks.ask.answered": "{computer} ha aceptado la respuesta.",
+  "anetLink.remoteTasks.ask.expired": "La solicitud ha caducado.",
+  "anetLink.remoteTasks.ask.refused": "{computer} ya no acepta respuestas de este ordenador.",
+  "anetLink.remoteTasks.ask.closed": "Decidida o retirada en otro lugar.",
+  "anetLink.remoteTasks.ask.closedBy": "Decidida en {device}.",
+  "anetLink.remoteTasks.ownerElsewhere": "Enviado desde otro dispositivo del propietario",
+  "anetLink.remoteTasks.sent.sent": "En cola para {computer}",
+  "anetLink.remoteTasks.sent.delivered": "Entregado a {computer}",
+  "anetLink.remoteTasks.sent.refused": "Rechazado por {computer}",
+  "anetLink.remoteTasks.sent.failed": "No entregado a {computer}",
+  "anetLink.remoteTasks.sent.cancel": "Cancelación solicitada",
+  "anetLink.remoteTasks.message.queued": "El mensaje se ha puesto en cola para {computer}.",
+  "anetLink.remoteTasks.cancel.queued":
+    "La solicitud de cancelación se ha puesto en cola para {computer}.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox pide a {computer} que cancele la tarea. El agente de ese ordenador se detiene cuando este acepta la solicitud.",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox no conoce esta tarea o este ordenador.",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "El otro ordenador no acepta esta acción de este ordenador.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "La tarea ha finalizado y el otro ordenador no inicia tareas de seguimiento.",
+  "anetLink.remoteTasks.refusal.timeout": "El otro ordenador no ha respondido en 20 segundos.",
+  "anetLink.remoteTasks.refusal.unreachable": "No se puede acceder al otro ordenador.",
+  "anetLink.remoteTasks.refusal.refused": "El otro ordenador ha rechazado la solicitud.",
+  "anetLink.remoteTasks.refusal.node_unavailable":
+    "El nodo anet de este ordenador no está en ejecución.",
+  "anetLink.remoteTasks.refusal.bad_text": "El texto está vacío.",
+  "anetLink.remoteTasks.refusal.unsupported": "El ANet Inbox instalado no ofrece esta función.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
 };

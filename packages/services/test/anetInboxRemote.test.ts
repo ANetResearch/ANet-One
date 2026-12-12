@@ -74,6 +74,189 @@ const MIRROR_TASK_RUNNING = {
   inbox_name: "Build server",
 };
 
+const THREAD = "claude:anet-card";
+const ASK_BODY = {
+  type: "approval",
+  risk: 1,
+  expires: NOW + 600,
+  options: ["Allow", "Deny"],
+  deny: 1,
+  scopes: ["once", "task"],
+};
+
+/** store.Remote rows of MIRROR_TASK as core.MirrorDetail returns them, oldest first. */
+const MIRROR_MESSAGES = [
+  {
+    id: "n-1",
+    inbox: SERVER_AID,
+    kind: "notice",
+    message: {
+      id: "n-1",
+      kind: "notice",
+      at: NOW - 800,
+      text: "Flashing the board",
+      agent: "Claude Code",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+    },
+    state: "new",
+    received: NOW - 800,
+    updated: NOW - 800,
+    task_id: "t-remote-1",
+  },
+  {
+    // The owner's text from another device: relayed without an agent.
+    id: "m-phone",
+    inbox: SERVER_AID,
+    kind: "text",
+    message: {
+      id: "m-phone",
+      kind: "text",
+      at: NOW - 700,
+      text: "Use the spare board",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+    },
+    state: "new",
+    received: NOW - 700,
+    updated: NOW - 700,
+    task_id: "t-remote-1",
+  },
+  {
+    id: "a-done",
+    inbox: SERVER_AID,
+    kind: "ask",
+    message: {
+      id: "a-done",
+      kind: "ask",
+      at: NOW - 650,
+      text: "Erase the flash?",
+      agent: "Claude Code",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+      ask: { ...ASK_BODY, expires: NOW + 60 },
+    },
+    state: "answered",
+    received: NOW - 650,
+    updated: NOW - 640,
+    verdict: JSON.stringify({ id: "p-1", state: "delivered", accepted: true, by: "Build server" }),
+    task_id: "t-remote-1",
+  },
+  {
+    id: "o-1",
+    inbox: SERVER_AID,
+    kind: "text",
+    message: {
+      id: "o-1",
+      kind: "text",
+      at: NOW - 600,
+      text: "Stop after flashing",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+    },
+    state: "delivered",
+    received: NOW - 600,
+    updated: NOW - 598,
+    verdict: JSON.stringify({ id: "o-1", state: "delivered" }),
+    task_id: "t-remote-1",
+  },
+  {
+    id: "o-2",
+    inbox: SERVER_AID,
+    kind: "text",
+    message: {
+      id: "o-2",
+      kind: "text",
+      at: NOW - 500,
+      text: "And run the tests",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+    },
+    state: "refused",
+    received: NOW - 500,
+    updated: NOW - 499,
+    verdict: JSON.stringify({
+      id: "o-2",
+      state: "delivered",
+      task: "refused",
+      reason: "task_ended",
+    }),
+    task_id: "t-remote-1",
+  },
+  {
+    id: "x-1",
+    inbox: SERVER_AID,
+    kind: "task",
+    message: {
+      id: "x-1",
+      kind: "task",
+      at: NOW - 400,
+      reply_to: "t-remote-1",
+      task: { op: "cancel" },
+    },
+    state: "sent",
+    received: NOW - 400,
+    updated: NOW - 400,
+    task_id: "t-remote-1",
+  },
+  {
+    id: "a-remote-1",
+    inbox: SERVER_AID,
+    kind: "ask",
+    message: {
+      id: "a-remote-1",
+      kind: "ask",
+      at: NOW - 300,
+      text: "Flash the board?",
+      agent: "Claude Code",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+      ask: ASK_BODY,
+    },
+    state: "waiting",
+    received: NOW - 300,
+    updated: NOW - 300,
+    task_id: "t-remote-1",
+  },
+  {
+    id: "st:t-remote-1",
+    inbox: SERVER_AID,
+    kind: "status",
+    message: {
+      id: "s-9",
+      kind: "status",
+      at: NOW - 60,
+      reply_to: "t-remote-1",
+      status: { state: "running", ev: "milestone", step: "Flash the board", n: 2, of: 4 },
+    },
+    state: "new",
+    received: NOW - 60,
+    updated: NOW - 60,
+    task_id: "t-remote-1",
+  },
+];
+
+/** A panel item of an upstream's request (core.PanelItem). */
+function panelAsk(inbox: string, inboxName: string, id: string, risk: number) {
+  return {
+    id,
+    inbox,
+    inbox_name: inboxName,
+    state: "waiting",
+    received: NOW - 30,
+    message: {
+      id,
+      kind: "ask",
+      at: NOW - 30,
+      text: "Push the branch?",
+      agent: "Claude Code",
+      thread: THREAD,
+      reply_to: "t-remote-1",
+      ask: { ...ASK_BODY, risk, ...(risk >= 2 ? { kind: "p0raw" } : {}) },
+    },
+  };
+}
+
 type Scripted = { readonly status: number; readonly body: unknown } | "hang";
 
 class FakeInbox {
@@ -84,6 +267,18 @@ class FakeInbox {
   mirror: Record<string, unknown>[] = [MIRROR_TASK, MIRROR_TASK_RUNNING];
   /** Scripted answers by "METHOD path"; the default handlers answer otherwise. */
   readonly scripted = new Map<string, Scripted>();
+  panelSeq = 7;
+  panelAsks: Record<string, unknown>[] = [
+    panelAsk(SERVER_AID, "Build server", "a-remote-1", 1),
+    panelAsk(SERVER_AID, "Build server", "a-high", 2),
+    panelAsk(ALICE_AID, "Alice's server", "a-alice", 1),
+  ];
+  private readonly waiters = new Set<() => void>();
+  /** A change of the panel, as core.bumpPanel signals it. */
+  bump(): void {
+    this.panelSeq += 1;
+    for (const wake of [...this.waiters]) wake();
+  }
   private server: Server | null = null;
   private readonly hanging = new Set<ServerResponse>();
 
@@ -110,6 +305,7 @@ class FakeInbox {
   }
 
   async stop(): Promise<void> {
+    for (const wake of [...this.waiters]) wake();
     for (const res of this.hanging) res.destroy();
     if (!this.server) return;
     this.server.closeAllConnections();
@@ -171,6 +367,39 @@ class FakeInbox {
         return;
       }
       sendJson(res, 200, { ok: true });
+      return;
+    }
+    if (method === "GET" && path === "/v1/panel") {
+      const since = Number(query.get("since") ?? "0");
+      const wait = Number(query.get("wait") ?? "0");
+      const reply = () =>
+        sendJson(res, 200, {
+          seq: this.panelSeq,
+          name: "Desk",
+          asks: this.panelAsks,
+          recent: [],
+          inboxes: this.upstreams,
+        });
+      if (wait > 0 && this.panelSeq <= since) {
+        const wake = () => {
+          this.waiters.delete(wake);
+          clearTimeout(timer);
+          reply();
+        };
+        const timer = setTimeout(wake, wait * 1000);
+        this.waiters.add(wake);
+        return;
+      }
+      reply();
+      return;
+    }
+    if (method === "GET" && path === "/v1/messages") {
+      sendJson(res, 200, { messages: [] });
+      return;
+    }
+    if (method === "POST" && path === "/v1/panel/answer") {
+      // An answer to an upstream's request is queued for that Inbox (core.AnswerPanel).
+      sendJson(res, 200, { id: "p-2", state: "queued" });
       return;
     }
     if (this.version === "0.2.0") {
@@ -244,6 +473,41 @@ class FakeInbox {
       sendJson(res, 200, { tasks: 2 });
       return;
     }
+    const detail = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)$/.exec(path);
+    if (method === "GET" && detail) {
+      const id = decodeURIComponent(detail[2]!);
+      const task = this.mirror.find((entry) => entry.id === id);
+      if (!task) {
+        sendJson(res, 422, {
+          error: "unknown_request",
+          message: `no task ${id} of the Inbox ${detail[1]} in the mirror`,
+        });
+        return;
+      }
+      sendJson(res, 200, { task, messages: id === "t-remote-1" ? MIRROR_MESSAGES : [] });
+      return;
+    }
+    const action = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)\/(message|cancel)$/.exec(path);
+    if (method === "POST" && action) {
+      if (action[3] === "message" && !String(body.text ?? "").trim()) {
+        sendJson(res, 422, { error: "bad_text", message: "empty text" });
+        return;
+      }
+      sendJson(res, 200, { id: action[3] === "cancel" ? "x-2" : "o-3", state: "sent" });
+      return;
+    }
+    const submit = /^\/v1\/upstreams\/([^/]+)\/tasks$/.exec(path);
+    if (method === "POST" && submit) {
+      if (!this.upstreams.some((entry) => entry.aid === decodeURIComponent(submit[1]!))) {
+        sendJson(res, 422, {
+          error: "unknown_request",
+          message: `not a member of the Inbox ${submit[1]}`,
+        });
+        return;
+      }
+      sendJson(res, 200, { id: "m-4", state: "sent" });
+      return;
+    }
     notFound(res);
   }
 }
@@ -257,6 +521,14 @@ function sendJson(res: ServerResponse, status: number, value: unknown): void {
 function notFound(res: ServerResponse): void {
   res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
   res.end("404 page not found\n");
+}
+
+async function waitFor(check: () => boolean, timeoutMs = 3_000): Promise<void> {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) throw new Error("timed out");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 }
 
 function fakeLogger(): ServiceLogger {
@@ -536,6 +808,252 @@ describe("other computers", () => {
   });
 });
 
+describe("tasks of other computers", () => {
+  const SERVER = { aid: SERVER_AID, name: "Build server", peer: false };
+
+  it("lists the mirror's tasks with their computer", async () => {
+    await inbox.start();
+    const reply = connected(await service().listRemoteTasks({ state: "open" }));
+    expect(reply.supported).toBe(true);
+    expect(reply.computers).toEqual([
+      SERVER,
+      { aid: ALICE_AID, name: "Alice's server", peer: true },
+    ]);
+    expect(
+      reply.tasks.map((task) => [task.computer.aid, task.id, task.state, task.waiting]),
+    ).toEqual([
+      [SERVER_AID, "t-remote-1", "waiting", ["a-remote-1"]],
+      [SERVER_AID, "t-remote-2", "running", []],
+    ]);
+    expect(reply.tasks[0]).toMatchObject({
+      title: "Run the firmware tests",
+      thread: THREAD,
+      agent: "Claude Code",
+      app: "claude-code",
+      host: "Build server",
+      created: NOW - 900,
+      held: 0,
+      session: null,
+      progress: { step: "Flash the board", n: 2, of: 4 },
+    });
+    const [call] = inbox.calls("GET", "/v1/upstreams/tasks");
+    expect(call?.query.get("state")).toBe("open");
+    expect(call?.query.get("limit")).toBe("50");
+    await service().listRemoteTasks({ state: "ended", computer: SERVER_AID });
+    const [one] = inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks`);
+    expect(one?.query.get("state")).toBe("ended");
+    await expect(service().listRemoteTasks({ state: "new" as "open" })).rejects.toThrow(
+      "anet-inbox.invalid-request: state",
+    );
+  });
+
+  it("reads a task's conversation: requests, the owner's words and their delivery", async () => {
+    await inbox.start();
+    const reply = connected(
+      await service().getRemoteTask({ computer: SERVER_AID, id: "t-remote-1" }),
+    );
+    expect(
+      inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1`)[0]?.query.get("refresh"),
+    ).toBeNull();
+    const detail = reply.detail!;
+    expect(detail.task.computer).toEqual(SERVER);
+    expect(detail.asks.map(({ ask }) => [ask.id, ask.state, ask.inbox, ask.inboxName])).toEqual([
+      ["a-done", "answered", SERVER_AID, "Build server"],
+      ["a-remote-1", "waiting", SERVER_AID, "Build server"],
+    ]);
+    expect(detail.asks[0]!.ask.verdict).toMatchObject({ accepted: true, by: "Build server" });
+    expect(detail.asks[1]!.ask).toMatchObject({
+      risk: 1,
+      taskId: "t-remote-1",
+      scopes: ["once", "task"],
+    });
+    expect(detail.sent).toEqual([
+      {
+        id: "o-1",
+        kind: "text",
+        text: "Stop after flashing",
+        at: NOW - 600,
+        state: "delivered",
+        reason: null,
+      },
+      {
+        id: "o-2",
+        kind: "text",
+        text: "And run the tests",
+        at: NOW - 500,
+        state: "refused",
+        reason: "task_ended",
+      },
+      { id: "x-1", kind: "cancel", text: "", at: NOW - 400, state: "sent", reason: null },
+    ]);
+    expect(detail.messages.map((message) => [message.id, message.kind, message.direction])).toEqual(
+      [
+        ["n-1", "notice", "out"],
+        ["m-phone", "text", "in"],
+        ["s-9", "status", "out"],
+      ],
+    );
+  });
+
+  it("reads a task again from the other computer, and reports why when it cannot", async () => {
+    await inbox.start();
+    const inboxService = service();
+    await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true });
+    expect(
+      inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1`)[0]?.query.get("refresh"),
+    ).toBe("1");
+    inbox.scripted.set(`GET /v1/upstreams/${SERVER_AID}/tasks/t-remote-1`, {
+      status: 422,
+      body: { error: "timeout", message: "the Inbox did not answer in time" },
+    });
+    expect(
+      connected(
+        await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true }),
+      ),
+    ).toEqual({
+      state: "connected",
+      detail: null,
+      reason: "timeout",
+      explanation: "the Inbox did not answer in time",
+    });
+    expect(
+      connected(await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-gone" })),
+    ).toMatchObject({ detail: null, reason: "unknown_request" });
+  });
+
+  it("sends the owner's message, a cancellation and a new task to the other computer", async () => {
+    await inbox.start();
+    const inboxService = service();
+    expect(
+      connected(
+        await inboxService.sendRemoteTaskMessage({
+          computer: SERVER_AID,
+          id: "t-remote-1",
+          text: "  Use the spare board  ",
+        }),
+      ).sent,
+    ).toEqual({ outcome: "sent", id: "o-3", reason: null, detail: null });
+    expect(
+      inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/message`)[0]?.body,
+    ).toEqual({
+      text: "Use the spare board",
+    });
+    expect(
+      connected(await inboxService.cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" }))
+        .sent,
+    ).toMatchObject({ outcome: "sent", id: "x-2" });
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/cancel`)).toHaveLength(
+      1,
+    );
+    expect(
+      connected(
+        await inboxService.submitRemoteTask({
+          computer: SERVER_AID,
+          thread: " claude:docs ",
+          text: "Rewrite the install page",
+        }),
+      ).sent,
+    ).toMatchObject({ outcome: "sent", id: "m-4" });
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)[0]?.body).toEqual({
+      thread: "claude:docs",
+      text: "Rewrite the install page",
+    });
+    // The default thread of that computer.
+    await inboxService.submitRemoteTask({
+      computer: SERVER_AID,
+      thread: "",
+      text: "Check the logs",
+    });
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)[1]?.body).toEqual({
+      thread: "",
+      text: "Check the logs",
+    });
+  });
+
+  it("checks a new task before sending and reports the Inbox's refusals by reason", async () => {
+    await inbox.start();
+    const inboxService = service();
+    for (const thread of ["claude anet", "*", "x".repeat(33)]) {
+      await expect(
+        inboxService.submitRemoteTask({ computer: SERVER_AID, thread, text: "Run" }),
+      ).rejects.toThrow("anet-inbox.invalid-request: thread");
+    }
+    await expect(
+      inboxService.sendRemoteTaskMessage({ computer: SERVER_AID, id: "t-remote-1", text: " " }),
+    ).rejects.toThrow("anet-inbox.invalid-request: text");
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)).toEqual([]);
+    const stranger = aidOf("stranger");
+    expect(
+      connected(
+        await inboxService.submitRemoteTask({ computer: stranger, thread: "", text: "Run" }),
+      ).sent,
+    ).toEqual({
+      outcome: "refused",
+      id: null,
+      reason: "unknown_request",
+      detail: `not a member of the Inbox ${stranger}`,
+    });
+  });
+
+  it("answers another computer's request through the panel, naming that computer", async () => {
+    await inbox.start();
+    const reply = connected(
+      await service().answerAsk({ id: "a-remote-1", inbox: SERVER_AID, choice: 0, hold: false }),
+    );
+    expect(reply.answer).toMatchObject({ outcome: "queued" });
+    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body).toMatchObject({
+      id: "a-remote-1",
+      inbox: SERVER_AID,
+      choice: 0,
+    });
+  });
+
+  it("states that ANet Inbox 0.2.0 does not offer the tasks of other computers", async () => {
+    inbox.version = "0.2.0";
+    await inbox.start();
+    expect(connected(await service().listRemoteTasks({ state: "open" }))).toEqual({
+      state: "connected",
+      supported: false,
+      computers: [],
+      tasks: [],
+    });
+    expect(
+      connected(await service().cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" })).sent,
+    ).toMatchObject({ outcome: "refused", reason: "unsupported" });
+  });
+
+  it("signals a change of the panel while someone listens, not for the first read", async () => {
+    await inbox.start();
+    const seen: number[] = [];
+    const subscription = service({ attentionWaitSeconds: 5 }).onDidChangePanel((change) =>
+      seen.push(change.seq),
+    );
+    try {
+      await waitFor(() => inbox.calls("GET", "/v1/panel").length >= 2);
+      expect(seen).toEqual([]);
+      inbox.bump();
+      await waitFor(() => seen.length === 1);
+      expect(seen).toEqual([8]);
+    } finally {
+      subscription.dispose();
+    }
+    const reads = inbox.calls("GET", "/v1/panel").length;
+    inbox.bump();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    // No listener: the long poll has ended.
+    expect(inbox.calls("GET", "/v1/panel").length).toBeLessThanOrEqual(reads + 1);
+    expect(seen).toEqual([8]);
+  });
+
+  it("never connects for the change signal while the Inbox is stopped", async () => {
+    const createClient = vi.fn((path: string) => createANetInboxClient({ socketPath: path }));
+    const subscription = service({ createClient, attentionRetryMs: 50 }).onDidChangePanel(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    subscription.dispose();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+});
+
 describe("mobile remote control", () => {
   it("keeps other computers read-only: list and refresh pass, membership changes are refused", async () => {
     await inbox.start();
@@ -564,5 +1082,52 @@ describe("mobile remote control", () => {
     expect(inbox.calls("POST", "/v1/upstreams")).toEqual([]);
     expect(inbox.calls("POST", "/v1/upstreams/remove")).toEqual([]);
     expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/hello`)).toEqual([]);
+  });
+
+  it("keeps the tasks of other computers readable and answerable within the remote rule", async () => {
+    await inbox.start();
+    const scoped = scopeANetInboxServiceForRemoteControl(service());
+    expect(connected(await scoped.listRemoteTasks({ state: "open" })).tasks).toHaveLength(2);
+    expect(
+      connected(
+        await scoped.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true }),
+      ).detail?.asks,
+    ).toHaveLength(2);
+    await scoped.sendRemoteTaskMessage({ computer: SERVER_AID, id: "t-remote-1", text: "Pause" });
+    await scoped.cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" });
+    await scoped.submitRemoteTask({ computer: SERVER_AID, thread: "", text: "Check the logs" });
+    expect(
+      inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/message`),
+    ).toHaveLength(1);
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/cancel`)).toHaveLength(
+      1,
+    );
+    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)).toHaveLength(1);
+    // A medium-risk request of the other computer: answered once, marked as a remote surface.
+    expect(
+      connected(
+        await scoped.answerAsk({ id: "a-remote-1", inbox: SERVER_AID, choice: 0, hold: true }),
+      ).answer.outcome,
+    ).toBe("queued");
+    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body).toMatchObject({
+      id: "a-remote-1",
+      inbox: SERVER_AID,
+      choice: 0,
+      via: "remote-control",
+    });
+    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body.hold).toBe(false);
+    // Allowing a high-risk request of the other computer is refused by the Host; declining passes.
+    expect(
+      connected(await scoped.answerAsk({ id: "a-high", inbox: SERVER_AID, choice: 0, hold: true }))
+        .answer,
+    ).toEqual({ outcome: "refused", reason: "remote_high_risk", by: null });
+    expect(inbox.calls("POST", "/v1/panel/answer")).toHaveLength(1);
+    await scoped.answerAsk({ id: "a-high", inbox: SERVER_AID, choice: 1, hold: false });
+    expect(inbox.calls("POST", "/v1/panel/answer")[1]?.body).toMatchObject({
+      id: "a-high",
+      choice: 1,
+    });
+    // The change signal is the Host's, followed on the phone too.
+    expect(scoped.onDidChangePanel).toBeTypeOf("function");
   });
 });

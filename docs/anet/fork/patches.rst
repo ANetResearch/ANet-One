@@ -423,3 +423,6 @@ Current patches
    * - ``0096-inbox-computers.patch``
      - Computers tab on the ANet page: add another computer's ANet Inbox with
        its pairing text or by AID, check, refresh and remove (:doc:`../computers`).
+   * - ``0097-inbox-remote-tasks.patch``
+     - Tasks of other computers in the Tasks section, answered, messaged and
+       cancelled through the local ANet Inbox.

@@ -108,4 +108,64 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
     "Başka bir kişinin bilgisayarından gelen isteklere burada yalnızca düşük riskli olduklarında ve yalnızca bir kez izin verilebilir. Bu bilgisayarın neyi görebileceğine ve yapabileceğine o kişinin ANet Inbox'ı karar verir.",
   "anetLink.computers.addDialog.peer.add": "Bilgisayarı ekle",
   "anetLink.computers.addDialog.peer.added": "{name} eklendi.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "Bu istek başka bir kişinin bilgisayarından geliyor. Yalnızca düşük riskli istekleri ve yalnızca bir kez izin verilebilir.",
+  "anetLink.remoteTasks.filter.label": "Bilgisayar",
+  "anetLink.remoteTasks.filter.all": "Tüm bilgisayarlar",
+  "anetLink.remoteTasks.filter.this": "Bu bilgisayar",
+  "anetLink.remoteTasks.unsupported":
+    "Diğer bilgisayarların görevleri için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
+  "anetLink.remoteTasks.newTask": "Yeni görev",
+  "anetLink.remoteTasks.newTask.title": "Başka bir bilgisayarda yeni görev",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox görevi seçilen bilgisayara iletir; o iş parçacığının ajanları görevi üstlenir. O bilgisayar bildirdiğinde görev bu listede görünür.",
+  "anetLink.remoteTasks.newTask.computer": "Bilgisayar",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "Başka bir kişinin bilgisayarı yeni görevleri yalnızca sahibinin bu bilgisayarın görev göndermesine izin verdiği iş parçacıklarında kabul eder.",
+  "anetLink.remoteTasks.newTask.thread": "İş parçacığı",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "O bilgisayarın varsayılan iş parçacığını kullanmak için boş bırakın.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "Bir iş parçacığı adı 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
+  "anetLink.remoteTasks.newTask.text": "Görev",
+  "anetLink.remoteTasks.newTask.submit": "Görevi gönder",
+  "anetLink.remoteTasks.newTask.sending": "Gönderiliyor",
+  "anetLink.remoteTasks.newTask.sent": "Görev {computer} için kuyruğa alındı.",
+  "anetLink.remoteTasks.detail.reading":
+    "Görev {computer} üzerinden okunuyor. Bu işlem 20 saniye kadar sürebilir.",
+  "anetLink.remoteTasks.detail.readAgain": "{computer} üzerinden yeniden oku",
+  "anetLink.remoteTasks.detail.copyShown": "Gösterilen kopya en son alınandır.",
+  "anetLink.remoteTasks.detail.noCopy": "Bu bilgisayarda görevin bir kopyası yok.",
+  "anetLink.remoteTasks.detail.missing":
+    "Bu bilgisayarda görevin bir kopyası yok ve diğer bilgisayar da görevi listelemiyor.",
+  "anetLink.remoteTasks.ask.answering": "Yanıt gönderildi. {computer} onayının gelmesi bekleniyor.",
+  "anetLink.remoteTasks.ask.answered": "{computer} yanıtı kabul etti.",
+  "anetLink.remoteTasks.ask.expired": "İsteğin süresi doldu.",
+  "anetLink.remoteTasks.ask.refused": "{computer} artık bu bilgisayardan yanıt kabul etmiyor.",
+  "anetLink.remoteTasks.ask.closed": "Başka bir yerde karara bağlandı veya geri çekildi.",
+  "anetLink.remoteTasks.ask.closedBy": "{device} üzerinde karara bağlandı.",
+  "anetLink.remoteTasks.ownerElsewhere": "Sahibin başka bir cihazından gönderildi",
+  "anetLink.remoteTasks.sent.sent": "{computer} için kuyrukta",
+  "anetLink.remoteTasks.sent.delivered": "{computer} bilgisayarına iletildi",
+  "anetLink.remoteTasks.sent.refused": "{computer} tarafından reddedildi",
+  "anetLink.remoteTasks.sent.failed": "{computer} bilgisayarına iletilemedi",
+  "anetLink.remoteTasks.sent.cancel": "İptal istendi",
+  "anetLink.remoteTasks.message.queued": "İleti {computer} için kuyruğa alındı.",
+  "anetLink.remoteTasks.cancel.queued": "İptal isteği {computer} için kuyruğa alındı.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox, {computer} bilgisayarından görevi iptal etmesini ister. O bilgisayar isteği kabul ettiğinde oradaki ajan durur.",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox bu görevi veya bilgisayarı tanımıyor.",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "Diğer bilgisayar bu işlemi bu bilgisayardan kabul etmiyor.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "Görev sona erdi ve diğer bilgisayar takip görevleri başlatmıyor.",
+  "anetLink.remoteTasks.refusal.timeout": "Diğer bilgisayar 20 saniye içinde yanıt vermedi.",
+  "anetLink.remoteTasks.refusal.unreachable": "Diğer bilgisayara ulaşılamıyor.",
+  "anetLink.remoteTasks.refusal.refused": "Diğer bilgisayar isteği reddetti.",
+  "anetLink.remoteTasks.refusal.node_unavailable": "Bu bilgisayarın anet düğümü çalışmıyor.",
+  "anetLink.remoteTasks.refusal.bad_text": "Metin boş.",
+  "anetLink.remoteTasks.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
 };

@@ -221,7 +221,9 @@ describe("reads", () => {
     if (reply.state !== "connected") throw new Error(`unexpected ${reply.state}`);
     const { panel } = reply;
     expect(panel.seq).toBe(4);
-    expect(panel.upstreams).toEqual([{ aid: "up.agentnetwork.org.cn", name: "Office" }]);
+    expect(panel.upstreams).toEqual([
+      { aid: "up.agentnetwork.org.cn", name: "Office", peer: false },
+    ]);
     expect(panel.asks).toHaveLength(1);
     expect(panel.asks[0]).toMatchObject({
       id: "ask-1",

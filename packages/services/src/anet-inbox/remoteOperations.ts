@@ -3,23 +3,38 @@ import {
   cleanInboxName,
   isComputerNameValid,
   isInboxAid,
+  isThreadName,
   readInboxJoinText,
   type ANetInboxComputerActionResult,
   type ANetInboxComputerCheck,
+  type ANetInboxRemoteSendResult,
   type IANetInboxComputerOperations,
+  type IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
-import { mapComputerCheck, mapComputers } from "./remoteMapping.js";
+import {
+  computerRefOf,
+  computerRefsOf,
+  mapComputerCheck,
+  mapComputers,
+  mapRemoteTask,
+  mapRemoteTaskDetail,
+} from "./remoteMapping.js";
 import {
   checkId,
+  checkText,
   invalidRequest,
   isRefusal,
   isUnsupported,
+  MAX_ID_LENGTH,
   MAX_INBOX_LENGTH,
   type WithInbox,
 } from "./serviceSupport.js";
 
 /** 计数用的未结束任务个数上限（Inbox 的上限）。 */
 const COMPUTER_TASK_COUNT_LIMIT = 200;
+/** 任务列表读取的个数：未结束的 50 个，已结束的 20 个（新的在前）。 */
+const REMOTE_OPEN_LIMIT = 50;
+const REMOTE_ENDED_LIMIT = 20;
 const MAX_JOIN_TEXT_LENGTH = 512;
 
 /** Inbox 的拒绝到操作结果；较早的 Inbox 不认识这个请求时原因为 unsupported。 */
@@ -138,4 +153,126 @@ export function createComputerOperations(withInbox: WithInbox): IANetInboxComput
       }));
     },
   };
+}
+
+function refusedSend(error: ANetInboxApiError): ANetInboxRemoteSendResult {
+  return { outcome: "refused", id: null, ...refusalReason(error) };
+}
+
+function sentTo(id: string): ANetInboxRemoteSendResult {
+  return { outcome: "sent", id, reason: null, detail: null };
+}
+
+/**
+ * 其他电脑的任务（specs/anet-inbox-link.md「Tasks of other computers」）。列表与详情读本机 Inbox
+ * 的镜像，刷新经查询代理读那台电脑；消息、取消与新任务经投递队列发出，结果稍后出现在镜像中。
+ * 回答请求走 answerAsk（POST /v1/panel/answer，inbox 为那台电脑）。onDidChangePanel 由
+ * anetInboxService 提供。
+ */
+export function createRemoteTaskOperations(
+  withInbox: WithInbox,
+): Omit<IANetInboxRemoteTaskOperations, "onDidChangePanel"> {
+  return {
+    listRemoteTasks: async (request) => {
+      const state = request?.state;
+      if (state !== "open" && state !== "ended" && state !== "all") throw invalidRequest("state");
+      const computer = request?.computer === undefined ? undefined : checkAid(request.computer);
+      return withInbox(async (client) => {
+        try {
+          const [upstreams, tasks] = await Promise.all([
+            client.upstreams(),
+            client.upstreamTasks({
+              state,
+              limit: state === "open" ? REMOTE_OPEN_LIMIT : REMOTE_ENDED_LIMIT,
+              ...(computer ? { computer } : {}),
+            }),
+          ]);
+          const computers = computerRefsOf(upstreams);
+          const byAid = new Map(computers.map((entry) => [entry.aid, entry]));
+          return {
+            supported: true,
+            computers,
+            tasks: tasks.map((task) =>
+              mapRemoteTask(
+                task,
+                computerRefOf(task.inbox, byAid, {
+                  ...(task.inbox_name ? { name: task.inbox_name } : {}),
+                  ...(task.peer !== undefined ? { peer: task.peer } : {}),
+                }),
+              ),
+            ),
+          };
+        } catch (error) {
+          if (isUnsupported(error)) return { supported: false, computers: [], tasks: [] };
+          throw error;
+        }
+      });
+    },
+    getRemoteTask: async (request) => {
+      const computer = checkAid(request?.computer);
+      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
+      const refresh = request?.refresh === true;
+      return withInbox(async (client) => {
+        try {
+          const [detail, upstreams] = await Promise.all([
+            client.upstreamTask(computer, id, refresh),
+            client.upstreams(),
+          ]);
+          const ref = computerRefOf(
+            computer,
+            new Map(computerRefsOf(upstreams).map((entry) => [entry.aid, entry])),
+            {
+              ...(detail.task.inbox_name ? { name: detail.task.inbox_name } : {}),
+              ...(detail.task.peer !== undefined ? { peer: detail.task.peer } : {}),
+            },
+          );
+          return { detail: mapRemoteTaskDetail(detail, ref), reason: null, explanation: null };
+        } catch (error) {
+          if (isRefusal(error)) {
+            return { detail: null, ...explained(refusalReason(error)) };
+          }
+          throw error;
+        }
+      });
+    },
+    sendRemoteTaskMessage: async (request) => {
+      const computer = checkAid(request?.computer);
+      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
+      const text = checkText(request?.text);
+      return withInbox(async (client) => ({
+        sent: await orRefused(
+          async () => sentTo((await client.upstreamTaskMessage(computer, id, { text })).id),
+          refusedSend,
+        ),
+      }));
+    },
+    cancelRemoteTask: async (request) => {
+      const computer = checkAid(request?.computer);
+      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
+      return withInbox(async (client) => ({
+        sent: await orRefused(
+          async () => sentTo((await client.cancelUpstreamTask(computer, id)).id),
+          refusedSend,
+        ),
+      }));
+    },
+    submitRemoteTask: async (request) => {
+      const computer = checkAid(request?.computer);
+      const thread = typeof request?.thread === "string" ? request.thread.trim() : null;
+      if (thread === null || (thread !== "" && !isThreadName(thread))) {
+        throw invalidRequest("thread");
+      }
+      const text = checkText(request?.text);
+      return withInbox(async (client) => ({
+        sent: await orRefused(
+          async () => sentTo((await client.submitUpstreamTask(computer, { thread, text })).id),
+          refusedSend,
+        ),
+      }));
+    },
+  };
+}
+
+function explained(refusal: { reason: string; detail: string | null }) {
+  return { reason: refusal.reason, explanation: refusal.detail };
 }

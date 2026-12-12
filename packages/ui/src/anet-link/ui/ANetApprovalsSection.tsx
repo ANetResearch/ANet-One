@@ -1,4 +1,4 @@
-import { Monitor, Shield, ShieldAlert } from "lucide-react";
+import { Monitor, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import { Badge } from "@/components/ui/badge.js";
@@ -97,7 +97,8 @@ export function ANetAskItem({
   const contextOnly = view.phase === "open" && kind === "context";
   const answerable =
     view.phase === "open" &&
-    (view.actions.length > 0 || (isComposedForm(kind) && !view.allowElsewhere));
+    (view.actions.length > 0 ||
+      (isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly));
   return (
     <div className="flex min-w-0 flex-col gap-2" data-phase={view.phase}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -142,6 +143,15 @@ export function ANetAskItem({
           {intl.formatMessage({ id: "anetLink.approvals.allowElsewhere" })}
         </p>
       ) : null}
+      {view.lowRiskOnly ? (
+        <p
+          className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle"
+          data-testid="anet-ask-low-risk-only"
+        >
+          <Users className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {intl.formatMessage({ id: "anetLink.approvals.peerLowRiskOnly" })}
+        </p>
+      ) : null}
       {view.phase === "answering" || busy ? (
         <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
           <Spinner className="size-3.5" />
@@ -152,7 +162,7 @@ export function ANetAskItem({
           ask={ask}
           kind={kind}
           view={view}
-          remoteControl={remoteControl}
+          remoteControl={remoteControl || view.peer}
           onSubmit={(input) => onSubmit(ask, input)}
           trailing={expiryText(ask.expires, nowSeconds)}
         />
@@ -190,6 +200,7 @@ export function ANetApprovalsSection({
   controller,
   canAllowHighRisk = true,
   remoteControl = false,
+  peerInboxes,
 }: {
   asks: readonly ANetInboxAsk[] | null;
   nowSeconds: number;
@@ -198,6 +209,8 @@ export function ANetApprovalsSection({
   canAllowHighRisk?: boolean;
   /** 手机远控：不提供「本任务内允许」。 */
   remoteControl?: boolean;
+  /** 另一个人的电脑（协作授权的上游）的 AID：其请求只能允许低风险的，且只一次。 */
+  peerInboxes?: ReadonlySet<string>;
 }) {
   const { intl } = useANetOneIntl();
   const submit = useANetAnswerSubmit(controller);
@@ -206,10 +219,13 @@ export function ANetApprovalsSection({
       asks
         ? sortAsksForDisplay(asks, nowSeconds).map((ask) => ({
             ask,
-            view: describeAsk(ask, nowSeconds, { canAllowHighRisk }),
+            view: describeAsk(ask, nowSeconds, {
+              canAllowHighRisk,
+              peer: ask.inbox !== "" && peerInboxes?.has(ask.inbox) === true,
+            }),
           }))
         : null,
-    [asks, nowSeconds, canAllowHighRisk],
+    [asks, nowSeconds, canAllowHighRisk, peerInboxes],
   );
   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
   // A notification's click for a request without a task: bring the request into view.

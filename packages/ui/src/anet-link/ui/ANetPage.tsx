@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -64,6 +65,14 @@ export function ANetPage({
     remoteControl,
     remoteHighRiskApprovalRestricted: remoteHighRiskRestricted,
   });
+  const upstreams = state.panel?.upstreams;
+  const peerInboxes = useMemo(
+    () =>
+      new Set(
+        (upstreams ?? []).filter((upstream) => upstream.peer).map((upstream) => upstream.aid),
+      ),
+    [upstreams],
+  );
   const overview =
     state.connection === "checking" ? (
       <Card data-testid="anet-checking">
@@ -86,6 +95,7 @@ export function ANetPage({
           controller={controller}
           canAllowHighRisk={canAllowHighRisk}
           remoteControl={remoteControl}
+          peerInboxes={peerInboxes}
         />
         <ANetTasksSection
           service={service}

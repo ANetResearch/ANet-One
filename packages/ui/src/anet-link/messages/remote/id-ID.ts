@@ -110,4 +110,68 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
     "Permintaan dari komputer orang lain hanya dapat diizinkan di sini jika berisiko rendah dan hanya sekali. ANet Inbox orang tersebut menentukan apa yang dapat dilihat dan dilakukan komputer ini.",
   "anetLink.computers.addDialog.peer.add": "Tambahkan komputer",
   "anetLink.computers.addDialog.peer.added": "{name} telah ditambahkan.",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "Permintaan ini berasal dari komputer orang lain. Hanya permintaan berisiko rendah darinya yang dapat diizinkan, dan hanya sekali.",
+  "anetLink.remoteTasks.filter.label": "Komputer",
+  "anetLink.remoteTasks.filter.all": "Semua komputer",
+  "anetLink.remoteTasks.filter.this": "Komputer ini",
+  "anetLink.remoteTasks.unsupported":
+    "Tugas komputer lain memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
+  "anetLink.remoteTasks.newTask": "Tugas baru",
+  "anetLink.remoteTasks.newTask.title": "Tugas baru di komputer lain",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox mengirimkan tugas ke komputer yang dipilih, dan agen untuk utas tersebut di sana mengambilnya. Tugas muncul di daftar ini setelah komputer itu melaporkannya.",
+  "anetLink.remoteTasks.newTask.computer": "Komputer",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "Komputer orang lain hanya menerima tugas baru di utas yang pemiliknya izinkan komputer ini untuk mengirim tugas.",
+  "anetLink.remoteTasks.newTask.thread": "Utas",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "Biarkan kosong untuk menggunakan utas bawaan komputer tersebut.",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "Nama utas terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
+  "anetLink.remoteTasks.newTask.text": "Tugas",
+  "anetLink.remoteTasks.newTask.submit": "Kirim tugas",
+  "anetLink.remoteTasks.newTask.sending": "Sedang mengirim",
+  "anetLink.remoteTasks.newTask.sent": "Tugas telah dimasukkan ke antrean untuk {computer}.",
+  "anetLink.remoteTasks.detail.reading":
+    "Sedang membaca tugas dari {computer}. Ini dapat memerlukan waktu hingga 20 detik.",
+  "anetLink.remoteTasks.detail.readAgain": "Baca ulang dari {computer}",
+  "anetLink.remoteTasks.detail.copyShown":
+    "Salinan yang ditampilkan adalah yang terakhir diterima.",
+  "anetLink.remoteTasks.detail.noCopy": "Komputer ini tidak memiliki salinan tugas tersebut.",
+  "anetLink.remoteTasks.detail.missing":
+    "Komputer ini tidak memiliki salinan tugas tersebut, dan komputer lain tidak mencantumkannya.",
+  "anetLink.remoteTasks.ask.answering":
+    "Jawaban telah dikirim. Menunggu konfirmasi dari {computer}.",
+  "anetLink.remoteTasks.ask.answered": "{computer} menerima jawaban.",
+  "anetLink.remoteTasks.ask.expired": "Permintaan telah kedaluwarsa.",
+  "anetLink.remoteTasks.ask.refused": "{computer} tidak lagi menerima jawaban dari komputer ini.",
+  "anetLink.remoteTasks.ask.closed": "Diputuskan atau ditarik di tempat lain.",
+  "anetLink.remoteTasks.ask.closedBy": "Diputuskan di {device}.",
+  "anetLink.remoteTasks.ownerElsewhere": "Dikirim dari perangkat lain milik pemilik",
+  "anetLink.remoteTasks.sent.sent": "Dalam antrean untuk {computer}",
+  "anetLink.remoteTasks.sent.delivered": "Terkirim ke {computer}",
+  "anetLink.remoteTasks.sent.refused": "Ditolak oleh {computer}",
+  "anetLink.remoteTasks.sent.failed": "Tidak terkirim ke {computer}",
+  "anetLink.remoteTasks.sent.cancel": "Pembatalan diminta",
+  "anetLink.remoteTasks.message.queued": "Pesan telah dimasukkan ke antrean untuk {computer}.",
+  "anetLink.remoteTasks.cancel.queued":
+    "Permintaan pembatalan telah dimasukkan ke antrean untuk {computer}.",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox meminta {computer} membatalkan tugas. Agen di sana berhenti setelah komputer itu menerima permintaan.",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox tidak mengenal tugas atau komputer ini.",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "Komputer lain tidak menerima tindakan ini dari komputer ini.",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "Tugas telah berakhir, dan komputer lain tidak memulai tugas lanjutan.",
+  "anetLink.remoteTasks.refusal.timeout": "Komputer lain tidak menjawab dalam 20 detik.",
+  "anetLink.remoteTasks.refusal.unreachable": "Komputer lain tidak dapat dijangkau.",
+  "anetLink.remoteTasks.refusal.refused": "Komputer lain menolak permintaan.",
+  "anetLink.remoteTasks.refusal.node_unavailable": "Node anet di komputer ini tidak berjalan.",
+  "anetLink.remoteTasks.refusal.bad_text": "Teks kosong.",
+  "anetLink.remoteTasks.refusal.unsupported":
+    "ANet Inbox yang terpasang tidak menyediakan fitur ini.",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
 };

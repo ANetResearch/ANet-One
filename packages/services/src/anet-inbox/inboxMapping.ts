@@ -155,7 +155,7 @@ function mapProgress(message: WireMessage): ANetInboxMessage["progress"] {
   return null;
 }
 
-function mapMessageBody(
+export function mapMessageBody(
   message: WireMessage,
 ): Omit<ANetInboxMessage, "direction" | "peer" | "inbox" | "inboxName" | "received"> {
   return {
@@ -206,7 +206,11 @@ export function mapPanel(panel: WirePanel, messages: readonly WireStoredMessage[
     }),
     recent: panel.recent.map(mapPanelItem),
     messages: messages.map(mapStoredMessage),
-    upstreams: panel.inboxes.map((upstream) => ({ aid: upstream.aid, name: upstream.name })),
+    upstreams: panel.inboxes.map((upstream) => ({
+      aid: upstream.aid,
+      name: upstream.name,
+      peer: upstream.peer === true,
+    })),
   };
 }
 
@@ -222,7 +226,7 @@ export function mapAnswerAck(ack: WireAck): ANetInboxAnswerResult {
   return { outcome: "refused", reason: textOrNull(ack.reason), by: textOrNull(ack.by) };
 }
 
-function mapTaskProgress(
+export function mapTaskProgress(
   status: WireStatusObject | null | undefined,
 ): ANetInboxTaskProgress | null {
   if (!status) return null;

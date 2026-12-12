@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { wireStatusObjectSchema } from "./inboxWire.js";
+import { wireMessageSchema, wireStatusObjectSchema } from "./inboxWire.js";
 
 /**
  * ANet Inbox 0.3.0 本机接口中其他电脑的应答结构（Inbox 源码 internal/localapi 的 upstreamRoutes、
@@ -80,3 +80,31 @@ export const wireHelloSchema = z.object({
   time: z.number().optional(),
 });
 export type WireHello = z.output<typeof wireHelloSchema>;
+
+/**
+ * store.Remote：镜像中的一条消息——那台电脑发来的（state new，请求为 waiting 等），或本机发出的
+ * （state sent、delivered、refused、failed）。verdict 是 JSON 文本：对本机回答或消息的确认
+ * （contract.Ack）、关闭（contract.Close）或投递失败 {error}。
+ */
+export const wireRemoteRowSchema = z.object({
+  id: z.string().min(1),
+  inbox: optionalText,
+  kind: z.string(),
+  message: wireMessageSchema,
+  state: z.string(),
+  received: z.number(),
+  updated: z.number().optional(),
+  verdict: optionalText,
+  task_id: optionalText,
+});
+export type WireRemoteRow = z.output<typeof wireRemoteRowSchema>;
+
+/** GET /v1/upstreams/{aid}/tasks/{id}：core.MirrorDetail。 */
+export const wireMirrorDetailSchema = z.object({
+  task: wireMirrorTaskSchema,
+  messages: listOf(wireRemoteRowSchema),
+});
+export type WireMirrorDetail = z.output<typeof wireMirrorDetailSchema>;
+
+/** 发往那台电脑的消息、取消与新任务：{id, state: "sent"}。 */
+export const wireSentUpstreamSchema = z.object({ id: z.string().min(1), state: optionalText });

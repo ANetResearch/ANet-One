@@ -114,4 +114,68 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
     "他の人のコンピューターのリクエストは、ここでは低リスクのものを 1 回限りでのみ許可できます。このコンピューターが何を見て何をできるかは、相手の ANet Inbox が決定します。",
   "anetLink.computers.addDialog.peer.add": "コンピューターを追加",
   "anetLink.computers.addDialog.peer.added": "{name} を追加しました。",
+
+  "anetLink.approvals.peerLowRiskOnly":
+    "このリクエストは他の人のコンピューターからのものです。許可できるのは低リスクのリクエストのみで、1 回限りです。",
+  "anetLink.remoteTasks.filter.label": "コンピューター",
+  "anetLink.remoteTasks.filter.all": "すべてのコンピューター",
+  "anetLink.remoteTasks.filter.this": "このコンピューター",
+  "anetLink.remoteTasks.unsupported":
+    "他のコンピューターのタスクには ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
+  "anetLink.remoteTasks.newTask": "新しいタスク",
+  "anetLink.remoteTasks.newTask.title": "他のコンピューターで新しいタスク",
+  "anetLink.remoteTasks.newTask.description":
+    "ANet Inbox は選択したコンピューターにタスクを届け、そのスレッドを担当するエージェントが引き受けます。そのコンピューターが報告すると、タスクがこの一覧に表示されます。",
+  "anetLink.remoteTasks.newTask.computer": "コンピューター",
+  "anetLink.remoteTasks.newTask.peerNote":
+    "他の人のコンピューターは、所有者がこのコンピューターにタスクの送信を許可したスレッドでのみ新しいタスクを受け付けます。",
+  "anetLink.remoteTasks.newTask.thread": "スレッド",
+  "anetLink.remoteTasks.newTask.threadHint":
+    "空欄の場合はそのコンピューターの既定のスレッドを使用します。",
+  "anetLink.remoteTasks.newTask.threadInvalid":
+    "スレッド名は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
+  "anetLink.remoteTasks.newTask.text": "タスク",
+  "anetLink.remoteTasks.newTask.submit": "タスクを送信",
+  "anetLink.remoteTasks.newTask.sending": "送信しています",
+  "anetLink.remoteTasks.newTask.sent": "タスクを {computer} 宛てのキューに入れました。",
+  "anetLink.remoteTasks.detail.reading":
+    "{computer} からタスクを読み取っています。最大 20 秒かかることがあります。",
+  "anetLink.remoteTasks.detail.readAgain": "{computer} から再度読み取る",
+  "anetLink.remoteTasks.detail.copyShown": "表示しているのは最後に受信した写しです。",
+  "anetLink.remoteTasks.detail.noCopy": "このコンピューターにはこのタスクの写しがありません。",
+  "anetLink.remoteTasks.detail.missing":
+    "このコンピューターにはこのタスクの写しがなく、もう一方のコンピューターにも記載されていません。",
+  "anetLink.remoteTasks.ask.answering": "回答を送信しました。{computer} の確認を待っています。",
+  "anetLink.remoteTasks.ask.answered": "{computer} が回答を受け付けました。",
+  "anetLink.remoteTasks.ask.expired": "リクエストの有効期限が切れました。",
+  "anetLink.remoteTasks.ask.refused":
+    "{computer} はこのコンピューターからの回答を受け付けなくなりました。",
+  "anetLink.remoteTasks.ask.closed": "他の場所で決定または取り下げられました。",
+  "anetLink.remoteTasks.ask.closedBy": "{device} で決定されました。",
+  "anetLink.remoteTasks.ownerElsewhere": "所有者の別のデバイスから送信",
+  "anetLink.remoteTasks.sent.sent": "{computer} 宛てのキューに追加済み",
+  "anetLink.remoteTasks.sent.delivered": "{computer} に配信済み",
+  "anetLink.remoteTasks.sent.refused": "{computer} が拒否",
+  "anetLink.remoteTasks.sent.failed": "{computer} に配信できませんでした",
+  "anetLink.remoteTasks.sent.cancel": "キャンセルを要求しました",
+  "anetLink.remoteTasks.message.queued": "メッセージを {computer} 宛てのキューに入れました。",
+  "anetLink.remoteTasks.cancel.queued": "キャンセル要求を {computer} 宛てのキューに入れました。",
+  "anetLink.remoteTasks.cancelConfirm.description":
+    "ANet Inbox は {computer} にタスクのキャンセルを求めます。そのコンピューターが要求を受け付けると、そちらのエージェントは停止します。",
+  "anetLink.remoteTasks.refusal.unknown_request":
+    "ANet Inbox はこのタスクまたはコンピューターを認識していません。",
+  "anetLink.remoteTasks.refusal.not_owner":
+    "もう一方のコンピューターは、このコンピューターからのこの操作を受け付けません。",
+  "anetLink.remoteTasks.refusal.task_ended":
+    "タスクは終了しており、もう一方のコンピューターは後続のタスクを開始しません。",
+  "anetLink.remoteTasks.refusal.timeout":
+    "もう一方のコンピューターが 20 秒以内に応答しませんでした。",
+  "anetLink.remoteTasks.refusal.unreachable": "もう一方のコンピューターに接続できません。",
+  "anetLink.remoteTasks.refusal.refused": "もう一方のコンピューターがリクエストを拒否しました。",
+  "anetLink.remoteTasks.refusal.node_unavailable":
+    "このコンピューターの anet ノードが動作していません。",
+  "anetLink.remoteTasks.refusal.bad_text": "テキストが空です。",
+  "anetLink.remoteTasks.refusal.unsupported":
+    "インストールされている ANet Inbox はこの機能を提供していません。",
+  "anetLink.remoteTasks.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
 };

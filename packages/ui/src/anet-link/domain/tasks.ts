@@ -18,13 +18,17 @@ export function isTaskEnded(task: Pick<ANetInboxTask, "state">): boolean {
   return ENDED.includes(task.state);
 }
 
-/** The status shown for a task: waiting for the owner comes first, then the Inbox state. */
+/**
+ * The status shown for a task: waiting for the owner comes first, then the Inbox state. This
+ * computer's Inbox says open and claimed; the mirror of another computer says queued, running and
+ * waiting (a task whose requests are no longer listed as open is running).
+ */
 export function taskStatusOf(task: Pick<ANetInboxTask, "state" | "waiting">): ANetTaskStatus {
   if (task.state === "done" || task.state === "failed" || task.state === "cancelled") {
     return task.state;
   }
   if (task.waiting.length > 0) return "waiting";
-  return task.state === "open" ? "queued" : "running";
+  return task.state === "open" || task.state === "queued" ? "queued" : "running";
 }
 
 const STATUS_RANK: Record<ANetTaskStatus, number> = {
@@ -37,23 +41,27 @@ const STATUS_RANK: Record<ANetTaskStatus, number> = {
 };
 
 /** Tasks that wait for the owner first, then running tasks, then ended ones; recent first. */
-export function sortTasksForDisplay(tasks: readonly ANetInboxTask[]): ANetInboxTask[] {
-  return [...tasks].sort(
-    (a, b) =>
-      STATUS_RANK[taskStatusOf(a)] - STATUS_RANK[taskStatusOf(b)] ||
-      b.updated - a.updated ||
-      a.id.localeCompare(b.id),
+export function sortTasksForDisplay<T extends ANetInboxTask>(tasks: readonly T[]): T[] {
+  return [...tasks].sort(compareTasksForDisplay);
+}
+
+export function compareTasksForDisplay(a: ANetInboxTask, b: ANetInboxTask): number {
+  return (
+    STATUS_RANK[taskStatusOf(a)] - STATUS_RANK[taskStatusOf(b)] ||
+    b.updated - a.updated ||
+    a.id.localeCompare(b.id)
   );
 }
 
 /** Ended tasks the Inbox still lists, after the open ones, without duplicates. */
-export function mergeTaskLists(
-  open: readonly ANetInboxTask[],
-  ended: readonly ANetInboxTask[],
+export function mergeTaskLists<T extends ANetInboxTask>(
+  open: readonly T[],
+  ended: readonly T[],
   endedLimit: number,
-): ANetInboxTask[] {
-  const seen = new Set(open.map((task) => task.id));
-  const recent = ended.filter((task) => !seen.has(task.id)).slice(0, Math.max(0, endedLimit));
+  keyOf: (task: T) => string = (task) => task.id,
+): T[] {
+  const seen = new Set(open.map(keyOf));
+  const recent = ended.filter((task) => !seen.has(keyOf(task))).slice(0, Math.max(0, endedLimit));
   return sortTasksForDisplay([...open, ...recent]);
 }
 

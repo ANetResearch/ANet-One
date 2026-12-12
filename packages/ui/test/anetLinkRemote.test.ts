@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import type { ANetInboxComputer } from "@anet-one/services";
+import type {
+  ANetInboxAsk,
+  ANetInboxComputer,
+  ANetInboxRemoteTask,
+  ANetInboxRemoteTaskDetail,
+  ANetInboxTask,
+} from "@anet-one/services";
+import { describeAsk } from "@/anet-link/domain/asks.js";
+import {
+  ANET_TASKS_ALL_COMPUTERS,
+  ANET_TASKS_THIS_COMPUTER,
+  newRemoteTaskProblemsOf,
+  normalizeComputerFilter,
+  remoteAskOutcomeOf,
+  remoteTaskKey,
+  remoteTaskRefusalMessageId,
+  remoteTaskTimelineOf,
+  sentStateMessageId,
+  taskRowsOf,
+} from "@/anet-link/domain/remoteTasks.js";
+import { taskStatusOf } from "@/anet-link/domain/tasks.js";
 import {
   ANET_INBOX_DOWNLOAD_COMMANDS,
   ANET_INBOX_PAIR_COMMAND,
@@ -129,6 +149,240 @@ describe("the list of computers", () => {
     }
     expect(computerRefusalMessageId("bad_op")).toBe("anetLink.computers.refusal.other");
     expect(computerRefusalMessageId(null)).toBe("anetLink.computers.refusal.other");
+  });
+});
+
+const SERVER = { aid: SERVER_AID, name: "Build server", peer: false };
+const ALICE = { aid: aidOf("alice"), name: "Alice's server", peer: true };
+
+function task(overrides: Partial<ANetInboxTask> = {}): ANetInboxTask {
+  return {
+    id: "t-1",
+    thread: "claude:anet-card",
+    title: "Run the firmware tests",
+    text: null,
+    state: "claimed",
+    app: "claude-code",
+    agent: "Claude Code",
+    from: null,
+    after: null,
+    created: NOW - 600,
+    updated: NOW - 60,
+    progress: null,
+    result: null,
+    waiting: [],
+    held: 0,
+    session: null,
+    ...overrides,
+  };
+}
+
+function remoteTask(overrides: Partial<ANetInboxRemoteTask> = {}): ANetInboxRemoteTask {
+  return { ...task({ state: "running" }), computer: SERVER, host: "Build server", ...overrides };
+}
+
+function ask(overrides: Partial<ANetInboxAsk> = {}): ANetInboxAsk {
+  return {
+    id: "a-1",
+    inbox: SERVER_AID,
+    inboxName: "Build server",
+    state: "waiting",
+    received: NOW - 30,
+    text: "Flash the board?",
+    title: null,
+    agent: "Claude Code",
+    thread: "claude:anet-card",
+    type: "approval",
+    risk: 0,
+    highRisk: false,
+    category: null,
+    expires: NOW + 600,
+    options: ["Allow", "Deny"],
+    deny: 1,
+    reason: null,
+    detail: null,
+    preview: null,
+    verdict: null,
+    scopes: ["once", "task"],
+    form: null,
+    free: 0,
+    multi: null,
+    questions: [],
+    taskId: "t-1",
+    src: null,
+    ...overrides,
+  };
+}
+
+describe("tasks of other computers", () => {
+  it("reads the mirror's states as this computer's", () => {
+    expect(taskStatusOf(remoteTask({ state: "queued" }))).toBe("queued");
+    expect(taskStatusOf(remoteTask({ state: "running" }))).toBe("running");
+    // Waiting with no request left open is running.
+    expect(taskStatusOf(remoteTask({ state: "waiting", waiting: [] }))).toBe("running");
+    expect(taskStatusOf(remoteTask({ state: "waiting", waiting: ["a-1"] }))).toBe("waiting");
+    expect(taskStatusOf(task({ state: "open" }))).toBe("queued");
+  });
+
+  it("merges this computer's tasks with others', filtered by computer", () => {
+    const local = [task({ id: "t-local", updated: NOW - 10 })];
+    const remote = [
+      remoteTask({ id: "t-1", waiting: ["a-1"], state: "waiting", updated: NOW - 300 }),
+      remoteTask({ id: "t-1", computer: ALICE, updated: NOW - 5 }),
+    ];
+    const keys = (filter: string) => taskRowsOf(local, remote, filter).map((row) => row.key);
+    // Waiting first, then by recency; the same id on two computers stays two rows.
+    expect(keys(ANET_TASKS_ALL_COMPUTERS)).toEqual([
+      `${SERVER_AID}:t-1`,
+      `${ALICE.aid}:t-1`,
+      "this:t-local",
+    ]);
+    expect(keys(ANET_TASKS_THIS_COMPUTER)).toEqual(["this:t-local"]);
+    expect(keys(ALICE.aid)).toEqual([`${ALICE.aid}:t-1`]);
+    expect(taskRowsOf(local, remote, SERVER_AID)[0]?.computer).toEqual(SERVER);
+    expect(remoteTaskKey(remote[1]!)).toBe(`${ALICE.aid}:t-1`);
+    // A computer that was removed no longer filters the list.
+    expect(normalizeComputerFilter(ALICE.aid, [SERVER])).toBe(ANET_TASKS_ALL_COMPUTERS);
+    expect(normalizeComputerFilter(SERVER_AID, [SERVER])).toBe(SERVER_AID);
+    expect(normalizeComputerFilter(ANET_TASKS_THIS_COMPUTER, [])).toBe(ANET_TASKS_THIS_COMPUTER);
+  });
+
+  it("tells a request's outcome as the mirror records it", () => {
+    expect(remoteAskOutcomeOf(ask(), NOW)).toEqual({ kind: "open" });
+    expect(remoteAskOutcomeOf(ask({ expires: NOW - 1 }), NOW)).toEqual({ kind: "expired" });
+    expect(remoteAskOutcomeOf(ask({ state: "answering" }), NOW)).toEqual({ kind: "answering" });
+    expect(remoteAskOutcomeOf(ask({ state: "answered" }), NOW)).toEqual({ kind: "answered" });
+    expect(
+      remoteAskOutcomeOf(
+        ask({
+          state: "closed",
+          verdict: { accepted: null, reason: "closed", by: "Phone", choice: null, error: null },
+        }),
+        NOW,
+      ),
+    ).toEqual({ kind: "closed", by: "Phone" });
+    expect(
+      remoteAskOutcomeOf(
+        ask({
+          state: "refused",
+          verdict: { accepted: false, reason: "not_owner", by: null, choice: null, error: null },
+        }),
+        NOW,
+      ),
+    ).toEqual({ kind: "refused", reason: "not_owner" });
+  });
+
+  it("shows the conversation oldest first, with the owner's words and their delivery", () => {
+    const detail: ANetInboxRemoteTaskDetail = {
+      task: remoteTask(),
+      messages: [
+        {
+          id: "n-1",
+          kind: "notice",
+          direction: "out",
+          peer: null,
+          inbox: SERVER_AID,
+          inboxName: "Build server",
+          at: NOW - 300,
+          received: NOW - 300,
+          text: "Flashing",
+          title: null,
+          agent: "Claude Code",
+          thread: null,
+          replyTo: "t-1",
+          progress: null,
+          priority: null,
+        },
+        {
+          id: "m-phone",
+          kind: "text",
+          direction: "in",
+          peer: null,
+          inbox: SERVER_AID,
+          inboxName: "Build server",
+          at: NOW - 200,
+          received: NOW - 200,
+          text: "Use the spare board",
+          title: null,
+          agent: null,
+          thread: null,
+          replyTo: "t-1",
+          progress: null,
+          priority: null,
+        },
+      ],
+      asks: [{ ask: ask({ received: NOW - 250 }) }],
+      sent: [
+        { id: "o-1", kind: "text", text: "Stop", at: NOW - 100, state: "delivered", reason: null },
+        { id: "x-1", kind: "cancel", text: "", at: NOW - 50, state: "sent", reason: null },
+        { id: "m-4", kind: "task", text: "New", at: NOW - 40, state: "sent", reason: null },
+      ],
+    };
+    expect(remoteTaskTimelineOf(detail).map((entry) => [entry.kind, entry.key])).toEqual([
+      ["agent", "m:n-1"],
+      ["ask", "a:a-1"],
+      ["owner", "m:m-phone"],
+      ["sent", "s:o-1"],
+      ["sent", "s:x-1"],
+    ]);
+    expect(sentStateMessageId({ state: "delivered" })).toBe("anetLink.remoteTasks.sent.delivered");
+    expect(sentStateMessageId({ state: "queued" })).toBe("anetLink.remoteTasks.sent.sent");
+  });
+
+  it("checks a new task as ANet Inbox does", () => {
+    expect(newRemoteTaskProblemsOf({ thread: "", text: "Check the logs" })).toEqual([]);
+    expect(newRemoteTaskProblemsOf({ thread: " claude:docs ", text: "Run" })).toEqual([]);
+    expect(newRemoteTaskProblemsOf({ thread: "claude docs", text: " " })).toEqual([
+      "thread",
+      "text",
+    ]);
+    expect(newRemoteTaskProblemsOf({ thread: "x".repeat(33), text: "Run" })).toEqual(["thread"]);
+    expect(newRemoteTaskProblemsOf({ thread: "", text: "x".repeat(4001) })).toEqual(["text"]);
+  });
+
+  it("explains each refusal of a message, cancellation or new task", () => {
+    for (const reason of [
+      "unknown_request",
+      "not_owner",
+      "task_ended",
+      "timeout",
+      "unreachable",
+      "refused",
+      "node_unavailable",
+      "bad_text",
+      "unsupported",
+    ]) {
+      const id = remoteTaskRefusalMessageId(reason);
+      expect(id).toBe(`anetLink.remoteTasks.refusal.${reason}`);
+      expect(anetLinkRemoteMessagesEnUS[id]).toBeTruthy();
+    }
+    expect(remoteTaskRefusalMessageId("bad_op")).toBe("anetLink.remoteTasks.refusal.other");
+  });
+});
+
+describe("requests of another person's computer", () => {
+  const PEER = { canAllowHighRisk: true, peer: true } as const;
+
+  it("can allow a low-risk request once", () => {
+    const view = describeAsk(ask({ risk: 0 }), NOW, PEER);
+    expect(view).toMatchObject({ lowRiskOnly: false, peer: true });
+    expect(view.actions.map((action) => action.kind)).toEqual(["allow", "deny"]);
+  });
+
+  it("can only decline a request of medium or high risk, and says why", () => {
+    for (const overrides of [{ risk: 1 }, { risk: 2, highRisk: true }]) {
+      const view = describeAsk(ask(overrides), NOW, PEER);
+      expect(view.lowRiskOnly).toBe(true);
+      expect(view.actions).toEqual([{ kind: "deny", choice: 1 }]);
+    }
+    // This computer's own other computers keep every option.
+    expect(describeAsk(ask({ risk: 1 }), NOW, { peer: false }).actions).toHaveLength(2);
+    // On the phone a high-risk request is declined there for the phone's own reason.
+    const phone = describeAsk(ask({ risk: 2, highRisk: true }), NOW, {
+      canAllowHighRisk: false,
+      peer: true,
+    });
+    expect(phone).toMatchObject({ allowElsewhere: true, lowRiskOnly: false });
   });
 });
 

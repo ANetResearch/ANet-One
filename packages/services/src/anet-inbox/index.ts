@@ -9,6 +9,7 @@ export {
   inboxSupportsTasks,
   isComputerNameValid,
   isInboxAid,
+  isThreadName,
   readInboxJoinText,
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
@@ -19,6 +20,12 @@ export type {
   ANetInboxComputerRef,
   ANetInboxJoinText,
   ANetInboxJoinTextProblem,
+  ANetInboxPanelChange,
+  ANetInboxRemoteAsk,
+  ANetInboxRemoteSendResult,
+  ANetInboxRemoteSent,
+  ANetInboxRemoteTask,
+  ANetInboxRemoteTaskDetail,
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxAsk,

@@ -33,11 +33,14 @@ import {
 } from "./inboxWire.js";
 import {
   wireHelloSchema,
+  wireMirrorDetailSchema,
   wireMirrorTasksSchema,
+  wireSentUpstreamSchema,
   wireRefreshedSchema,
   wireUpstreamEntrySchema,
   wireUpstreamsSchema,
   type WireHello,
+  type WireMirrorDetail,
   type WireMirrorTask,
   type WireUpstreamEntry,
 } from "./remoteWire.js";
@@ -197,6 +200,14 @@ export interface ANetInboxClient {
   }): Promise<WireMirrorTask[]>;
   /** POST /v1/upstreams/{aid}/tasks/refresh：经查询代理读入任务列表，返回读到的个数。 */
   refreshUpstreamTasks(aid: string): Promise<number>;
+  /** GET /v1/upstreams/{aid}/tasks/{id}[?refresh=1]：镜像中的任务与对话；refresh 先从那台电脑读取。 */
+  upstreamTask(aid: string, id: string, refresh: boolean): Promise<WireMirrorDetail>;
+  /** POST /v1/upstreams/{aid}/tasks/{id}/message */
+  upstreamTaskMessage(aid: string, id: string, body: { text: string }): Promise<{ id: string }>;
+  /** POST /v1/upstreams/{aid}/tasks/{id}/cancel */
+  cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
+  /** POST /v1/upstreams/{aid}/tasks：新任务。 */
+  submitUpstreamTask(aid: string, body: { thread: string; text: string }): Promise<{ id: string }>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -458,5 +469,29 @@ export function createANetInboxClient(options: {
           { timeoutMs: remoteTimeoutMs },
         )
       ).tasks,
+    upstreamTask: (aid, id, refresh) =>
+      call(
+        "GET",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}${refresh ? "?refresh=1" : ""}`,
+        undefined,
+        wireMirrorDetailSchema,
+        refresh ? { timeoutMs: remoteTimeoutMs } : {},
+      ),
+    upstreamTaskMessage: (aid, id, body) =>
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/message`,
+        body,
+        wireSentUpstreamSchema,
+      ),
+    cancelUpstreamTask: (aid, id) =>
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/cancel`,
+        {},
+        wireSentUpstreamSchema,
+      ),
+    submitUpstreamTask: (aid, body) =>
+      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/tasks`, body, wireSentUpstreamSchema),
   };
 }
