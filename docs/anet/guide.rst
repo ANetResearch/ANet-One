@@ -3,7 +3,7 @@
 ANet One guide: ANet features
 =============================
 
-This guide describes how ANet One 4.8.2 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`ANet --> Components`.
+This guide describes how ANet One 4.9.0 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`ANet --> Components`.
 
 Overview
 --------
@@ -20,7 +20,7 @@ Overview
 
       - ANet One
       - Mac
-      - The desktop workbench. The :guilabel:`ANet` page in the main navigation brings together the local services, paired devices, pending approvals and agent tasks.
+      - The desktop workbench. In the main navigation, :guilabel:`Tasks` lists the sessions, tasks and requests of every agent, and the :guilabel:`ANet` page brings together the local services, paired devices and pending approvals.
    - 
 
       - Local core
@@ -35,7 +35,7 @@ Overview
 
       - ANet Inbox (``anet-inbox``)
       - Every computer that runs agents
-      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.8.2 carries version 0.3.2 (contract 1.2).
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.9.0 carries version 0.3.2 (contract 1.2).
    - 
 
       - hub
@@ -72,7 +72,7 @@ Overview
      anet node <-- hub --> ANet Hi (iPhone), ANet Card, ANet Inbox on other computers
      Local core <-- local network --> ANet Card (local services)
 
-ANet One talks only to the local ANet Inbox and the local core; it does not connect to the anet daemon or a hub directly. ANet Inbox delivers requests and messages to devices and other computers through the anet node and the hub, and the first valid answer to arrive takes effect. ANet One keeps no record of tasks, answers or notices; ANet Inbox on each computer keeps them.
+ANet One talks only to the local ANet Inbox and the local core; it does not connect to the anet daemon or a hub directly. ANet Inbox delivers requests and messages to devices and other computers through the anet node and the hub, and the first valid answer to arrive takes effect. ANet Inbox on each computer keeps tasks, answers and notices; ANet One keeps only a local copy of conversation logs, within a size limit (4.6).
 
 The tabs of the :guilabel:`ANet` page are, in order, :guilabel:`Overview`, :guilabel:`Routing`, :guilabel:`Computers`, :guilabel:`Collaborators`, :guilabel:`Devices`, :guilabel:`Services`, :guilabel:`Models`, :guilabel:`Data`, :guilabel:`Diagnostics` and :guilabel:`Components`. :guilabel:`Devices` to :guilabel:`Diagnostics` come from the local core; :guilabel:`Components` appears only in the desktop app on the Mac itself.
 
@@ -284,16 +284,16 @@ Phones paired with a pairing text, and other computers that joined the local ANe
 4. Tasks and sessions
 ---------------------
 
-.. _41-task-list:
+.. _41-the-tasks-page:
 
-4.1 Task list
-~~~~~~~~~~~~~
+4.1 The Tasks page
+~~~~~~~~~~~~~~~~~~
 
-**Where**: :menuselection:`ANet --> Overview --> Tasks`.
+**Where**: :guilabel:`Tasks` in the main navigation, also opened with Command-Shift-T on the Mac and Ctrl+Shift+T on other systems. The badge on the entry counts the requests waiting for an answer on all computers.
 
-The list shows the tasks of every agent on this computer (ANet One, Claude Code, MCP tools, the command line, the scheduler) and of the other computers joined, and can be filtered with :guilabel:`Computer`: :guilabel:`All computers`, :guilabel:`This computer` or one computer. Tasks waiting for a decision come first, then running and queued tasks, then recently ended tasks. The states are :guilabel:`Queued`, :guilabel:`Running`, :guilabel:`Waiting for a decision`, :guilabel:`Completed`, :guilabel:`Failed` and :guilabel:`Cancelled`.
+The list shows the sessions, tasks and requests of every agent on this computer (ANet One, Claude Code, MCP tools, the command line, the scheduler) and on the other computers joined, grouped as :guilabel:`Waiting for you`, :guilabel:`Working` and :guilabel:`Recent`, and can be filtered with :guilabel:`Computer`: :guilabel:`All computers`, :guilabel:`This computer` or one computer. The selected entry is shown beside the list; in a narrow window the list and the entry are shown one after the other, and :guilabel:`All tasks` returns to the list. The arrow keys move through the list and Enter opens an entry. The states of tasks are :guilabel:`Queued`, :guilabel:`Running`, :guilabel:`Waiting for a decision`, :guilabel:`Completed`, :guilabel:`Failed` and :guilabel:`Cancelled`.
 
-An opened task shows its timeline and open requests. A message entered in :guilabel:`Message to the task` is sent with :guilabel:`Send message`; :guilabel:`Cancel task` cancels the task after confirmation (work already done is not undone); when the task has ended and messages are held, :guilabel:`Start the held messages as a new task (n)` starts them; for ANet One's own sessions on this computer, :guilabel:`Open conversation` opens the session.
+A task that is not part of a session shows its timeline and open requests. A message entered in the message field is sent with :guilabel:`Send message`; :guilabel:`Cancel task` cancels the task after confirmation (work already done is not undone); when the task has ended and messages are held, :guilabel:`Start the held messages as a new task (n)` starts them; for ANet One's own sessions on this computer, :guilabel:`Open conversation` opens the session.
 
 .. _42-claude-code-sessions:
 
@@ -309,18 +309,20 @@ The turns of one session are merged into one row, and the sessions of the last s
 4.3 Session view
 ~~~~~~~~~~~~~~~~
 
-:guilabel:`Turns`: lists each :guilabel:`Turn n` from newest to oldest with its state, :guilabel:`Prompt`, milestones, the tool now running and the result; open requests show their answer form directly. Turns started by the agent's runtime are marked :guilabel:`Started by the agent environment`. :guilabel:`Details` opens the turn as a task; :guilabel:`Show earlier turns` loads older turns.
+**Layout**: a session is one view. Its open requests are at the top, ready to answer; the conversation follows, divided by turn; the message field is at the bottom. Each turn begins with a header that shows :guilabel:`Turn n`, its state, the :guilabel:`Prompt`, the milestones and the result; turns started by the agent's runtime are marked :guilabel:`Started by the agent environment`. :guilabel:`Details` opens the turn as a task, and :guilabel:`Back to the session` returns. :guilabel:`Show earlier turns` and :guilabel:`Show earlier entries` load older parts.
 
-:guilabel:`Conversation`: the compact transcript of the session: the owner's prompts, Claude's replies and every tool call (:guilabel:`Running`, :guilabel:`Done`, :guilabel:`Failed`, :guilabel:`Denied`). An expanded tool row shows :guilabel:`Input`, and file edits appear as :guilabel:`Changes`; when tool output is shared, :guilabel:`Output` is shown, otherwise :guilabel:`Output not shared`. The work of subagents is folded under :guilabel:`Subagent work (n entries)`. While the session is working and the window is visible, new entries are read automatically.
+**Conversation**: the compact transcript of the session: the owner's prompts, Claude's replies and every tool call (:guilabel:`Running`, :guilabel:`Done`, :guilabel:`Failed`, :guilabel:`Denied`). An expanded tool row shows :guilabel:`Input`, and file edits appear as :guilabel:`Changes`; when tool output is shared, :guilabel:`Output` is shown, otherwise :guilabel:`Output not shared`. The work of subagents is folded under :guilabel:`Subagent work (n entries)`. While the session is working, new entries appear automatically.
 
-**Turning on compact transcripts**: they are off by default, and :guilabel:`Conversation` then shows one line of explanation with the command that turns them on. On the computer where the session runs:
+**Formatting**: prompts, replies, results, request texts and questions are shown as formatted text (Markdown), as in ANet One's own conversations. Because this text comes from agents and other computers, raw HTML is shown as text, only http and https links are offered and they open in the system browser, images are not loaded (their address is shown as a link), and formulas and diagrams are not drawn.
+
+**Turning on compact transcripts**: they are off by default, and the conversation then shows one line of explanation with the command that turns them on. On the computer where the session runs:
 
 .. code:: sh
 
    anet-inbox policy set transcripts compact
    anet-inbox policy set transcripts_tool_output true   # also share tool output
 
-ANet Inbox reads the content from Claude Code's own transcript file at request time and masks secrets, keeping no copy; ANet One keeps it in memory only while the page is open. Compact transcripts include what tools read and output, so they are best turned on only on the computers that need them; cards never receive them.
+ANet Inbox reads the content from Claude Code's own transcript file at request time and masks secrets, keeping no copy; ANet One stores a copy only in its conversation log store (4.6). Compact transcripts include what tools read and output, so they are best turned on only on the computers that need them; cards never receive them.
 
 .. _44-answering-requests:
 
@@ -368,13 +370,29 @@ The first valid answer to arrive takes effect; a request already decided on anot
 4.5 Messages to a session and continuing a session
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-In :guilabel:`Message to the session` in the session view:
+In :guilabel:`Message to the session` at the bottom of the session view:
 
 -  While the session is :guilabel:`Working` or :guilabel:`Waiting for you`, the message is delivered at the next tool call or when the turn ends.
 -  While the session is :guilabel:`Idle`, the message waits until the session starts its next turn at the terminal.
 -  When ``resume`` is on at the session's computer and no terminal holds the session, :guilabel:`Continue on <computer>` is shown: ANet Inbox continues the same session in the background with ``claude -p --resume`` in the session's working directory, and requests of the new turn reach the owner's devices as usual.
 
 Continuing sessions is off by default; it is turned on with ``anet-inbox policy set resume true`` on the session's computer. If the switch is off, a terminal still holds the session or the session no longer exists, the request is refused with the reason. Each session has at most one background run at a time, which runs for at most 30 minutes by default; requests in it that are not answered within 30 minutes count as declined.
+
+.. _46-conversation-log-storage:
+
+4.6 Conversation log storage
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Where**: :menuselection:`Settings --> General --> Conversation log storage`.
+
+ANet One keeps a local copy of the conversation logs of this computer and of the owner's other computers: sessions, turns, compact transcripts and the tool details already viewed. A session therefore opens at once and remains readable while its computer cannot be reached; such a view is marked :guilabel:`As of <time>`. The copy is synchronised in the background, also while no window is open: sessions with a turn in progress every 10 seconds on this computer and every 30 seconds on other computers, recently changed sessions less often, and less often still while a computer cannot be reached.
+
+-  :guilabel:`Storage limit`: :guilabel:`Off`, 50, 100, 250, 500 or 1,024 MB; 100 MB by default. The limit covers the real disk use of the store. When it is reached, the sessions updated longest ago are removed first. :guilabel:`Off` stops storage and synchronisation and deletes the stored logs.
+-  :guilabel:`Clear stored logs` deletes every stored log; while storage remains on, the logs are synchronised again from ANet Inbox.
+-  The store follows each ANet Inbox's transcript switch: the logs of a computer that does not share transcripts are neither stored nor kept, and the logs of a removed computer are deleted. Deleted text is overwritten and its space released.
+-  The limit can be changed, and stored logs cleared, only on the computer that holds them, not from a phone.
+
+The store is a file in ANet One's data directory that only the current user can read; the setting shows its path. It never leaves this computer.
 
 .. _5-routing-where-requests-and-notices-go:
 
@@ -503,7 +521,7 @@ The :guilabel:`Computers` list shows for each computer its name, :guilabel:`My c
 -  :guilabel:`Refresh tasks`: reads the other side's task list into the local ANet Inbox's copy.
 -  :guilabel:`Remove`: after confirmation, leaves the other side's device group, deletes the copy kept here, and withdraws answers and messages not yet delivered. The other side keeps this computer until it is removed there.
 
-Tasks of other computers appear in :menuselection:`Overview --> Tasks`. Opening one shows the copy first and then reads it again from the other side (up to 20 seconds). Answers, messages and :guilabel:`Cancel task` are queued for the other side and show results such as :guilabel:`Delivered to …` or :guilabel:`Refused by …`. :guilabel:`New task` creates a task on the selected computer: fill in :guilabel:`Thread` (if left empty, the other side's default thread is used) and :guilabel:`Task`, then select :guilabel:`Send task`. Claude Code sessions on the owner's other computers appear in the same way as local sessions.
+Tasks of other computers appear in :guilabel:`Tasks`. Opening one shows the copy first and then reads it again from the other side (up to 20 seconds). Answers, messages and :guilabel:`Cancel task` are queued for the other side and show results such as :guilabel:`Delivered to …` or :guilabel:`Refused by …`. :guilabel:`New task` creates a task on the selected computer: fill in :guilabel:`Thread` (if left empty, the other side's default thread is used) and :guilabel:`Task`, then select :guilabel:`Send task`. Claude Code sessions on the owner's other computers appear in the same way as local sessions.
 
 .. _64-collaborator-grants:
 
@@ -556,7 +574,7 @@ The grant takes effect with :guilabel:`Create grant`. A collaborator can allow o
 
 **Where**: :menuselection:`Settings --> General --> Notify about other agents' requests` and :guilabel:`Task notifications`; both must be on.
 
-When the ANet One window is not in front, a new request of another agent or a failed task raises a system notification titled :guilabel:`<Agent> is waiting for a decision` or :guilabel:`<Agent>: a task failed` (:guilabel:`<Agent> on <computer> …` for other computers), with a summary of at most 120 characters and no details, commands or paths. Requests of ANet One's own sessions are signalled by the conversation itself. Clicking the notification opens the task or :guilabel:`Pending approvals` on the ANet page.
+When the ANet One window is not in front, a new request of another agent or a failed task raises a system notification titled :guilabel:`<Agent> is waiting for a decision` or :guilabel:`<Agent>: a task failed` (:guilabel:`<Agent> on <computer> …` for other computers), with a summary of at most 120 characters and no details, commands or paths. Requests of ANet One's own sessions are signalled by the conversation itself. Clicking the notification opens the session or task in :guilabel:`Tasks`.
 
 .. _72-what-each-device-may-allow:
 
@@ -636,6 +654,11 @@ The models of ANet One's own conversations are configured in :menuselection:`Set
       - See 2.3 and 7.1; on by default
    - 
 
+      - :menuselection:`Settings --> General`
+      - :guilabel:`Conversation log storage`
+      - See 4.6; 100 MB by default; :guilabel:`Off` stores nothing
+   - 
+
       - :menuselection:`Settings --> Security and control`
       - :guilabel:`Risk classification`
       - When on, requests of ANet One's agent sent through ANet Inbox for destructive, outbound or privileged commands are rated high risk and need a second confirmation on devices; when off, they are at most medium risk. Claude Code's requests are classified by ANet Inbox and are not affected.
@@ -690,7 +713,7 @@ The models of ANet One's own conversations are configured in :menuselection:`Set
       - Pairing runs through the hub. In :menuselection:`Services --> Offer on ANet`, check that :guilabel:`Node` is :guilabel:`Running, registered`, otherwise select :guilabel:`Set up and go online`; check in ANet Hi that the phone is connected to the hub; then select :guilabel:`Create pairing code` again or run ``anet-inbox pair`` again.
    - 
 
-      - No content in :guilabel:`Conversation`
+      - No conversation in a session
       - :guilabel:`The compact transcript is off in ANet Inbox on ….` appears, or tool rows show :guilabel:`Output not shared`
       - On the session's computer, run ``anet-inbox policy set transcripts compact``, and for tool output also ``anet-inbox policy set transcripts_tool_output true``. If :guilabel:`ANet Inbox on … does not provide transcripts.` appears, upgrade that computer's ANet Inbox to 0.3.2.
    - 
@@ -719,7 +742,7 @@ Features and versions
 
       - Component installation and state
       - :menuselection:`ANet --> Components`
-      - ANet One 4.8.2 carries ANet Inbox 0.3.2 and local core 0.3.3; the local core runs on macOS only
+      - ANet One 4.9.0 carries ANet Inbox 0.3.2 and local core 0.3.3; the local core runs on macOS only
    - 
 
       - Agent connections
@@ -748,7 +771,7 @@ Features and versions
    - 
 
       - Tasks, routing of ANet One sessions, routing policy
-      - :menuselection:`Overview --> Tasks`; :menuselection:`ANet --> Routing`
+      - :guilabel:`Tasks`; :menuselection:`ANet --> Routing`
       - ANet Inbox 0.2.0 or later
    - 
 
@@ -758,18 +781,23 @@ Features and versions
    - 
 
       - Claude Code sessions, :guilabel:`Allow for this session`
-      - :menuselection:`Overview --> Tasks`
+      - :guilabel:`Tasks`
       - ANet Inbox 0.3.2 or later on the session's computer
    - 
 
       - Conversation (compact transcript), continuing sessions
-      - Session view, :guilabel:`Conversation`, :guilabel:`Continue on …`
+      - Session view in :guilabel:`Tasks`, :guilabel:`Continue on …`
       - As above, with ``transcripts`` set to ``compact`` and ``resume`` set to ``true``
    - 
 
       - Other computers, collaborators
       - :menuselection:`ANet --> Computers`, :guilabel:`Collaborators`
       - ANet Inbox 0.3.0 or later on both sides; anet node 0.3.9 or later
+   - 
+
+      - Conversation log storage
+      - :menuselection:`Settings --> General --> Conversation log storage`
+      - ANet One 4.9.0; transcripts shared by the computer's ANet Inbox
    - 
 
       - Silent card requests and voice answers
