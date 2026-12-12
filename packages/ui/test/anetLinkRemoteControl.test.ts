@@ -44,6 +44,8 @@ describe("requests on a remote-control surface", () => {
       actions: [{ kind: "deny", choice: 1 }],
       outcome: null,
       allowElsewhere: true,
+      lowRiskOnly: false,
+      peer: false,
     });
   });
 

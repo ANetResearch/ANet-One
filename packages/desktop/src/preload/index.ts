@@ -32,6 +32,10 @@ import type {
   PromptCatalogView,
   RestorePromptOverridesResult,
   SavePromptOverrideResult,
+  PromptExportResult,
+  PromptImportApplyEntry,
+  PromptImportApplyResult,
+  PromptImportOpenResult,
   BindRemoteWorkspaceSessionContextIpcResult,
   BrowserViewOperationPayload,
   BrowserGuestAttachResult,
@@ -809,6 +813,14 @@ contextBridge.exposeInMainWorld("anetone", {
     ipcRenderer.invoke(PlatformChannels.PromptOverridesRestore, { id }),
   promptOverridesRestoreAll: (): Promise<RestorePromptOverridesResult> =>
     ipcRenderer.invoke(PlatformChannels.PromptOverridesRestoreAll),
+  promptOverridesExport: (ids: readonly string[]): Promise<PromptExportResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesExport, { ids }),
+  promptOverridesImportOpen: (): Promise<PromptImportOpenResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesImportOpen),
+  promptOverridesImportApply: (
+    entries: readonly PromptImportApplyEntry[],
+  ): Promise<PromptImportApplyResult> =>
+    ipcRenderer.invoke(PlatformChannels.PromptOverridesImportApply, { entries }),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),

@@ -1,15 +1,15 @@
 import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
+import type { IANetAgentConnectionOperations } from "./agentConnectionContract.js";
+export type * from "./agentConnectionContract.js";
 
 /**
- * ANet 组件服务合同（specs/anet-components.md）。
- *
- * ANet One 随包携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。
- * anet 与 ANet Inbox 由桌面本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、
- * 修复、卸载。本机核心是 ANet One 的内置部分：留在 ANet One 的应用程序包内，由 launchd 按本人的
- * LaunchAgent 在后台运行，不安装到 /Applications；分区可启动、停止、重新启动它。
- * 已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只持久化三项本人选择
- * （自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
+ * ANet 组件服务合同（specs/anet-components.md；Agent 连接见 agentConnectionContract.ts）。ANet One 随包
+ * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。anet 与 ANet Inbox 由桌面
+ * 本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。本机核心是 ANet One
+ * 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，不安装到 /Applications；
+ * 分区可启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只
+ * 持久化三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
  */
 
 /** 组件标识，也是 manifest 中的 id。anet-local 为本机核心（内置，不可安装或卸载）。 */
@@ -261,7 +261,7 @@ export interface ANetCoreActionResult {
   readonly core: ANetCoreStatus;
 }
 
-export interface IANetComponentsService {
+export interface IANetComponentsService extends IANetAgentConnectionOperations {
   /** 读取 manifest、已安装版本与运行状态；只读，不改变任何东西。 */
   getStatus(): Promise<ANetComponentsStatus>;
   /** 只读内存中的活动，供首次启动提示轮询。 */

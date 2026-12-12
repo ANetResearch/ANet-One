@@ -51,9 +51,15 @@ restriction does not depend on the phone:
   ``records``, :doc:`control`), so the settings file is not written;
 * prompt overrides are read and written only by the Electron main process,
   through channels of the desktop window's preload bridge
-  (``anet-one:prompt-overrides-list``, ``-save``, ``-restore`` and
-  ``-restore-all``). The phone talks to the Host over its allowlisted
-  service channels, none of which reads or writes override files.
+  (``anet-one:prompt-overrides-list``, ``-save``, ``-restore``,
+  ``-restore-all``, ``-export``, ``-import-open`` and ``-import-apply``).
+  The phone talks to the Host over its allowlisted service channels, none of
+  which reads, writes, exports or imports override files;
+* the main process refuses export and import (`Exporting and importing`_)
+  unless the request comes from the main frame of a desktop window (result
+  code ``not-desktop``) and developer mode is on (``developer-mode-off``,
+  read from the settings at each request). A phone therefore can neither
+  export nor import prompts.
 
 An agent that a phone drives is still bound by Configuration protection: a
 change it makes under the configuration directory, override files included,
@@ -77,6 +83,9 @@ Selecting a prompt shows:
   as a diff, and a tab with the default text;
 * the actions *Save*, *Discard changes* and *Restore default* (which asks
   for confirmation).
+
+Above the list, *Export* and *Import* write the modified prompts to a file
+and apply prompts from such a file (`Exporting and importing`_).
 
 *Save* checks the placeholders, writes the override file and confirms in
 place that the change applies from the next request. Saving text identical to
@@ -126,7 +135,8 @@ The page also keeps that default text in
 ``prompts/.defaults/<id>.md`` for the three-way comparison. A file written by
 hand without the header is accepted: its whole content is the override, and
 the page marks it *Overridden, base not recorded*. Files whose name is not the
-id of a known prompt are ignored, as are files larger than 1 MiB.
+id of a known prompt are ignored, as are files larger than 1 MiB; the page
+does not save an override whose file, header included, would be larger.
 
 The ``prompts`` folder is inside the location covered by Configuration
 protection, so an agent's change there asks for approval while that
@@ -216,6 +226,219 @@ earlier default* and opens it on the *Three-way comparison* tab, which shows:
 Keeping the override, merging the changes into it, or restoring the default
 is left to the user. Saving the override again records the current default as
 its new base.
+
+Exporting and importing
+=======================
+
+*Export* and *Import* on the Prompts page move prompt overrides between
+computers, or keep a copy of them, as one JSON file (`The exchange file`_).
+Both are available only in the desktop application while developer mode is
+on; the Electron main process shows the system save and open dialogs itself,
+so the window never names a path, and it refuses both otherwise
+(`Mobile remote control`_).
+
+Export
+------
+
+*Export* writes the user's modifications only, never the full set of prompts.
+A prompt is offered when it has an override file, the override is applied
+(its placeholders match the prompt), and its text differs from the current
+default. Overrides that are not applied are left out, and the export dialog
+states how many. When no prompt is offered, *Export* is disabled and the page
+states that export is available when at least one prompt differs from its
+default.
+
+The export dialog lists the offered prompts, each with a check box, all
+selected; *Select all* and *Clear selection* change the selection. An entry
+whose override was saved against an earlier default, or whose file has no
+header, carries the same state label as in the list of the page. *Export*
+opens the system save dialog with the suggested name
+``anet-one-prompt-overrides-YYYY-MM-DD.json`` (the local date). The main
+process checks the selection again with the same rule and writes the file in
+one step (a temporary file in the same folder, then a rename), readable only
+by the user account (mode 0600 where the file system supports it). Nothing
+else is written. Cancelling the save dialog leaves the export dialog open.
+
+Each exported entry identifies the default its override was written
+against, with the hash in the header of the override file. An override saved
+against an earlier default keeps that earlier hash, and an override file
+without a header is exported without a hash.
+
+Import
+------
+
+*Import* opens the system open dialog. The main process reads the chosen file
+as untrusted input (`Limits`_). A file that breaks a rule is refused as a
+whole, and a dialog states the reason, for example the member that is not
+valid. Reading and reviewing a file writes nothing.
+
+A file that passes opens the review dialog. The dialog states that imported
+prompts change what the agents are told and can remove their safeguards, and
+that only files from a trusted source should be applied: the risks of
+developer mode (`Risks`_) apply to imported text as to text typed on the
+page. It names the file and, when the file states them, the version of ANet
+One that wrote it and the time of the export. Every entry of the file is
+listed in file order, with the title and id of the prompt in this version and
+one of these states:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 54 20
+
+   * - State
+     - Meaning
+     - Selection
+   * - Changes the current prompt
+     - The text is valid and differs from the saved text.
+     - Selected
+   * - Equals the default
+     - The text equals the current default. Applying it removes the override,
+       as saving the default text on the page does.
+     - Selected
+   * - Written for a different default
+     - ``baseDefaultSha256`` differs from the SHA-256 of the current default:
+       the text was written against the default of another version.
+     - Not selected
+   * - Same as the current text
+     - The saved text already equals the entry. There is nothing to apply.
+     - Cannot be selected
+   * - Unknown id
+     - No prompt of this version has the id.
+     - Cannot be selected
+   * - Duplicate id
+     - The file has more than one entry with this id. Every such entry is
+       refused, since the intended text is ambiguous.
+     - Cannot be selected
+   * - Placeholders invalid
+     - The text lacks a placeholder of the prompt or contains another
+       ``{{name}}`` (`Placeholders`_). The missing and unknown placeholders
+       are named.
+     - Cannot be selected
+
+The states are decided in this order: unknown id, duplicate id, placeholders,
+same as the saved text, equal to the default, written for a different
+default, change. The saved text is the override when one is saved, else the
+default.
+
+*Compare* beside an entry that can be selected shows the saved text compared
+with the imported text. For an entry written for a different default it also
+shows the three-way comparison of `When the default changes`_, with the
+imported text in place of the override. The two comparisons with the earlier
+default are shown when this computer kept that default beside an override
+saved against it; otherwise only the current default and the imported text
+are compared.
+
+*Apply selected* sends the selected entries to the main process, which saves
+each of them through the same store as *Save* on the page: it checks the id
+against the registry and the placeholders again, writes the override file
+and its kept default atomically, and records the current default as the base
+of the new override. The entries are saved one after the other; an entry that
+fails leaves its prompt as it was and does not stop the others. The dialog
+then states how many overrides were saved, how many were removed because the
+imported text equals the default, and each entry that could not be applied,
+with the reason. Prompts that were not selected are not changed. As with any
+saved override, the imported text applies from the next model request
+(`How an override takes effect`_).
+
+The exchange file
+-----------------
+
+An exchange file is one JSON document in UTF-8 (a leading byte order mark is
+accepted). The document is an object with these members:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Member
+     - Rule
+   * - ``format`` (string)
+     - Required. Exactly ``anet-one-prompt-overrides``.
+   * - ``version`` (integer)
+     - Required. ``1``. A later version is refused with its number.
+   * - ``application`` (string)
+     - Optional, informational: the version of ANet One that wrote the file.
+       At most 200 characters.
+   * - ``exported`` (string)
+     - Optional, informational: the time of the export, ISO 8601 in UTC. At
+       most 200 characters.
+   * - ``prompts`` (array)
+     - Required. One object per prompt: at least one, and at most as many as
+       the registry has prompts.
+
+Each object of ``prompts`` has these members:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Member
+     - Rule
+   * - ``id`` (string)
+     - Required. The registry id of the prompt, as shown on the page and in
+       the `Prompt inventory`_. At most 128 characters.
+   * - ``title`` (string)
+     - Optional, informational: the title of the prompt in the version that
+       wrote the file. The review shows the title of this version instead.
+       At most 200 characters.
+   * - ``baseDefaultSha256`` (string)
+     - Optional. The SHA-256 of the default text the override was written
+       against (the text of the *Default text* tab, encoded in UTF-8), as 64
+       lowercase hexadecimal digits. When it is absent, the entry is treated
+       as written against the current default.
+   * - ``text`` (string)
+     - Required. The override text, exactly as it is to be used, with its
+       placeholders written ``{{name}}``. ``\r\n`` is read as ``\n``. At
+       most 1 MiB in UTF-8.
+
+No other member is allowed, in the document or in an entry. Export writes
+the members in the order of these tables, indented by two spaces, with a
+final newline. A file written by hand needs only ``format``, ``version`` and
+``prompts`` with ``id`` and ``text``. An example with one exported entry and
+one entry written by hand:
+
+.. code-block:: json
+
+    {
+      "format": "anet-one-prompt-overrides",
+      "version": 1,
+      "application": "4.8.0",
+      "exported": "2026-12-12T09:30:00.000Z",
+      "prompts": [
+        {
+          "id": "utility.title.language",
+          "title": "Session title: reply language",
+          "baseDefaultSha256": "fba14a73f08561d6c4494314c13e576cf5776794860a22603502ad0fc3ca97e8",
+          "text": "- Write the title in {{language}}. Use at most eight words."
+        },
+        {
+          "id": "command.skill.request",
+          "text": "Request of the user:\n{{task}}"
+        }
+      ]
+    }
+
+Limits
+------
+
+The main process refuses a file before the review when:
+
+* the chosen item is not a regular file, or cannot be read;
+* it is larger than 2 MiB (checked before reading and again while reading);
+* it is not valid UTF-8 or not valid JSON;
+* ``format`` is not ``anet-one-prompt-overrides`` (the file is not an
+  export);
+* ``version`` is a later version, or is not a positive integer;
+* a member is missing, has the wrong type, exceeds its length or is not
+  documented; the message names the member, for example ``prompts[2].text``;
+* ``prompts`` is empty or has more entries than the registry has prompts.
+
+Ids are compared with the registry and are never used to build a path: an id
+such as ``../x`` is unknown, and only a registry entry's own id names an
+override file. When the entries are applied, the main process repeats the
+checks of the review; an unknown or repeated id, placeholders that do not
+match, or a text that would make the override file larger than 1 MiB fails
+for that entry only.
 
 Risks
 =====

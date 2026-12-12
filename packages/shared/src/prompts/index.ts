@@ -12,6 +12,7 @@ import { PLATFORM_PROMPTS } from "./catalog/platform/index.js";
 
 export * from "./registry.js";
 export * from "./overrideFile.js";
+export * from "./exchange.js";
 export * from "./catalog/agent/index.js";
 export * from "./catalog/tool/index.js";
 export * from "./catalog/platform/index.js";

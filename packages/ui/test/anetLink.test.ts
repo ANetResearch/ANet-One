@@ -57,6 +57,13 @@ function ask(overrides: Partial<ANetInboxAsk> = {}): ANetInboxAsk {
     detail: null,
     preview: null,
     verdict: null,
+    scopes: [],
+    form: null,
+    free: 0,
+    multi: null,
+    questions: [],
+    taskId: null,
+    src: null,
     ...overrides,
   };
 }
@@ -76,6 +83,7 @@ function message(overrides: Partial<ANetInboxMessage> & { id: string }): ANetInb
     thread: null,
     replyTo: null,
     progress: null,
+    priority: null,
     ...overrides,
   };
 }
@@ -209,6 +217,8 @@ describe("pending approvals", () => {
       ],
       outcome: null,
       allowElsewhere: false,
+      lowRiskOnly: false,
+      peer: false,
     });
   });
 
@@ -305,7 +315,7 @@ describe("pending approvals", () => {
 });
 
 describe("conversations", () => {
-  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office" };
+  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office", peer: false };
 
   it("groups local messages by thread and adds one conversation per upstream Inbox", () => {
     const conversations = buildConversations({

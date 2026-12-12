@@ -1,0 +1,2929 @@
+Subject: Collaborators with grants
+
+A Collaborators tab lists the collaborator grants of ANet Inbox 0.3.0:
+each with the collaborator's name and computer AID, its threads, its
+permissions and its state (in force until, expired on, revoked on, told
+in words). Grants in force come first; "Show all" adds expired and revoked
+ones. Revoke asks for confirmation that states what ends: the threads, the
+deliveries still waiting, and the computer's place on the node allow list.
+
+Add a collaborator opens a form for one AID, a name, 1 to 16 threads, the
+permissions (view, answer, message, submit, each explained) and a duration
+of 1, 7, 14 or 30 days. The form applies ANet Inbox's rules as the owner
+types: AID format, not this computer's node nor a device of the owner's
+group, a name after cleaning, thread names one by one (no patterns), at
+least one permission, and 1 to 30 days; max_risk is always 0. The Host
+service applies the same rules (grantRequestProblems) with this
+computer's status before sending, and the Inbox's own refusals are shown
+by reason (bad_grant, node_unavailable, node_refused, unknown_request) with
+its explanation. The tab also shows what the collaborator does on their
+side: Add a computer in ANet One, or anet-inbox upstreams add with this
+computer's AID and a safely quoted name.
+
+The Host service gains listGrants (collaborator grants only; scope grants
+of answers are left out), createGrant and revokeGrant on /v1/grants.
+
+Mobile remote control: the list is shown read-only; creating and revoking
+are refused by the Host with remote_read_only without reaching the Inbox,
+because they decide who may use this computer's agents.
+
+Compatibility: ANet Inbox 0.2.0 has GET /v1/grants for scope grants only
+and no mirror; the tab states that the installed Inbox does not offer
+collaborators, and a create (405) reports unsupported.
+
+Tests: the fake Inbox serves GET /v1/grants with and without all=1 (peer,
+scope, expired and revoked rows as store.Grant encodes them), POST
+/v1/grants and /v1/grants/revoke, and 0.2.0's 405; covered are listing and
+states, request cleaning, every local rule without contacting the Inbox,
+refusal mapping, revoke, 0.2.0 and the phone's refusals. Domain tests cover
+the form, its field mapping, the collaborator command quoting, ordering
+and copy for every problem, permission, duration and refusal.
+
+
+
+Files: 21 modified, 5 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-inbox/anetInboxService.ts b/packages/services/src/anet-inbox/anetInboxService.ts
+index 4253713f..93a2691d 100644
+--- a/packages/services/src/anet-inbox/anetInboxService.ts
++++ b/packages/services/src/anet-inbox/anetInboxService.ts
+@@ -42,6 +42,7 @@ import {
+ } from "./inboxMapping.js";
+ import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
+ import type { WirePanel, WirePanelItem } from "./inboxWire.js";
++import { createGrantOperations } from "./grantOperations.js";
+ import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
+ import { delayUnlessAborted } from "./routerSupport.js";
+ import {
+@@ -636,6 +637,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+     },
+     ...createComputerOperations(withInbox),
+     ...createRemoteTaskOperations(withInbox),
++    ...createGrantOperations(withInbox),
+     onDidChangePanel: panelChanges.event,
+     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
+     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
+diff --git a/packages/services/src/anet-inbox/contract.ts b/packages/services/src/anet-inbox/contract.ts
+index 6d56a8ce..32eb06b6 100644
+--- a/packages/services/src/anet-inbox/contract.ts
++++ b/packages/services/src/anet-inbox/contract.ts
+@@ -10,6 +10,7 @@ import { createServiceDescriptor } from "../descriptors.js";
+  * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
+  */
+ 
++import type { IANetInboxGrantOperations } from "./grantContract.js";
+ import type {
+   IANetInboxComputerOperations,
+   IANetInboxRemoteTaskOperations,
+@@ -72,6 +73,21 @@ export {
+   type IANetInboxComputerOperations,
+   type IANetInboxRemoteTaskOperations,
+ } from "./remoteContract.js";
++export {
++  ANET_INBOX_GRANT_DEFAULT_DAYS,
++  ANET_INBOX_GRANT_MAX_DAYS,
++  ANET_INBOX_GRANT_MAX_THREADS,
++  ANET_INBOX_PEER_MAYS,
++  grantRequestProblems,
++  type ANetInboxGrant,
++  type ANetInboxGrantBody,
++  type ANetInboxGrantProblem,
++  type ANetInboxGrantRequest,
++  type ANetInboxGrantResult,
++  type ANetInboxGrantRevokeResult,
++  type ANetInboxPeerMay,
++  type IANetInboxGrantOperations,
++} from "./grantContract.js";
+ export {
+   ANET_ROUTING_CLASSES,
+   type ANetInboxAskOutcome,
+@@ -100,10 +116,14 @@ export {
+ /**
+  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
+  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
+- * （remoteContract.ts）。
++ * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）。
+  */
+ export interface IANetInboxService
+-  extends IANetInboxTaskOperations, IANetInboxComputerOperations, IANetInboxRemoteTaskOperations {
++  extends
++    IANetInboxTaskOperations,
++    IANetInboxComputerOperations,
++    IANetInboxRemoteTaskOperations,
++    IANetInboxGrantOperations {
+   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
+   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
+   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
+diff --git a/packages/services/src/anet-inbox/grantContract.ts b/packages/services/src/anet-inbox/grantContract.ts
+new file mode 100644
+index 00000000..080d7135
+--- /dev/null
++++ b/packages/services/src/anet-inbox/grantContract.ts
+@@ -0,0 +1,176 @@
++import { clipUtf8, cleanInboxName, isInboxAid, isThreadName } from "./remoteContract.js";
++import type { ANetInboxReply } from "./types.js";
++
++/**
++ * 协作授权（ANet Inbox 0.3.0，core/peer.go）：允许另一个人的电脑在本机指定的线程中查看任务、
++ * 回答低风险请求（只一次）、给任务发消息或提交新任务。授权只能在本机上创建；规则与 Inbox 相同，
++ * 界面与服务在发送前检查，Inbox 仍会再检查一次。
++ */
++
++/** 授权可给的权限。 */
++export const ANET_INBOX_PEER_MAYS = ["view", "answer", "message", "submit"] as const;
++export type ANetInboxPeerMay = (typeof ANET_INBOX_PEER_MAYS)[number];
++
++/** 授权的上限：至多 30 天、缺省 7 天、1–16 个线程；协作者只能允许风险 0。 */
++export const ANET_INBOX_GRANT_MAX_DAYS = 30;
++export const ANET_INBOX_GRANT_DEFAULT_DAYS = 7;
++export const ANET_INBOX_GRANT_MAX_THREADS = 16;
++const LABEL_MAX_BYTES = 32;
++const DAY_SECONDS = 86_400;
++
++/** 一个协作授权（store.Grant 的 peer 类）。 */
++export interface ANetInboxGrant {
++  readonly id: string;
++  /** 协作者电脑的节点 AID。 */
++  readonly aid: string;
++  readonly label: string;
++  readonly threads: readonly string[];
++  readonly may: readonly string[];
++  /** 到期时间，Unix 秒。 */
++  readonly until: number;
++  readonly created: number;
++  /** 撤销时间；未撤销为 null。 */
++  readonly revoked: number | null;
++  /** active：有效；expired：已到期；revoked：已撤销。 */
++  readonly state: "active" | "expired" | "revoked";
++}
++
++export interface ANetInboxGrantRequest {
++  readonly aid: string;
++  readonly label: string;
++  readonly threads: readonly string[];
++  readonly may: readonly string[];
++  /** 1–30 天；与 until 二选一，都不给时为 7 天。 */
++  readonly days?: number;
++  /** 到期时间（Unix 秒），在此后 30 天之内。 */
++  readonly until?: number;
++}
++
++/** 请求不合 Inbox 规则之处；thread 给出不合格的线程名。 */
++export type ANetInboxGrantProblem =
++  | { readonly kind: "aid" }
++  | { readonly kind: "aid_own" }
++  | { readonly kind: "aid_device" }
++  | { readonly kind: "label" }
++  | { readonly kind: "thread"; readonly thread: string }
++  | { readonly kind: "threads" }
++  | { readonly kind: "may" }
++  | { readonly kind: "duration" };
++
++/** 发送给 Inbox 的请求（已整理：去空白、去重、名称清理与截断）。 */
++export interface ANetInboxGrantBody {
++  readonly aid: string;
++  readonly label: string;
++  readonly threads: string[];
++  readonly may: string[];
++  readonly max_risk: 0;
++  readonly days?: number;
++  readonly until?: number;
++}
++
++/**
++ * 按 Inbox 的规则检查授权请求（GrantPeer）：AID 格式，不是本机节点、不是本人设备组的设备；
++ * 名称清理后非空（至多 32 字节）；1–16 个线程名，各为 1–32 个 [A-Za-z0-9._:-]（不是模式）；
++ * 权限为 view、answer、message、submit 的非空子集；期限为 1–30 天或此后 30 天内的时间，不能都给。
++ * 没有问题时 body 为整理后的请求。
++ */
++export function grantRequestProblems(
++  request: ANetInboxGrantRequest,
++  context: {
++    readonly nowSeconds: number;
++    readonly ownAid?: string | null;
++    readonly deviceAids?: readonly string[];
++  },
++): {
++  readonly problems: readonly ANetInboxGrantProblem[];
++  readonly body: ANetInboxGrantBody | null;
++} {
++  const problems: ANetInboxGrantProblem[] = [];
++  const aid = typeof request?.aid === "string" ? request.aid.trim() : "";
++  if (!isInboxAid(aid)) problems.push({ kind: "aid" });
++  else if (context.ownAid && aid === context.ownAid) problems.push({ kind: "aid_own" });
++  else if (context.deviceAids?.includes(aid)) problems.push({ kind: "aid_device" });
++  const label =
++    typeof request?.label === "string"
++      ? clipUtf8(cleanInboxName(request.label), LABEL_MAX_BYTES)
++      : "";
++  if (label === "") problems.push({ kind: "label" });
++  const threads: string[] = [];
++  for (const raw of Array.isArray(request?.threads) ? request.threads : []) {
++    const thread = typeof raw === "string" ? raw.trim() : "";
++    if (!isThreadName(thread)) {
++      problems.push({ kind: "thread", thread: typeof raw === "string" ? raw : "" });
++      continue;
++    }
++    if (!threads.includes(thread)) threads.push(thread);
++  }
++  if (threads.length === 0 || threads.length > ANET_INBOX_GRANT_MAX_THREADS) {
++    if (!problems.some((problem) => problem.kind === "thread")) problems.push({ kind: "threads" });
++  }
++  const may: string[] = [];
++  let mayValid = Array.isArray(request?.may);
++  for (const raw of mayValid ? request.may : []) {
++    const entry = typeof raw === "string" ? raw.trim() : "";
++    if (!(ANET_INBOX_PEER_MAYS as readonly string[]).includes(entry)) mayValid = false;
++    else if (!may.includes(entry)) may.push(entry);
++  }
++  if (!mayValid || may.length === 0) problems.push({ kind: "may" });
++  const { days, until } = request ?? {};
++  let duration: { days?: number; until?: number } | null = null;
++  if (days !== undefined && until !== undefined) duration = null;
++  else if (until !== undefined) {
++    duration =
++      Number.isInteger(until) &&
++      until > context.nowSeconds &&
++      until <= context.nowSeconds + ANET_INBOX_GRANT_MAX_DAYS * DAY_SECONDS
++        ? { until }
++        : null;
++  } else {
++    const value = days ?? ANET_INBOX_GRANT_DEFAULT_DAYS;
++    duration =
++      Number.isInteger(value) && value >= 1 && value <= ANET_INBOX_GRANT_MAX_DAYS
++        ? { days: value }
++        : null;
++  }
++  if (duration === null) problems.push({ kind: "duration" });
++  return {
++    problems,
++    body:
++      problems.length === 0 && duration
++        ? { aid, label, threads, may, max_risk: 0, ...duration }
++        : null,
++  };
++}
++
++/** 创建授权的结果：已创建，或被拒绝（本机检查的问题，或 Inbox 的原因）。 */
++export interface ANetInboxGrantResult {
++  readonly outcome: "created" | "refused";
++  /** bad_grant、node_unavailable、node_refused、unsupported、remote_read_only 等。 */
++  readonly reason: string | null;
++  /** Inbox 对原因的说明（英文），只用于显示。 */
++  readonly detail: string | null;
++  readonly problems: readonly ANetInboxGrantProblem[];
++  readonly grant: ANetInboxGrant | null;
++}
++
++export interface ANetInboxGrantRevokeResult {
++  readonly outcome: "revoked" | "refused";
++  /** unknown_request（不在有效期内）、unsupported、remote_read_only 等。 */
++  readonly reason: string | null;
++}
++
++/** 协作授权：列表、创建与撤销（Inbox 0.3.0 起）。 */
++export interface IANetInboxGrantOperations {
++  /** 协作授权，新的在前；all 为 true 时含已到期与已撤销的。Inbox 不提供时 supported 为 false。 */
++  listGrants(request: {
++    readonly all: boolean;
++  }): Promise<
++    ANetInboxReply<{ readonly supported: boolean; readonly grants: readonly ANetInboxGrant[] }>
++  >;
++  createGrant(
++    request: ANetInboxGrantRequest,
++  ): Promise<ANetInboxReply<{ readonly result: ANetInboxGrantResult }>>;
++  revokeGrant(request: {
++    readonly id: string;
++  }): Promise<ANetInboxReply<{ readonly result: ANetInboxGrantRevokeResult }>>;
++}
+diff --git a/packages/services/src/anet-inbox/grantOperations.ts b/packages/services/src/anet-inbox/grantOperations.ts
+new file mode 100644
+index 00000000..3e600726
+--- /dev/null
++++ b/packages/services/src/anet-inbox/grantOperations.ts
+@@ -0,0 +1,132 @@
++import {
++  grantRequestProblems,
++  type ANetInboxGrant,
++  type ANetInboxGrantRequest,
++  type ANetInboxGrantResult,
++  type ANetInboxGrantRevokeResult,
++  type IANetInboxGrantOperations,
++} from "./grantContract.js";
++import type { ANetInboxApiError } from "./inboxClient.js";
++import type { WireGrant } from "./remoteWire.js";
++import {
++  checkId,
++  invalidRequest,
++  isRefusal,
++  isUnsupported,
++  MAX_ID_LENGTH,
++  type WithInbox,
++} from "./serviceSupport.js";
++
++function reasonOf(error: ANetInboxApiError): { reason: string; detail: string | null } {
++  if (isUnsupported(error)) return { reason: "unsupported", detail: null };
++  return { reason: error.code, detail: error.detail || null };
++}
++
++/** store.Grant（peer）到合同；state 按 Inbox 的 InForce 判断。 */
++export function mapGrant(grant: WireGrant, nowSeconds: number): ANetInboxGrant {
++  const until = grant.until ?? 0;
++  const revoked = grant.revoked && grant.revoked > 0 ? grant.revoked : null;
++  return {
++    id: grant.id,
++    aid: grant.aid ?? "",
++    label: grant.label || grant.aid || grant.id,
++    threads: grant.threads ?? [],
++    may: grant.may ?? [],
++    until,
++    created: grant.created,
++    revoked,
++    state: revoked !== null ? "revoked" : until !== 0 && until <= nowSeconds ? "expired" : "active",
++  };
++}
++
++const nowSeconds = () => Math.floor(Date.now() / 1000);
++
++/**
++ * 协作授权（specs/anet-inbox-link.md「Collaborators」）。列表只列 peer 类授权（回答创建的范围授权
++ * 不在其中）。Inbox 0.2.0 有 GET /v1/grants 而没有协作授权：以其他电脑的镜像（0.3.0 起）是否存在
++ * 判断，不提供时 supported 为 false；POST /v1/grants 在 0.2.0 上为 405，结果为 unsupported。
++ */
++export function createGrantOperations(withInbox: WithInbox): IANetInboxGrantOperations {
++  return {
++    listGrants: async (request) => {
++      const all = request?.all === true;
++      return withInbox(async (client) => {
++        try {
++          const [grants] = await Promise.all([
++            client.grants(all),
++            client.upstreamTasks({ state: "open", limit: 1 }),
++          ]);
++          const now = nowSeconds();
++          return {
++            supported: true,
++            grants: grants
++              .filter((grant) => grant.kind === "peer")
++              .map((grant) => mapGrant(grant, now)),
++          };
++        } catch (error) {
++          if (isUnsupported(error)) return { supported: false, grants: [] };
++          throw error;
++        }
++      });
++    },
++    createGrant: async (request: ANetInboxGrantRequest) => {
++      if (request === null || typeof request !== "object") throw invalidRequest("request");
++      return withInbox(async (client) => {
++        // 本机节点与本人设备组的设备不需要授权；Inbox 同样拒绝。
++        const status = await client.status();
++        const { problems, body } = grantRequestProblems(request, {
++          nowSeconds: nowSeconds(),
++          ownAid: status.aid,
++          deviceAids: status.devices.map((device) => device.aid),
++        });
++        if (!body) {
++          const result: ANetInboxGrantResult = {
++            outcome: "refused",
++            reason: "bad_grant",
++            detail: null,
++            problems,
++            grant: null,
++          };
++          return { result };
++        }
++        try {
++          const grant = mapGrant(await client.createGrant(body), nowSeconds());
++          const result: ANetInboxGrantResult = {
++            outcome: "created",
++            reason: null,
++            detail: null,
++            problems: [],
++            grant,
++          };
++          return { result };
++        } catch (error) {
++          if (!isRefusal(error)) throw error;
++          const result: ANetInboxGrantResult = {
++            outcome: "refused",
++            ...reasonOf(error),
++            problems: [],
++            grant: null,
++          };
++          return { result };
++        }
++      });
++    },
++    revokeGrant: async (request) => {
++      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
++      return withInbox(async (client) => {
++        try {
++          await client.revokeGrant({ id });
++          const result: ANetInboxGrantRevokeResult = { outcome: "revoked", reason: null };
++          return { result };
++        } catch (error) {
++          if (!isRefusal(error)) throw error;
++          const result: ANetInboxGrantRevokeResult = {
++            outcome: "refused",
++            reason: reasonOf(error).reason,
++          };
++          return { result };
++        }
++      });
++    },
++  };
++}
+diff --git a/packages/services/src/anet-inbox/inboxClient.ts b/packages/services/src/anet-inbox/inboxClient.ts
+index 9b55b580..ac287b0e 100644
+--- a/packages/services/src/anet-inbox/inboxClient.ts
++++ b/packages/services/src/anet-inbox/inboxClient.ts
+@@ -31,7 +31,10 @@ import {
+   type WireTaskDetail,
+   type WireTaskInfo,
+ } from "./inboxWire.js";
++import type { ANetInboxGrantBody } from "./grantContract.js";
+ import {
++  wireGrantSchema,
++  wireGrantsSchema,
+   wireHelloSchema,
+   wireMirrorDetailSchema,
+   wireMirrorTasksSchema,
+@@ -39,6 +42,7 @@ import {
+   wireRefreshedSchema,
+   wireUpstreamEntrySchema,
+   wireUpstreamsSchema,
++  type WireGrant,
+   type WireHello,
+   type WireMirrorDetail,
+   type WireMirrorTask,
+@@ -208,6 +212,12 @@ export interface ANetInboxClient {
+   cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
+   /** POST /v1/upstreams/{aid}/tasks：新任务。 */
+   submitUpstreamTask(aid: string, body: { thread: string; text: string }): Promise<{ id: string }>;
++  /** GET /v1/grants[?all=1]：授权，新的在前（至多 200 个）。 */
++  grants(all: boolean): Promise<WireGrant[]>;
++  /** POST /v1/grants：协作授权；返回创建的授权。 */
++  createGrant(body: ANetInboxGrantBody): Promise<WireGrant>;
++  /** POST /v1/grants/revoke */
++  revokeGrant(body: { id: string }): Promise<void>;
+ }
+ 
+ /** 单次请求的选项：截止时间与中止信号。 */
+@@ -493,5 +503,12 @@ export function createANetInboxClient(options: {
+       ),
+     submitUpstreamTask: (aid, body) =>
+       call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/tasks`, body, wireSentUpstreamSchema),
++    grants: async (all) =>
++      (await call("GET", all ? "/v1/grants?all=1" : "/v1/grants", undefined, wireGrantsSchema))
++        .grants,
++    createGrant: (body) => call("POST", "/v1/grants", body, wireGrantSchema),
++    revokeGrant: async (body) => {
++      await call("POST", "/v1/grants/revoke", body, wireOkSchema);
++    },
+   };
+ }
+diff --git a/packages/services/src/anet-inbox/index.ts b/packages/services/src/anet-inbox/index.ts
+index a0ea55de..f9cf99fe 100644
+--- a/packages/services/src/anet-inbox/index.ts
++++ b/packages/services/src/anet-inbox/index.ts
+@@ -11,6 +11,11 @@ export {
+   isInboxAid,
+   isThreadName,
+   readInboxJoinText,
++  ANET_INBOX_GRANT_DEFAULT_DAYS,
++  ANET_INBOX_GRANT_MAX_DAYS,
++  ANET_INBOX_GRANT_MAX_THREADS,
++  ANET_INBOX_PEER_MAYS,
++  grantRequestProblems,
+ } from "./contract.js";
+ export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
+ export type {
+@@ -20,6 +25,12 @@ export type {
+   ANetInboxComputerRef,
+   ANetInboxJoinText,
+   ANetInboxJoinTextProblem,
++  ANetInboxGrant,
++  ANetInboxGrantProblem,
++  ANetInboxGrantRequest,
++  ANetInboxGrantResult,
++  ANetInboxGrantRevokeResult,
++  ANetInboxPeerMay,
+   ANetInboxPanelChange,
+   ANetInboxRemoteAsk,
+   ANetInboxRemoteSendResult,
+diff --git a/packages/services/src/anet-inbox/remoteControl.ts b/packages/services/src/anet-inbox/remoteControl.ts
+index 80c43ceb..fabb3f07 100644
+--- a/packages/services/src/anet-inbox/remoteControl.ts
++++ b/packages/services/src/anet-inbox/remoteControl.ts
+@@ -22,6 +22,8 @@ import {
+  * - 路由策略只读：修改与恢复缺省由 Host 拒绝，结果为 refused / remote_read_only；
+  * - 其他电脑只读：列表与刷新任务照常转交；加入、添加、检查（向对方声明本机）与移除改变本机与
+  *   另一台电脑的关系，由 Host 拒绝（remote_read_only），不送达 Inbox；
++ * - 协作授权只读：列表照常转交；创建与撤销改变谁能使用本机的 Agent，由 Host 拒绝
++ *   （remote_read_only），不送达 Inbox；
+  * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
+  *   照常转交；面板的变化信号照常转交，供手机即时重读；
+  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
+@@ -119,6 +121,21 @@ export function scopeANetInboxServiceForRemoteControl(
+     cancelRemoteTask: (request) => service.cancelRemoteTask(request),
+     submitRemoteTask: (request) => service.submitRemoteTask(request),
+     onDidChangePanel: service.onDidChangePanel,
++    listGrants: (request) => service.listGrants(request),
++    createGrant: async () => ({
++      state: "connected",
++      result: {
++        outcome: "refused",
++        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
++        detail: null,
++        problems: [],
++        grant: null,
++      },
++    }),
++    revokeGrant: async () => ({
++      state: "connected",
++      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL },
++    }),
+     onDidAnswerPermission: service.onDidAnswerPermission,
+     onDidAnswerInteraction: service.onDidAnswerInteraction,
+     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。
+diff --git a/packages/services/src/anet-inbox/remoteWire.ts b/packages/services/src/anet-inbox/remoteWire.ts
+index c19d7cc7..fa4a6387 100644
+--- a/packages/services/src/anet-inbox/remoteWire.ts
++++ b/packages/services/src/anet-inbox/remoteWire.ts
+@@ -108,3 +108,22 @@ export type WireMirrorDetail = z.output<typeof wireMirrorDetailSchema>;
+ 
+ /** 发往那台电脑的消息、取消与新任务：{id, state: "sent"}。 */
+ export const wireSentUpstreamSchema = z.object({ id: z.string().min(1), state: optionalText });
++
++/** store.Grant：协作授权（kind peer）与回答创建的范围授权（kind scope）。 */
++export const wireGrantSchema = z.object({
++  id: z.string().min(1),
++  kind: z.string(),
++  aid: optionalText,
++  label: optionalText,
++  threads: z.array(z.string()).nullish(),
++  may: z.array(z.string()).nullish(),
++  max_risk: z.number().int().optional(),
++  until: z.number().optional(),
++  created: z.number(),
++  revoked: z.number().optional(),
++  allowed_by_us: z.boolean().optional(),
++});
++export type WireGrant = z.output<typeof wireGrantSchema>;
++
++/** GET /v1/grants[?all=1]。 */
++export const wireGrantsSchema = z.object({ grants: listOf(wireGrantSchema) });
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index 57910b73..0eac5e72 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -269,6 +269,11 @@ export {
+   isInboxAid,
+   isThreadName,
+   readInboxJoinText,
++  ANET_INBOX_GRANT_DEFAULT_DAYS,
++  ANET_INBOX_GRANT_MAX_DAYS,
++  ANET_INBOX_GRANT_MAX_THREADS,
++  ANET_INBOX_PEER_MAYS,
++  grantRequestProblems,
+   scopeANetInboxServiceForRemoteControl,
+ } from "./anet-inbox/index.js";
+ // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
+@@ -342,6 +347,12 @@ export type {
+   ANetInboxComputerRef,
+   ANetInboxJoinText,
+   ANetInboxJoinTextProblem,
++  ANetInboxGrant,
++  ANetInboxGrantProblem,
++  ANetInboxGrantRequest,
++  ANetInboxGrantResult,
++  ANetInboxGrantRevokeResult,
++  ANetInboxPeerMay,
+   ANetInboxPanelChange,
+   ANetInboxRemoteAsk,
+   ANetInboxRemoteSendResult,
+diff --git a/packages/services/test/anetInboxRemote.test.ts b/packages/services/test/anetInboxRemote.test.ts
+index 60a927fb..5a21cae7 100644
+--- a/packages/services/test/anetInboxRemote.test.ts
++++ b/packages/services/test/anetInboxRemote.test.ts
+@@ -30,6 +30,7 @@ const aidOf = (seed: string) => `bafy${seed}${"q".repeat(55)}`.slice(0, 59);
+ const SELF_AID = aidOf("desk");
+ const SERVER_AID = aidOf("buildserver");
+ const ALICE_AID = aidOf("alice");
++const PHONE_AID = aidOf("phone");
+ 
+ const NOW = Math.floor(Date.now() / 1000);
+ 
+@@ -257,6 +258,35 @@ function panelAsk(inbox: string, inboxName: string, id: string, risk: number) {
+   };
+ }
+ 
++const WEEK = 7 * 86_400;
++/** store.Grant rows as GET /v1/grants returns them, newest first. */
++const GRANT_ACTIVE = {
++  id: "g-1",
++  kind: "peer",
++  max_risk: 0,
++  until: NOW + WEEK,
++  by_aid: SELF_AID,
++  by_name: "Desk",
++  aid: ALICE_AID,
++  label: "Alice",
++  threads: ["claude:docs"],
++  may: ["view", "answer"],
++  created: NOW - 3_600,
++  allowed_by_us: true,
++};
++const GRANT_SCOPE = {
++  id: "g-scope",
++  kind: "scope",
++  scope: "task",
++  task_id: "t-1",
++  thread: THREAD,
++  category: "send",
++  max_risk: 1,
++  created: NOW - 4_000,
++};
++const GRANT_EXPIRED = { ...GRANT_ACTIVE, id: "g-0", until: NOW - 10, created: NOW - WEEK - 10 };
++const GRANT_REVOKED = { ...GRANT_ACTIVE, id: "g-r", revoked: NOW - 100, created: NOW - 9_000 };
++
+ type Scripted = { readonly status: number; readonly body: unknown } | "hang";
+ 
+ class FakeInbox {
+@@ -267,6 +297,7 @@ class FakeInbox {
+   mirror: Record<string, unknown>[] = [MIRROR_TASK, MIRROR_TASK_RUNNING];
+   /** Scripted answers by "METHOD path"; the default handlers answer otherwise. */
+   readonly scripted = new Map<string, Scripted>();
++  grants: Record<string, unknown>[] = [GRANT_ACTIVE];
+   panelSeq = 7;
+   panelAsks: Record<string, unknown>[] = [
+     panelAsk(SERVER_AID, "Build server", "a-remote-1", 1),
+@@ -336,7 +367,9 @@ class FakeInbox {
+         contract: "1.1",
+         features: ["ask", "result", "status", "read", "voice", "task", "question", "multi", "pull"],
+         config_writer: false,
+-        devices: [],
++        devices: [
++          { aid: PHONE_AID, kind: "phone", name: "Phone", max_risk: 2, added: NOW - 9_000 },
++        ],
+         pending: [],
+         outbox: {},
+         node_up: true,
+@@ -402,6 +435,22 @@ class FakeInbox {
+       sendJson(res, 200, { id: "p-2", state: "queued" });
+       return;
+     }
++    if (method === "GET" && path === "/v1/grants") {
++      // 0.2.0 lists the scope grants of answers too.
++      const all = query.get("all") === "1";
++      sendJson(res, 200, {
++        grants: all
++          ? [...this.grants, GRANT_SCOPE, GRANT_EXPIRED, GRANT_REVOKED]
++          : [...this.grants.filter((grant) => !grant.revoked), GRANT_SCOPE],
++      });
++      return;
++    }
++    if (this.version === "0.2.0" && path === "/v1/grants") {
++      // Go's ServeMux: a known path with another method is 405.
++      res.writeHead(405, { "content-type": "text/plain; charset=utf-8", allow: "GET, HEAD" });
++      res.end("Method Not Allowed\n");
++      return;
++    }
+     if (this.version === "0.2.0") {
+       // Go's ServeMux: an unknown path is 404 in plain text.
+       notFound(res);
+@@ -473,6 +522,40 @@ class FakeInbox {
+       sendJson(res, 200, { tasks: 2 });
+       return;
+     }
++    if (method === "POST" && path === "/v1/grants") {
++      const grant = {
++        id: "g-2",
++        kind: "peer",
++        max_risk: body.max_risk,
++        until: NOW + Number(body.days ?? 7) * 86_400,
++        by_aid: SELF_AID,
++        by_name: "Desk",
++        aid: body.aid,
++        label: body.label,
++        threads: body.threads,
++        may: body.may,
++        created: NOW,
++        allowed_by_us: true,
++      };
++      this.grants = [grant, ...this.grants];
++      sendJson(res, 200, grant);
++      return;
++    }
++    if (method === "POST" && path === "/v1/grants/revoke") {
++      const grant = this.grants.find((entry) => entry.id === body.id && !entry.revoked);
++      if (!grant) {
++        sendJson(res, 422, {
++          error: "unknown_request",
++          message: `no grant ${String(body.id)} in force`,
++        });
++        return;
++      }
++      this.grants = this.grants.map((entry) =>
++        entry === grant ? { ...entry, revoked: NOW } : entry,
++      );
++      sendJson(res, 200, { ok: true });
++      return;
++    }
+     const detail = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)$/.exec(path);
+     if (method === "GET" && detail) {
+       const id = decodeURIComponent(detail[2]!);
+@@ -1054,6 +1137,152 @@ describe("tasks of other computers", () => {
+   });
+ });
+ 
++describe("collaborators", () => {
++  const REQUEST = {
++    aid: ` ${aidOf("bob")} `,
++    label: "  Bob\tfrom\u0007 the lab ",
++    threads: ["claude:docs", " claude:docs ", "anet-one:firmware"],
++    may: ["view", "message", "view"],
++  };
++
++  it("lists collaborator grants with their state, and every one under all", async () => {
++    await inbox.start();
++    const inboxService = service();
++    const active = connected(await inboxService.listGrants({ all: false }));
++    expect(active).toEqual({
++      state: "connected",
++      supported: true,
++      grants: [
++        {
++          id: "g-1",
++          aid: ALICE_AID,
++          label: "Alice",
++          threads: ["claude:docs"],
++          may: ["view", "answer"],
++          until: NOW + WEEK,
++          created: NOW - 3_600,
++          revoked: null,
++          state: "active",
++        },
++      ],
++    });
++    const all = connected(await inboxService.listGrants({ all: true }));
++    // The scope grants of answers are not collaborators.
++    expect(all.grants.map((grant) => [grant.id, grant.state])).toEqual([
++      ["g-1", "active"],
++      ["g-0", "expired"],
++      ["g-r", "revoked"],
++    ]);
++    expect(inbox.calls("GET", "/v1/grants").map((call) => call.query.get("all"))).toEqual([
++      null,
++      "1",
++    ]);
++  });
++
++  it("creates a grant with the request cleaned as ANet Inbox cleans it", async () => {
++    await inbox.start();
++    const reply = connected(await service().createGrant({ ...REQUEST, days: 14 }));
++    expect(inbox.calls("POST", "/v1/grants")[0]?.body).toEqual({
++      aid: aidOf("bob"),
++      label: "Bob from the lab",
++      threads: ["claude:docs", "anet-one:firmware"],
++      may: ["view", "message"],
++      max_risk: 0,
++      days: 14,
++    });
++    expect(reply.result).toMatchObject({
++      outcome: "created",
++      reason: null,
++      problems: [],
++      grant: { id: "g-2", label: "Bob from the lab", state: "active", until: NOW + 14 * 86_400 },
++    });
++    // Seven days when no duration is given.
++    await service().createGrant(REQUEST);
++    expect(inbox.calls("POST", "/v1/grants")[1]?.body).toMatchObject({ days: 7 });
++  });
++
++  it("refuses a grant that breaks the Inbox's rules before sending it", async () => {
++    await inbox.start();
++    const cases: [Record<string, unknown>, unknown[]][] = [
++      [{ aid: "bafy-short" }, [{ kind: "aid" }]],
++      [{ aid: SELF_AID }, [{ kind: "aid_own" }]],
++      [{ aid: PHONE_AID }, [{ kind: "aid_device" }]],
++      [{ label: " \u0007 " }, [{ kind: "label" }]],
++      [{ threads: [] }, [{ kind: "threads" }]],
++      [{ threads: ["claude:*"] }, [{ kind: "thread", thread: "claude:*" }]],
++      [{ threads: Array.from({ length: 17 }, (_, index) => `t${index}`) }, [{ kind: "threads" }]],
++      [{ may: [] }, [{ kind: "may" }]],
++      [{ may: ["view", "admin"] }, [{ kind: "may" }]],
++      [{ days: 31 }, [{ kind: "duration" }]],
++      [{ days: 0 }, [{ kind: "duration" }]],
++      [{ days: 3, until: NOW + 60 }, [{ kind: "duration" }]],
++      [{ until: NOW + 31 * 86_400 }, [{ kind: "duration" }]],
++      [{ until: NOW - 1 }, [{ kind: "duration" }]],
++    ];
++    for (const [change, problems] of cases) {
++      const reply = connected(await service().createGrant({ ...REQUEST, ...change } as never));
++      expect(reply.result, JSON.stringify(change)).toEqual({
++        outcome: "refused",
++        reason: "bad_grant",
++        detail: null,
++        problems,
++        grant: null,
++      });
++    }
++    expect(inbox.calls("POST", "/v1/grants")).toEqual([]);
++    // A date within the next 30 days is accepted.
++    await service().createGrant({ ...REQUEST, until: NOW + 29 * 86_400 });
++    expect(inbox.calls("POST", "/v1/grants")[0]?.body).toMatchObject({ until: NOW + 29 * 86_400 });
++  });
++
++  it("reports the Inbox's refusals of a grant by reason", async () => {
++    await inbox.start();
++    for (const [error, message] of [
++      ["bad_grant", "the AID is a device of the owner's group, which needs no grant"],
++      ["node_unavailable", "dial unix api.sock: connect: no such file"],
++      ["node_refused", "allow: permission denied"],
++    ]) {
++      inbox.scripted.set("POST /v1/grants", { status: 422, body: { error, message } });
++      expect(connected(await service().createGrant(REQUEST)).result).toEqual({
++        outcome: "refused",
++        reason: error,
++        detail: message,
++        problems: [],
++        grant: null,
++      });
++    }
++  });
++
++  it("revokes a grant in force and reports one that is not", async () => {
++    await inbox.start();
++    const inboxService = service();
++    expect(connected(await inboxService.revokeGrant({ id: "g-1" })).result).toEqual({
++      outcome: "revoked",
++      reason: null,
++    });
++    expect(inbox.calls("POST", "/v1/grants/revoke")[0]?.body).toEqual({ id: "g-1" });
++    expect(connected(await inboxService.revokeGrant({ id: "g-1" })).result).toEqual({
++      outcome: "refused",
++      reason: "unknown_request",
++    });
++    expect(connected(await inboxService.listGrants({ all: false })).grants).toEqual([]);
++  });
++
++  it("states that ANet Inbox 0.2.0 does not offer collaborators", async () => {
++    inbox.version = "0.2.0";
++    await inbox.start();
++    expect(connected(await service().listGrants({ all: true }))).toEqual({
++      state: "connected",
++      supported: false,
++      grants: [],
++    });
++    expect(connected(await service().createGrant(REQUEST)).result).toMatchObject({
++      outcome: "refused",
++      reason: "unsupported",
++    });
++  });
++});
++
+ describe("mobile remote control", () => {
+   it("keeps other computers read-only: list and refresh pass, membership changes are refused", async () => {
+     await inbox.start();
+@@ -1127,6 +1356,30 @@ describe("mobile remote control", () => {
+       id: "a-high",
+       choice: 1,
+     });
++    // Collaborator grants are read-only on the phone.
++    expect(connected(await scoped.listGrants({ all: false })).grants).toHaveLength(1);
++    expect(
++      connected(
++        await scoped.createGrant({
++          aid: aidOf("bob"),
++          label: "Bob",
++          threads: ["claude:docs"],
++          may: ["view"],
++        }),
++      ).result,
++    ).toEqual({
++      outcome: "refused",
++      reason: "remote_read_only",
++      detail: null,
++      problems: [],
++      grant: null,
++    });
++    expect(connected(await scoped.revokeGrant({ id: "g-1" })).result).toEqual({
++      outcome: "refused",
++      reason: "remote_read_only",
++    });
++    expect(inbox.calls("POST", "/v1/grants")).toEqual([]);
++    expect(inbox.calls("POST", "/v1/grants/revoke")).toEqual([]);
+     // The change signal is the Host's, followed on the phone too.
+     expect(scoped.onDidChangePanel).toBeTypeOf("function");
+   });
+diff --git a/packages/ui/src/anet-link/app/useANetCollaborators.ts b/packages/ui/src/anet-link/app/useANetCollaborators.ts
+new file mode 100644
+index 00000000..6232244c
+--- /dev/null
++++ b/packages/ui/src/anet-link/app/useANetCollaborators.ts
+@@ -0,0 +1,124 @@
++import { useCallback, useEffect, useRef, useState } from "react";
++import type {
++  ANetInboxGrant,
++  ANetInboxGrantRequest,
++  ANetInboxGrantResult,
++  ANetInboxGrantRevokeResult,
++  IANetInboxService,
++} from "@anet-one/services";
++import { logger } from "@/logger.js";
++import type { ANetActionResult } from "@/anet-link/app/useANetInbox.js";
++
++/** The grants are a local read of ANet Inbox, read again every 15 seconds while visible. */
++const LIST_INTERVAL_MS = 15_000;
++
++export type ANetCollaboratorsLoad =
++  | { readonly kind: "loading" }
++  | { readonly kind: "offline" }
++  | { readonly kind: "unsupported" }
++  | { readonly kind: "ready"; readonly grants: readonly ANetInboxGrant[] };
++
++export interface ANetCollaboratorsController {
++  readonly load: ANetCollaboratorsLoad;
++  /** Expired and revoked grants are listed too. */
++  readonly showAll: boolean;
++  setShowAll(showAll: boolean): void;
++  /** This computer's node AID and Inbox name, for the collaborator's side. */
++  readonly ownAid: string | null;
++  readonly ownName: string | null;
++  /** The owner's devices, which need no grant. */
++  readonly deviceAids: readonly string[];
++  create(request: ANetInboxGrantRequest): Promise<ANetActionResult<ANetInboxGrantResult>>;
++  revoke(id: string): Promise<ANetActionResult<ANetInboxGrantRevokeResult>>;
++}
++
++function errorText(error: unknown): string {
++  return error instanceof Error ? error.message : String(error);
++}
++
++/**
++ * The Collaborators tab's state (specs/anet-inbox-link.md, "Collaborators"). Reads only while the
++ * tab is visible; ANet One stores nothing. Grants are made and revoked only on this computer.
++ */
++export function useANetCollaborators(
++  service: IANetInboxService,
++  active: boolean,
++): ANetCollaboratorsController {
++  const [load, setLoad] = useState<ANetCollaboratorsLoad>({ kind: "loading" });
++  const [showAll, setShowAll] = useState(false);
++  const [identity, setIdentity] = useState<{ aid: string; name: string } | null>(null);
++  const [deviceAids, setDeviceAids] = useState<readonly string[]>([]);
++  const readFailing = useRef(false);
++
++  const readList = useCallback(async () => {
++    try {
++      const reply = await service.listGrants({ all: showAll });
++      readFailing.current = false;
++      if (reply.state !== "connected") {
++        setLoad({ kind: "offline" });
++        return;
++      }
++      setLoad(reply.supported ? { kind: "ready", grants: reply.grants } : { kind: "unsupported" });
++    } catch (error) {
++      if (!readFailing.current) {
++        logger.warn("[ANet] 读取协作授权失败，下次轮询重试", { error: errorText(error) });
++      }
++      readFailing.current = true;
++    }
++  }, [service, showAll]);
++
++  useEffect(() => {
++    if (!active) return;
++    let disposed = false;
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const run = () => {
++      void readList().then(() => {
++        if (!disposed) timer = setTimeout(run, LIST_INTERVAL_MS);
++      });
++    };
++    run();
++    void Promise.all([service.getStatus(), service.listDevices()])
++      .then(([status, devices]) => {
++        if (disposed) return;
++        if (status.state === "connected") {
++          setIdentity({ aid: status.inbox.aid, name: status.inbox.name });
++        }
++        if (devices.state === "connected") {
++          setDeviceAids(devices.devices.map((device) => device.aid));
++        }
++      })
++      .catch(() => undefined);
++    return () => {
++      disposed = true;
++      clearTimeout(timer);
++    };
++  }, [active, readList, service]);
++
++  const act = useCallback(
++    async <T>(
++      call: () => Promise<{ readonly state: string; readonly result?: T }>,
++    ): Promise<ANetActionResult<T>> => {
++      try {
++        const reply = await call();
++        if (reply.state !== "connected" || reply.result === undefined) return { kind: "offline" };
++        await readList();
++        return { kind: "done", result: reply.result };
++      } catch (error) {
++        logger.warn("[ANet] 协作授权操作失败", { error: errorText(error) });
++        return { kind: "failed" };
++      }
++    },
++    [readList],
++  );
++
++  return {
++    load,
++    showAll,
++    setShowAll,
++    ownAid: identity?.aid ?? null,
++    ownName: identity?.name ?? null,
++    deviceAids,
++    create: (request) => act(() => service.createGrant(request)),
++    revoke: (id) => act(() => service.revokeGrant({ id })),
++  };
++}
+diff --git a/packages/ui/src/anet-link/contract.ts b/packages/ui/src/anet-link/contract.ts
+index 107f0d7e..7439e46d 100644
+--- a/packages/ui/src/anet-link/contract.ts
++++ b/packages/ui/src/anet-link/contract.ts
+@@ -10,6 +10,7 @@ export type {
+   ANetInboxAskOutcome,
+   ANetInboxAttention,
+   ANetInboxDevice,
++  ANetInboxGrant,
+   ANetInboxIdentity,
+   ANetInboxOffline,
+   ANetInboxPanel,
+diff --git a/packages/ui/src/anet-link/domain/collaborators.ts b/packages/ui/src/anet-link/domain/collaborators.ts
+new file mode 100644
+index 00000000..a8f0f17d
+--- /dev/null
++++ b/packages/ui/src/anet-link/domain/collaborators.ts
+@@ -0,0 +1,140 @@
++import {
++  ANET_INBOX_GRANT_DEFAULT_DAYS,
++  ANET_INBOX_PEER_MAYS,
++  grantRequestProblems,
++  type ANetInboxGrant,
++  type ANetInboxGrantProblem,
++  type ANetInboxGrantRequest,
++  type ANetInboxPeerMay,
++} from "@anet-one/services";
++
++/**
++ * 协作授权（纯函数；specs/anet-inbox-link.md「Collaborators」）：表单的整理与检查（与 Inbox 的规则
++ * 相同，由服务包的 grantRequestProblems 给出）、协作者一方的命令、列表顺序与文案键。
++ */
++
++export { ANET_INBOX_PEER_MAYS } from "@anet-one/services";
++
++/** 表单提供的期限（天）；缺省 7 天，至多 30 天。 */
++export const ANET_GRANT_DURATIONS: readonly number[] = [1, 7, 14, 30];
++export const ANET_GRANT_DEFAULT_DURATION = ANET_INBOX_GRANT_DEFAULT_DAYS;
++
++export interface ANetGrantForm {
++  readonly aid: string;
++  readonly label: string;
++  /** 线程名，以逗号、空白或换行分隔。 */
++  readonly threads: string;
++  readonly may: readonly ANetInboxPeerMay[];
++  readonly days: number;
++}
++
++export const EMPTY_GRANT_FORM: ANetGrantForm = {
++  aid: "",
++  label: "",
++  threads: "",
++  may: ["view"],
++  days: ANET_GRANT_DEFAULT_DURATION,
++};
++
++/** 线程输入拆为线程名：逗号、空白与换行分隔，空项去掉。 */
++export function threadListOf(text: string): string[] {
++  return text
++    .split(/[\s,]+/u)
++    .map((entry) => entry.trim())
++    .filter((entry) => entry !== "");
++}
++
++export function grantRequestOf(form: ANetGrantForm): ANetInboxGrantRequest {
++  return {
++    aid: form.aid.trim(),
++    label: form.label,
++    threads: threadListOf(form.threads),
++    // 按固定顺序发送。
++    may: ANET_INBOX_PEER_MAYS.filter((may) => form.may.includes(may)),
++    days: form.days,
++  };
++}
++
++/** 表单的问题（按 Inbox 的规则）；为空时可以发送。 */
++export function grantFormProblemsOf(
++  form: ANetGrantForm,
++  context: {
++    readonly nowSeconds: number;
++    readonly ownAid: string | null;
++    readonly deviceAids: readonly string[];
++  },
++): readonly ANetInboxGrantProblem[] {
++  return grantRequestProblems(grantRequestOf(form), context).problems;
++}
++
++/** 表单字段与问题的对应：用于把说明放在对应字段下。 */
++export type ANetGrantField = "aid" | "label" | "threads" | "may" | "days";
++
++export function grantProblemFieldOf(problem: ANetInboxGrantProblem): ANetGrantField {
++  switch (problem.kind) {
++    case "aid":
++    case "aid_own":
++    case "aid_device":
++      return "aid";
++    case "label":
++      return "label";
++    case "thread":
++    case "threads":
++      return "threads";
++    case "may":
++      return "may";
++    case "duration":
++      return "days";
++  }
++}
++
++export function grantProblemMessageId(problem: ANetInboxGrantProblem): string {
++  return `anetLink.collaborators.problem.${problem.kind}`;
++}
++
++const KNOWN_REFUSALS = new Set([
++  "bad_grant",
++  "node_unavailable",
++  "node_refused",
++  "unknown_request",
++  "unsupported",
++  "remote_read_only",
++]);
++
++export function grantRefusalMessageId(reason: string | null): string {
++  return reason && KNOWN_REFUSALS.has(reason)
++    ? `anetLink.collaborators.refusal.${reason}`
++    : "anetLink.collaborators.refusal.other";
++}
++
++/** 单引号包住的 shell 参数（名称可含任何字符）。 */
++function shellQuote(value: string): string {
++  return `'${value.replaceAll("'", "'\\''")}'`;
++}
++
++/**
++ * 协作者只用 ANet Inbox（没有 ANet One）时，在其电脑上把本机加为另一个人的电脑的命令。
++ * 有 ANet One 时用「添加电脑」中的「另一个人的电脑」。
++ */
++export function collaboratorCommandOf(ownAid: string, ownName: string): string {
++  const name = ownName.trim() || ownAid.slice(0, 12);
++  return `anet-inbox upstreams add ${ownAid} --name ${shellQuote(name)} --peer`;
++}
++
++const STATE_RANK: Record<ANetInboxGrant["state"], number> = { active: 0, expired: 1, revoked: 2 };
++
++/** 有效的授权在前，其次已到期、已撤销；同类中新的在前。 */
++export function sortGrantsForDisplay(grants: readonly ANetInboxGrant[]): ANetInboxGrant[] {
++  return [...grants].sort(
++    (a, b) =>
++      STATE_RANK[a.state] - STATE_RANK[b.state] ||
++      b.created - a.created ||
++      a.id.localeCompare(b.id),
++  );
++}
++
++export function mayMessageId(may: string): string {
++  return (ANET_INBOX_PEER_MAYS as readonly string[]).includes(may)
++    ? `anetLink.collaborators.may.${may}`
++    : "anetLink.collaborators.may.other";
++}
+diff --git a/packages/ui/src/anet-link/messages/remote/en-US.ts b/packages/ui/src/anet-link/messages/remote/en-US.ts
+index 3efafb9a..273052a2 100644
+--- a/packages/ui/src/anet-link/messages/remote/en-US.ts
++++ b/packages/ui/src/anet-link/messages/remote/en-US.ts
+@@ -169,4 +169,88 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "The text is empty.",
+   "anetLink.remoteTasks.refusal.unsupported": "The installed ANet Inbox does not offer this.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox refused the request ({reason}).",
++
++  "anetLink.section.collaborators": "Collaborators",
++  "anetLink.collaborators.title": "Collaborators",
++  "anetLink.collaborators.description":
++    "A collaborator grant lets another person's computer work with the agents of named threads on this computer: view their tasks, answer their low-risk requests once, send messages to their tasks or give them new tasks. A grant ends after at most 30 days and can be revoked at any time.",
++  "anetLink.collaborators.unsupported":
++    "Collaborators require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
++  "anetLink.collaborators.offline":
++    "ANet Inbox is not available. The collaborators cannot be read.",
++  "anetLink.collaborators.loading": "Loading the collaborators",
++  "anetLink.collaborators.readOnly":
++    "Grants are made and revoked on the computer itself. The list is shown for reference.",
++  "anetLink.collaborators.theirSide.title": "On the collaborator's computer",
++  "anetLink.collaborators.theirSide.text":
++    "The collaborator adds this computer as another person's computer: in ANet One under ANet > Computers > Add a computer, with this computer's AID, or with ANet Inbox alone by running this command.",
++  "anetLink.collaborators.add": "Add a collaborator",
++  "anetLink.collaborators.showAll": "Show all",
++  "anetLink.collaborators.empty": "No collaborator grant is in force.",
++  "anetLink.collaborators.emptyAll": "This computer has made no collaborator grant.",
++  "anetLink.collaborators.threads": "Threads",
++  "anetLink.collaborators.mayList": "Permitted: {may}",
++  "anetLink.collaborators.may.view": "View tasks",
++  "anetLink.collaborators.may.answer": "Answer requests",
++  "anetLink.collaborators.may.message": "Send messages",
++  "anetLink.collaborators.may.submit": "Give new tasks",
++  "anetLink.collaborators.may.other": "Other",
++  "anetLink.collaborators.mayHint.view":
++    "The tasks, pending requests and messages of these threads.",
++  "anetLink.collaborators.mayHint.answer": "Low-risk requests only, once each.",
++  "anetLink.collaborators.mayHint.message":
++    "Messages to their tasks; the agent receives them marked as a collaborator's words.",
++  "anetLink.collaborators.mayHint.submit":
++    "New tasks in these threads, which the collaborator can also cancel.",
++  "anetLink.collaborators.state.active": "In force until {time}",
++  "anetLink.collaborators.state.expired": "Expired on {time}",
++  "anetLink.collaborators.state.revoked": "Revoked on {time}",
++  "anetLink.collaborators.revoke": "Revoke",
++  "anetLink.collaborators.revokeConfirm.title": "Revoke the grant for {name}?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} can no longer view or act on these threads. Deliveries still waiting for {name} are withdrawn, and the computer of {name} leaves the anet node's allow list when no other grant needs it.",
++  "anetLink.collaborators.revokeConfirm.keep": "Keep",
++  "anetLink.collaborators.revokeConfirm.action": "Revoke grant",
++  "anetLink.collaborators.revoked": "The grant for {name} has been revoked.",
++  "anetLink.collaborators.created": "The grant for {name} is in force.",
++  "anetLink.collaborators.actionFailed": "The action could not be completed. Try again.",
++  "anetLink.collaborators.form.title": "Add a collaborator",
++  "anetLink.collaborators.form.description":
++    "The grant applies to the named threads only. While it is in force, the collaborator's computer is on the allow list of this computer's anet node.",
++  "anetLink.collaborators.form.aid": "AID of the collaborator's computer",
++  "anetLink.collaborators.form.label": "Name of the collaborator",
++  "anetLink.collaborators.form.threads": "Threads",
++  "anetLink.collaborators.form.threadsHint":
++    "1 to 16 thread names, separated by commas or spaces, such as claude:anet-card. Each name has 1 to 32 characters: letters, digits and . _ : -",
++  "anetLink.collaborators.form.may": "Permissions",
++  "anetLink.collaborators.form.days": "Duration",
++  "anetLink.collaborators.form.duration.1": "1 day",
++  "anetLink.collaborators.form.duration.7": "7 days",
++  "anetLink.collaborators.form.duration.14": "14 days",
++  "anetLink.collaborators.form.duration.30": "30 days",
++  "anetLink.collaborators.form.limits":
++    "A collaborator can allow low-risk requests only, and only once. Requests of higher risk remain the owner's to decide.",
++  "anetLink.collaborators.form.create": "Create grant",
++  "anetLink.collaborators.form.creating": "Creating",
++  "anetLink.collaborators.problem.aid": "An AID has 59 characters and starts with bafy.",
++  "anetLink.collaborators.problem.aid_own": "This is the AID of this computer.",
++  "anetLink.collaborators.problem.aid_device":
++    "This AID belongs to a device of the owner's group, which needs no grant.",
++  "anetLink.collaborators.problem.label": "A name is required.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} is not a thread name. A thread name has 1 to 32 characters: letters, digits and . _ : -",
++  "anetLink.collaborators.problem.threads": "A grant names 1 to 16 threads.",
++  "anetLink.collaborators.problem.may": "At least one permission is required.",
++  "anetLink.collaborators.problem.duration": "A grant lasts 1 to 30 days.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox did not accept the grant.",
++  "anetLink.collaborators.refusal.node_unavailable":
++    "The anet node of this computer is not running.",
++  "anetLink.collaborators.refusal.node_refused":
++    "The anet node of this computer did not accept the collaborator's computer.",
++  "anetLink.collaborators.refusal.unknown_request": "The grant is no longer in force.",
++  "anetLink.collaborators.refusal.unsupported":
++    "The installed ANet Inbox does not offer collaborators.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "Grants are made and revoked on the computer itself.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox refused the request ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/es-ES.ts b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+index 23be05e9..9334bc3f 100644
+--- a/packages/ui/src/anet-link/messages/remote/es-ES.ts
++++ b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+@@ -175,4 +175,88 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "El texto está vacío.",
+   "anetLink.remoteTasks.refusal.unsupported": "El ANet Inbox instalado no ofrece esta función.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
++
++  "anetLink.section.collaborators": "Colaboradores",
++  "anetLink.collaborators.title": "Colaboradores",
++  "anetLink.collaborators.description":
++    "Una autorización de colaborador permite que el ordenador de otra persona trabaje con los agentes de determinados hilos de este ordenador: ver sus tareas, responder una vez a sus solicitudes de riesgo bajo, enviar mensajes a sus tareas o encargarles tareas nuevas. Una autorización finaliza como máximo a los 30 días y puede revocarse en cualquier momento.",
++  "anetLink.collaborators.unsupported":
++    "Los colaboradores requieren ANet Inbox 0.3.0 o posterior. La versión instalada no los ofrece.",
++  "anetLink.collaborators.offline":
++    "ANet Inbox no está disponible. No se pueden leer los colaboradores.",
++  "anetLink.collaborators.loading": "Cargando los colaboradores",
++  "anetLink.collaborators.readOnly":
++    "Las autorizaciones se crean y revocan en el propio ordenador. La lista se muestra como referencia.",
++  "anetLink.collaborators.theirSide.title": "En el ordenador del colaborador",
++  "anetLink.collaborators.theirSide.text":
++    "El colaborador añade este ordenador como ordenador de otra persona: en ANet One, en ANet > Ordenadores > Añadir un ordenador, con el AID de este ordenador, o bien, solo con ANet Inbox, ejecutando este comando.",
++  "anetLink.collaborators.add": "Añadir un colaborador",
++  "anetLink.collaborators.showAll": "Mostrar todo",
++  "anetLink.collaborators.empty": "No hay ninguna autorización de colaborador en vigor.",
++  "anetLink.collaborators.emptyAll":
++    "Este ordenador no ha creado ninguna autorización de colaborador.",
++  "anetLink.collaborators.threads": "Hilos",
++  "anetLink.collaborators.mayList": "Permitido: {may}",
++  "anetLink.collaborators.may.view": "Ver tareas",
++  "anetLink.collaborators.may.answer": "Responder solicitudes",
++  "anetLink.collaborators.may.message": "Enviar mensajes",
++  "anetLink.collaborators.may.submit": "Encargar tareas nuevas",
++  "anetLink.collaborators.may.other": "Otro",
++  "anetLink.collaborators.mayHint.view":
++    "Las tareas, solicitudes pendientes y mensajes de estos hilos.",
++  "anetLink.collaborators.mayHint.answer": "Solo solicitudes de riesgo bajo, una vez cada una.",
++  "anetLink.collaborators.mayHint.message":
++    "Mensajes a sus tareas; el agente los recibe marcados como palabras de un colaborador.",
++  "anetLink.collaborators.mayHint.submit":
++    "Tareas nuevas en estos hilos, que el colaborador también puede cancelar.",
++  "anetLink.collaborators.state.active": "En vigor hasta {time}",
++  "anetLink.collaborators.state.expired": "Caducó el {time}",
++  "anetLink.collaborators.state.revoked": "Revocada el {time}",
++  "anetLink.collaborators.revoke": "Revocar",
++  "anetLink.collaborators.revokeConfirm.title": "¿Revocar la autorización de {name}?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} ya no podrá ver ni actuar en estos hilos. Se retiran las entregas pendientes para {name} y el ordenador de {name} sale de la lista de permitidos del nodo anet si ninguna otra autorización lo necesita.",
++  "anetLink.collaborators.revokeConfirm.keep": "Conservar",
++  "anetLink.collaborators.revokeConfirm.action": "Revocar autorización",
++  "anetLink.collaborators.revoked": "Se ha revocado la autorización de {name}.",
++  "anetLink.collaborators.created": "La autorización de {name} está en vigor.",
++  "anetLink.collaborators.actionFailed": "No se ha podido completar la acción. Inténtelo de nuevo.",
++  "anetLink.collaborators.form.title": "Añadir un colaborador",
++  "anetLink.collaborators.form.description":
++    "La autorización se aplica solo a los hilos indicados. Mientras está en vigor, el ordenador del colaborador figura en la lista de permitidos del nodo anet de este ordenador.",
++  "anetLink.collaborators.form.aid": "AID del ordenador del colaborador",
++  "anetLink.collaborators.form.label": "Nombre del colaborador",
++  "anetLink.collaborators.form.threads": "Hilos",
++  "anetLink.collaborators.form.threadsHint":
++    "De 1 a 16 nombres de hilo, separados por comas o espacios, como claude:anet-card. Cada nombre tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
++  "anetLink.collaborators.form.may": "Permisos",
++  "anetLink.collaborators.form.days": "Duración",
++  "anetLink.collaborators.form.duration.1": "1 día",
++  "anetLink.collaborators.form.duration.7": "7 días",
++  "anetLink.collaborators.form.duration.14": "14 días",
++  "anetLink.collaborators.form.duration.30": "30 días",
++  "anetLink.collaborators.form.limits":
++    "Un colaborador solo puede permitir solicitudes de riesgo bajo, y solo una vez. Las solicitudes de mayor riesgo siguen correspondiendo al propietario.",
++  "anetLink.collaborators.form.create": "Crear autorización",
++  "anetLink.collaborators.form.creating": "Creando",
++  "anetLink.collaborators.problem.aid": "Un AID tiene 59 caracteres y empieza por bafy.",
++  "anetLink.collaborators.problem.aid_own": "Es el AID de este ordenador.",
++  "anetLink.collaborators.problem.aid_device":
++    "Este AID pertenece a un dispositivo del grupo del propietario, que no necesita autorización.",
++  "anetLink.collaborators.problem.label": "El nombre es obligatorio.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} no es un nombre de hilo. Un nombre de hilo tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
++  "anetLink.collaborators.problem.threads": "Una autorización indica de 1 a 16 hilos.",
++  "anetLink.collaborators.problem.may": "Se requiere al menos un permiso.",
++  "anetLink.collaborators.problem.duration": "Una autorización dura de 1 a 30 días.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox no ha aceptado la autorización.",
++  "anetLink.collaborators.refusal.node_unavailable":
++    "El nodo anet de este ordenador no está en ejecución.",
++  "anetLink.collaborators.refusal.node_refused":
++    "El nodo anet de este ordenador no ha aceptado el ordenador del colaborador.",
++  "anetLink.collaborators.refusal.unknown_request": "La autorización ya no está en vigor.",
++  "anetLink.collaborators.refusal.unsupported": "El ANet Inbox instalado no ofrece colaboradores.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "Las autorizaciones se crean y revocan en el propio ordenador.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/hi-IN.ts b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+index 2f08fc4e..d1a1b359 100644
+--- a/packages/ui/src/anet-link/messages/remote/hi-IN.ts
++++ b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+@@ -161,4 +161,83 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "टेक्स्ट खाली है।",
+   "anetLink.remoteTasks.refusal.unsupported": "इंस्टॉल किया गया ANet Inbox यह सुविधा उपलब्ध नहीं कराता।",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
++
++  "anetLink.section.collaborators": "सहयोगी",
++  "anetLink.collaborators.title": "सहयोगी",
++  "anetLink.collaborators.description":
++    "सहयोगी अनुमति किसी अन्य व्यक्ति के कंप्यूटर को इस कंप्यूटर पर निर्दिष्ट थ्रेड के एजेंटों के साथ काम करने देती है: उनके कार्य देखना, उनके कम जोखिम वाले अनुरोधों का एक बार उत्तर देना, उनके कार्यों को संदेश भेजना या उन्हें नए कार्य देना। अनुमति अधिकतम 30 दिनों के बाद समाप्त हो जाती है और कभी भी वापस ली जा सकती है।",
++  "anetLink.collaborators.unsupported":
++    "सहयोगियों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण इन्हें उपलब्ध नहीं कराता।",
++  "anetLink.collaborators.offline": "ANet Inbox उपलब्ध नहीं है। सहयोगियों को पढ़ा नहीं जा सकता।",
++  "anetLink.collaborators.loading": "सहयोगी लोड हो रहे हैं",
++  "anetLink.collaborators.readOnly":
++    "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं। सूची संदर्भ के लिए दिखाई गई है।",
++  "anetLink.collaborators.theirSide.title": "सहयोगी के कंप्यूटर पर",
++  "anetLink.collaborators.theirSide.text":
++    "सहयोगी इस कंप्यूटर को किसी अन्य व्यक्ति के कंप्यूटर के रूप में जोड़ता है: ANet One में ANet > कंप्यूटर > कंप्यूटर जोड़ें में इस कंप्यूटर के AID के साथ, या केवल ANet Inbox होने पर यह कमांड चलाकर।",
++  "anetLink.collaborators.add": "सहयोगी जोड़ें",
++  "anetLink.collaborators.showAll": "सभी दिखाएँ",
++  "anetLink.collaborators.empty": "कोई सहयोगी अनुमति लागू नहीं है।",
++  "anetLink.collaborators.emptyAll": "इस कंप्यूटर ने कोई सहयोगी अनुमति नहीं बनाई है।",
++  "anetLink.collaborators.threads": "थ्रेड",
++  "anetLink.collaborators.mayList": "अनुमत: {may}",
++  "anetLink.collaborators.may.view": "कार्य देखना",
++  "anetLink.collaborators.may.answer": "अनुरोधों का उत्तर देना",
++  "anetLink.collaborators.may.message": "संदेश भेजना",
++  "anetLink.collaborators.may.submit": "नए कार्य देना",
++  "anetLink.collaborators.may.other": "अन्य",
++  "anetLink.collaborators.mayHint.view": "इन थ्रेड के कार्य, लंबित अनुरोध और संदेश।",
++  "anetLink.collaborators.mayHint.answer": "केवल कम जोखिम वाले अनुरोध, प्रत्येक एक बार।",
++  "anetLink.collaborators.mayHint.message":
++    "उनके कार्यों को संदेश; एजेंट उन्हें सहयोगी के शब्दों के रूप में चिह्नित प्राप्त करता है।",
++  "anetLink.collaborators.mayHint.submit": "इन थ्रेड में नए कार्य, जिन्हें सहयोगी रद्द भी कर सकता है।",
++  "anetLink.collaborators.state.active": "{time} तक लागू",
++  "anetLink.collaborators.state.expired": "{time} को समाप्त",
++  "anetLink.collaborators.state.revoked": "{time} को वापस ली गई",
++  "anetLink.collaborators.revoke": "वापस लें",
++  "anetLink.collaborators.revokeConfirm.title": "{name} की अनुमति वापस लें?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} अब इन थ्रेड को देख या उन पर कार्य नहीं कर सकेगा। {name} के लिए प्रतीक्षारत वितरण वापस ले लिए जाते हैं, और यदि किसी अन्य अनुमति को आवश्यकता नहीं है तो {name} का कंप्यूटर anet नोड की अनुमति सूची से हट जाता है।",
++  "anetLink.collaborators.revokeConfirm.keep": "रखें",
++  "anetLink.collaborators.revokeConfirm.action": "अनुमति वापस लें",
++  "anetLink.collaborators.revoked": "{name} की अनुमति वापस ले ली गई है।",
++  "anetLink.collaborators.created": "{name} की अनुमति लागू है।",
++  "anetLink.collaborators.actionFailed": "कार्रवाई पूरी नहीं हो सकी। फिर से प्रयास करें।",
++  "anetLink.collaborators.form.title": "सहयोगी जोड़ें",
++  "anetLink.collaborators.form.description":
++    "अनुमति केवल निर्दिष्ट थ्रेड पर लागू होती है। अनुमति लागू रहने तक सहयोगी का कंप्यूटर इस कंप्यूटर के anet नोड की अनुमति सूची में रहता है।",
++  "anetLink.collaborators.form.aid": "सहयोगी के कंप्यूटर का AID",
++  "anetLink.collaborators.form.label": "सहयोगी का नाम",
++  "anetLink.collaborators.form.threads": "थ्रेड",
++  "anetLink.collaborators.form.threadsHint":
++    "अल्पविराम या रिक्त स्थान से अलग 1 से 16 थ्रेड नाम, जैसे claude:anet-card। प्रत्येक नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
++  "anetLink.collaborators.form.may": "अनुमतियाँ",
++  "anetLink.collaborators.form.days": "अवधि",
++  "anetLink.collaborators.form.duration.1": "1 दिन",
++  "anetLink.collaborators.form.duration.7": "7 दिन",
++  "anetLink.collaborators.form.duration.14": "14 दिन",
++  "anetLink.collaborators.form.duration.30": "30 दिन",
++  "anetLink.collaborators.form.limits":
++    "सहयोगी केवल कम जोखिम वाले अनुरोधों की अनुमति दे सकता है, और केवल एक बार। अधिक जोखिम वाले अनुरोधों का निर्णय स्वामी ही करता है।",
++  "anetLink.collaborators.form.create": "अनुमति बनाएँ",
++  "anetLink.collaborators.form.creating": "बनाई जा रही है",
++  "anetLink.collaborators.problem.aid": "AID में 59 वर्ण होते हैं और यह bafy से शुरू होता है।",
++  "anetLink.collaborators.problem.aid_own": "यह इस कंप्यूटर का AID है।",
++  "anetLink.collaborators.problem.aid_device":
++    "यह AID स्वामी के डिवाइस समूह के किसी डिवाइस का है, जिसे अनुमति की आवश्यकता नहीं है।",
++  "anetLink.collaborators.problem.label": "नाम आवश्यक है।",
++  "anetLink.collaborators.problem.thread":
++    "{thread} थ्रेड नाम नहीं है। थ्रेड नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
++  "anetLink.collaborators.problem.threads": "एक अनुमति 1 से 16 थ्रेड निर्दिष्ट करती है।",
++  "anetLink.collaborators.problem.may": "कम से कम एक अनुमति आवश्यक है।",
++  "anetLink.collaborators.problem.duration": "एक अनुमति 1 से 30 दिनों तक चलती है।",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox ने अनुमति स्वीकार नहीं की।",
++  "anetLink.collaborators.refusal.node_unavailable": "इस कंप्यूटर का anet नोड नहीं चल रहा है।",
++  "anetLink.collaborators.refusal.node_refused":
++    "इस कंप्यूटर के anet नोड ने सहयोगी के कंप्यूटर को स्वीकार नहीं किया।",
++  "anetLink.collaborators.refusal.unknown_request": "अनुमति अब लागू नहीं है।",
++  "anetLink.collaborators.refusal.unsupported":
++    "इंस्टॉल किया गया ANet Inbox सहयोगी सुविधा उपलब्ध नहीं कराता।",
++  "anetLink.collaborators.refusal.remote_read_only": "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं।",
++  "anetLink.collaborators.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/id-ID.ts b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+index db178b8b..ebb5434e 100644
+--- a/packages/ui/src/anet-link/messages/remote/id-ID.ts
++++ b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+@@ -174,4 +174,86 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.unsupported":
+     "ANet Inbox yang terpasang tidak menyediakan fitur ini.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
++
++  "anetLink.section.collaborators": "Kolaborator",
++  "anetLink.collaborators.title": "Kolaborator",
++  "anetLink.collaborators.description":
++    "Izin kolaborator memungkinkan komputer orang lain bekerja dengan agen untuk utas tertentu di komputer ini: melihat tugasnya, menjawab permintaan berisiko rendah sekali, mengirim pesan ke tugasnya, atau memberinya tugas baru. Izin berakhir paling lama setelah 30 hari dan dapat dicabut kapan saja.",
++  "anetLink.collaborators.unsupported":
++    "Kolaborator memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
++  "anetLink.collaborators.offline": "ANet Inbox tidak tersedia. Kolaborator tidak dapat dibaca.",
++  "anetLink.collaborators.loading": "Memuat kolaborator",
++  "anetLink.collaborators.readOnly":
++    "Izin dibuat dan dicabut di komputer itu sendiri. Daftar ditampilkan sebagai referensi.",
++  "anetLink.collaborators.theirSide.title": "Di komputer kolaborator",
++  "anetLink.collaborators.theirSide.text":
++    "Kolaborator menambahkan komputer ini sebagai komputer orang lain: di ANet One melalui ANet > Komputer > Tambahkan komputer dengan AID komputer ini, atau hanya dengan ANet Inbox dengan menjalankan perintah ini.",
++  "anetLink.collaborators.add": "Tambahkan kolaborator",
++  "anetLink.collaborators.showAll": "Tampilkan semua",
++  "anetLink.collaborators.empty": "Tidak ada izin kolaborator yang berlaku.",
++  "anetLink.collaborators.emptyAll": "Komputer ini belum membuat izin kolaborator.",
++  "anetLink.collaborators.threads": "Utas",
++  "anetLink.collaborators.mayList": "Diizinkan: {may}",
++  "anetLink.collaborators.may.view": "Melihat tugas",
++  "anetLink.collaborators.may.answer": "Menjawab permintaan",
++  "anetLink.collaborators.may.message": "Mengirim pesan",
++  "anetLink.collaborators.may.submit": "Memberi tugas baru",
++  "anetLink.collaborators.may.other": "Lainnya",
++  "anetLink.collaborators.mayHint.view": "Tugas, permintaan tertunda, dan pesan dari utas ini.",
++  "anetLink.collaborators.mayHint.answer":
++    "Hanya permintaan berisiko rendah, masing-masing sekali.",
++  "anetLink.collaborators.mayHint.message":
++    "Pesan ke tugasnya; agen menerimanya dengan tanda sebagai kata-kata kolaborator.",
++  "anetLink.collaborators.mayHint.submit":
++    "Tugas baru di utas ini, yang juga dapat dibatalkan oleh kolaborator.",
++  "anetLink.collaborators.state.active": "Berlaku hingga {time}",
++  "anetLink.collaborators.state.expired": "Kedaluwarsa pada {time}",
++  "anetLink.collaborators.state.revoked": "Dicabut pada {time}",
++  "anetLink.collaborators.revoke": "Cabut",
++  "anetLink.collaborators.revokeConfirm.title": "Cabut izin untuk {name}?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} tidak dapat lagi melihat atau bertindak di utas ini. Pengiriman yang masih menunggu untuk {name} ditarik, dan komputer {name} dikeluarkan dari daftar izin node anet jika tidak ada izin lain yang memerlukannya.",
++  "anetLink.collaborators.revokeConfirm.keep": "Pertahankan",
++  "anetLink.collaborators.revokeConfirm.action": "Cabut izin",
++  "anetLink.collaborators.revoked": "Izin untuk {name} telah dicabut.",
++  "anetLink.collaborators.created": "Izin untuk {name} berlaku.",
++  "anetLink.collaborators.actionFailed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
++  "anetLink.collaborators.form.title": "Tambahkan kolaborator",
++  "anetLink.collaborators.form.description":
++    "Izin hanya berlaku untuk utas yang disebutkan. Selama berlaku, komputer kolaborator berada dalam daftar izin node anet komputer ini.",
++  "anetLink.collaborators.form.aid": "AID komputer kolaborator",
++  "anetLink.collaborators.form.label": "Nama kolaborator",
++  "anetLink.collaborators.form.threads": "Utas",
++  "anetLink.collaborators.form.threadsHint":
++    "1 sampai 16 nama utas, dipisahkan koma atau spasi, misalnya claude:anet-card. Setiap nama terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
++  "anetLink.collaborators.form.may": "Izin",
++  "anetLink.collaborators.form.days": "Durasi",
++  "anetLink.collaborators.form.duration.1": "1 hari",
++  "anetLink.collaborators.form.duration.7": "7 hari",
++  "anetLink.collaborators.form.duration.14": "14 hari",
++  "anetLink.collaborators.form.duration.30": "30 hari",
++  "anetLink.collaborators.form.limits":
++    "Kolaborator hanya dapat mengizinkan permintaan berisiko rendah, dan hanya sekali. Permintaan dengan risiko lebih tinggi tetap diputuskan oleh pemilik.",
++  "anetLink.collaborators.form.create": "Buat izin",
++  "anetLink.collaborators.form.creating": "Sedang membuat",
++  "anetLink.collaborators.problem.aid": "AID terdiri atas 59 karakter dan diawali bafy.",
++  "anetLink.collaborators.problem.aid_own": "Ini adalah AID komputer ini.",
++  "anetLink.collaborators.problem.aid_device":
++    "AID ini milik perangkat dalam grup pemilik, yang tidak memerlukan izin.",
++  "anetLink.collaborators.problem.label": "Nama wajib diisi.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} bukan nama utas. Nama utas terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
++  "anetLink.collaborators.problem.threads": "Izin menyebutkan 1 sampai 16 utas.",
++  "anetLink.collaborators.problem.may": "Setidaknya satu izin diperlukan.",
++  "anetLink.collaborators.problem.duration": "Izin berlaku 1 sampai 30 hari.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox tidak menerima izin tersebut.",
++  "anetLink.collaborators.refusal.node_unavailable": "Node anet di komputer ini tidak berjalan.",
++  "anetLink.collaborators.refusal.node_refused":
++    "Node anet di komputer ini tidak menerima komputer kolaborator.",
++  "anetLink.collaborators.refusal.unknown_request": "Izin tidak lagi berlaku.",
++  "anetLink.collaborators.refusal.unsupported":
++    "ANet Inbox yang terpasang tidak menyediakan kolaborator.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "Izin dibuat dan dicabut di komputer itu sendiri.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ja-JP.ts b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+index 652feff0..22c3591b 100644
+--- a/packages/ui/src/anet-link/messages/remote/ja-JP.ts
++++ b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+@@ -178,4 +178,87 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.unsupported":
+     "インストールされている ANet Inbox はこの機能を提供していません。",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
++
++  "anetLink.section.collaborators": "協力者",
++  "anetLink.collaborators.title": "協力者",
++  "anetLink.collaborators.description":
++    "協力者の許可により、他の人のコンピューターがこのコンピューター上の指定したスレッドのエージェントと協力できます。タスクの閲覧、低リスクのリクエストへの 1 回限りの回答、タスクへのメッセージ送信、新しいタスクの送信が可能です。許可は最長 30 日で終了し、いつでも取り消せます。",
++  "anetLink.collaborators.unsupported":
++    "協力者には ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
++  "anetLink.collaborators.offline": "ANet Inbox を利用できません。協力者を読み取れません。",
++  "anetLink.collaborators.loading": "協力者を読み込んでいます",
++  "anetLink.collaborators.readOnly":
++    "許可の作成と取り消しはコンピューター本体で行います。一覧は参照用に表示しています。",
++  "anetLink.collaborators.theirSide.title": "協力者のコンピューターで",
++  "anetLink.collaborators.theirSide.text":
++    "協力者はこのコンピューターを他の人のコンピューターとして追加します。ANet One では ANet > コンピューター > コンピューターを追加 でこのコンピューターの AID を入力し、ANet Inbox のみの場合は次のコマンドを実行します。",
++  "anetLink.collaborators.add": "協力者を追加",
++  "anetLink.collaborators.showAll": "すべて表示",
++  "anetLink.collaborators.empty": "有効な協力者の許可はありません。",
++  "anetLink.collaborators.emptyAll": "このコンピューターは協力者の許可を作成していません。",
++  "anetLink.collaborators.threads": "スレッド",
++  "anetLink.collaborators.mayList": "許可: {may}",
++  "anetLink.collaborators.may.view": "タスクの閲覧",
++  "anetLink.collaborators.may.answer": "リクエストへの回答",
++  "anetLink.collaborators.may.message": "メッセージの送信",
++  "anetLink.collaborators.may.submit": "新しいタスクの送信",
++  "anetLink.collaborators.may.other": "その他",
++  "anetLink.collaborators.mayHint.view":
++    "これらのスレッドのタスク、保留中のリクエスト、メッセージ。",
++  "anetLink.collaborators.mayHint.answer": "低リスクのリクエストのみ、各 1 回限り。",
++  "anetLink.collaborators.mayHint.message":
++    "タスクへのメッセージ。エージェントは協力者の発言として受け取ります。",
++  "anetLink.collaborators.mayHint.submit":
++    "これらのスレッドの新しいタスク。協力者はそのタスクを取り消すこともできます。",
++  "anetLink.collaborators.state.active": "{time}まで有効",
++  "anetLink.collaborators.state.expired": "{time}に期限切れ",
++  "anetLink.collaborators.state.revoked": "{time}に取り消し",
++  "anetLink.collaborators.revoke": "取り消す",
++  "anetLink.collaborators.revokeConfirm.title": "{name} の許可を取り消しますか",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} はこれらのスレッドを閲覧、操作できなくなります。{name} 宛てに待機中の配信は取り下げられ、他の許可が必要としない場合、{name} のコンピューターは anet ノードの許可リストから外れます。",
++  "anetLink.collaborators.revokeConfirm.keep": "残す",
++  "anetLink.collaborators.revokeConfirm.action": "許可を取り消す",
++  "anetLink.collaborators.revoked": "{name} の許可を取り消しました。",
++  "anetLink.collaborators.created": "{name} の許可が有効になりました。",
++  "anetLink.collaborators.actionFailed": "操作を完了できませんでした。もう一度お試しください。",
++  "anetLink.collaborators.form.title": "協力者を追加",
++  "anetLink.collaborators.form.description":
++    "許可は指定したスレッドにのみ適用されます。許可が有効な間、協力者のコンピューターはこのコンピューターの anet ノードの許可リストに含まれます。",
++  "anetLink.collaborators.form.aid": "協力者のコンピューターの AID",
++  "anetLink.collaborators.form.label": "協力者の名前",
++  "anetLink.collaborators.form.threads": "スレッド",
++  "anetLink.collaborators.form.threadsHint":
++    "1 から 16 個のスレッド名をコンマまたは空白で区切って入力します（例: claude:anet-card）。各名前は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
++  "anetLink.collaborators.form.may": "権限",
++  "anetLink.collaborators.form.days": "期間",
++  "anetLink.collaborators.form.duration.1": "1 日",
++  "anetLink.collaborators.form.duration.7": "7 日",
++  "anetLink.collaborators.form.duration.14": "14 日",
++  "anetLink.collaborators.form.duration.30": "30 日",
++  "anetLink.collaborators.form.limits":
++    "協力者が許可できるのは低リスクのリクエストのみで、1 回限りです。それ以上のリスクのリクエストは所有者が決定します。",
++  "anetLink.collaborators.form.create": "許可を作成",
++  "anetLink.collaborators.form.creating": "作成しています",
++  "anetLink.collaborators.problem.aid": "AID は 59 文字で、bafy で始まります。",
++  "anetLink.collaborators.problem.aid_own": "このコンピューターの AID です。",
++  "anetLink.collaborators.problem.aid_device":
++    "この AID は所有者のデバイスグループのデバイスのもので、許可は不要です。",
++  "anetLink.collaborators.problem.label": "名前は必須です。",
++  "anetLink.collaborators.problem.thread":
++    "{thread} はスレッド名ではありません。スレッド名は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
++  "anetLink.collaborators.problem.threads": "許可には 1 から 16 個のスレッドを指定します。",
++  "anetLink.collaborators.problem.may": "少なくとも 1 つの権限が必要です。",
++  "anetLink.collaborators.problem.duration": "許可の期間は 1 から 30 日です。",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox は許可を受け付けませんでした。",
++  "anetLink.collaborators.refusal.node_unavailable":
++    "このコンピューターの anet ノードが動作していません。",
++  "anetLink.collaborators.refusal.node_refused":
++    "このコンピューターの anet ノードが協力者のコンピューターを受け付けませんでした。",
++  "anetLink.collaborators.refusal.unknown_request": "この許可はすでに有効ではありません。",
++  "anetLink.collaborators.refusal.unsupported":
++    "インストールされている ANet Inbox は協力者の機能を提供していません。",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "許可の作成と取り消しはコンピューター本体で行います。",
++  "anetLink.collaborators.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ko-KR.ts b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+index 4ba8bde6..326d991e 100644
+--- a/packages/ui/src/anet-link/messages/remote/ko-KR.ts
++++ b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+@@ -164,4 +164,84 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "텍스트가 비어 있습니다.",
+   "anetLink.remoteTasks.refusal.unsupported": "설치된 ANet Inbox는 이 기능을 제공하지 않습니다.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
++
++  "anetLink.section.collaborators": "협업자",
++  "anetLink.collaborators.title": "협업자",
++  "anetLink.collaborators.description":
++    "협업자 권한은 다른 사람의 컴퓨터가 이 컴퓨터에서 지정한 스레드의 에이전트와 협업할 수 있게 합니다. 작업 보기, 저위험 요청에 1회 답변, 작업에 메시지 보내기, 새 작업 제출이 가능합니다. 권한은 최대 30일 후 종료되며 언제든지 취소할 수 있습니다.",
++  "anetLink.collaborators.unsupported":
++    "협업자 기능에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이를 제공하지 않습니다.",
++  "anetLink.collaborators.offline": "ANet Inbox를 사용할 수 없습니다. 협업자를 읽을 수 없습니다.",
++  "anetLink.collaborators.loading": "협업자를 불러오는 중",
++  "anetLink.collaborators.readOnly":
++    "권한은 컴퓨터 자체에서 만들고 취소합니다. 목록은 참고용으로 표시됩니다.",
++  "anetLink.collaborators.theirSide.title": "협업자의 컴퓨터에서",
++  "anetLink.collaborators.theirSide.text":
++    "협업자는 이 컴퓨터를 다른 사람의 컴퓨터로 추가합니다. ANet One에서는 ANet > 컴퓨터 > 컴퓨터 추가에서 이 컴퓨터의 AID를 입력하고, ANet Inbox만 있는 경우 다음 명령을 실행합니다.",
++  "anetLink.collaborators.add": "협업자 추가",
++  "anetLink.collaborators.showAll": "모두 표시",
++  "anetLink.collaborators.empty": "유효한 협업자 권한이 없습니다.",
++  "anetLink.collaborators.emptyAll": "이 컴퓨터는 협업자 권한을 만든 적이 없습니다.",
++  "anetLink.collaborators.threads": "스레드",
++  "anetLink.collaborators.mayList": "허용: {may}",
++  "anetLink.collaborators.may.view": "작업 보기",
++  "anetLink.collaborators.may.answer": "요청에 답변",
++  "anetLink.collaborators.may.message": "메시지 보내기",
++  "anetLink.collaborators.may.submit": "새 작업 제출",
++  "anetLink.collaborators.may.other": "기타",
++  "anetLink.collaborators.mayHint.view": "이 스레드의 작업, 대기 중인 요청 및 메시지.",
++  "anetLink.collaborators.mayHint.answer": "저위험 요청만, 각 1회.",
++  "anetLink.collaborators.mayHint.message":
++    "작업에 보내는 메시지. 에이전트는 협업자의 말로 표시된 메시지를 받습니다.",
++  "anetLink.collaborators.mayHint.submit":
++    "이 스레드의 새 작업. 협업자는 해당 작업을 취소할 수도 있습니다.",
++  "anetLink.collaborators.state.active": "{time}까지 유효",
++  "anetLink.collaborators.state.expired": "{time}에 만료됨",
++  "anetLink.collaborators.state.revoked": "{time}에 취소됨",
++  "anetLink.collaborators.revoke": "취소",
++  "anetLink.collaborators.revokeConfirm.title": "{name}의 권한을 취소하시겠습니까?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name}은(는) 더 이상 이 스레드를 보거나 작업할 수 없습니다. {name}에게 보낼 대기 중인 전달은 철회되며, 다른 권한이 필요로 하지 않으면 {name}의 컴퓨터는 anet 노드의 허용 목록에서 제외됩니다.",
++  "anetLink.collaborators.revokeConfirm.keep": "유지",
++  "anetLink.collaborators.revokeConfirm.action": "권한 취소",
++  "anetLink.collaborators.revoked": "{name}의 권한을 취소했습니다.",
++  "anetLink.collaborators.created": "{name}의 권한이 적용되었습니다.",
++  "anetLink.collaborators.actionFailed": "작업을 완료할 수 없습니다. 다시 시도하십시오.",
++  "anetLink.collaborators.form.title": "협업자 추가",
++  "anetLink.collaborators.form.description":
++    "권한은 지정한 스레드에만 적용됩니다. 권한이 유효한 동안 협업자의 컴퓨터는 이 컴퓨터 anet 노드의 허용 목록에 포함됩니다.",
++  "anetLink.collaborators.form.aid": "협업자 컴퓨터의 AID",
++  "anetLink.collaborators.form.label": "협업자 이름",
++  "anetLink.collaborators.form.threads": "스레드",
++  "anetLink.collaborators.form.threadsHint":
++    "쉼표나 공백으로 구분한 스레드 이름 1~16개(예: claude:anet-card). 각 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
++  "anetLink.collaborators.form.may": "권한",
++  "anetLink.collaborators.form.days": "기간",
++  "anetLink.collaborators.form.duration.1": "1일",
++  "anetLink.collaborators.form.duration.7": "7일",
++  "anetLink.collaborators.form.duration.14": "14일",
++  "anetLink.collaborators.form.duration.30": "30일",
++  "anetLink.collaborators.form.limits":
++    "협업자는 저위험 요청만 1회에 한해 허용할 수 있습니다. 더 높은 위험의 요청은 소유자가 결정합니다.",
++  "anetLink.collaborators.form.create": "권한 만들기",
++  "anetLink.collaborators.form.creating": "만드는 중",
++  "anetLink.collaborators.problem.aid": "AID는 59자이며 bafy로 시작합니다.",
++  "anetLink.collaborators.problem.aid_own": "이 컴퓨터의 AID입니다.",
++  "anetLink.collaborators.problem.aid_device":
++    "이 AID는 소유자 기기 그룹의 기기이므로 권한이 필요하지 않습니다.",
++  "anetLink.collaborators.problem.label": "이름은 필수입니다.",
++  "anetLink.collaborators.problem.thread":
++    "{thread}은(는) 스레드 이름이 아닙니다. 스레드 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
++  "anetLink.collaborators.problem.threads": "권한에는 1~16개의 스레드를 지정합니다.",
++  "anetLink.collaborators.problem.may": "권한을 하나 이상 선택해야 합니다.",
++  "anetLink.collaborators.problem.duration": "권한 기간은 1~30일입니다.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox가 권한을 받아들이지 않았습니다.",
++  "anetLink.collaborators.refusal.node_unavailable": "이 컴퓨터의 anet 노드가 실행 중이 아닙니다.",
++  "anetLink.collaborators.refusal.node_refused":
++    "이 컴퓨터의 anet 노드가 협업자의 컴퓨터를 받아들이지 않았습니다.",
++  "anetLink.collaborators.refusal.unknown_request": "권한이 더 이상 유효하지 않습니다.",
++  "anetLink.collaborators.refusal.unsupported":
++    "설치된 ANet Inbox는 협업자 기능을 제공하지 않습니다.",
++  "anetLink.collaborators.refusal.remote_read_only": "권한은 컴퓨터 자체에서 만들고 취소합니다.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/pt-BR.ts b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+index 8d6b8e0c..761655fe 100644
+--- a/packages/ui/src/anet-link/messages/remote/pt-BR.ts
++++ b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+@@ -171,4 +171,88 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "O texto está vazio.",
+   "anetLink.remoteTasks.refusal.unsupported": "O ANet Inbox instalado não oferece este recurso.",
+   "anetLink.remoteTasks.refusal.other": "O ANet Inbox recusou a solicitação ({reason}).",
++
++  "anetLink.section.collaborators": "Colaboradores",
++  "anetLink.collaborators.title": "Colaboradores",
++  "anetLink.collaborators.description":
++    "Uma autorização de colaborador permite que o computador de outra pessoa trabalhe com os agentes de threads determinados deste computador: ver suas tarefas, responder uma vez às suas solicitações de baixo risco, enviar mensagens às suas tarefas ou dar a eles novas tarefas. Uma autorização termina em no máximo 30 dias e pode ser revogada a qualquer momento.",
++  "anetLink.collaborators.unsupported":
++    "Os colaboradores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não os oferece.",
++  "anetLink.collaborators.offline":
++    "O ANet Inbox não está disponível. Não é possível ler os colaboradores.",
++  "anetLink.collaborators.loading": "Carregando os colaboradores",
++  "anetLink.collaborators.readOnly":
++    "As autorizações são criadas e revogadas no próprio computador. A lista é exibida para referência.",
++  "anetLink.collaborators.theirSide.title": "No computador do colaborador",
++  "anetLink.collaborators.theirSide.text":
++    "O colaborador adiciona este computador como computador de outra pessoa: no ANet One, em ANet > Computadores > Adicionar um computador, com o AID deste computador, ou, apenas com o ANet Inbox, executando este comando.",
++  "anetLink.collaborators.add": "Adicionar um colaborador",
++  "anetLink.collaborators.showAll": "Mostrar tudo",
++  "anetLink.collaborators.empty": "Nenhuma autorização de colaborador está em vigor.",
++  "anetLink.collaborators.emptyAll":
++    "Este computador não criou nenhuma autorização de colaborador.",
++  "anetLink.collaborators.threads": "Threads",
++  "anetLink.collaborators.mayList": "Permitido: {may}",
++  "anetLink.collaborators.may.view": "Ver tarefas",
++  "anetLink.collaborators.may.answer": "Responder solicitações",
++  "anetLink.collaborators.may.message": "Enviar mensagens",
++  "anetLink.collaborators.may.submit": "Dar novas tarefas",
++  "anetLink.collaborators.may.other": "Outro",
++  "anetLink.collaborators.mayHint.view":
++    "As tarefas, solicitações pendentes e mensagens destes threads.",
++  "anetLink.collaborators.mayHint.answer": "Somente solicitações de baixo risco, uma vez cada.",
++  "anetLink.collaborators.mayHint.message":
++    "Mensagens às suas tarefas; o agente as recebe marcadas como palavras de um colaborador.",
++  "anetLink.collaborators.mayHint.submit":
++    "Novas tarefas nestes threads, que o colaborador também pode cancelar.",
++  "anetLink.collaborators.state.active": "Em vigor até {time}",
++  "anetLink.collaborators.state.expired": "Expirou em {time}",
++  "anetLink.collaborators.state.revoked": "Revogada em {time}",
++  "anetLink.collaborators.revoke": "Revogar",
++  "anetLink.collaborators.revokeConfirm.title": "Revogar a autorização de {name}?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} não poderá mais ver nem agir nestes threads. As entregas ainda pendentes para {name} são retiradas, e o computador de {name} sai da lista de permissões do nó anet quando nenhuma outra autorização precisar dele.",
++  "anetLink.collaborators.revokeConfirm.keep": "Manter",
++  "anetLink.collaborators.revokeConfirm.action": "Revogar autorização",
++  "anetLink.collaborators.revoked": "A autorização de {name} foi revogada.",
++  "anetLink.collaborators.created": "A autorização de {name} está em vigor.",
++  "anetLink.collaborators.actionFailed": "Não foi possível concluir a ação. Tente novamente.",
++  "anetLink.collaborators.form.title": "Adicionar um colaborador",
++  "anetLink.collaborators.form.description":
++    "A autorização se aplica somente aos threads indicados. Enquanto estiver em vigor, o computador do colaborador fica na lista de permissões do nó anet deste computador.",
++  "anetLink.collaborators.form.aid": "AID do computador do colaborador",
++  "anetLink.collaborators.form.label": "Nome do colaborador",
++  "anetLink.collaborators.form.threads": "Threads",
++  "anetLink.collaborators.form.threadsHint":
++    "De 1 a 16 nomes de thread, separados por vírgulas ou espaços, como claude:anet-card. Cada nome tem de 1 a 32 caracteres: letras, dígitos e . _ : -",
++  "anetLink.collaborators.form.may": "Permissões",
++  "anetLink.collaborators.form.days": "Duração",
++  "anetLink.collaborators.form.duration.1": "1 dia",
++  "anetLink.collaborators.form.duration.7": "7 dias",
++  "anetLink.collaborators.form.duration.14": "14 dias",
++  "anetLink.collaborators.form.duration.30": "30 dias",
++  "anetLink.collaborators.form.limits":
++    "Um colaborador só pode permitir solicitações de baixo risco, e apenas uma vez. As solicitações de risco maior continuam cabendo ao proprietário.",
++  "anetLink.collaborators.form.create": "Criar autorização",
++  "anetLink.collaborators.form.creating": "Criando",
++  "anetLink.collaborators.problem.aid": "Um AID tem 59 caracteres e começa com bafy.",
++  "anetLink.collaborators.problem.aid_own": "Este é o AID deste computador.",
++  "anetLink.collaborators.problem.aid_device":
++    "Este AID pertence a um dispositivo do grupo do proprietário, que não precisa de autorização.",
++  "anetLink.collaborators.problem.label": "O nome é obrigatório.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} não é um nome de thread. Um nome de thread tem de 1 a 32 caracteres: letras, dígitos e . _ : -",
++  "anetLink.collaborators.problem.threads": "Uma autorização indica de 1 a 16 threads.",
++  "anetLink.collaborators.problem.may": "É necessária pelo menos uma permissão.",
++  "anetLink.collaborators.problem.duration": "Uma autorização dura de 1 a 30 dias.",
++  "anetLink.collaborators.refusal.bad_grant": "O ANet Inbox não aceitou a autorização.",
++  "anetLink.collaborators.refusal.node_unavailable":
++    "O nó anet deste computador não está em execução.",
++  "anetLink.collaborators.refusal.node_refused":
++    "O nó anet deste computador não aceitou o computador do colaborador.",
++  "anetLink.collaborators.refusal.unknown_request": "A autorização não está mais em vigor.",
++  "anetLink.collaborators.refusal.unsupported": "O ANet Inbox instalado não oferece colaboradores.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "As autorizações são criadas e revogadas no próprio computador.",
++  "anetLink.collaborators.refusal.other": "O ANet Inbox recusou a solicitação ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ru-RU.ts b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+index fe4dadaf..d74eee10 100644
+--- a/packages/ui/src/anet-link/messages/remote/ru-RU.ts
++++ b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+@@ -169,4 +169,86 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.unsupported":
+     "Установленный ANet Inbox не поддерживает эту функцию.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
++
++  "anetLink.section.collaborators": "Соисполнители",
++  "anetLink.collaborators.title": "Соисполнители",
++  "anetLink.collaborators.description":
++    "Разрешение для соисполнителя позволяет компьютеру другого человека работать с агентами указанных веток на этом компьютере: просматривать их задачи, однократно отвечать на их запросы с низким риском, отправлять сообщения в их задачи или давать им новые задачи. Разрешение действует не более 30 дней и может быть отозвано в любой момент.",
++  "anetLink.collaborators.unsupported":
++    "Для соисполнителей требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
++  "anetLink.collaborators.offline":
++    "ANet Inbox недоступен. Не удаётся прочитать список соисполнителей.",
++  "anetLink.collaborators.loading": "Загрузка соисполнителей",
++  "anetLink.collaborators.readOnly":
++    "Разрешения создаются и отзываются на самом компьютере. Список показан для справки.",
++  "anetLink.collaborators.theirSide.title": "На компьютере соисполнителя",
++  "anetLink.collaborators.theirSide.text":
++    "Соисполнитель добавляет этот компьютер как компьютер другого человека: в ANet One в разделе ANet > Компьютеры > Добавить компьютер, указав AID этого компьютера, либо, если есть только ANet Inbox, выполнив эту команду.",
++  "anetLink.collaborators.add": "Добавить соисполнителя",
++  "anetLink.collaborators.showAll": "Показать все",
++  "anetLink.collaborators.empty": "Действующих разрешений для соисполнителей нет.",
++  "anetLink.collaborators.emptyAll": "Этот компьютер не создавал разрешений для соисполнителей.",
++  "anetLink.collaborators.threads": "Ветки",
++  "anetLink.collaborators.mayList": "Разрешено: {may}",
++  "anetLink.collaborators.may.view": "Просмотр задач",
++  "anetLink.collaborators.may.answer": "Ответы на запросы",
++  "anetLink.collaborators.may.message": "Отправка сообщений",
++  "anetLink.collaborators.may.submit": "Новые задачи",
++  "anetLink.collaborators.may.other": "Другое",
++  "anetLink.collaborators.mayHint.view": "Задачи, ожидающие запросы и сообщения этих веток.",
++  "anetLink.collaborators.mayHint.answer": "Только запросы с низким риском, каждый однократно.",
++  "anetLink.collaborators.mayHint.message":
++    "Сообщения в их задачи; агент получает их с пометкой, что это слова соисполнителя.",
++  "anetLink.collaborators.mayHint.submit":
++    "Новые задачи в этих ветках, которые соисполнитель также может отменить.",
++  "anetLink.collaborators.state.active": "Действует до {time}",
++  "anetLink.collaborators.state.expired": "Истекло {time}",
++  "anetLink.collaborators.state.revoked": "Отозвано {time}",
++  "anetLink.collaborators.revoke": "Отозвать",
++  "anetLink.collaborators.revokeConfirm.title": "Отозвать разрешение для {name}?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} больше не сможет просматривать эти ветки и действовать в них. Ожидающие доставки для {name} отзываются, а компьютер {name} удаляется из списка разрешённых узла anet, если он не нужен другим разрешениям.",
++  "anetLink.collaborators.revokeConfirm.keep": "Оставить",
++  "anetLink.collaborators.revokeConfirm.action": "Отозвать разрешение",
++  "anetLink.collaborators.revoked": "Разрешение для {name} отозвано.",
++  "anetLink.collaborators.created": "Разрешение для {name} действует.",
++  "anetLink.collaborators.actionFailed": "Не удалось выполнить действие. Повторите попытку.",
++  "anetLink.collaborators.form.title": "Добавить соисполнителя",
++  "anetLink.collaborators.form.description":
++    "Разрешение действует только для указанных веток. Пока оно действует, компьютер соисполнителя находится в списке разрешённых узла anet этого компьютера.",
++  "anetLink.collaborators.form.aid": "AID компьютера соисполнителя",
++  "anetLink.collaborators.form.label": "Имя соисполнителя",
++  "anetLink.collaborators.form.threads": "Ветки",
++  "anetLink.collaborators.form.threadsHint":
++    "От 1 до 16 имён веток через запятую или пробел, например claude:anet-card. Каждое имя содержит от 1 до 32 символов: буквы, цифры и . _ : -",
++  "anetLink.collaborators.form.may": "Права",
++  "anetLink.collaborators.form.days": "Срок",
++  "anetLink.collaborators.form.duration.1": "1 день",
++  "anetLink.collaborators.form.duration.7": "7 дней",
++  "anetLink.collaborators.form.duration.14": "14 дней",
++  "anetLink.collaborators.form.duration.30": "30 дней",
++  "anetLink.collaborators.form.limits":
++    "Соисполнитель может разрешать только запросы с низким риском и только однократно. Запросы с более высоким риском по-прежнему решает владелец.",
++  "anetLink.collaborators.form.create": "Создать разрешение",
++  "anetLink.collaborators.form.creating": "Создание",
++  "anetLink.collaborators.problem.aid": "AID содержит 59 символов и начинается с bafy.",
++  "anetLink.collaborators.problem.aid_own": "Это AID этого компьютера.",
++  "anetLink.collaborators.problem.aid_device":
++    "Этот AID принадлежит устройству из группы владельца, которому разрешение не требуется.",
++  "anetLink.collaborators.problem.label": "Имя обязательно.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} не является именем ветки. Имя ветки содержит от 1 до 32 символов: буквы, цифры и . _ : -",
++  "anetLink.collaborators.problem.threads": "Разрешение указывает от 1 до 16 веток.",
++  "anetLink.collaborators.problem.may": "Требуется хотя бы одно право.",
++  "anetLink.collaborators.problem.duration": "Срок разрешения — от 1 до 30 дней.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox не принял разрешение.",
++  "anetLink.collaborators.refusal.node_unavailable": "Узел anet этого компьютера не запущен.",
++  "anetLink.collaborators.refusal.node_refused":
++    "Узел anet этого компьютера не принял компьютер соисполнителя.",
++  "anetLink.collaborators.refusal.unknown_request": "Разрешение больше не действует.",
++  "anetLink.collaborators.refusal.unsupported":
++    "Установленный ANet Inbox не поддерживает соисполнителей.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "Разрешения создаются и отзываются на самом компьютере.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/tr-TR.ts b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+index 28aa723c..1c345cde 100644
+--- a/packages/ui/src/anet-link/messages/remote/tr-TR.ts
++++ b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+@@ -168,4 +168,85 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "Metin boş.",
+   "anetLink.remoteTasks.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
++
++  "anetLink.section.collaborators": "Ortak çalışanlar",
++  "anetLink.collaborators.title": "Ortak çalışanlar",
++  "anetLink.collaborators.description":
++    "Ortak çalışan izni, başka bir kişinin bilgisayarının bu bilgisayardaki belirli iş parçacıklarının ajanlarıyla çalışmasını sağlar: görevlerini görme, düşük riskli isteklerini bir kez yanıtlama, görevlerine ileti gönderme veya onlara yeni görevler verme. Bir izin en fazla 30 gün sonra sona erer ve istendiğinde iptal edilebilir.",
++  "anetLink.collaborators.unsupported":
++    "Ortak çalışanlar için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
++  "anetLink.collaborators.offline": "ANet Inbox kullanılamıyor. Ortak çalışanlar okunamıyor.",
++  "anetLink.collaborators.loading": "Ortak çalışanlar yükleniyor",
++  "anetLink.collaborators.readOnly":
++    "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir. Liste bilgi amacıyla gösterilir.",
++  "anetLink.collaborators.theirSide.title": "Ortak çalışanın bilgisayarında",
++  "anetLink.collaborators.theirSide.text":
++    "Ortak çalışan bu bilgisayarı başka bir kişinin bilgisayarı olarak ekler: ANet One'da ANet > Bilgisayarlar > Bilgisayar ekle bölümünde bu bilgisayarın AID'si ile veya yalnızca ANet Inbox varsa bu komutu çalıştırarak.",
++  "anetLink.collaborators.add": "Ortak çalışan ekle",
++  "anetLink.collaborators.showAll": "Tümünü göster",
++  "anetLink.collaborators.empty": "Geçerli bir ortak çalışan izni yok.",
++  "anetLink.collaborators.emptyAll": "Bu bilgisayar hiç ortak çalışan izni oluşturmadı.",
++  "anetLink.collaborators.threads": "İş parçacıkları",
++  "anetLink.collaborators.mayList": "İzin verilenler: {may}",
++  "anetLink.collaborators.may.view": "Görevleri görme",
++  "anetLink.collaborators.may.answer": "İstekleri yanıtlama",
++  "anetLink.collaborators.may.message": "İleti gönderme",
++  "anetLink.collaborators.may.submit": "Yeni görev verme",
++  "anetLink.collaborators.may.other": "Diğer",
++  "anetLink.collaborators.mayHint.view":
++    "Bu iş parçacıklarının görevleri, bekleyen istekleri ve iletileri.",
++  "anetLink.collaborators.mayHint.answer": "Yalnızca düşük riskli istekler, her biri bir kez.",
++  "anetLink.collaborators.mayHint.message":
++    "Görevlerine iletiler; ajan bunları ortak çalışanın sözleri olarak işaretlenmiş şekilde alır.",
++  "anetLink.collaborators.mayHint.submit":
++    "Bu iş parçacıklarında yeni görevler; ortak çalışan bunları iptal de edebilir.",
++  "anetLink.collaborators.state.active": "{time} tarihine kadar geçerli",
++  "anetLink.collaborators.state.expired": "{time} tarihinde süresi doldu",
++  "anetLink.collaborators.state.revoked": "{time} tarihinde iptal edildi",
++  "anetLink.collaborators.revoke": "İptal et",
++  "anetLink.collaborators.revokeConfirm.title": "{name} için izin iptal edilsin mi?",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} artık bu iş parçacıklarını göremez ve bunlarda işlem yapamaz. {name} için bekleyen teslimatlar geri çekilir ve başka bir izin gerektirmiyorsa {name} bilgisayarı anet düğümünün izin listesinden çıkarılır.",
++  "anetLink.collaborators.revokeConfirm.keep": "Koru",
++  "anetLink.collaborators.revokeConfirm.action": "İzni iptal et",
++  "anetLink.collaborators.revoked": "{name} için izin iptal edildi.",
++  "anetLink.collaborators.created": "{name} için izin geçerli.",
++  "anetLink.collaborators.actionFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
++  "anetLink.collaborators.form.title": "Ortak çalışan ekle",
++  "anetLink.collaborators.form.description":
++    "İzin yalnızca belirtilen iş parçacıkları için geçerlidir. İzin geçerli olduğu sürece ortak çalışanın bilgisayarı bu bilgisayarın anet düğümünün izin listesinde yer alır.",
++  "anetLink.collaborators.form.aid": "Ortak çalışanın bilgisayarının AID'si",
++  "anetLink.collaborators.form.label": "Ortak çalışanın adı",
++  "anetLink.collaborators.form.threads": "İş parçacıkları",
++  "anetLink.collaborators.form.threadsHint":
++    "Virgül veya boşlukla ayrılmış 1 ile 16 iş parçacığı adı, örneğin claude:anet-card. Her ad 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
++  "anetLink.collaborators.form.may": "İzinler",
++  "anetLink.collaborators.form.days": "Süre",
++  "anetLink.collaborators.form.duration.1": "1 gün",
++  "anetLink.collaborators.form.duration.7": "7 gün",
++  "anetLink.collaborators.form.duration.14": "14 gün",
++  "anetLink.collaborators.form.duration.30": "30 gün",
++  "anetLink.collaborators.form.limits":
++    "Bir ortak çalışan yalnızca düşük riskli isteklere ve yalnızca bir kez izin verebilir. Daha yüksek riskli istekler sahibin kararına kalır.",
++  "anetLink.collaborators.form.create": "İzni oluştur",
++  "anetLink.collaborators.form.creating": "Oluşturuluyor",
++  "anetLink.collaborators.problem.aid": "Bir AID 59 karakterdir ve bafy ile başlar.",
++  "anetLink.collaborators.problem.aid_own": "Bu, bu bilgisayarın AID'sidir.",
++  "anetLink.collaborators.problem.aid_device":
++    "Bu AID, sahibin cihaz grubundaki bir cihaza aittir ve izin gerektirmez.",
++  "anetLink.collaborators.problem.label": "Ad zorunludur.",
++  "anetLink.collaborators.problem.thread":
++    "{thread} bir iş parçacığı adı değil. Bir iş parçacığı adı 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
++  "anetLink.collaborators.problem.threads": "Bir izin 1 ile 16 iş parçacığı belirtir.",
++  "anetLink.collaborators.problem.may": "En az bir izin gereklidir.",
++  "anetLink.collaborators.problem.duration": "Bir izin 1 ile 30 gün sürer.",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox izni kabul etmedi.",
++  "anetLink.collaborators.refusal.node_unavailable": "Bu bilgisayarın anet düğümü çalışmıyor.",
++  "anetLink.collaborators.refusal.node_refused":
++    "Bu bilgisayarın anet düğümü ortak çalışanın bilgisayarını kabul etmedi.",
++  "anetLink.collaborators.refusal.unknown_request": "İzin artık geçerli değil.",
++  "anetLink.collaborators.refusal.unsupported": "Yüklü ANet Inbox ortak çalışanları sunmuyor.",
++  "anetLink.collaborators.refusal.remote_read_only":
++    "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir.",
++  "anetLink.collaborators.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/zh-CN.ts b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+index 0ed3bd00..708439ea 100644
+--- a/packages/ui/src/anet-link/messages/remote/zh-CN.ts
++++ b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+@@ -153,4 +153,78 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
+   "anetLink.remoteTasks.refusal.bad_text": "文字为空。",
+   "anetLink.remoteTasks.refusal.unsupported": "已安装的 ANet Inbox 不提供此功能。",
+   "anetLink.remoteTasks.refusal.other": "ANet Inbox 拒绝了该请求（{reason}）。",
++
++  "anetLink.section.collaborators": "协作者",
++  "anetLink.collaborators.title": "协作者",
++  "anetLink.collaborators.description":
++    "协作授权允许他人的电脑与本机指定线程的 Agent 协作：查看其任务、对其低风险请求作一次性回答、向其任务发送消息或提交新任务。授权至多 30 天后结束，并可随时撤销。",
++  "anetLink.collaborators.unsupported":
++    "协作者需要 ANet Inbox 0.3.0 或更高版本。已安装的版本不提供此功能。",
++  "anetLink.collaborators.offline": "ANet Inbox 不可用，无法读取协作者。",
++  "anetLink.collaborators.loading": "正在加载协作者",
++  "anetLink.collaborators.readOnly": "授权须在电脑本机上创建和撤销。此处列表仅供查看。",
++  "anetLink.collaborators.theirSide.title": "在协作者的电脑上",
++  "anetLink.collaborators.theirSide.text":
++    "协作者将本机添加为他人的电脑：在 ANet One 中依次进入 ANet > 电脑 > 添加电脑，填写本机的 AID；或在仅有 ANet Inbox 时运行以下命令。",
++  "anetLink.collaborators.add": "添加协作者",
++  "anetLink.collaborators.showAll": "显示全部",
++  "anetLink.collaborators.empty": "当前没有有效的协作授权。",
++  "anetLink.collaborators.emptyAll": "本机尚未创建任何协作授权。",
++  "anetLink.collaborators.threads": "线程",
++  "anetLink.collaborators.mayList": "已允许：{may}",
++  "anetLink.collaborators.may.view": "查看任务",
++  "anetLink.collaborators.may.answer": "回答请求",
++  "anetLink.collaborators.may.message": "发送消息",
++  "anetLink.collaborators.may.submit": "提交新任务",
++  "anetLink.collaborators.may.other": "其他",
++  "anetLink.collaborators.mayHint.view": "这些线程的任务、待决请求与消息。",
++  "anetLink.collaborators.mayHint.answer": "仅限低风险请求，每个请求仅一次。",
++  "anetLink.collaborators.mayHint.message": "发给其任务的消息；Agent 收到时会标明为协作者的话语。",
++  "anetLink.collaborators.mayHint.submit": "这些线程中的新任务，协作者也可以取消这些任务。",
++  "anetLink.collaborators.state.active": "有效期至 {time}",
++  "anetLink.collaborators.state.expired": "已于 {time} 到期",
++  "anetLink.collaborators.state.revoked": "已于 {time} 撤销",
++  "anetLink.collaborators.revoke": "撤销",
++  "anetLink.collaborators.revokeConfirm.title": "撤销 {name} 的授权？",
++  "anetLink.collaborators.revokeConfirm.description":
++    "{name} 将不能再查看或操作这些线程。仍在等待发往 {name} 的投递将被撤回；若没有其他授权需要，{name} 的电脑将移出 anet 节点的允许列表。",
++  "anetLink.collaborators.revokeConfirm.keep": "保留",
++  "anetLink.collaborators.revokeConfirm.action": "撤销授权",
++  "anetLink.collaborators.revoked": "已撤销 {name} 的授权。",
++  "anetLink.collaborators.created": "{name} 的授权已生效。",
++  "anetLink.collaborators.actionFailed": "操作未能完成，请重试。",
++  "anetLink.collaborators.form.title": "添加协作者",
++  "anetLink.collaborators.form.description":
++    "授权仅适用于指定的线程。授权有效期间，协作者的电脑在本机 anet 节点的允许列表中。",
++  "anetLink.collaborators.form.aid": "协作者电脑的 AID",
++  "anetLink.collaborators.form.label": "协作者名称",
++  "anetLink.collaborators.form.threads": "线程",
++  "anetLink.collaborators.form.threadsHint":
++    "1 至 16 个线程名，以逗号或空格分隔，例如 claude:anet-card。每个线程名为 1 至 32 个字符：字母、数字及 . _ : -",
++  "anetLink.collaborators.form.may": "权限",
++  "anetLink.collaborators.form.days": "期限",
++  "anetLink.collaborators.form.duration.1": "1 天",
++  "anetLink.collaborators.form.duration.7": "7 天",
++  "anetLink.collaborators.form.duration.14": "14 天",
++  "anetLink.collaborators.form.duration.30": "30 天",
++  "anetLink.collaborators.form.limits":
++    "协作者只能允许低风险请求，且仅限一次。更高风险的请求仍由所有者决定。",
++  "anetLink.collaborators.form.create": "创建授权",
++  "anetLink.collaborators.form.creating": "正在创建",
++  "anetLink.collaborators.problem.aid": "AID 为 59 个字符，以 bafy 开头。",
++  "anetLink.collaborators.problem.aid_own": "这是本机的 AID。",
++  "anetLink.collaborators.problem.aid_device": "此 AID 属于所有者设备组中的设备，无需授权。",
++  "anetLink.collaborators.problem.label": "名称为必填项。",
++  "anetLink.collaborators.problem.thread":
++    "{thread} 不是线程名。线程名为 1 至 32 个字符：字母、数字及 . _ : -",
++  "anetLink.collaborators.problem.threads": "一个授权指定 1 至 16 个线程。",
++  "anetLink.collaborators.problem.may": "至少需要一项权限。",
++  "anetLink.collaborators.problem.duration": "授权期限为 1 至 30 天。",
++  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox 未接受该授权。",
++  "anetLink.collaborators.refusal.node_unavailable": "本机的 anet 节点未在运行。",
++  "anetLink.collaborators.refusal.node_refused": "本机的 anet 节点未接受协作者的电脑。",
++  "anetLink.collaborators.refusal.unknown_request": "该授权已不再有效。",
++  "anetLink.collaborators.refusal.unsupported": "已安装的 ANet Inbox 不提供协作者功能。",
++  "anetLink.collaborators.refusal.remote_read_only": "授权须在电脑本机上创建和撤销。",
++  "anetLink.collaborators.refusal.other": "ANet Inbox 拒绝了该请求（{reason}）。",
+ };
+diff --git a/packages/ui/src/anet-link/ui/ANetCollaboratorsSection.tsx b/packages/ui/src/anet-link/ui/ANetCollaboratorsSection.tsx
+new file mode 100644
+index 00000000..073f286d
+--- /dev/null
++++ b/packages/ui/src/anet-link/ui/ANetCollaboratorsSection.tsx
+@@ -0,0 +1,608 @@
++import { Plus, ShieldCheck, Trash2, Users } from "lucide-react";
++import { useId, useMemo, useState } from "react";
++import type { ANetInboxGrant, IANetInboxService } from "@/anet-link/contract.js";
++import {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog.js";
++import { Badge } from "@/components/ui/badge.js";
++import { Button } from "@/components/ui/button.js";
++import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
++import { Checkbox } from "@/components/ui/checkbox.js";
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogFooter,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog.js";
++import { Input } from "@/components/ui/input.js";
++import { Label } from "@/components/ui/label.js";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select.js";
++import { Spinner } from "@/components/ui/spinner.js";
++import { Switch } from "@/components/ui/switch.js";
++import { Textarea } from "@/components/ui/textarea.js";
++import { toast } from "@/components/ui/toast.js";
++import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
++import {
++  useANetCollaborators,
++  type ANetCollaboratorsController,
++} from "@/anet-link/app/useANetCollaborators.js";
++import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
++import {
++  ANET_GRANT_DURATIONS,
++  ANET_INBOX_PEER_MAYS,
++  EMPTY_GRANT_FORM,
++  collaboratorCommandOf,
++  grantFormProblemsOf,
++  grantProblemFieldOf,
++  grantProblemMessageId,
++  grantRefusalMessageId,
++  grantRequestOf,
++  mayMessageId,
++  sortGrantsForDisplay,
++  type ANetGrantField,
++  type ANetGrantForm,
++} from "@/anet-link/domain/collaborators.js";
++import { shortAid } from "@/anet-link/domain/devices.js";
++import { ANetCommandBlock } from "@/anet-link/ui/ANetAddComputerDialog.js";
++import { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
++
++function refusalText(intl: IntlInstance, reason: string | null): string {
++  return intl.formatMessage({ id: grantRefusalMessageId(reason) }, { reason: reason ?? "unknown" });
++}
++
++function useDateTime(): (seconds: number) => string {
++  const { locale } = useANetOneIntl();
++  return useMemo(() => {
++    const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
++    return (seconds: number) => format.format(new Date(seconds * 1000));
++  }, [locale]);
++}
++
++function FieldProblems({ messages, id }: { messages: readonly string[]; id: string }) {
++  if (messages.length === 0) return null;
++  return (
++    <div id={id} className="flex flex-col gap-0.5 text-ui-sm text-foreground" role="status">
++      {messages.map((message) => (
++        <p key={message}>{message}</p>
++      ))}
++    </div>
++  );
++}
++
++/**
++ * The form of a collaborator grant: the collaborator's computer AID, a name, the threads, the
++ * permissions and the duration. The rules of ANet Inbox are checked as the owner types, and the
++ * grant is sent only when none is broken; a refusal of the Inbox is shown by reason.
++ */
++function ANetGrantDialog({
++  open,
++  onOpenChange,
++  controller,
++}: {
++  open: boolean;
++  onOpenChange: (open: boolean) => void;
++  controller: ANetCollaboratorsController;
++}) {
++  const { intl } = useANetOneIntl();
++  const ids = useId();
++  const nowSeconds = useNowSeconds(30_000, open);
++  const [form, setForm] = useState<ANetGrantForm>(EMPTY_GRANT_FORM);
++  const [touched, setTouched] = useState<ReadonlySet<ANetGrantField>>(new Set());
++  const [sending, setSending] = useState(false);
++  const [refusal, setRefusal] = useState<{ reason: string | null; detail: string | null } | null>(
++    null,
++  );
++  const problems = grantFormProblemsOf(form, {
++    nowSeconds,
++    ownAid: controller.ownAid,
++    deviceAids: controller.deviceAids,
++  });
++  const messagesFor = (field: ANetGrantField) =>
++    touched.has(field)
++      ? problems
++          .filter((problem) => grantProblemFieldOf(problem) === field)
++          .map((problem) =>
++            intl.formatMessage(
++              { id: grantProblemMessageId(problem) },
++              { thread: problem.kind === "thread" ? problem.thread : "" },
++            ),
++          )
++      : [];
++  const change = (field: ANetGrantField, next: Partial<ANetGrantForm>) => {
++    setForm((current) => ({ ...current, ...next }));
++    setTouched((current) => new Set(current).add(field));
++    setRefusal(null);
++  };
++
++  const reset = () => {
++    setForm(EMPTY_GRANT_FORM);
++    setTouched(new Set());
++    setRefusal(null);
++  };
++
++  const submit = async () => {
++    setTouched(new Set<ANetGrantField>(["aid", "label", "threads", "may", "days"]));
++    if (problems.length > 0) return;
++    setSending(true);
++    try {
++      const outcome = await controller.create(grantRequestOf(form));
++      if (outcome.kind === "failed") {
++        toast(intl.formatMessage({ id: "anetLink.collaborators.actionFailed" }));
++        return;
++      }
++      if (outcome.kind !== "done") return;
++      const result = outcome.result;
++      if (result.outcome === "refused") {
++        setRefusal({ reason: result.reason, detail: result.detail });
++        return;
++      }
++      toast(
++        intl.formatMessage(
++          { id: "anetLink.collaborators.created" },
++          { name: result.grant?.label ?? form.label },
++        ),
++      );
++      reset();
++      onOpenChange(false);
++    } finally {
++      setSending(false);
++    }
++  };
++
++  const field = (name: ANetGrantField) => {
++    const messages = messagesFor(name);
++    return { invalid: messages.length > 0, messages, describedBy: `${ids}-${name}-problem` };
++  };
++  const aid = field("aid");
++  const label = field("label");
++  const threads = field("threads");
++  const may = field("may");
++
++  return (
++    <Dialog
++      open={open}
++      onOpenChange={(next) => {
++        if (!next) reset();
++        onOpenChange(next);
++      }}
++    >
++      <DialogContent
++        className="flex max-h-[85vh] flex-col gap-4 sm:max-w-lg"
++        data-testid="anet-grant-dialog"
++      >
++        <DialogHeader>
++          <DialogTitle>
++            {intl.formatMessage({ id: "anetLink.collaborators.form.title" })}
++          </DialogTitle>
++          <DialogDescription>
++            {intl.formatMessage({ id: "anetLink.collaborators.form.description" })}
++          </DialogDescription>
++        </DialogHeader>
++        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-aid`}>
++              {intl.formatMessage({ id: "anetLink.collaborators.form.aid" })}
++            </Label>
++            <Input
++              id={`${ids}-aid`}
++              value={form.aid}
++              spellCheck={false}
++              autoComplete="off"
++              className="font-mono"
++              aria-invalid={aid.invalid}
++              aria-describedby={aid.describedBy}
++              onChange={(event) => change("aid", { aid: event.target.value })}
++              data-testid="anet-grant-aid"
++            />
++            <FieldProblems messages={aid.messages} id={aid.describedBy} />
++          </div>
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-label`}>
++              {intl.formatMessage({ id: "anetLink.collaborators.form.label" })}
++            </Label>
++            <Input
++              id={`${ids}-label`}
++              value={form.label}
++              autoComplete="off"
++              aria-invalid={label.invalid}
++              aria-describedby={label.describedBy}
++              onChange={(event) => change("label", { label: event.target.value })}
++              data-testid="anet-grant-label"
++            />
++            <FieldProblems messages={label.messages} id={label.describedBy} />
++          </div>
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-threads`}>
++              {intl.formatMessage({ id: "anetLink.collaborators.form.threads" })}
++            </Label>
++            <Textarea
++              id={`${ids}-threads`}
++              value={form.threads}
++              rows={2}
++              spellCheck={false}
++              className="min-h-14 resize-y font-mono"
++              aria-invalid={threads.invalid}
++              aria-describedby={`${ids}-threads-hint ${threads.describedBy}`}
++              onChange={(event) => change("threads", { threads: event.target.value })}
++              data-testid="anet-grant-threads"
++            />
++            <p id={`${ids}-threads-hint`} className="text-ui-sm text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.collaborators.form.threadsHint" })}
++            </p>
++            <FieldProblems messages={threads.messages} id={threads.describedBy} />
++          </div>
++          <fieldset className="flex flex-col gap-2" aria-describedby={may.describedBy}>
++            <legend className="mb-1.5 text-ui-base font-medium text-foreground">
++              {intl.formatMessage({ id: "anetLink.collaborators.form.may" })}
++            </legend>
++            {ANET_INBOX_PEER_MAYS.map((entry) => (
++              <label
++                key={entry}
++                className="flex items-start gap-2 text-ui-base text-foreground"
++                htmlFor={`${ids}-may-${entry}`}
++              >
++                <Checkbox
++                  id={`${ids}-may-${entry}`}
++                  checked={form.may.includes(entry)}
++                  onCheckedChange={(checked) =>
++                    change("may", {
++                      may:
++                        checked === true
++                          ? [...form.may.filter((value) => value !== entry), entry]
++                          : form.may.filter((value) => value !== entry),
++                    })
++                  }
++                  className="mt-0.5"
++                  data-testid={`anet-grant-may-${entry}`}
++                />
++                <span className="flex min-w-0 flex-col">
++                  <span>{intl.formatMessage({ id: mayMessageId(entry) })}</span>
++                  <span className="text-ui-sm text-foreground-subtle">
++                    {intl.formatMessage({ id: `anetLink.collaborators.mayHint.${entry}` })}
++                  </span>
++                </span>
++              </label>
++            ))}
++            <FieldProblems messages={may.messages} id={may.describedBy} />
++          </fieldset>
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-days`}>
++              {intl.formatMessage({ id: "anetLink.collaborators.form.days" })}
++            </Label>
++            <Select
++              value={String(form.days)}
++              onValueChange={(value) => change("days", { days: Number(value) })}
++            >
++              <SelectTrigger
++                id={`${ids}-days`}
++                className="w-full min-w-0 justify-between sm:w-48"
++                data-testid="anet-grant-days"
++              >
++                <SelectValue />
++              </SelectTrigger>
++              <SelectContent>
++                {ANET_GRANT_DURATIONS.map((days) => (
++                  <SelectItem key={days} value={String(days)}>
++                    {intl.formatMessage({ id: `anetLink.collaborators.form.duration.${days}` })}
++                  </SelectItem>
++                ))}
++              </SelectContent>
++            </Select>
++          </div>
++          <p className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle">
++            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
++            {intl.formatMessage({ id: "anetLink.collaborators.form.limits" })}
++          </p>
++          {refusal ? (
++            <div
++              className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2 text-ui-sm"
++              role="alert"
++              data-testid="anet-grant-refusal"
++              data-reason={refusal.reason ?? ""}
++            >
++              <p className="text-foreground">{refusalText(intl, refusal.reason)}</p>
++              {refusal.detail ? (
++                <p className="break-words text-foreground-subtle">{refusal.detail}</p>
++              ) : null}
++            </div>
++          ) : null}
++        </div>
++        <DialogFooter>
++          <Button
++            type="button"
++            disabled={sending}
++            onClick={() => void submit()}
++            data-testid="anet-grant-submit"
++          >
++            {sending ? <Spinner className="size-4" /> : null}
++            {intl.formatMessage({
++              id: sending
++                ? "anetLink.collaborators.form.creating"
++                : "anetLink.collaborators.form.create",
++            })}
++          </Button>
++        </DialogFooter>
++      </DialogContent>
++    </Dialog>
++  );
++}
++
++function GrantRow({
++  grant,
++  remoteControl,
++  onRevoke,
++}: {
++  grant: ANetInboxGrant;
++  remoteControl: boolean;
++  onRevoke: () => void;
++}) {
++  const { intl } = useANetOneIntl();
++  const dateTime = useDateTime();
++  return (
++    <li
++      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0"
++      data-testid="anet-grant"
++      data-state={grant.state}
++    >
++      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
++        <Users className="size-4 shrink-0 text-foreground-subtle" aria-hidden="true" />
++        <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
++          {grant.label}
++        </span>
++        <span className="flex min-w-0 items-center gap-1 font-mono text-ui-sm text-foreground-subtle">
++          {shortAid(grant.aid)}
++          <ANetCopyButton
++            value={grant.aid}
++            copyLabelId="anetLink.computers.copyAid"
++            copiedLabelId="anetLink.computers.aidCopied"
++            testId="anet-grant-copy-aid"
++          />
++        </span>
++        <span className="ml-auto text-ui-sm text-foreground-subtle" data-testid="anet-grant-state">
++          {grant.state === "active"
++            ? intl.formatMessage(
++                { id: "anetLink.collaborators.state.active" },
++                { time: dateTime(grant.until) },
++              )
++            : grant.state === "expired"
++              ? intl.formatMessage(
++                  { id: "anetLink.collaborators.state.expired" },
++                  { time: dateTime(grant.until) },
++                )
++              : intl.formatMessage(
++                  { id: "anetLink.collaborators.state.revoked" },
++                  { time: dateTime(grant.revoked ?? grant.until) },
++                )}
++        </span>
++      </div>
++      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
++        <span className="text-ui-sm text-foreground-subtle">
++          {intl.formatMessage({ id: "anetLink.collaborators.threads" })}
++        </span>
++        {grant.threads.map((thread) => (
++          <Badge key={thread} variant="outline" className="font-mono">
++            {thread}
++          </Badge>
++        ))}
++      </div>
++      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
++        <span className="text-ui-sm text-foreground-subtle">
++          {intl.formatMessage(
++            { id: "anetLink.collaborators.mayList" },
++            {
++              may: grant.may
++                .map((entry) => intl.formatMessage({ id: mayMessageId(entry) }))
++                .join(", "),
++            },
++          )}
++        </span>
++        {grant.state === "active" && !remoteControl ? (
++          <Button
++            type="button"
++            variant="ghost"
++            size="sm"
++            onClick={onRevoke}
++            data-testid="anet-grant-revoke"
++          >
++            <Trash2 className="size-3.5" aria-hidden="true" />
++            {intl.formatMessage({ id: "anetLink.collaborators.revoke" })}
++          </Button>
++        ) : null}
++      </div>
++    </li>
++  );
++}
++
++/**
++ * Collaborators (specs/anet-inbox-link.md, "Collaborators"): the grants that let another person's
++ * computer work with the agents of named threads on this computer, for at most 30 days. Grants are
++ * made and revoked only on this computer; mobile remote control shows them read-only.
++ */
++export function ANetCollaboratorsSection({
++  service,
++  active,
++  remoteControl,
++}: {
++  service: IANetInboxService;
++  active: boolean;
++  remoteControl: boolean;
++}) {
++  const { intl } = useANetOneIntl();
++  const controller = useANetCollaborators(service, active);
++  const [formOpen, setFormOpen] = useState(false);
++  const [revoking, setRevoking] = useState<ANetInboxGrant | null>(null);
++  const showAllId = useId();
++  const { load } = controller;
++  const grants = load.kind === "ready" ? sortGrantsForDisplay(load.grants) : [];
++  const activeCount = grants.filter((grant) => grant.state === "active").length;
++
++  const revoke = async (grant: ANetInboxGrant) => {
++    const outcome = await controller.revoke(grant.id);
++    if (outcome.kind === "failed") {
++      toast(intl.formatMessage({ id: "anetLink.collaborators.actionFailed" }));
++      return;
++    }
++    if (outcome.kind !== "done") return;
++    toast(
++      outcome.result.outcome === "revoked"
++        ? intl.formatMessage({ id: "anetLink.collaborators.revoked" }, { name: grant.label })
++        : refusalText(intl, outcome.result.reason),
++    );
++  };
++
++  return (
++    <Card data-testid="anet-collaborators" data-load={load.kind}>
++      <CardHeader>
++        <CardTitle className="flex items-center gap-2">
++          {intl.formatMessage({ id: "anetLink.collaborators.title" })}
++          {activeCount > 0 ? (
++            <Badge variant="secondary" className="tabular-nums">
++              {activeCount}
++            </Badge>
++          ) : null}
++        </CardTitle>
++        <CardDescription>
++          {intl.formatMessage({ id: "anetLink.collaborators.description" })}
++        </CardDescription>
++      </CardHeader>
++      <CardContent className="flex flex-col gap-4">
++        {load.kind === "unsupported" ? (
++          <p className="text-ui-base text-foreground-subtle">
++            {intl.formatMessage({ id: "anetLink.collaborators.unsupported" })}
++          </p>
++        ) : load.kind === "offline" ? (
++          <p className="text-ui-base text-foreground-subtle">
++            {intl.formatMessage({ id: "anetLink.collaborators.offline" })}
++          </p>
++        ) : load.kind === "loading" ? (
++          <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
++            <Spinner className="size-3.5" />
++            {intl.formatMessage({ id: "anetLink.collaborators.loading" })}
++          </div>
++        ) : (
++          <>
++            {remoteControl ? (
++              <p
++                className="text-ui-sm text-foreground-subtle"
++                data-testid="anet-collaborators-read-only"
++              >
++                {intl.formatMessage({ id: "anetLink.collaborators.readOnly" })}
++              </p>
++            ) : (
++              <div className="flex flex-col gap-3">
++                {controller.ownAid ? (
++                  <section className="flex min-w-0 flex-col gap-2">
++                    <h3 className="text-ui-base font-medium text-foreground">
++                      {intl.formatMessage({ id: "anetLink.collaborators.theirSide.title" })}
++                    </h3>
++                    <p className="text-ui-sm text-foreground-subtle">
++                      {intl.formatMessage({ id: "anetLink.collaborators.theirSide.text" })}
++                    </p>
++                    <ANetCommandBlock
++                      commands={[
++                        collaboratorCommandOf(controller.ownAid, controller.ownName ?? ""),
++                      ]}
++                      testId="anet-collaborators-command"
++                    />
++                  </section>
++                ) : null}
++                <div>
++                  <Button
++                    type="button"
++                    onClick={() => setFormOpen(true)}
++                    data-testid="anet-collaborators-add"
++                  >
++                    <Plus className="size-4" aria-hidden="true" />
++                    {intl.formatMessage({ id: "anetLink.collaborators.add" })}
++                  </Button>
++                </div>
++              </div>
++            )}
++            <div className="flex items-center justify-end gap-2">
++              <Label htmlFor={showAllId} className="text-ui-sm text-foreground-subtle">
++                {intl.formatMessage({ id: "anetLink.collaborators.showAll" })}
++              </Label>
++              <Switch
++                id={showAllId}
++                checked={controller.showAll}
++                onCheckedChange={controller.setShowAll}
++                data-testid="anet-collaborators-show-all"
++              />
++            </div>
++            {grants.length === 0 ? (
++              <p className="text-ui-base text-foreground-subtle">
++                {intl.formatMessage({
++                  id: controller.showAll
++                    ? "anetLink.collaborators.emptyAll"
++                    : "anetLink.collaborators.empty",
++                })}
++              </p>
++            ) : (
++              <ul className="flex flex-col divide-y divide-border">
++                {grants.map((grant) => (
++                  <GrantRow
++                    key={grant.id}
++                    grant={grant}
++                    remoteControl={remoteControl}
++                    onRevoke={() => setRevoking(grant)}
++                  />
++                ))}
++              </ul>
++            )}
++          </>
++        )}
++      </CardContent>
++      {remoteControl ? null : (
++        <ANetGrantDialog open={formOpen} onOpenChange={setFormOpen} controller={controller} />
++      )}
++      <AlertDialog open={revoking !== null} onOpenChange={(open) => !open && setRevoking(null)}>
++        <AlertDialogContent data-testid="anet-grant-revoke-confirm">
++          <AlertDialogHeader>
++            <AlertDialogTitle>
++              {intl.formatMessage(
++                { id: "anetLink.collaborators.revokeConfirm.title" },
++                { name: revoking?.label ?? "" },
++              )}
++            </AlertDialogTitle>
++            <AlertDialogDescription>
++              {intl.formatMessage(
++                { id: "anetLink.collaborators.revokeConfirm.description" },
++                { name: revoking?.label ?? "" },
++              )}
++            </AlertDialogDescription>
++          </AlertDialogHeader>
++          <AlertDialogFooter>
++            <AlertDialogCancel>
++              {intl.formatMessage({ id: "anetLink.collaborators.revokeConfirm.keep" })}
++            </AlertDialogCancel>
++            <AlertDialogAction
++              onClick={() => {
++                const grant = revoking;
++                setRevoking(null);
++                if (grant) void revoke(grant);
++              }}
++              data-testid="anet-grant-revoke-confirm-action"
++            >
++              {intl.formatMessage({ id: "anetLink.collaborators.revokeConfirm.action" })}
++            </AlertDialogAction>
++          </AlertDialogFooter>
++        </AlertDialogContent>
++      </AlertDialog>
++    </Card>
++  );
++}
+diff --git a/packages/ui/src/anet-link/ui/ANetPage.tsx b/packages/ui/src/anet-link/ui/ANetPage.tsx
+index 9bb1e897..b7c517d1 100644
+--- a/packages/ui/src/anet-link/ui/ANetPage.tsx
++++ b/packages/ui/src/anet-link/ui/ANetPage.tsx
+@@ -12,6 +12,7 @@ import { useANetInbox } from "@/anet-link/app/useANetInbox.js";
+ import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
+ import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
+ import { ANetApprovalsSection } from "@/anet-link/ui/ANetApprovalsSection.js";
++import { ANetCollaboratorsSection } from "@/anet-link/ui/ANetCollaboratorsSection.js";
+ import { ANetComputersSection } from "@/anet-link/ui/ANetComputersSection.js";
+ import { ANetConnectionSection } from "@/anet-link/ui/ANetConnectionSection.js";
+ import { ANetConversationsSection } from "@/anet-link/ui/ANetConversationsSection.js";
+@@ -20,9 +21,10 @@ import { ANetOfflineNotice } from "@/anet-link/ui/ANetOfflineNotice.js";
+ import { ANetRoutingSection } from "@/anet-link/ui/ANetRoutingSection.js";
+ import { ANetTasksSection } from "@/anet-link/ui/ANetTasksSection.js";
+ 
+-/** The Routing and Computers tabs follow the overview; other sections come after them. */
++/** The Routing, Computers and Collaborators tabs follow the overview; other sections come after. */
+ const ANET_ROUTING_SECTION = "routing";
+ const ANET_COMPUTERS_SECTION = "computers";
++const ANET_COLLABORATORS_SECTION = "collaborators";
+ 
+ /** 有待决请求时每秒更新到期时间，否则每 15 秒更新「最近联系」。 */
+ const NOW_TICK_WITH_ASKS_MS = 1_000;
+@@ -30,7 +32,7 @@ const NOW_TICK_MS = 15_000;
+ 
+ /**
+  * 主导航「ANet」页（specs/anet-inbox-link.md）：概览为连接状态、本人设备、待决请求、任务、会话；
+- * 「路由」分区为本人的路由开关；「电脑」分区为本机加入的其他电脑与「添加电脑」；sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
++ * 「路由」分区为本人的路由开关；「电脑」分区为本机加入的其他电脑与「添加电脑」；「协作者」分区为协作授权；sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
+  * 只有可见的分区读取数据：切到其他分区时概览停止轮询。所选分区由本窗口的分区导航保存，离开本页再回来
+  * 时保持；深链与提示可打开指定分区。手机远控同样显示本页，窄屏下各区块纵向排列。
+  */
+@@ -47,6 +49,7 @@ export function ANetPage({
+   const current = currentANetPageSection(chosen, [
+     ANET_ROUTING_SECTION,
+     ANET_COMPUTERS_SECTION,
++    ANET_COLLABORATORS_SECTION,
+     ...sections.map((section) => section.id),
+   ]);
+   const overviewActive = active && current === ANET_OVERVIEW_SECTION;
+@@ -137,6 +140,9 @@ export function ANetPage({
+           <TabsTrigger value={ANET_COMPUTERS_SECTION} data-testid="anet-section-computers">
+             {intl.formatMessage({ id: "anetLink.section.computers" })}
+           </TabsTrigger>
++          <TabsTrigger value={ANET_COLLABORATORS_SECTION} data-testid="anet-section-collaborators">
++            {intl.formatMessage({ id: "anetLink.section.collaborators" })}
++          </TabsTrigger>
+           {sections.map((section) => (
+             <TabsTrigger
+               key={section.id}
+@@ -164,6 +170,13 @@ export function ANetPage({
+             remoteControl={remoteControl}
+           />
+         </TabsContent>
++        <TabsContent value={ANET_COLLABORATORS_SECTION}>
++          <ANetCollaboratorsSection
++            service={service}
++            active={active && documentVisible && current === ANET_COLLABORATORS_SECTION}
++            remoteControl={remoteControl}
++          />
++        </TabsContent>
+         {sections.map((section) => (
+           <TabsContent key={section.id} value={section.id}>
+             {section.render(active && documentVisible && current === section.id)}
+diff --git a/packages/ui/test/anetLinkRemote.test.ts b/packages/ui/test/anetLinkRemote.test.ts
+index 582c5e72..657112b9 100644
+--- a/packages/ui/test/anetLinkRemote.test.ts
++++ b/packages/ui/test/anetLinkRemote.test.ts
+@@ -2,11 +2,26 @@ import { describe, expect, it } from "vitest";
+ import type {
+   ANetInboxAsk,
+   ANetInboxComputer,
++  ANetInboxGrant,
+   ANetInboxRemoteTask,
+   ANetInboxRemoteTaskDetail,
+   ANetInboxTask,
+ } from "@anet-one/services";
+ import { describeAsk } from "@/anet-link/domain/asks.js";
++import {
++  ANET_GRANT_DURATIONS,
++  ANET_INBOX_PEER_MAYS,
++  EMPTY_GRANT_FORM,
++  collaboratorCommandOf,
++  grantFormProblemsOf,
++  grantProblemFieldOf,
++  grantProblemMessageId,
++  grantRefusalMessageId,
++  grantRequestOf,
++  mayMessageId,
++  sortGrantsForDisplay,
++  threadListOf,
++} from "@/anet-link/domain/collaborators.js";
+ import {
+   ANET_TASKS_ALL_COMPUTERS,
+   ANET_TASKS_THIS_COMPUTER,
+@@ -386,6 +401,107 @@ describe("requests of another person's computer", () => {
+   });
+ });
+ 
++describe("collaborators", () => {
++  const context = { nowSeconds: NOW, ownAid: SELF_AID, deviceAids: [aidOf("phone")] };
++  const form = {
++    ...EMPTY_GRANT_FORM,
++    aid: ` ${aidOf("bob")} `,
++    label: "Bob",
++    threads: "claude:docs, anet-one:firmware\nclaude:docs",
++    may: ["submit", "view"] as const,
++  };
++
++  it("reads the threads as typed and sends the permissions in a fixed order", () => {
++    expect(threadListOf(" a, b  c\n,d ")).toEqual(["a", "b", "c", "d"]);
++    expect(grantRequestOf({ ...form, may: ["submit", "view"] })).toEqual({
++      aid: aidOf("bob"),
++      label: "Bob",
++      threads: ["claude:docs", "anet-one:firmware", "claude:docs"],
++      may: ["view", "submit"],
++      days: 7,
++    });
++    expect(grantFormProblemsOf({ ...form, may: ["submit", "view"] }, context)).toEqual([]);
++  });
++
++  it("applies ANet Inbox's rules as the owner fills in the form", () => {
++    const problems = (change: Partial<typeof form>) =>
++      grantFormProblemsOf({ ...form, may: ["view"], ...change }, context).map((problem) => [
++        problem.kind,
++        grantProblemFieldOf(problem),
++      ]);
++    expect(problems({ aid: "bafy" })).toEqual([["aid", "aid"]]);
++    expect(problems({ aid: SELF_AID })).toEqual([["aid_own", "aid"]]);
++    expect(problems({ aid: aidOf("phone") })).toEqual([["aid_device", "aid"]]);
++    expect(problems({ label: "  " })).toEqual([["label", "label"]]);
++    expect(problems({ threads: "" })).toEqual([["threads", "threads"]]);
++    expect(problems({ threads: "claude:docs claude:*" })).toEqual([["thread", "threads"]]);
++    expect(
++      problems({ threads: Array.from({ length: 17 }, (_, index) => `t${index}`).join(" ") }),
++    ).toEqual([["threads", "threads"]]);
++    expect(problems({ may: [] })).toEqual([["may", "may"]]);
++    expect(problems({ days: 31 })).toEqual([["duration", "days"]]);
++    for (const days of ANET_GRANT_DURATIONS) expect(problems({ days })).toEqual([]);
++  });
++
++  it("gives the collaborator a command that names this computer safely", () => {
++    expect(collaboratorCommandOf(SELF_AID, "Desk")).toBe(
++      `anet-inbox upstreams add ${SELF_AID} --name 'Desk' --peer`,
++    );
++    expect(collaboratorCommandOf(SELF_AID, "Ink's $HOME `desk`")).toBe(
++      `anet-inbox upstreams add ${SELF_AID} --name 'Ink'\\''s $HOME \`desk\`' --peer`,
++    );
++  });
++
++  it("lists grants in force first, newest first", () => {
++    const grant = (
++      id: string,
++      state: ANetInboxGrant["state"],
++      created: number,
++    ): ANetInboxGrant => ({
++      id,
++      aid: aidOf("bob"),
++      label: "Bob",
++      threads: ["claude:docs"],
++      may: ["view"],
++      until: NOW + 86_400,
++      created,
++      revoked: state === "revoked" ? NOW - 1 : null,
++      state,
++    });
++    expect(
++      sortGrantsForDisplay([
++        grant("g-r", "revoked", NOW - 10),
++        grant("g-old", "active", NOW - 100),
++        grant("g-x", "expired", NOW - 5),
++        grant("g-new", "active", NOW - 1),
++      ]).map((entry) => entry.id),
++    ).toEqual(["g-new", "g-old", "g-x", "g-r"]);
++  });
++
++  it("has words for every problem, permission, duration and refusal", () => {
++    const ids = [
++      ...["aid", "aid_own", "aid_device", "label", "threads", "may", "duration"].map((kind) =>
++        grantProblemMessageId({ kind } as never),
++      ),
++      grantProblemMessageId({ kind: "thread", thread: "x" }),
++      ...ANET_INBOX_PEER_MAYS.map(mayMessageId),
++      ...ANET_INBOX_PEER_MAYS.map((may) => `anetLink.collaborators.mayHint.${may}`),
++      ...ANET_GRANT_DURATIONS.map((days) => `anetLink.collaborators.form.duration.${days}`),
++      ...[
++        "bad_grant",
++        "node_unavailable",
++        "node_refused",
++        "unknown_request",
++        "unsupported",
++        "remote_read_only",
++      ].map(grantRefusalMessageId),
++    ];
++    for (const id of ids) expect(anetLinkRemoteMessagesEnUS[id], id).toBeTruthy();
++    expect(grantRefusalMessageId("bad_request")).toBe("anetLink.collaborators.refusal.other");
++    expect(mayMessageId("admin")).toBe("anetLink.collaborators.may.other");
++  });
++});
++
+ describe("copy", () => {
+   const locales: Record<string, Record<string, string>> = {
+     "zh-CN": anetLinkRemoteMessagesZhCN,

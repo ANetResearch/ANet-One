@@ -77,6 +77,7 @@ import {
   ANetPage,
   addANetPageOpenListener,
   requestANetPageOpen,
+  useANetAttentionNotifications,
   useANetInboxService,
   useANetPermissionAnswerNotices,
   type ANetPageSection,
@@ -145,6 +146,7 @@ import {
   isWorkspaceFilePathInside,
 } from "@/workspace-file-tree/model.js";
 import type { WorkspaceShellLayoutProps } from "@/app-shell/types.js";
+import { useANetOneStore } from "@/store/StoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import { isSameWorkspaceTab } from "@/store/tabWorkspaceIdentity.js";
 import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
@@ -1266,6 +1268,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const anetInboxService = useANetInboxService();
   // 权限桥：设备经 Inbox 回答了本机的权限请求时，用一行提示说明由哪台设备决定。
   useANetPermissionAnswerNotices(anetInboxService);
+  // 其他 Agent 的待决定请求与失败的任务：窗口没有焦点时显示系统通知，点击打开该请求。
+  const taskNotificationEnabled = useANetOneStore((s) => s.notificationEnabled);
+  useANetAttentionNotifications(anetInboxService, platform, taskNotificationEnabled);
   // ANet 页概览之后的本机核心分区（specs/anet-local-core-link.md）：设备、服务、模型、数据、诊断；
   // 没有本机核心的系统只有服务。手机远控时只读。
   const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });
@@ -1467,6 +1472,16 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       }
     },
     [handleSelectTask, intl, isWebRemoteControlShell, showChatMainView, tabStoreApi],
+  );
+  // ANet 页任务详情「打开对话」：任务路由为本机会话建立的任务指向该会话（specs/anet-inbox-link.md）。
+  const handleOpenANetSession = useCallback(
+    (session: { workspacePath: string; workspaceIdentity: string | null; sessionId: string }) =>
+      handleSelectTaskInChat(
+        session.workspacePath,
+        session.sessionId,
+        session.workspaceIdentity ?? undefined,
+      ),
+    [handleSelectTaskInChat],
   );
   // 中枢直接启动 accepted 后切到新会话（run 卡已在顶部）：复用运行历史那条导航，
   // target 恒带工作流所属项目坐标（不变式 7），remoteSessionId 决定连接 endpoint。
@@ -2444,6 +2459,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                       active={isWorkspaceVisible}
                       remoteControl={isWebRemoteControlShell}
                       sections={anetSections}
+                      onOpenSession={handleOpenANetSession}
                     />
                   </div>
                 </ScopedErrorBoundary>
@@ -2954,6 +2970,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                       active={isWorkspaceVisible}
                                       remoteControl={isWebRemoteControlShell}
                                       sections={anetSections}
+                                      onOpenSession={handleOpenANetSession}
                                     />
                                   </div>
                                 </ScopedErrorBoundary>

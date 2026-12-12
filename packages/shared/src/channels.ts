@@ -27,6 +27,12 @@ import type {
   RestorePromptOverridesResult,
   SavePromptOverrideResult,
 } from "./prompts/overrideFile.js";
+import type {
+  PromptExportResult,
+  PromptImportApplyEntry,
+  PromptImportApplyResult,
+  PromptImportOpenResult,
+} from "./prompts/exchange.js";
 import type { StorageCleanRequest, StorageCleanResult, StorageUsageSnapshot } from "./storage.js";
 import type {
   ExtensionNotificationClick,
@@ -430,6 +436,13 @@ export const PlatformChannels = {
   PromptOverridesSave: "anet-one:prompt-overrides-save",
   PromptOverridesRestore: "anet-one:prompt-overrides-restore",
   PromptOverridesRestoreAll: "anet-one:prompt-overrides-restore-all",
+  /**
+   * Renderer → Main：提示词页的导出与导入（docs/anet/developer-mode.rst「Exporting and importing」）。
+   * 只在桌面窗口、且开发者模式开启时可用；保存与打开对话框由主进程显示，文件内容按不可信输入校验。
+   */
+  PromptOverridesExport: "anet-one:prompt-overrides-export",
+  PromptOverridesImportOpen: "anet-one:prompt-overrides-import-open",
+  PromptOverridesImportApply: "anet-one:prompt-overrides-import-apply",
 
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
@@ -1181,6 +1194,18 @@ export interface PlatformChannelMap {
   [PlatformChannels.PromptOverridesRestoreAll]: {
     request: void;
     response: RestorePromptOverridesResult;
+  };
+  [PlatformChannels.PromptOverridesExport]: {
+    request: { ids: readonly string[] };
+    response: PromptExportResult;
+  };
+  [PlatformChannels.PromptOverridesImportOpen]: {
+    request: void;
+    response: PromptImportOpenResult;
+  };
+  [PlatformChannels.PromptOverridesImportApply]: {
+    request: { entries: readonly PromptImportApplyEntry[] };
+    response: PromptImportApplyResult;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

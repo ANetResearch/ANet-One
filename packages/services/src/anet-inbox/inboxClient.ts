@@ -2,23 +2,95 @@ import { request } from "node:http";
 import type { z } from "zod";
 import {
   wireAckSchema,
+  wireAgentTaskSchema,
   wireAskResultSchema,
   wireDevicesSchema,
   wireErrorSchema,
+  wireInboundSchema,
   wireMessagesSchema,
   wireNotifiedSchema,
   wireOkSchema,
   wirePanelSchema,
+  wireRoutingSchema,
   wireSentSchema,
   wireStatusSchema,
+  wireTaskDetailSchema,
+  wireTaskMessageSchema,
+  wireTasksSchema,
+  wireTurnSchema,
   type WireAck,
+  type WireAgentTask,
   type WireAskRequest,
   type WireAskResult,
   type WireDevice,
+  type WireInbound,
   type WirePanel,
+  type WireRouting,
   type WireStatus,
   type WireStoredMessage,
+  type WireTaskDetail,
+  type WireTaskInfo,
 } from "./inboxWire.js";
+import type { ANetInboxGrantBody } from "./grantContract.js";
+import {
+  wireGrantSchema,
+  wireGrantsSchema,
+  wireHelloSchema,
+  wireMirrorDetailSchema,
+  wireMirrorTasksSchema,
+  wireSentUpstreamSchema,
+  wireRefreshedSchema,
+  wireUpstreamEntrySchema,
+  wireUpstreamsSchema,
+  type WireGrant,
+  type WireHello,
+  type WireMirrorDetail,
+  type WireMirrorTask,
+  type WireUpstreamEntry,
+} from "./remoteWire.js";
+
+/** POST /v1/panel/answer 的回答（合同 1.1 的字段只在需要时出现）。 */
+export interface WirePanelAnswer {
+  readonly id: string;
+  readonly inbox: string;
+  readonly choice?: number;
+  readonly hold: boolean;
+  readonly choices?: readonly number[];
+  readonly values?: readonly (readonly string[])[];
+  readonly text?: string;
+  readonly scope?: string;
+  readonly via?: string;
+}
+
+/** POST /v1/agent/tasks：声明一个 Agent 任务（合同 1.1）。 */
+export interface WireAgentTaskRequest {
+  readonly thread: string;
+  readonly agent: string;
+  readonly app: string;
+  readonly source: string;
+  readonly title: string;
+  readonly source_ref: string;
+  readonly provisional?: boolean;
+  readonly visible_after_s?: number;
+}
+
+/** POST /v1/turns：会话的事件；ANet One 只用于绑定任务的 plan 与 attention。 */
+export interface WireTurnRequest {
+  readonly event: "plan" | "attention";
+  readonly task_id: string;
+  readonly source?: string;
+  readonly thread?: string;
+  readonly agent?: string;
+  readonly text?: string;
+  readonly plan?: {
+    readonly replace: boolean;
+    readonly items: readonly {
+      readonly id: string;
+      readonly subject: string;
+      readonly status: string;
+    }[];
+  };
+}
 
 /** 传输失败：套接字不存在、连接失败、超时或应答无法解析。 */
 export type ANetInboxTransportReason =
@@ -40,11 +112,14 @@ export class ANetInboxTransportError extends Error {
 export class ANetInboxApiError extends Error {
   readonly code: string;
   readonly httpStatus: number;
+  /** Inbox 给出的说明（message 字段），没有时为空字符串。 */
+  readonly detail: string;
   constructor(code: string, message: string, httpStatus: number) {
     super(message ? `${code}: ${message}` : code);
     this.name = "ANetInboxApiError";
     this.code = code;
     this.httpStatus = httpStatus;
+    this.detail = message;
   }
 }
 
@@ -62,7 +137,12 @@ export interface ANetInboxClient {
     limit?: number;
   }): Promise<WireStoredMessage[]>;
   /** POST /v1/panel/answer */
-  answer(body: { id: string; inbox: string; choice: number; hold: boolean }): Promise<WireAck>;
+  answer(body: WirePanelAnswer): Promise<WireAck>;
+  /** GET /v1/panel?since=&wait=：面板变化（序号超过 since）或等满 wait 秒后应答；signal 可中止。 */
+  waitPanel(
+    query: { since: number; waitSeconds: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<WirePanel>;
   /** POST /v1/panel/send：向某个 Inbox 上的 Agent 提问（inbox 为 "" 时是本机）。 */
   send(body: { inbox: string; text: string }): Promise<{ id: string }>;
   /** POST /v1/notify，kind text：发给本人的全部设备。 */
@@ -79,6 +159,65 @@ export interface ANetInboxClient {
   ): Promise<WireAskResult>;
   /** POST /v1/ask/cancel：撤回请求；已决定的请求由 Inbox 拒绝（closed）。 */
   cancelAsk(body: { id: string }): Promise<void>;
+  /** GET /v1/tasks?state=&limit=（Inbox 0.2.0）。 */
+  tasks(query: { state: string; limit?: number }): Promise<WireTaskInfo[]>;
+  /** GET /v1/tasks/{id} */
+  task(id: string): Promise<WireTaskDetail>;
+  /** POST /v1/tasks/{id}/message */
+  taskMessage(id: string, body: { text: string }): Promise<{ id: string; task?: string }>;
+  /** POST /v1/tasks/{id}/cancel */
+  cancelTask(id: string): Promise<void>;
+  /** POST /v1/tasks/{id}/followup */
+  followupTask(id: string): Promise<{ id: string }>;
+  /** GET /v1/routing */
+  routing(): Promise<WireRouting>;
+  /** POST /v1/routing：JSON 合并补丁。 */
+  patchRouting(patch: Record<string, unknown>): Promise<WireRouting>;
+  /** POST /v1/routing/reset */
+  resetRouting(): Promise<WireRouting>;
+  /** POST /v1/agent/tasks：声明任务；同一 source_ref 的未结束任务直接返回（fresh 为 false）。 */
+  startAgentTask(body: WireAgentTaskRequest): Promise<WireAgentTask>;
+  /** POST /v1/agent/tasks/{id}/finish */
+  finishAgentTask(id: string, body: { state: string; text: string }): Promise<void>;
+  /** GET /v1/agent/tasks/{id}/inbound?wait=：本人尚未取走的消息与任务是否已结束；signal 可中止。 */
+  inbound(
+    query: { id: string; waitSeconds: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<WireInbound>;
+  /** POST /v1/turns（绑定任务的 plan 与 attention）。 */
+  turn(body: WireTurnRequest): Promise<void>;
+  /** GET /v1/upstreams：本机加入的电脑。 */
+  upstreams(): Promise<WireUpstreamEntry[]>;
+  /** POST /v1/upstreams/join：以加入文字加入另一台电脑（Inbox 至多等对方 20 秒）。 */
+  joinUpstream(body: { text: string }): Promise<WireUpstreamEntry>;
+  /** POST /v1/upstreams：记录一台电脑（peer：另一个人的电脑）。 */
+  addUpstream(body: { aid: string; name: string; peer: boolean }): Promise<void>;
+  /** POST /v1/upstreams/remove */
+  removeUpstream(body: { aid: string }): Promise<void>;
+  /** POST /v1/upstreams/{aid}/hello：向那台电脑声明本机为合同 1.1 的桌面设备。 */
+  helloUpstream(aid: string): Promise<WireHello>;
+  /** GET /v1/upstreams/tasks 或 /v1/upstreams/{aid}/tasks：镜像中的任务，新的在前。 */
+  upstreamTasks(query: {
+    computer?: string;
+    state: string;
+    limit?: number;
+  }): Promise<WireMirrorTask[]>;
+  /** POST /v1/upstreams/{aid}/tasks/refresh：经查询代理读入任务列表，返回读到的个数。 */
+  refreshUpstreamTasks(aid: string): Promise<number>;
+  /** GET /v1/upstreams/{aid}/tasks/{id}[?refresh=1]：镜像中的任务与对话；refresh 先从那台电脑读取。 */
+  upstreamTask(aid: string, id: string, refresh: boolean): Promise<WireMirrorDetail>;
+  /** POST /v1/upstreams/{aid}/tasks/{id}/message */
+  upstreamTaskMessage(aid: string, id: string, body: { text: string }): Promise<{ id: string }>;
+  /** POST /v1/upstreams/{aid}/tasks/{id}/cancel */
+  cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
+  /** POST /v1/upstreams/{aid}/tasks：新任务。 */
+  submitUpstreamTask(aid: string, body: { thread: string; text: string }): Promise<{ id: string }>;
+  /** GET /v1/grants[?all=1]：授权，新的在前（至多 200 个）。 */
+  grants(all: boolean): Promise<WireGrant[]>;
+  /** POST /v1/grants：协作授权；返回创建的授权。 */
+  createGrant(body: ANetInboxGrantBody): Promise<WireGrant>;
+  /** POST /v1/grants/revoke */
+  revokeGrant(body: { id: string }): Promise<void>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -89,6 +228,11 @@ interface CallOptions {
 
 export const ANET_INBOX_REQUEST_TIMEOUT_MS = 5_000;
 export const ANET_INBOX_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+/**
+ * 经另一台电脑应答的请求（加入、检查、经查询代理读取）的截止时间：Inbox 至多等对方 20 秒，
+ * 再加本机的余量。
+ */
+export const ANET_INBOX_REMOTE_TIMEOUT_MS = 25_000;
 
 const SOCKET_MISSING_CODES = new Set(["ENOENT", "ENOTDIR"]);
 
@@ -110,9 +254,12 @@ function transportErrorOf(error: unknown): ANetInboxTransportError {
 export function createANetInboxClient(options: {
   socketPath: string;
   timeoutMs?: number;
+  /** 经另一台电脑应答的请求的截止时间；缺省 ANET_INBOX_REMOTE_TIMEOUT_MS。 */
+  remoteTimeoutMs?: number;
   maxResponseBytes?: number;
 }): ANetInboxClient {
   const timeoutMs = options.timeoutMs ?? ANET_INBOX_REQUEST_TIMEOUT_MS;
+  const remoteTimeoutMs = options.remoteTimeoutMs ?? ANET_INBOX_REMOTE_TIMEOUT_MS;
   const maxResponseBytes = options.maxResponseBytes ?? ANET_INBOX_MAX_RESPONSE_BYTES;
 
   function call<S extends z.ZodType>(
@@ -232,6 +379,15 @@ export function createANetInboxClient(options: {
       return (await call("GET", path, undefined, wireMessagesSchema)).messages;
     },
     answer: (body) => call("POST", "/v1/panel/answer", body, wireAckSchema),
+    waitPanel: (query, waitOptions = {}) => {
+      const waitSeconds = Math.max(0, Math.min(60, Math.trunc(query.waitSeconds)));
+      const params = new URLSearchParams({ since: String(Math.trunc(query.since)) });
+      if (waitSeconds > 0) params.set("wait", String(waitSeconds));
+      return call("GET", `/v1/panel?${params.toString()}`, undefined, wirePanelSchema, {
+        timeoutMs: timeoutMs + waitSeconds * 1000,
+        ...(waitOptions.signal ? { signal: waitOptions.signal } : {}),
+      });
+    },
     send: (body) => call("POST", "/v1/panel/send", body, wireSentSchema),
     notify: (body) => call("POST", "/v1/notify", body, wireNotifiedSchema),
     createAsk: (body) => call("POST", "/v1/ask", body, wireAskResultSchema),
@@ -246,6 +402,113 @@ export function createANetInboxClient(options: {
     },
     cancelAsk: async (body) => {
       await call("POST", "/v1/ask/cancel", body, wireOkSchema);
+    },
+    tasks: async (query) => {
+      const params = new URLSearchParams({ state: query.state });
+      if (query.limit !== undefined) params.set("limit", String(Math.trunc(query.limit)));
+      return (await call("GET", `/v1/tasks?${params.toString()}`, undefined, wireTasksSchema))
+        .tasks;
+    },
+    task: (id) =>
+      call("GET", `/v1/tasks/${encodeURIComponent(id)}`, undefined, wireTaskDetailSchema),
+    taskMessage: (id, body) =>
+      call("POST", `/v1/tasks/${encodeURIComponent(id)}/message`, body, wireTaskMessageSchema),
+    cancelTask: async (id) => {
+      await call("POST", `/v1/tasks/${encodeURIComponent(id)}/cancel`, {}, wireOkSchema);
+    },
+    followupTask: (id) =>
+      call("POST", `/v1/tasks/${encodeURIComponent(id)}/followup`, {}, wireSentSchema),
+    routing: () => call("GET", "/v1/routing", undefined, wireRoutingSchema),
+    patchRouting: (patch) => call("POST", "/v1/routing", patch, wireRoutingSchema),
+    resetRouting: () => call("POST", "/v1/routing/reset", {}, wireRoutingSchema),
+    startAgentTask: (body) => call("POST", "/v1/agent/tasks", body, wireAgentTaskSchema),
+    finishAgentTask: async (id, body) => {
+      await call("POST", `/v1/agent/tasks/${encodeURIComponent(id)}/finish`, body, wireOkSchema);
+    },
+    inbound: (query, inboundOptions = {}) => {
+      const waitSeconds = Math.max(0, Math.min(600, Math.trunc(query.waitSeconds)));
+      const params = new URLSearchParams();
+      if (waitSeconds > 0) params.set("wait", String(waitSeconds));
+      const search = params.toString();
+      return call(
+        "GET",
+        `/v1/agent/tasks/${encodeURIComponent(query.id)}/inbound${search ? `?${search}` : ""}`,
+        undefined,
+        wireInboundSchema,
+        {
+          timeoutMs: timeoutMs + waitSeconds * 1000,
+          ...(inboundOptions.signal ? { signal: inboundOptions.signal } : {}),
+        },
+      );
+    },
+    turn: async (body) => {
+      await call("POST", "/v1/turns", body, wireTurnSchema);
+    },
+    upstreams: async () =>
+      (await call("GET", "/v1/upstreams", undefined, wireUpstreamsSchema)).inboxes,
+    joinUpstream: (body) =>
+      call("POST", "/v1/upstreams/join", body, wireUpstreamEntrySchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
+    addUpstream: async (body) => {
+      await call("POST", "/v1/upstreams", body, wireOkSchema);
+    },
+    removeUpstream: async (body) => {
+      await call("POST", "/v1/upstreams/remove", body, wireOkSchema);
+    },
+    helloUpstream: (aid) =>
+      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/hello`, {}, wireHelloSchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
+    upstreamTasks: async (query) => {
+      const params = new URLSearchParams({ state: query.state });
+      if (query.limit !== undefined) params.set("limit", String(Math.trunc(query.limit)));
+      const base = query.computer
+        ? `/v1/upstreams/${encodeURIComponent(query.computer)}/tasks`
+        : "/v1/upstreams/tasks";
+      return (await call("GET", `${base}?${params.toString()}`, undefined, wireMirrorTasksSchema))
+        .tasks;
+    },
+    refreshUpstreamTasks: async (aid) =>
+      (
+        await call(
+          "POST",
+          `/v1/upstreams/${encodeURIComponent(aid)}/tasks/refresh`,
+          {},
+          wireRefreshedSchema,
+          { timeoutMs: remoteTimeoutMs },
+        )
+      ).tasks,
+    upstreamTask: (aid, id, refresh) =>
+      call(
+        "GET",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}${refresh ? "?refresh=1" : ""}`,
+        undefined,
+        wireMirrorDetailSchema,
+        refresh ? { timeoutMs: remoteTimeoutMs } : {},
+      ),
+    upstreamTaskMessage: (aid, id, body) =>
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/message`,
+        body,
+        wireSentUpstreamSchema,
+      ),
+    cancelUpstreamTask: (aid, id) =>
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/cancel`,
+        {},
+        wireSentUpstreamSchema,
+      ),
+    submitUpstreamTask: (aid, body) =>
+      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/tasks`, body, wireSentUpstreamSchema),
+    grants: async (all) =>
+      (await call("GET", all ? "/v1/grants?all=1" : "/v1/grants", undefined, wireGrantsSchema))
+        .grants,
+    createGrant: (body) => call("POST", "/v1/grants", body, wireGrantSchema),
+    revokeGrant: async (body) => {
+      await call("POST", "/v1/grants/revoke", body, wireOkSchema);
     },
   };
 }

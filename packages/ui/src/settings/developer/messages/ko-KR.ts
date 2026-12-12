@@ -119,6 +119,96 @@ export const developerMessagesKoKR: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "기본값 복원",
   "settings.developer.prompts.restoreConfirm.cancel": "취소",
 
+  "settings.developer.prompts.exchange.export": "내보내기",
+  "settings.developer.prompts.exchange.import": "가져오기",
+  "settings.developer.prompts.exchange.exportNone":
+    "기본값과 다른 프롬프트가 하나 이상 있을 때 내보낼 수 있습니다.",
+  "settings.developer.prompts.exchange.selected": "{total}개 중 {selected}개 선택됨",
+  "settings.developer.prompts.exchange.selectAll": "모두 선택",
+  "settings.developer.prompts.exchange.selectNone": "선택 해제",
+  "settings.developer.prompts.exchange.cancel": "취소",
+  "settings.developer.prompts.exchange.close": "닫기",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "내보내기와 가져오기는 개발자 모드가 켜져 있을 때만 사용할 수 있습니다.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "내보내기와 가져오기는 ANet One 데스크톱 창에서만 사용할 수 있습니다.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "요청을 처리할 수 없습니다. 프롬프트 페이지를 다시 연 후 다시 시도하십시오.",
+  "settings.developer.prompts.export.title": "프롬프트 재정의 내보내기",
+  "settings.developer.prompts.export.description":
+    "저장된 텍스트가 기본값과 다른 프롬프트만 표시됩니다. 파일에는 선택한 각 재정의의 텍스트와 그 재정의가 기준으로 삼은 기본값을 식별하는 정보가 포함됩니다. 그 밖의 내용은 기록되지 않습니다.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, other {자리 표시자가 프롬프트와 일치하지 않아 재정의 #개가 표시되지 않습니다.}}",
+  "settings.developer.prompts.export.action": "내보내기",
+  "settings.developer.prompts.export.done":
+    "{count, plural, other {프롬프트 재정의 #개}}를 {path}에 내보냈습니다.",
+  "settings.developer.prompts.export.nothing":
+    "선택한 프롬프트가 모두 더 이상 기본값과 다르지 않습니다. 내보낸 항목이 없습니다.",
+  "settings.developer.prompts.export.failed": "프롬프트 재정의를 내보낼 수 없습니다.",
+  "settings.developer.prompts.import.title": "프롬프트 재정의 가져오기",
+  "settings.developer.prompts.import.description":
+    "파일의 각 항목이 그 효과와 함께 표시됩니다. 선택한 항목은 해당 프롬프트의 저장된 텍스트를 대체하며 다음 요청부터 적용됩니다. 적용할 수 없는 항목은 선택할 수 없습니다.",
+  "settings.developer.prompts.import.risk":
+    "가져온 프롬프트는 에이전트에게 전달되는 지시를 바꾸며 안전 장치를 제거할 수 있습니다. 신뢰할 수 있는 출처의 파일만 적용하십시오.",
+  "settings.developer.prompts.import.file": "파일: {name}",
+  "settings.developer.prompts.import.application": "ANet One {version}에서 내보낸 파일입니다.",
+  "settings.developer.prompts.import.exported": "내보낸 일시: {date}",
+  "settings.developer.prompts.import.none": "이 파일에는 적용할 수 있는 항목이 없습니다.",
+  "settings.developer.prompts.import.state.change": "현재 프롬프트를 변경함",
+  "settings.developer.prompts.import.state.default": "기본값과 같음",
+  "settings.developer.prompts.import.state.earlierDefault": "다른 기본값 기준으로 작성됨",
+  "settings.developer.prompts.import.state.same": "현재 텍스트와 같음",
+  "settings.developer.prompts.import.state.unknownId": "알 수 없는 ID",
+  "settings.developer.prompts.import.state.duplicate": "중복된 ID",
+  "settings.developer.prompts.import.state.placeholders": "자리 표시자 오류",
+  "settings.developer.prompts.import.detail.default":
+    "이 항목을 적용하면 저장된 재정의가 삭제되고 기본 텍스트가 적용됩니다.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "이 텍스트가 작성된 후 이 프롬프트의 기본값이 변경되었습니다. 적용하기 전에 각 버전을 비교하십시오.",
+  "settings.developer.prompts.import.detail.same":
+    "저장된 텍스트가 이미 이 항목과 같습니다. 적용할 내용이 없습니다.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "이 버전에는 이 ID를 가진 프롬프트가 없습니다. 이 항목은 적용할 수 없습니다.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "파일에 이 ID를 가진 항목이 둘 이상 있습니다. 어느 항목도 적용할 수 없습니다.",
+  "settings.developer.prompts.import.compare": "비교",
+  "settings.developer.prompts.import.compareHide": "비교 숨기기",
+  "settings.developer.prompts.import.compare.current": "현재 텍스트와 가져온 텍스트 비교",
+  "settings.developer.prompts.import.action": "선택 항목 적용",
+  "settings.developer.prompts.import.failed": "선택한 항목을 적용할 수 없습니다.",
+  "settings.developer.prompts.import.summary.title": "가져오기 결과",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, other {프롬프트 재정의 #개를 저장했습니다.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, other {가져온 텍스트가 기본값과 같아 재정의 #개를 삭제했습니다.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, other {항목 #개를 적용할 수 없습니다. 해당 프롬프트는 변경되지 않았습니다.}}",
+  "settings.developer.prompts.import.summary.next":
+    "변경 사항은 다음 요청부터 적용됩니다. 선택하지 않은 프롬프트는 변경되지 않았습니다.",
+  "settings.developer.prompts.import.failure.unknown-prompt": "이 ID를 가진 프롬프트가 없습니다.",
+  "settings.developer.prompts.import.failure.duplicate":
+    "요청에 이 ID가 두 번 이상 포함되어 있습니다.",
+  "settings.developer.prompts.import.failure.placeholders":
+    "자리 표시자가 프롬프트와 일치하지 않습니다.",
+  "settings.developer.prompts.import.failure.too-large":
+    "텍스트가 재정의 파일의 크기 제한을 초과합니다.",
+  "settings.developer.prompts.import.failure.write-failed": "재정의 파일을 쓸 수 없습니다.",
+  "settings.developer.prompts.import.error.title": "파일을 가져올 수 없습니다",
+  "settings.developer.prompts.import.error.not-a-file": "선택한 항목은 일반 파일이 아닙니다.",
+  "settings.developer.prompts.import.error.read-failed": "파일을 읽을 수 없습니다.",
+  "settings.developer.prompts.import.error.too-large": "파일 크기가 {limit}보다 큽니다.",
+  "settings.developer.prompts.import.error.encoding": "파일이 UTF-8 텍스트가 아닙니다.",
+  "settings.developer.prompts.import.error.not-json": "파일이 올바른 JSON이 아닙니다.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "이 파일은 ANet One 프롬프트 재정의를 내보낸 파일이 아닙니다.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "이 파일은 이 버전의 ANet One에서 읽을 수 없는 형식 버전({version})을 사용합니다.",
+  "settings.developer.prompts.import.error.empty": "파일에 프롬프트가 없습니다.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "파일에 포함된 항목이 {limit}개를 초과합니다.",
+  "settings.developer.prompts.import.error.malformed":
+    "멤버 {member}이(가) 없거나 올바르지 않습니다.",
+
   "settings.developer.prompts.skills.intro":
     "번들 스킬은 작업에 필요할 때 에이전트가 불러오는 지침입니다. 여기서는 읽기 전용으로 표시되며 프롬프트 재정의로 변경되지 않습니다.",
   "settings.developer.prompts.skills.overrideNote":

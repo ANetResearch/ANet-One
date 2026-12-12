@@ -122,6 +122,97 @@ export const developerMessagesIdID: Record<string, string> = {
   "settings.developer.prompts.restoreConfirm.action": "Pulihkan nilai bawaan",
   "settings.developer.prompts.restoreConfirm.cancel": "Batal",
 
+  "settings.developer.prompts.exchange.export": "Ekspor",
+  "settings.developer.prompts.exchange.import": "Impor",
+  "settings.developer.prompts.exchange.exportNone":
+    "Ekspor tersedia jika setidaknya satu prompt berbeda dari nilai bawaannya.",
+  "settings.developer.prompts.exchange.selected": "{selected} dari {total} dipilih",
+  "settings.developer.prompts.exchange.selectAll": "Pilih semua",
+  "settings.developer.prompts.exchange.selectNone": "Hapus pilihan",
+  "settings.developer.prompts.exchange.cancel": "Batal",
+  "settings.developer.prompts.exchange.close": "Tutup",
+  "settings.developer.prompts.exchange.developerModeOff":
+    "Ekspor dan impor hanya tersedia saat mode pengembang aktif.",
+  "settings.developer.prompts.exchange.notDesktop":
+    "Ekspor dan impor hanya tersedia di jendela desktop ANet One.",
+  "settings.developer.prompts.exchange.invalidRequest":
+    "Permintaan tidak dapat diproses. Buka kembali halaman Prompt, lalu coba lagi.",
+  "settings.developer.prompts.export.title": "Ekspor penggantian prompt",
+  "settings.developer.prompts.export.description":
+    "Hanya prompt yang teks tersimpannya berbeda dari nilai bawaan yang dicantumkan. File berisi teks setiap penggantian yang dipilih dan menandai nilai bawaan yang menjadi dasar penulisannya. Tidak ada hal lain yang ditulis.",
+  "settings.developer.prompts.export.notApplied":
+    "{count, plural, other {# penggantian tidak dicantumkan karena placeholder-nya tidak cocok dengan prompt.}}",
+  "settings.developer.prompts.export.action": "Ekspor",
+  "settings.developer.prompts.export.done":
+    "Telah mengekspor {count, plural, other {# penggantian prompt}} ke {path}.",
+  "settings.developer.prompts.export.nothing":
+    "Tidak ada prompt terpilih yang masih berbeda dari nilai bawaannya. Tidak ada yang diekspor.",
+  "settings.developer.prompts.export.failed": "Penggantian prompt tidak dapat diekspor.",
+  "settings.developer.prompts.import.title": "Impor penggantian prompt",
+  "settings.developer.prompts.import.description":
+    "Setiap entri dalam file dicantumkan beserta efeknya. Entri yang dipilih menggantikan teks tersimpan prompt terkait dan berlaku mulai permintaan berikutnya. Entri yang tidak dapat diterapkan tidak dapat dipilih.",
+  "settings.developer.prompts.import.risk":
+    "Prompt yang diimpor mengubah apa yang disampaikan kepada agen dan dapat menghapus pengamanannya. Terapkan hanya file dari sumber tepercaya.",
+  "settings.developer.prompts.import.file": "File: {name}",
+  "settings.developer.prompts.import.application": "Diekspor oleh ANet One {version}.",
+  "settings.developer.prompts.import.exported": "Diekspor pada {date}.",
+  "settings.developer.prompts.import.none": "Tidak ada entri dalam file ini yang dapat diterapkan.",
+  "settings.developer.prompts.import.state.change": "Mengubah prompt saat ini",
+  "settings.developer.prompts.import.state.default": "Sama dengan nilai bawaan",
+  "settings.developer.prompts.import.state.earlierDefault": "Ditulis untuk nilai bawaan lain",
+  "settings.developer.prompts.import.state.same": "Sama dengan teks saat ini",
+  "settings.developer.prompts.import.state.unknownId": "ID tidak dikenal",
+  "settings.developer.prompts.import.state.duplicate": "ID duplikat",
+  "settings.developer.prompts.import.state.placeholders": "Placeholder tidak valid",
+  "settings.developer.prompts.import.detail.default":
+    "Menerapkan entri ini akan menghapus penggantian yang tersimpan, dan teks bawaan berlaku.",
+  "settings.developer.prompts.import.detail.earlierDefault":
+    "Nilai bawaan prompt ini telah berubah sejak teks ini ditulis. Bandingkan versinya sebelum menerapkannya.",
+  "settings.developer.prompts.import.detail.same":
+    "Teks tersimpan sudah sama dengan entri ini. Tidak ada yang perlu diterapkan.",
+  "settings.developer.prompts.import.detail.unknownId":
+    "Tidak ada prompt dengan ID ini di versi ini. Entri tidak dapat diterapkan.",
+  "settings.developer.prompts.import.detail.duplicate":
+    "File berisi lebih dari satu entri dengan ID ini. Tidak satu pun dapat diterapkan.",
+  "settings.developer.prompts.import.compare": "Bandingkan",
+  "settings.developer.prompts.import.compareHide": "Sembunyikan perbandingan",
+  "settings.developer.prompts.import.compare.current":
+    "Teks saat ini dibandingkan dengan teks yang diimpor",
+  "settings.developer.prompts.import.action": "Terapkan yang dipilih",
+  "settings.developer.prompts.import.failed": "Entri yang dipilih tidak dapat diterapkan.",
+  "settings.developer.prompts.import.summary.title": "Hasil impor",
+  "settings.developer.prompts.import.summary.written":
+    "{count, plural, other {# penggantian prompt disimpan.}}",
+  "settings.developer.prompts.import.summary.removed":
+    "{count, plural, other {# penggantian dihapus karena teks yang diimpor sama dengan nilai bawaan.}}",
+  "settings.developer.prompts.import.summary.failed":
+    "{count, plural, other {# entri tidak dapat diterapkan. Prompt terkait tidak diubah.}}",
+  "settings.developer.prompts.import.summary.next":
+    "Perubahan berlaku mulai permintaan berikutnya. Prompt yang tidak dipilih tidak diubah.",
+  "settings.developer.prompts.import.failure.unknown-prompt": "Tidak ada prompt dengan ID ini.",
+  "settings.developer.prompts.import.failure.duplicate":
+    "ID muncul lebih dari sekali dalam permintaan.",
+  "settings.developer.prompts.import.failure.placeholders":
+    "Placeholder tidak cocok dengan prompt.",
+  "settings.developer.prompts.import.failure.too-large":
+    "Teks melebihi batas ukuran file penggantian.",
+  "settings.developer.prompts.import.failure.write-failed": "File penggantian tidak dapat ditulis.",
+  "settings.developer.prompts.import.error.title": "File tidak dapat diimpor",
+  "settings.developer.prompts.import.error.not-a-file": "Item yang dipilih bukan file biasa.",
+  "settings.developer.prompts.import.error.read-failed": "File tidak dapat dibaca.",
+  "settings.developer.prompts.import.error.too-large": "Ukuran file melebihi {limit}.",
+  "settings.developer.prompts.import.error.encoding": "File bukan teks UTF-8.",
+  "settings.developer.prompts.import.error.not-json": "File bukan JSON yang valid.",
+  "settings.developer.prompts.import.error.not-an-export":
+    "File ini bukan hasil ekspor penggantian prompt ANet One.",
+  "settings.developer.prompts.import.error.unsupported-version":
+    "File menggunakan versi format {version}, yang tidak dapat dibaca oleh versi ANet One ini.",
+  "settings.developer.prompts.import.error.empty": "File tidak berisi prompt.",
+  "settings.developer.prompts.import.error.too-many-entries":
+    "File berisi lebih dari {limit} entri.",
+  "settings.developer.prompts.import.error.malformed":
+    "Anggota {member} tidak ada atau tidak valid.",
+
   "settings.developer.prompts.skills.intro":
     "Keterampilan bawaan adalah instruksi yang dimuat agen saat suatu tugas memerlukannya. Keterampilan ini ditampilkan di sini sebagai hanya baca dan tidak diubah oleh penggantian prompt.",
   "settings.developer.prompts.skills.overrideNote":

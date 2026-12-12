@@ -400,3 +400,41 @@ Current patches
    * - ``0089-release-4.7.0.patch``
      - Version 4.7.0 (carries ANet Inbox 0.2.0), release notes, third-party
        inventory.
+   * - ``0090-server-loopback-default.patch``
+     - The HTTP server listens on ``127.0.0.1`` unless a host is configured; a
+       non-loopback host without an access token prints a warning.
+   * - ``0091-inbox-task-router.patch``
+     - ANet One's sessions become ANet Inbox tasks: questions and plan approvals
+       are answered from the paired devices, milestones and results are sent,
+       owner messages and cancellations reach the session (:doc:`../tasks`).
+   * - ``0092-tasks-and-routing.patch``
+     - The ANet page lists every agent's tasks with answer forms for each
+       request form of contract 1.1, and a Routing tab edits the routing
+       policy of ANet Inbox.
+   * - ``0093-agent-connections.patch``
+     - The Components section connects Claude Code to ANet Inbox (hooks and the
+       MCP server) after one confirmation of the exact planned change.
+   * - ``0094-inbox-notifications-remote.patch``
+     - System notifications for other agents' requests and failed tasks; the
+       phone answers the new forms within the remote-surface rule.
+   * - ``0095-tasks-docs.patch``
+     - Specifications and user documentation for tasks, routing, agent
+       connections and notifications.
+   * - ``0096-inbox-computers.patch``
+     - Computers tab on the ANet page: add another computer's ANet Inbox with
+       its pairing text or by AID, check, refresh and remove (:doc:`../computers`).
+   * - ``0097-inbox-remote-tasks.patch``
+     - Tasks of other computers in the Tasks section, answered, messaged and
+       cancelled through the local ANet Inbox.
+   * - ``0098-inbox-collaborators.patch``
+     - Collaborators tab: grants for another person's computer, at most low
+       risk, per thread, for up to 30 days.
+   * - ``0099-computers-docs.patch``
+     - Specification and user documentation for other computers, their tasks
+       and collaborators.
+   * - ``0100-prompt-exchange.patch``
+     - Developer > Prompts exports the modified prompts as a JSON file and
+       imports such a file with a review of each entry (:doc:`../developer-mode`).
+   * - ``0101-release-4.8.0.patch``
+     - Version 4.8.0 (carries ANet Inbox 0.3.0 and ANet Local 0.3.2), release
+       notes, third-party inventory.

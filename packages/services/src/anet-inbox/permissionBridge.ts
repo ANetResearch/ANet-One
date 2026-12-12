@@ -53,6 +53,11 @@ export interface ANetInboxPermissionBridgeOptions {
    * 以本地弹窗的某个选项回答本机请求（v4 resolveInteraction）。返回 true 表示运行时接受了命令。
    */
   answerLocally(target: ANetInboxPermissionTarget, optionId: string): Promise<boolean>;
+  /**
+   * 任务路由：本机会话在 Inbox 中的任务（合同 1.1）。请求带上 task_id，设备据此把它归入任务；
+   * 返回 null（路由关闭、Inbox 不提供任务）时请求照旧不带任务。
+   */
+  taskIdFor?(target: ANetInboxPermissionTarget): Promise<string | null>;
   resolveSocket?: () => ANetInboxSocketLocation;
   createClient?: (socketPath: string) => ANetInboxClient;
   socketExists?: (socketPath: string) => Promise<boolean>;
@@ -334,15 +339,28 @@ export function createANetInboxPermissionBridge(
       return;
     }
     const client = createClient(location.socketPath);
+    let taskId: string | null = null;
+    if (options.taskIdFor) {
+      try {
+        taskId = await options.taskIdFor(entry.target);
+      } catch (error) {
+        noteFailure("task", error);
+      }
+      if (entry.localSettled || disposed) {
+        entry.phase = "done";
+        return;
+      }
+    }
     try {
-      const created = await client.createAsk(
-        permissionAskOf({
+      const created = await client.createAsk({
+        ...permissionAskOf({
           toolName: request.toolName,
           input: request.input,
           riskLevel: request.riskLevel,
           workspacePath: request.workspacePath,
         }),
-      );
+        ...(taskId ? { task_id: taskId } : {}),
+      });
       noteSuccess();
       entry.askId = created.id;
       entry.expires = created.expires;

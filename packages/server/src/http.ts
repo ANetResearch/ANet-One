@@ -44,6 +44,7 @@ import {
   type SourceServerWorkspaceIdentityMapper,
 } from "@anet-one/services/node";
 import { createHostCapabilityStore } from "./hostCapability.js";
+import { resolveListenHost } from "./listenHost.js";
 
 function wrapWebSocket(ws: WebSocket): ISocket {
   const onData = new Emitter<VSBuffer>();
@@ -162,7 +163,10 @@ function readTrimmedEnv(name: string): string | undefined {
 
 export function resolveHttpServerId(options: HttpServerOptions = {}): string {
   return (
-    options.serverId?.trim() || readTrimmedEnv("ANET_ONE_SERVER_ID") || hostname() || "anet-one-server"
+    options.serverId?.trim() ||
+    readTrimmedEnv("ANET_ONE_SERVER_ID") ||
+    hostname() ||
+    "anet-one-server"
   );
 }
 
@@ -467,10 +471,13 @@ export function createHttpServer(
     });
   }
 
-  const server = serve({ fetch: app.fetch, hostname: options.host, port }, () => {
+  const listen = resolveListenHost(options.host, options.authToken);
+  if (listen.warning) console.warn(listen.warning);
+  const server = serve({ fetch: app.fetch, hostname: listen.host, port }, () => {
     const address = server.address();
     const listenPort = typeof address === "object" && address ? address.port : port;
-    const listenHost = options.host?.trim() || "localhost";
+    const listenHost =
+      listen.host.includes(":") && !listen.host.startsWith("[") ? `[${listen.host}]` : listen.host;
     log(`http://${listenHost}:${listenPort}`);
   });
 

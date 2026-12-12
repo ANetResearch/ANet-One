@@ -4,7 +4,20 @@ export {
   ANET_INSTALLABLE_COMPONENT_IDS,
   IANetComponentsService,
 } from "./contract.js";
+export { ANET_HOOK_PROFILES } from "./agentConnectionContract.js";
 export type {
+  ANetAgentConnectionAction,
+  ANetAgentConnectionPlan,
+  ANetAgentConnectionPreview,
+  ANetAgentConnectionRequest,
+  ANetAgentConnectionResult,
+  ANetAgentConnections,
+  ANetAgentConnectionsAvailability,
+  ANetAgentConnectionTarget,
+  ANetAgentHookAddition,
+  ANetAgentHookEntry,
+  ANetHookProfile,
+  ANetHookProfileState,
   ANetComponentAction,
   ANetCoreAction,
   ANetCoreActionResult,

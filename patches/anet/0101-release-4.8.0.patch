@@ -1,0 +1,80 @@
+Subject: Version 4.8.0
+
+Version 4.8.0: release notes for the tasks of ANet One and other agents,
+the Routing tab, Agent connections, notifications, other computers and
+collaborators, prompt export and import, and the HTTP server's loopback
+default (patches 0090 to 0100); ANet One carries ANet Inbox 0.3.0 and
+ANet Local 0.3.2; README news entries; the components example in the
+release documentation names Inbox 0.3.0; third-party inventory version.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index 0225b497..9e972109 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.8.0: tasks and decisions of every agent on the ANet page, routing switches, other computers and collaborators, Claude Code connected from Components, and export and import of edited prompts. Carries ANet Inbox 0.3.0 and ANet Local 0.3.2.
+ - **2026-12** ANet One 4.7.0: the owner's control. Every protection is a switch, nothing is recorded on the computer unless a switch is turned on, and developer mode shows and edits every prompt while the application runs. ANet Inbox 0.2.0 routes tasks, questions and decisions to the owner's devices.
+ - **2026-12** ANet One 4.6.0: no telemetry. Event tracking, telemetry, installation identifiers, diagnostic collection and content restrictions are removed from the source. ANet One contacts only the model provider and the services you configure, and the update feed on GitHub Releases.
+ - **2026-12** ANet One 4.5.0: one application. The local core runs in the background inside ANet One, and its devices, models, data and diagnostics are sections of the ANet page.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 95b44532..a7dd1222 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.8.0：ANet 页面集中显示各代理的任务与决策，提供路由开关、其他电脑与协作者，可在组件页连接 Claude Code，开发者模式支持导出与导入已修改的提示词。随附 ANet Inbox 0.3.0 与 ANet Local 0.3.2。
+ - **2026-12** ANet One 4.7.0：控制权交还用户。每项防护都是开关；本机记录默认关闭，开启后才记录；开发者模式可在应用运行时查看并修改全部提示词。ANet Inbox 0.2.0 将任务、提问与决策路由到本人的设备。
+ - **2026-12** ANet One 4.6.0：不含遥测。源码中的埋点、遥测、安装标识、诊断采集与内容限制均已移除。ANet One 只连接您配置的模型服务商与服务，以及 GitHub Releases 上的更新源。
+ - **2026-12** ANet One 4.5.0：合为一个应用。本机核心在 ANet One 内部后台运行，其设备、模型、数据与诊断成为 ANet 页面的分区。
+diff --git a/package-lock.json b/package-lock.json
+index a19f357e..8a09e768 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.7.0",
++  "version": "4.8.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.7.0",
++      "version": "4.8.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 9382834e..e601fb9e 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.7.0",
++  "version": "4.8.0",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 43a80db3..08624a54 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "16c73d80b7f04e97a8ef33f4be6106f1c2d1949f1cd1dbb23ea0569b26ec879d",
++    "package.json": "1a091093623071d324f3dddff9636024cd37aa63ceb0e079bd8c84fbdf7c4092",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

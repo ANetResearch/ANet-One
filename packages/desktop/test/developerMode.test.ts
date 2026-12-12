@@ -1,11 +1,11 @@
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Event, type IChannelServer, type IServerChannel } from "@anet-one/rpc";
 import { ISettingService, ServiceCollection } from "@anet-one/services";
 import { PlatformChannels } from "@anet-one/shared";
 import { definePrompt } from "@anet-one/shared/prompt-registry";
-import { createPromptOverrideStore } from "@anet-one/shared/prompts/node";
+import { createPromptOverrideStore, promptTextHash } from "@anet-one/shared/prompts/node";
 import { describe, expect, it, vi } from "vitest";
 import {
   exposeWindowHostAttachmentServices,
@@ -15,6 +15,7 @@ import {
 import {
   promptOverridesDirectory,
   registerPromptOverridesIpcHandlers,
+  type PromptExchangeOptions,
 } from "../src/main/promptOverridesIpc.js";
 
 /* Developer mode (docs/anet/developer-mode.rst): a phone in mobile remote control can neither
@@ -56,7 +57,33 @@ const PROMPT_CHANNELS = [
   PlatformChannels.PromptOverridesSave,
   PlatformChannels.PromptOverridesRestore,
   PlatformChannels.PromptOverridesRestoreAll,
+  PlatformChannels.PromptOverridesExport,
+  PlatformChannels.PromptOverridesImportOpen,
+  PlatformChannels.PromptOverridesImportApply,
 ];
+
+const EXCHANGE_CHANNELS = [
+  PlatformChannels.PromptOverridesExport,
+  PlatformChannels.PromptOverridesImportOpen,
+  PlatformChannels.PromptOverridesImportApply,
+];
+
+type Handler = (event: unknown, request?: unknown) => Promise<unknown>;
+
+/** Exchange options with a desktop sender, developer mode on and no dialog answered. */
+function exchangeOptions(overrides: Partial<PromptExchangeOptions> = {}): PromptExchangeOptions {
+  return {
+    developerModeOn: async () => true,
+    isDesktopWindowSender: () => true,
+    dialogs: {
+      chooseExportPath: vi.fn(async () => undefined),
+      chooseImportPath: vi.fn(async () => undefined),
+    },
+    applicationVersion: () => "4.8.0-test",
+    now: () => new Date(2026, 11, 12, 10, 0),
+    ...overrides,
+  };
+}
 
 describe("developer mode from a phone", () => {
   it("refuses a patch that changes developer mode without writing it", async () => {
@@ -76,7 +103,7 @@ describe("developer mode from a phone", () => {
     expect(service.update).toHaveBeenCalledWith({ keepAwakeWhileRunning: true });
   });
 
-  it("gives the phone no channel that writes prompt overrides", () => {
+  it("gives the phone no channel that reads, writes, exports or imports prompt overrides", () => {
     const service = fakeSettingService();
     const { channels } = exposeSettings("web-remote-replayable", service);
     const allowed =
@@ -117,6 +144,7 @@ describe("prompt overrides in the main process", () => {
         } as never,
         getAppConfigDir: () => appConfigDir,
         createStore: (directory) => createPromptOverrideStore({ directory, catalog: [GREETING] }),
+        exchange: exchangeOptions(),
       });
       expect([...handlers.keys()].sort()).toEqual([...PROMPT_CHANNELS].sort());
       const call = (channel: string, request?: unknown) => handlers.get(channel)!({}, request);
@@ -150,6 +178,208 @@ describe("prompt overrides in the main process", () => {
       expect(await readdir(directory)).not.toContain("test.desktop-greeting.md");
     } finally {
       await rm(appConfigDir, { recursive: true, force: true });
+    }
+  });
+
+  async function registerExchange(options: Partial<PromptExchangeOptions> = {}) {
+    const appConfigDir = await mkdtemp(join(tmpdir(), "anet-one-v2-"));
+    const handlers = new Map<string, Handler>();
+    const exchange = exchangeOptions(options);
+    registerPromptOverridesIpcHandlers({
+      ipcMain: {
+        handle: (channel: string, handler: never) => void handlers.set(channel, handler),
+      } as never,
+      getAppConfigDir: () => appConfigDir,
+      createStore: (directory) =>
+        createPromptOverrideStore({ directory, catalog: [GREETING, STATIC, NOTE] }),
+      exchange,
+    });
+    const sender = { id: 7 };
+    const call = (channel: string, request?: unknown) =>
+      handlers.get(channel)!({ sender }, request);
+    return { appConfigDir, call, exchange, sender };
+  }
+
+  const STATIC = definePrompt({
+    id: "test.desktop-static",
+    title: "Static",
+    component: "desktop",
+    usedIn: ["packages/desktop/test/developerMode.test.ts"],
+    description: "A second test entry.",
+    defaultText: "Unchanged.",
+  });
+  const NOTE = definePrompt({
+    id: "test.desktop-note",
+    title: "Note",
+    component: "desktop",
+    usedIn: ["packages/desktop/test/developerMode.test.ts"],
+    description: "A third test entry.",
+    defaultText: "A note.",
+  });
+
+  it("refuses export and import while developer mode is off or outside a desktop window", async () => {
+    for (const [options, code] of [
+      [{ developerModeOn: async () => false }, "developer-mode-off"],
+      [
+        {
+          developerModeOn: async () => {
+            throw new Error("settings unreadable");
+          },
+        },
+        "developer-mode-off",
+      ],
+      [{ isDesktopWindowSender: () => false }, "not-desktop"],
+    ] as const) {
+      const { appConfigDir, call, exchange } = await registerExchange(options);
+      try {
+        expect(await call(PlatformChannels.PromptOverridesExport, { ids: [GREETING.id] })).toEqual({
+          ok: false,
+          code,
+        });
+        expect(await call(PlatformChannels.PromptOverridesImportOpen)).toEqual({ ok: false, code });
+        expect(
+          await call(PlatformChannels.PromptOverridesImportApply, {
+            entries: [{ id: GREETING.id, text: "Hi {{name}}" }],
+          }),
+        ).toEqual({ ok: false, code });
+        expect(exchange.dialogs.chooseExportPath).not.toHaveBeenCalled();
+        expect(exchange.dialogs.chooseImportPath).not.toHaveBeenCalled();
+        await expect(readdir(appConfigDir)).resolves.toEqual([]);
+      } finally {
+        await rm(appConfigDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("exports only modified prompts to the path chosen in the save dialog", async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), "anet-one-export-"));
+    const target = join(outputDir, "chosen.json");
+    const chooseExportPath = vi.fn(async () => target as string | undefined);
+    const { appConfigDir, call, sender } = await registerExchange({
+      dialogs: { chooseExportPath, chooseImportPath: vi.fn(async () => undefined) },
+    });
+    try {
+      expect(await call(PlatformChannels.PromptOverridesExport, { ids: [GREETING.id] })).toEqual({
+        ok: false,
+        code: "nothing-to-export",
+      });
+      expect(chooseExportPath).not.toHaveBeenCalled();
+
+      await call(PlatformChannels.PromptOverridesSave, { id: GREETING.id, text: "Hi {{name}}" });
+      expect(await call(PlatformChannels.PromptOverridesExport, { ids: "all" })).toEqual({
+        ok: false,
+        code: "invalid-request",
+      });
+      expect(
+        await call(PlatformChannels.PromptOverridesExport, {
+          ids: [GREETING.id, STATIC.id, "../x"],
+        }),
+      ).toEqual({ ok: true, path: target, count: 1 });
+      expect(chooseExportPath).toHaveBeenCalledWith(
+        sender,
+        "anet-one-prompt-overrides-2026-12-12.json",
+      );
+      expect(JSON.parse(await readFile(target, "utf8"))).toEqual({
+        format: "anet-one-prompt-overrides",
+        version: 1,
+        application: "4.8.0-test",
+        exported: new Date(2026, 11, 12, 10, 0).toISOString(),
+        prompts: [
+          {
+            id: GREETING.id,
+            title: "Greeting",
+            baseDefaultSha256: promptTextHash(GREETING.defaultText),
+            text: "Hi {{name}}",
+          },
+        ],
+      });
+      expect(await readdir(outputDir)).toEqual(["chosen.json"]);
+
+      chooseExportPath.mockResolvedValueOnce(undefined);
+      expect(await call(PlatformChannels.PromptOverridesExport, { ids: [GREETING.id] })).toEqual({
+        ok: false,
+        code: "canceled",
+      });
+    } finally {
+      await rm(appConfigDir, { recursive: true, force: true });
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("reviews the file chosen in the open dialog and applies only the entries sent", async () => {
+    const inputDir = await mkdtemp(join(tmpdir(), "anet-one-import-"));
+    const source = join(inputDir, "overrides.json");
+    const chooseImportPath = vi.fn(async () => source as string | undefined);
+    const { appConfigDir, call } = await registerExchange({
+      dialogs: { chooseExportPath: vi.fn(async () => undefined), chooseImportPath },
+    });
+    try {
+      await writeFile(source, "not json");
+      expect(await call(PlatformChannels.PromptOverridesImportOpen)).toEqual({
+        ok: false,
+        code: "invalid-file",
+        error: { code: "not-json" },
+      });
+
+      await writeFile(
+        source,
+        JSON.stringify({
+          format: "anet-one-prompt-overrides",
+          version: 1,
+          application: "4.7.0",
+          prompts: [
+            { id: GREETING.id, text: "Hi {{name}}" },
+            { id: STATIC.id, text: "Changed." },
+            { id: "../../outside", text: "x" },
+          ],
+        }),
+      );
+      const opened = (await call(PlatformChannels.PromptOverridesImportOpen)) as {
+        ok: true;
+        review: { fileName: string; application: string; entries: Array<{ state: string }> };
+      };
+      expect(opened.ok).toBe(true);
+      expect(opened.review.fileName).toBe("overrides.json");
+      expect(opened.review.application).toBe("4.7.0");
+      expect(opened.review.entries.map((entry) => entry.state)).toEqual([
+        "change",
+        "change",
+        "unknownId",
+      ]);
+      // Opening writes nothing.
+      await expect(readdir(appConfigDir)).resolves.toEqual([]);
+
+      for (const entries of [
+        [],
+        "x",
+        [{ id: STATIC.id }],
+        Array.from({ length: 4 }, () => ({ id: STATIC.id, text: "x" })),
+      ]) {
+        expect(await call(PlatformChannels.PromptOverridesImportApply, { entries })).toEqual({
+          ok: false,
+          code: "invalid-request",
+        });
+      }
+      expect(
+        await call(PlatformChannels.PromptOverridesImportApply, {
+          entries: [
+            { id: STATIC.id, text: "Changed." },
+            { id: "../../outside", text: "x" },
+          ],
+        }),
+      ).toEqual({
+        ok: true,
+        outcomes: [
+          { id: STATIC.id, ok: true, result: "written" },
+          { id: "../../outside", ok: false, code: "unknown-prompt" },
+        ],
+      });
+      const directory = promptOverridesDirectory(appConfigDir);
+      expect((await readdir(directory)).sort()).toEqual([".defaults", "test.desktop-static.md"]);
+      expect(await readdir(appConfigDir)).toEqual(["prompts"]);
+    } finally {
+      await rm(appConfigDir, { recursive: true, force: true });
+      await rm(inputDir, { recursive: true, force: true });
     }
   });
 });

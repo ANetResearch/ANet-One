@@ -332,6 +332,14 @@ export interface AppSettings {
    * 缺省视为开启。没有 Inbox 时不起作用。
    */
   anetInboxPermissionBridgeEnabled?: boolean;
+  /**
+   * ANet Inbox 任务路由（specs/anet-inbox-link.md「Task routing」）：本机会话的生命周期、里程碑、
+   * 问题与计划审批经 Inbox 发往本人的设备，设备的回答、消息与取消回到会话。缺省视为开启；
+   * Inbox 不提供合同 1.1 时不起作用。
+   */
+  anetInboxTaskRoutingEnabled?: boolean;
+  /** 其他 Agent 的请求与失败的任务显示系统通知（经 ANet Inbox）；缺省视为开启。 */
+  anetInboxNotificationsEnabled?: boolean;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**

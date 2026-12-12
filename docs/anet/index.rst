@@ -70,6 +70,8 @@ Using ANet One
 
    control
    developer-mode
+   tasks
+   computers
 
 :doc:`control`
     The protections in Settings > Security and control, the master switch
@@ -78,6 +80,16 @@ Using ANet One
 :doc:`developer-mode`
     Developer mode and Settings > Developer > Prompts: the prompt registry,
     prompt overrides, how they take effect and the prompt inventory.
+
+:doc:`tasks`
+    ANet One's sessions as tasks of ANet Inbox, the Tasks section and its
+    answer forms, the routing policy, Agent connections for Claude Code,
+    notifications and the limits of mobile remote control.
+
+:doc:`computers`
+    Joining the owner's other computers through ANet Inbox, their tasks and
+    requests on the ANet page, collaborator grants for another person's
+    computer, and the limits of mobile remote control.
 
 All the rest
 ============

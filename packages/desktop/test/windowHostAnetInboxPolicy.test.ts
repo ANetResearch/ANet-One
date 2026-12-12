@@ -113,7 +113,13 @@ describe("ANet Inbox channel per attachment", () => {
     });
     expect(inbox.answerAsk).not.toHaveBeenCalled();
     await channel!.call(undefined, "answerAsk", [{ ...allowHighRisk, choice: 1 }]);
-    expect(inbox.answerAsk).toHaveBeenCalledWith({ id: "a-1", inbox: "", choice: 1, hold: false });
+    expect(inbox.answerAsk).toHaveBeenCalledWith({
+      id: "a-1",
+      inbox: "",
+      choice: 1,
+      hold: false,
+      via: "remote-control",
+    });
   });
 
   it("serves this computer's Inbox, restricted, to a mobile attachment on a remote workspace", async () => {

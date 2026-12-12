@@ -1,3 +1,6 @@
+import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-JP.js";
+import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
+import { anetLinkRemoteMessagesJaJP } from "@/anet-link/messages/remote/ja-JP.js";
 import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
 import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
 import { developerMessagesJaJP } from "@/settings/developer/messages/ja-JP.js";
@@ -7908,6 +7911,9 @@ const jaJP: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
   ...anetServicesMessagesJaJP,
+  ...anetLinkTasksMessagesJaJP,
+  ...anetLinkRemoteMessagesJaJP,
+  ...anetAgentConnectionsMessagesJaJP,
   ...securityControlMessagesJaJP,
   ...developerMessagesJaJP,
 };

@@ -2,6 +2,97 @@
 Release notes
 =============
 
+4.8.0 (2026-12-12)
+==================
+
+* ANet One's sessions are tasks of ANet Inbox. A session that runs for a
+  minute or more, or asks a decision, appears on the paired devices; its
+  questions and plan approvals can be answered there, its milestones reach
+  phones and computers, it ends with its result, and the owner's messages
+  and cancellations reach the session. A device's answer reaches the session
+  exactly as an answer in the conversation would. The switch *Route this
+  computer's sessions through ANet Inbox* in Settings > General, on by
+  default, turns this off (:doc:`tasks`).
+* The ANet page lists the tasks of every agent on this computer, with their
+  timeline, their open requests, a message box, *Cancel task* and starting
+  held messages as a new task. Every request form of ANet Inbox's contract
+  1.1 has an answer form: questions with options and free text, multiple
+  choice, several questions, plan approval and requests of MCP servers.
+* A new Routing tab edits the routing policy of ANet Inbox: the devices that
+  receive each kind of message, agent rules in order, applications, quiet
+  hours, the progress interval and card budget, waking phones, follow-up
+  tasks, masking secrets and retention, with *Restore defaults*.
+* The Components section has an *Agent connections* card for Claude Code:
+  ANet Inbox's hooks (decisions on the paired devices; progress and
+  messages) and its MCP server. Nothing is installed automatically; each
+  change is planned by ANet Inbox, shown in full in one confirmation and made
+  only after it.
+* While no ANet One window is in front, new requests and failed tasks of
+  other agents raise a system notification with the agent and a short
+  summary, which opens the request. The switch *Notify about other agents'
+  requests*, on by default, turns this off.
+* On a phone in remote control, the new answer forms follow the existing
+  rule: a high-risk request can only be denied unless *Phone approval of
+  high-risk requests* is off, and answers apply once. The Routing tab is
+  read-only and Agent connections are not offered.
+* With ANet Inbox 0.1.0 the Tasks section and the Routing tab state that the
+  installed Inbox does not offer them, and everything else works as before.
+  When ANet Inbox is stopped, sessions and windows are not delayed.
+* A new Computers tab on the ANet page lists the computers whose ANet Inbox
+  this computer has joined, with their open tasks and waiting requests,
+  *Check*, *Refresh tasks* and *Remove* after a confirmation. *Add a
+  computer* explains how to install ANet Inbox on another computer, with the
+  checksum check of the installation script and ``anet-inbox pair``, and
+  joins with the pairing text after showing the other computer's name and
+  AID for comparison; another person's computer is added by its AID
+  (:doc:`computers`).
+* The Tasks section lists the tasks of the joined computers beside this
+  computer's own, with a filter by computer. A task of another computer is
+  read again from it when opened; its requests have the same answer forms,
+  and the owner can send messages, cancel it and give a computer a new task.
+  The list follows ANet Inbox's change signal. A request of another person's
+  computer can be allowed only at low risk and only once.
+* A new Collaborators tab manages collaborator grants: another person's
+  computer may view, answer low-risk requests once, send messages to or give
+  new tasks in named threads of this computer for 1 to 30 days. The form
+  applies ANet Inbox's rules before sending and states its refusals by
+  reason; *Revoke* ends a grant after a confirmation, and *Show all* lists
+  expired and revoked grants.
+* On a phone in remote control, the tasks of other computers are readable
+  and answerable under the existing rules; adding, checking and removing
+  computers and creating or revoking grants are not offered, and the Host
+  refuses them.
+* With ANet Inbox 0.2.0 the Computers and Collaborators tabs and the tasks of
+  other computers state that the installed Inbox does not offer them; a
+  computer that cannot be reached never delays the window.
+* The HTTP server of ANet One (``packages/server``), when started without
+  ``ANET_ONE_SERVER_HOST`` or ``HOST``, listens on ``127.0.0.1`` only;
+  earlier versions listened on every network interface. An explicit
+  address other than a loopback address without
+  ``ANET_ONE_SERVER_AUTH_TOKEN`` is still honoured and prints a warning.
+  ``anet-one --web`` is unchanged: it listens on ``127.0.0.1`` unless
+  ``--host`` is given, and protects other addresses with an access token.
+* While developer mode is on, *Settings > Developer > Prompts* has *Export*
+  and *Import*. Export writes only the prompts whose saved text differs from
+  the default, selected in a list, to a versioned JSON file chosen in the
+  system save dialog. Import reads such a file as untrusted input, lists
+  every entry with its effect (a change, equal to the default, written for a
+  different default, the same as the current text, an unknown or repeated
+  id, or placeholders that do not match) and applies only the selected valid
+  entries; an entry that fails leaves its prompt unchanged and is reported.
+  Neither is available from a phone. The file format is documented for
+  files written by hand (:doc:`developer-mode`).
+* Messages of the Developer pages that contain a count, such as the number
+  of saved overrides, now use the plural forms of each language instead of
+  showing the message pattern.
+* ANet One carries ANet Inbox 0.3.0 and the local core ANet Local 0.3.2,
+  and replaces older installed versions at the first start. Inbox 0.3.0
+  wakes paired phones with a call that carries no content, follows the
+  tasks of other computers, keeps collaborator grants and can be installed
+  on a computer without ANet One. ANet Local 0.3.2 adds the cards and
+  phones paired with it to the ANet Inbox of this computer, and its phone
+  pairing code also names that Inbox, so one code pairs a phone with both.
+
 4.7.0 (2026-12-12)
 ==================
 

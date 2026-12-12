@@ -53,3 +53,58 @@ export function addANetPageOpenListener(listener: () => void): () => void {
   window.addEventListener(OPEN_ANET_PAGE_EVENT, handleOpen);
   return () => window.removeEventListener(OPEN_ANET_PAGE_EVENT, handleOpen);
 }
+
+/** A request or task to bring forward when the ANet page opens (a desktop notification's click). */
+export interface ANetPageFocus {
+  /** The request id, or the id of the result message of a failed task. */
+  readonly id: string;
+  /** "" for this computer's Inbox, else the upstream Inbox's AID. */
+  readonly inbox: string;
+  readonly taskId: string | null;
+  /** When the focus was requested (ms); a focus older than ANET_PAGE_FOCUS_TTL_MS is ignored. */
+  readonly at: number;
+}
+
+export const ANET_PAGE_FOCUS_TTL_MS = 30_000;
+
+let focus: ANetPageFocus | null = null;
+const focusListeners = new Set<() => void>();
+
+function setFocus(next: ANetPageFocus | null): void {
+  focus = next;
+  for (const listener of focusListeners) listener();
+}
+
+function subscribeFocus(onChange: () => void): () => void {
+  focusListeners.add(onChange);
+  return () => focusListeners.delete(onChange);
+}
+
+function currentFocus(): ANetPageFocus | null {
+  return focus;
+}
+
+/** The pending focus, whatever its age. */
+export function getANetPageFocus(): ANetPageFocus | null {
+  return focus;
+}
+
+/** Opens the ANet page's overview with a request or task brought forward. */
+export function requestANetRequestOpen(target: Omit<ANetPageFocus, "at">): void {
+  setFocus({ ...target, at: Date.now() });
+  requestANetPageOpen(ANET_OVERVIEW_SECTION);
+}
+
+/**
+ * The pending focus and a function that marks it handled. The Tasks section opens the task; the
+ * Approvals section brings the request into view when it has no task.
+ */
+export function useANetPageFocus(): readonly [ANetPageFocus | null, () => void] {
+  const current = useSyncExternalStore(subscribeFocus, currentFocus, currentFocus);
+  const fresh = current && Date.now() - current.at <= ANET_PAGE_FOCUS_TTL_MS ? current : null;
+  return [fresh, clearANetPageFocus];
+}
+
+export function clearANetPageFocus(): void {
+  if (focus !== null) setFocus(null);
+}

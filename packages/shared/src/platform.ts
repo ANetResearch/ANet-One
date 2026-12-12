@@ -37,6 +37,12 @@ import type {
   RestorePromptOverridesResult,
   SavePromptOverrideResult,
 } from "./prompts/overrideFile.js";
+import type {
+  PromptExportResult,
+  PromptImportApplyEntry,
+  PromptImportApplyResult,
+  PromptImportOpenResult,
+} from "./prompts/exchange.js";
 
 /** Settings > Developer > Prompts: the operations the Electron main process performs. */
 export interface DesktopPromptOverrides {
@@ -44,6 +50,15 @@ export interface DesktopPromptOverrides {
   save(id: string, text: string): Promise<SavePromptOverrideResult>;
   restore(id: string): Promise<RestorePromptOverridesResult>;
   restoreAll(): Promise<RestorePromptOverridesResult>;
+  /**
+   * Writes the selected modified prompts to an exchange file chosen in the system save dialog.
+   * Refused while developer mode is off.
+   */
+  exportOverrides(ids: readonly string[]): Promise<PromptExportResult>;
+  /** Reads an exchange file chosen in the system open dialog and reviews it; writes nothing. */
+  openImport(): Promise<PromptImportOpenResult>;
+  /** Saves the selected entries of a reviewed file; each entry has its own outcome. */
+  applyImport(entries: readonly PromptImportApplyEntry[]): Promise<PromptImportApplyResult>;
 }
 import type {
   ExtensionNotificationClick,

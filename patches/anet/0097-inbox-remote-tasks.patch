@@ -1,0 +1,4272 @@
+Subject: Tasks of other computers
+
+The Tasks section lists the tasks of the computers this computer has
+joined beside its own, from the copy ANet Inbox 0.3.0 keeps of them, with a
+filter for all computers, this computer, or one other computer. Each row
+names its computer (own or another person's, told by icon and words).
+
+Opening a task of another computer shows the Inbox's copy at once and reads
+the task again from that computer (Inbox waits at most 20 s); the reading
+state, its failure reason and "Read again from <computer>" are shown, and
+the copy stays when the computer cannot be reached. The conversation lists
+the agent's messages, the owner's words from other devices, the requests
+and what this computer sent with its delivery state (queued, delivered,
+refused with reason, not delivered). Open requests carry the same answer
+forms as this computer's, sent with POST /v1/panel/answer naming that
+computer; settled ones say whether the answer was accepted, decided
+elsewhere, expired, or no longer accepted from this computer. The owner can
+send a message, cancel (with confirmation) and give a computer a new task
+(thread, empty for its default thread, and text), all checked as the Inbox
+checks them and queued for that computer.
+
+A request of another person's computer can be allowed only when its risk
+is low, and only once; otherwise only Decline is offered with the reason,
+in Pending approvals as in the task. The panel's upstreams carry the peer
+flag for this.
+
+Live updates: the Host's panel long poll now serves both the desktop
+notifications and a content-free change signal (onDidChangePanel), started
+only while someone listens and never connecting while the Inbox is
+stopped. The section re-reads the mirror on that signal; slow intervals
+cover a missed one. Mirror reads are local; only "read again" contacts the
+other computer, with its own deadline, so the window is never held.
+
+Mobile remote control: these tasks are readable and answerable on the
+phone, within the remote rules (high risk declined only, answers once and
+marked as a remote surface); message, cancel and new task pass through, as
+does the change signal.
+
+Compatibility: with ANet Inbox 0.2.0 the section states that the installed
+Inbox does not offer the tasks of other computers; this computer's tasks
+are unchanged.
+
+Tests: the fake Inbox serves the mirror list, the task detail with
+store.Remote rows (answered and waiting requests, delivered, refused and
+queued sends, a cancellation, a relayed owner text, the status row), the
+message, cancel and submit routes, the panel with long poll and the
+upstream answer; covered are mapping, request checks, refusal mapping, an
+unreachable computer on read-again, 0.2.0, the change signal with and
+without a running Inbox, and the phone's pass-through and high-risk
+refusal. Domain tests cover the merged list and filter, mirror states,
+request outcomes, the timeline, the new-task check and the peer rule.
+
+
+
+Reading a task again from another computer has a 25 s deadline on the
+Host's call, longer than ANet Inbox's own 20 s wait. If the call still ends
+as unavailable (for example its deadline), the task detail keeps the copy
+already shown and states the reason, instead of clearing the detail as for
+an Inbox that has stopped. A plain read of the copy is unchanged.
+
+Checked with the UI typecheck; the engineering suite shows only the three
+known failures.
+
+
+
+Files: 35 modified, 5 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-inbox/anetInboxService.ts b/packages/services/src/anet-inbox/anetInboxService.ts
+index 794125a4..4253713f 100644
+--- a/packages/services/src/anet-inbox/anetInboxService.ts
++++ b/packages/services/src/anet-inbox/anetInboxService.ts
+@@ -10,6 +10,7 @@ import {
+   type ANetInboxFailure,
+   type ANetInboxInteractionAnswer,
+   type ANetInboxOffline,
++  type ANetInboxPanelChange,
+   type ANetInboxPermissionAnswer,
+   type ANetInboxReply,
+   type ANetInboxRoutingChange,
+@@ -41,7 +42,7 @@ import {
+ } from "./inboxMapping.js";
+ import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
+ import type { WirePanel, WirePanelItem } from "./inboxWire.js";
+-import { createComputerOperations } from "./remoteOperations.js";
++import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
+ import { delayUnlessAborted } from "./routerSupport.js";
+ import {
+   checkId,
+@@ -293,22 +294,44 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+ 
+   const sessionOfTask = options.sessionOfTask ?? (() => null);
+ 
+-  // ---------------------------------------------------------------- attention
+-  // 其他 Agent 的新请求与失败的任务（系统通知）。只在有订阅者时长轮询面板；第一次读取只记下
+-  // 已有的事项，不为它们通知。Inbox 不存在时每 30 秒检查一次套接字，不连接、不记日志。
++  // ---------------------------------------------------------------- attention and changes
++  // 其他 Agent 的新请求与失败的任务（系统通知），以及面板的变化信号（其他电脑的任务）。只在有
++  // 订阅者时长轮询面板，两者共用一个轮询；第一次读取只记下已有的事项，不为它们通知。Inbox 不存在
++  // 时每 30 秒检查一次套接字，不连接、不记日志。
+   const attentionRetryMs = options.attentionRetryMs ?? ATTENTION_RETRY_MS;
+   const attentionWaitSeconds = options.attentionWaitSeconds ?? ATTENTION_WAIT_SECONDS;
+-  let attentionAbort: AbortController | null = null;
++  let watchAbort: AbortController | null = null;
++  let attentionListening = false;
++  let changesListening = false;
++  const syncWatch = () => {
++    const wanted = attentionListening || changesListening;
++    if (wanted && !watchAbort) {
++      const abort = new AbortController();
++      watchAbort = abort;
++      void watchPanel(abort.signal).catch(() => undefined);
++    } else if (!wanted && watchAbort) {
++      watchAbort.abort();
++      watchAbort = null;
++    }
++  };
+   const attention = new Emitter<ANetInboxAttention>({
+     onWillAddFirstListener: () => {
+-      if (attentionAbort) return;
+-      const abort = new AbortController();
+-      attentionAbort = abort;
+-      void watchAttention(abort.signal).catch(() => undefined);
++      attentionListening = true;
++      syncWatch();
++    },
++    onDidRemoveLastListener: () => {
++      attentionListening = false;
++      syncWatch();
++    },
++  });
++  const panelChanges = new Emitter<ANetInboxPanelChange>({
++    onWillAddFirstListener: () => {
++      changesListening = true;
++      syncWatch();
+     },
+     onDidRemoveLastListener: () => {
+-      attentionAbort?.abort();
+-      attentionAbort = null;
++      changesListening = false;
++      syncWatch();
+     },
+   });
+ 
+@@ -320,10 +343,12 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+     }
+   }
+ 
+-  async function watchAttention(signal: AbortSignal): Promise<void> {
++  async function watchPanel(signal: AbortSignal): Promise<void> {
+     const knownAsks = new Set<string>();
+     const knownResults = new Set<string>();
+     let since: number | null = null;
++    let lastSeq: number | null = null;
++    let attentionPrimed = false;
+     while (!signal.aborted) {
+       const location = resolveSocket();
+       if (!location.supported) return;
+@@ -345,8 +370,21 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+         await delayUnlessAborted(attentionRetryMs, signal);
+         continue;
+       }
+-      const baseline = since === null;
++      const first = since === null;
+       since = panel.seq;
++      // 序号改变即为变化（Inbox 重启后序号重新开始，同样算变化）；第一次读取只是基线。
++      if (lastSeq !== null && panel.seq !== lastSeq && changesListening) {
++        panelChanges.fire({ seq: panel.seq });
++      }
++      lastSeq = panel.seq;
++      if (!attentionListening) {
++        attentionPrimed = false;
++        knownAsks.clear();
++        knownResults.clear();
++        continue;
++      }
++      const baseline = first || !attentionPrimed;
++      attentionPrimed = true;
+       const fresh: ANetInboxAttention[] = [];
+       const asksNow = new Set<string>();
+       for (const item of panel.asks) {
+@@ -597,6 +635,8 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+       }));
+     },
+     ...createComputerOperations(withInbox),
++    ...createRemoteTaskOperations(withInbox),
++    onDidChangePanel: panelChanges.event,
+     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
+     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
+     onDidRequestAttention: attention.event,
+diff --git a/packages/services/src/anet-inbox/contract.ts b/packages/services/src/anet-inbox/contract.ts
+index e97f8788..6d56a8ce 100644
+--- a/packages/services/src/anet-inbox/contract.ts
++++ b/packages/services/src/anet-inbox/contract.ts
+@@ -10,7 +10,10 @@ import { createServiceDescriptor } from "../descriptors.js";
+  * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
+  */
+ 
+-import type { IANetInboxComputerOperations } from "./remoteContract.js";
++import type {
++  IANetInboxComputerOperations,
++  IANetInboxRemoteTaskOperations,
++} from "./remoteContract.js";
+ import type { IANetInboxTaskOperations } from "./taskContract.js";
+ import type {
+   ANetInboxAnswerRequest,
+@@ -52,6 +55,7 @@ export {
+   clipUtf8,
+   isComputerNameValid,
+   isInboxAid,
++  isThreadName,
+   readInboxJoinText,
+   type ANetInboxComputer,
+   type ANetInboxComputerActionResult,
+@@ -59,7 +63,14 @@ export {
+   type ANetInboxComputerRef,
+   type ANetInboxJoinText,
+   type ANetInboxJoinTextProblem,
++  type ANetInboxPanelChange,
++  type ANetInboxRemoteAsk,
++  type ANetInboxRemoteSendResult,
++  type ANetInboxRemoteSent,
++  type ANetInboxRemoteTask,
++  type ANetInboxRemoteTaskDetail,
+   type IANetInboxComputerOperations,
++  type IANetInboxRemoteTaskOperations,
+ } from "./remoteContract.js";
+ export {
+   ANET_ROUTING_CLASSES,
+@@ -88,9 +99,11 @@ export {
+ 
+ /**
+  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
+- * 其他电脑见 IANetInboxComputerOperations（remoteContract.ts）。
++ * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
++ * （remoteContract.ts）。
+  */
+-export interface IANetInboxService extends IANetInboxTaskOperations, IANetInboxComputerOperations {
++export interface IANetInboxService
++  extends IANetInboxTaskOperations, IANetInboxComputerOperations, IANetInboxRemoteTaskOperations {
+   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
+   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
+   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
+diff --git a/packages/services/src/anet-inbox/inboxClient.ts b/packages/services/src/anet-inbox/inboxClient.ts
+index 46028a5b..9b55b580 100644
+--- a/packages/services/src/anet-inbox/inboxClient.ts
++++ b/packages/services/src/anet-inbox/inboxClient.ts
+@@ -33,11 +33,14 @@ import {
+ } from "./inboxWire.js";
+ import {
+   wireHelloSchema,
++  wireMirrorDetailSchema,
+   wireMirrorTasksSchema,
++  wireSentUpstreamSchema,
+   wireRefreshedSchema,
+   wireUpstreamEntrySchema,
+   wireUpstreamsSchema,
+   type WireHello,
++  type WireMirrorDetail,
+   type WireMirrorTask,
+   type WireUpstreamEntry,
+ } from "./remoteWire.js";
+@@ -197,6 +200,14 @@ export interface ANetInboxClient {
+   }): Promise<WireMirrorTask[]>;
+   /** POST /v1/upstreams/{aid}/tasks/refresh：经查询代理读入任务列表，返回读到的个数。 */
+   refreshUpstreamTasks(aid: string): Promise<number>;
++  /** GET /v1/upstreams/{aid}/tasks/{id}[?refresh=1]：镜像中的任务与对话；refresh 先从那台电脑读取。 */
++  upstreamTask(aid: string, id: string, refresh: boolean): Promise<WireMirrorDetail>;
++  /** POST /v1/upstreams/{aid}/tasks/{id}/message */
++  upstreamTaskMessage(aid: string, id: string, body: { text: string }): Promise<{ id: string }>;
++  /** POST /v1/upstreams/{aid}/tasks/{id}/cancel */
++  cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
++  /** POST /v1/upstreams/{aid}/tasks：新任务。 */
++  submitUpstreamTask(aid: string, body: { thread: string; text: string }): Promise<{ id: string }>;
+ }
+ 
+ /** 单次请求的选项：截止时间与中止信号。 */
+@@ -458,5 +469,29 @@ export function createANetInboxClient(options: {
+           { timeoutMs: remoteTimeoutMs },
+         )
+       ).tasks,
++    upstreamTask: (aid, id, refresh) =>
++      call(
++        "GET",
++        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}${refresh ? "?refresh=1" : ""}`,
++        undefined,
++        wireMirrorDetailSchema,
++        refresh ? { timeoutMs: remoteTimeoutMs } : {},
++      ),
++    upstreamTaskMessage: (aid, id, body) =>
++      call(
++        "POST",
++        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/message`,
++        body,
++        wireSentUpstreamSchema,
++      ),
++    cancelUpstreamTask: (aid, id) =>
++      call(
++        "POST",
++        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/cancel`,
++        {},
++        wireSentUpstreamSchema,
++      ),
++    submitUpstreamTask: (aid, body) =>
++      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/tasks`, body, wireSentUpstreamSchema),
+   };
+ }
+diff --git a/packages/services/src/anet-inbox/inboxMapping.ts b/packages/services/src/anet-inbox/inboxMapping.ts
+index 2896c5ae..a9296df6 100644
+--- a/packages/services/src/anet-inbox/inboxMapping.ts
++++ b/packages/services/src/anet-inbox/inboxMapping.ts
+@@ -155,7 +155,7 @@ function mapProgress(message: WireMessage): ANetInboxMessage["progress"] {
+   return null;
+ }
+ 
+-function mapMessageBody(
++export function mapMessageBody(
+   message: WireMessage,
+ ): Omit<ANetInboxMessage, "direction" | "peer" | "inbox" | "inboxName" | "received"> {
+   return {
+@@ -206,7 +206,11 @@ export function mapPanel(panel: WirePanel, messages: readonly WireStoredMessage[
+     }),
+     recent: panel.recent.map(mapPanelItem),
+     messages: messages.map(mapStoredMessage),
+-    upstreams: panel.inboxes.map((upstream) => ({ aid: upstream.aid, name: upstream.name })),
++    upstreams: panel.inboxes.map((upstream) => ({
++      aid: upstream.aid,
++      name: upstream.name,
++      peer: upstream.peer === true,
++    })),
+   };
+ }
+ 
+@@ -222,7 +226,7 @@ export function mapAnswerAck(ack: WireAck): ANetInboxAnswerResult {
+   return { outcome: "refused", reason: textOrNull(ack.reason), by: textOrNull(ack.by) };
+ }
+ 
+-function mapTaskProgress(
++export function mapTaskProgress(
+   status: WireStatusObject | null | undefined,
+ ): ANetInboxTaskProgress | null {
+   if (!status) return null;
+diff --git a/packages/services/src/anet-inbox/inboxWire.ts b/packages/services/src/anet-inbox/inboxWire.ts
+index ede7ae80..49f2a509 100644
+--- a/packages/services/src/anet-inbox/inboxWire.ts
++++ b/packages/services/src/anet-inbox/inboxWire.ts
+@@ -130,7 +130,12 @@ export const wirePanelItemSchema = z.object({
+ });
+ export type WirePanelItem = z.output<typeof wirePanelItemSchema>;
+ 
+-export const wireUpstreamSchema = z.object({ aid: z.string(), name: z.string() });
++export const wireUpstreamSchema = z.object({
++  aid: z.string(),
++  name: z.string(),
++  /** Inbox 0.3.0：另一个人的电脑（协作授权）。 */
++  peer: z.boolean().optional(),
++});
+ 
+ export const wirePanelSchema = z.object({
+   seq: z.number(),
+diff --git a/packages/services/src/anet-inbox/index.ts b/packages/services/src/anet-inbox/index.ts
+index fed0639f..a0ea55de 100644
+--- a/packages/services/src/anet-inbox/index.ts
++++ b/packages/services/src/anet-inbox/index.ts
+@@ -9,6 +9,7 @@ export {
+   inboxSupportsTasks,
+   isComputerNameValid,
+   isInboxAid,
++  isThreadName,
+   readInboxJoinText,
+ } from "./contract.js";
+ export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
+@@ -19,6 +20,12 @@ export type {
+   ANetInboxComputerRef,
+   ANetInboxJoinText,
+   ANetInboxJoinTextProblem,
++  ANetInboxPanelChange,
++  ANetInboxRemoteAsk,
++  ANetInboxRemoteSendResult,
++  ANetInboxRemoteSent,
++  ANetInboxRemoteTask,
++  ANetInboxRemoteTaskDetail,
+   ANetInboxAnswerRequest,
+   ANetInboxAnswerResult,
+   ANetInboxAsk,
+diff --git a/packages/services/src/anet-inbox/remoteContract.ts b/packages/services/src/anet-inbox/remoteContract.ts
+index 22f13153..77cca0f8 100644
+--- a/packages/services/src/anet-inbox/remoteContract.ts
++++ b/packages/services/src/anet-inbox/remoteContract.ts
+@@ -1,4 +1,6 @@
+-import type { ANetInboxReply } from "./types.js";
++import type { Event } from "@anet-one/rpc";
++import type { ANetInboxTask } from "./taskContract.js";
++import type { ANetInboxAsk, ANetInboxMessage, ANetInboxReply } from "./types.js";
+ 
+ /**
+  * ANet Inbox 服务合同（contract.ts 的 IANetInboxService）中其他电脑的部分（Inbox 0.3.0 起；
+@@ -150,6 +152,115 @@ export function isComputerNameValid(value: string): boolean {
+   return name.length > 0 && utf8Bytes(name) <= MAX_NAME_BYTES;
+ }
+ 
++/** 会话线程名（与 Inbox 的 contract.ValidToken 相同：1–32 个 [A-Za-z0-9._:-]，不是模式）。 */
++export function isThreadName(value: string): boolean {
++  return /^[A-Za-z0-9._:-]{1,32}$/.test(value);
++}
++
++/**
++ * 另一台电脑的一个任务（Inbox 的镜像，GET /v1/upstreams/tasks）。字段与本机任务相同：state 为
++ * queued、running、waiting、done、failed、cancelled；held 总为 0，session 总为 null。
++ */
++export interface ANetInboxRemoteTask extends ANetInboxTask {
++  readonly computer: ANetInboxComputerRef;
++  /** 任务对象给出的电脑名称；没有时为 null。 */
++  readonly host: string | null;
++}
++
++/** 另一台电脑的一个请求及其在本机镜像中的状态。 */
++export interface ANetInboxRemoteAsk {
++  /** inbox 为那台电脑的 AID；state 为 waiting、answering、answered、closed、expired、refused。 */
++  readonly ask: ANetInboxAsk;
++}
++
++/** 本机发给那台电脑的内容（本人的消息、取消请求、新任务）及其投递结果。 */
++export interface ANetInboxRemoteSent {
++  readonly id: string;
++  readonly kind: "text" | "cancel" | "task";
++  readonly text: string;
++  readonly at: number;
++  /** sent、delivered、refused、failed。 */
++  readonly state: string;
++  /** 被拒绝或投递失败的原因；其他为 null。 */
++  readonly reason: string | null;
++}
++
++/** 另一台电脑的任务详情：那台电脑发来的消息、请求，以及本机发出的内容；旧的在前。 */
++export interface ANetInboxRemoteTaskDetail {
++  readonly task: ANetInboxRemoteTask;
++  /** Agent 的文字、通知、结果与最新进度，以及本人在其他设备上写的文字（direction in）。 */
++  readonly messages: readonly ANetInboxMessage[];
++  readonly asks: readonly ANetInboxRemoteAsk[];
++  readonly sent: readonly ANetInboxRemoteSent[];
++}
++
++/** 发往另一台电脑的消息、取消或新任务：已排队（结果稍后出现在镜像中）或被 Inbox 拒绝。 */
++export interface ANetInboxRemoteSendResult {
++  readonly outcome: "sent" | "refused";
++  readonly id: string | null;
++  readonly reason: string | null;
++  readonly detail: string | null;
++}
++
++/** 面板的变化信号：序号改变（新的请求、镜像中任务的变化、回答的确认等）；不含内容。 */
++export interface ANetInboxPanelChange {
++  readonly seq: number;
++}
++
++/** 另一台电脑的任务：列表、详情、消息、取消与新任务（Inbox 0.3.0 起）。 */
++export interface IANetInboxRemoteTaskOperations {
++  /** 镜像中的任务，新的在前；Inbox 不提供时 supported 为 false、列表为空。computers 为全部电脑。 */
++  listRemoteTasks(request: {
++    readonly state: "open" | "ended" | "all";
++    /** 只列一台电脑的任务；缺省为全部。 */
++    readonly computer?: string;
++  }): Promise<
++    ANetInboxReply<{
++      readonly supported: boolean;
++      readonly computers: readonly ANetInboxComputerRef[];
++      readonly tasks: readonly ANetInboxRemoteTask[];
++    }>
++  >;
++  /**
++   * 一个任务的详情。refresh 为 true 时先经查询代理从那台电脑读取（至多约 20 秒）；读不到时
++   * detail 为 null，reason 给出原因（timeout、unreachable、unknown_request 等）。
++   */
++  getRemoteTask(request: {
++    readonly computer: string;
++    readonly id: string;
++    readonly refresh?: boolean;
++  }): Promise<
++    ANetInboxReply<{
++      readonly detail: ANetInboxRemoteTaskDetail | null;
++      readonly reason: string | null;
++      /** Inbox 对 reason 的说明（英文），只用于显示。 */
++      readonly explanation: string | null;
++    }>
++  >;
++  /** 本人发给那台电脑上任务的文字（POST /v1/upstreams/{aid}/tasks/{id}/message）。 */
++  sendRemoteTaskMessage(request: {
++    readonly computer: string;
++    readonly id: string;
++    readonly text: string;
++  }): Promise<ANetInboxReply<{ readonly sent: ANetInboxRemoteSendResult }>>;
++  /** 请那台电脑取消任务（POST /v1/upstreams/{aid}/tasks/{id}/cancel）。 */
++  cancelRemoteTask(request: {
++    readonly computer: string;
++    readonly id: string;
++  }): Promise<ANetInboxReply<{ readonly sent: ANetInboxRemoteSendResult }>>;
++  /** 给那台电脑一个新任务（POST /v1/upstreams/{aid}/tasks）；thread 为空时用其缺省线程。 */
++  submitRemoteTask(request: {
++    readonly computer: string;
++    readonly thread: string;
++    readonly text: string;
++  }): Promise<ANetInboxReply<{ readonly sent: ANetInboxRemoteSendResult }>>;
++  /**
++   * 面板变化的信号（Host 以 GET /v1/panel?since&wait=60 长轮询，只在有订阅者时进行）。界面据此
++   * 立即重读其他电脑的任务；Inbox 停止时不连接，30 秒后再检查套接字。
++   */
++  readonly onDidChangePanel: Event<ANetInboxPanelChange>;
++}
++
+ /** 其他电脑：列表、加入、添加、检查、刷新与移除。 */
+ export interface IANetInboxComputerOperations {
+   /** 本机加入的电脑（Inbox 0.3.0 起）；Inbox 不提供时 supported 为 false、列表为空。 */
+diff --git a/packages/services/src/anet-inbox/remoteControl.ts b/packages/services/src/anet-inbox/remoteControl.ts
+index d40c7236..80c43ceb 100644
+--- a/packages/services/src/anet-inbox/remoteControl.ts
++++ b/packages/services/src/anet-inbox/remoteControl.ts
+@@ -22,6 +22,8 @@ import {
+  * - 路由策略只读：修改与恢复缺省由 Host 拒绝，结果为 refused / remote_read_only；
+  * - 其他电脑只读：列表与刷新任务照常转交；加入、添加、检查（向对方声明本机）与移除改变本机与
+  *   另一台电脑的关系，由 Host 拒绝（remote_read_only），不送达 Inbox；
++ * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
++ *   照常转交；面板的变化信号照常转交，供手机即时重读；
+  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
+  *
+  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
+@@ -111,6 +113,12 @@ export function scopeANetInboxServiceForRemoteControl(
+         registeredContract: null,
+       },
+     }),
++    listRemoteTasks: (request) => service.listRemoteTasks(request),
++    getRemoteTask: (request) => service.getRemoteTask(request),
++    sendRemoteTaskMessage: (request) => service.sendRemoteTaskMessage(request),
++    cancelRemoteTask: (request) => service.cancelRemoteTask(request),
++    submitRemoteTask: (request) => service.submitRemoteTask(request),
++    onDidChangePanel: service.onDidChangePanel,
+     onDidAnswerPermission: service.onDidAnswerPermission,
+     onDidAnswerInteraction: service.onDidAnswerInteraction,
+     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。
+diff --git a/packages/services/src/anet-inbox/remoteMapping.ts b/packages/services/src/anet-inbox/remoteMapping.ts
+index fc5bcd19..c54e8f65 100644
+--- a/packages/services/src/anet-inbox/remoteMapping.ts
++++ b/packages/services/src/anet-inbox/remoteMapping.ts
+@@ -1,5 +1,21 @@
+-import type { ANetInboxComputer, ANetInboxComputerCheck } from "./remoteContract.js";
+-import type { WireHello, WireMirrorTask, WireUpstreamEntry } from "./remoteWire.js";
++import type { ANetInboxMessage } from "./contract.js";
++import { mapAskMessage, mapMessageBody, mapTaskProgress } from "./inboxMapping.js";
++import type {
++  ANetInboxComputer,
++  ANetInboxComputerCheck,
++  ANetInboxComputerRef,
++  ANetInboxRemoteAsk,
++  ANetInboxRemoteSent,
++  ANetInboxRemoteTask,
++  ANetInboxRemoteTaskDetail,
++} from "./remoteContract.js";
++import type {
++  WireHello,
++  WireMirrorDetail,
++  WireMirrorTask,
++  WireRemoteRow,
++  WireUpstreamEntry,
++} from "./remoteWire.js";
+ 
+ /** Inbox 中其他电脑的应答到服务合同的纯映射；空字符串统一为 null。 */
+ 
+@@ -37,3 +53,127 @@ export function mapComputerCheck(hello: WireHello): ANetInboxComputerCheck {
+     registeredContract: hello.device ? (textOrNull(hello.device.contract) ?? "1.0") : null,
+   };
+ }
++
++/** 电脑的引用：名称与 peer 取自 /v1/upstreams，缺少时取自任务本身。 */
++export function computerRefOf(
++  aid: string,
++  computers: ReadonlyMap<string, ANetInboxComputerRef>,
++  fallback: { readonly name?: string; readonly peer?: boolean } = {},
++): ANetInboxComputerRef {
++  return computers.get(aid) ?? { aid, name: fallback.name || aid, peer: fallback.peer === true };
++}
++
++export function computerRefsOf(upstreams: readonly WireUpstreamEntry[]): ANetInboxComputerRef[] {
++  return upstreams.map((upstream) => ({
++    aid: upstream.aid,
++    name: upstream.name || upstream.aid,
++    peer: upstream.peer === true,
++  }));
++}
++
++/** 镜像中的任务到界面的任务：state 已是 queued、running、waiting 或结束状态。 */
++export function mapRemoteTask(
++  task: WireMirrorTask,
++  computer: ANetInboxComputerRef,
++): ANetInboxRemoteTask {
++  return {
++    id: task.id,
++    thread: task.thread ?? "",
++    title: task.title || task.thread || task.id,
++    text: null,
++    state: task.state,
++    app: textOrNull(task.app),
++    agent: textOrNull(task.agent),
++    from: textOrNull(task.from),
++    after: textOrNull(task.after),
++    created: task.started && task.started > 0 ? task.started : task.created,
++    updated: task.updated,
++    progress: mapTaskProgress(task.progress),
++    result: textOrNull(task.result),
++    waiting: task.waiting ?? [],
++    held: 0,
++    session: null,
++    computer,
++    host: textOrNull(task.host),
++  };
++}
++
++const SENT_STATES = new Set(["sent", "delivered", "refused", "failed"]);
++
++/** verdict 是 JSON 文本；读不出时为 undefined。 */
++function parseVerdict(raw: string | undefined): unknown {
++  if (!raw) return undefined;
++  try {
++    return JSON.parse(raw) as unknown;
++  } catch {
++    return undefined;
++  }
++}
++
++function reasonOf(verdict: unknown): string | null {
++  if (verdict === null || typeof verdict !== "object") return null;
++  const record = verdict as Record<string, unknown>;
++  for (const key of ["reason", "error"]) {
++    const value = record[key];
++    if (typeof value === "string" && value !== "") return value;
++  }
++  return null;
++}
++
++function mapSent(row: WireRemoteRow): ANetInboxRemoteSent {
++  const kind = row.kind === "task" ? (row.message.reply_to ? "cancel" : "task") : ("text" as const);
++  return {
++    id: row.id,
++    kind,
++    text: row.message.text ?? "",
++    at: row.message.at,
++    state: row.state,
++    reason:
++      row.state === "refused" || row.state === "failed"
++        ? reasonOf(parseVerdict(row.verdict))
++        : null,
++  };
++}
++
++/**
++ * 镜像中的任务详情：请求（state 为镜像中的状态，verdict 为那台电脑的确认或关闭）、本机发出的内容
++ * 与投递结果，其余为那台电脑发来的消息。没有 Agent 名称的文字是本人在其他设备上写的（Inbox 转发
++ * 本人的文字时不带 Agent）。
++ */
++export function mapRemoteTaskDetail(
++  detail: WireMirrorDetail,
++  computer: ANetInboxComputerRef,
++): ANetInboxRemoteTaskDetail {
++  const messages: ANetInboxMessage[] = [];
++  const asks: ANetInboxRemoteAsk[] = [];
++  const sent: ANetInboxRemoteSent[] = [];
++  for (const row of detail.messages) {
++    if (row.message.ask) {
++      const ask = mapAskMessage(row.message, {
++        id: row.id,
++        inbox: computer.aid,
++        inboxName: computer.name,
++        state: row.state,
++        received: row.received,
++        verdict: parseVerdict(row.verdict),
++      });
++      if (ask) asks.push({ ask });
++      continue;
++    }
++    if (SENT_STATES.has(row.state) && (row.kind === "text" || row.kind === "task")) {
++      sent.push(mapSent(row));
++      continue;
++    }
++    const ownerText =
++      (row.kind === "text" || row.kind === "voice" || row.kind === "quick") && !row.message.agent;
++    messages.push({
++      ...mapMessageBody(row.message),
++      direction: ownerText ? "in" : "out",
++      peer: null,
++      inbox: computer.aid,
++      inboxName: computer.name,
++      received: row.received,
++    });
++  }
++  return { task: mapRemoteTask(detail.task, computer), messages, asks, sent };
++}
+diff --git a/packages/services/src/anet-inbox/remoteOperations.ts b/packages/services/src/anet-inbox/remoteOperations.ts
+index 8e7f8eeb..24de1b59 100644
+--- a/packages/services/src/anet-inbox/remoteOperations.ts
++++ b/packages/services/src/anet-inbox/remoteOperations.ts
+@@ -3,23 +3,38 @@ import {
+   cleanInboxName,
+   isComputerNameValid,
+   isInboxAid,
++  isThreadName,
+   readInboxJoinText,
+   type ANetInboxComputerActionResult,
+   type ANetInboxComputerCheck,
++  type ANetInboxRemoteSendResult,
+   type IANetInboxComputerOperations,
++  type IANetInboxRemoteTaskOperations,
+ } from "./remoteContract.js";
+-import { mapComputerCheck, mapComputers } from "./remoteMapping.js";
++import {
++  computerRefOf,
++  computerRefsOf,
++  mapComputerCheck,
++  mapComputers,
++  mapRemoteTask,
++  mapRemoteTaskDetail,
++} from "./remoteMapping.js";
+ import {
+   checkId,
++  checkText,
+   invalidRequest,
+   isRefusal,
+   isUnsupported,
++  MAX_ID_LENGTH,
+   MAX_INBOX_LENGTH,
+   type WithInbox,
+ } from "./serviceSupport.js";
+ 
+ /** 计数用的未结束任务个数上限（Inbox 的上限）。 */
+ const COMPUTER_TASK_COUNT_LIMIT = 200;
++/** 任务列表读取的个数：未结束的 50 个，已结束的 20 个（新的在前）。 */
++const REMOTE_OPEN_LIMIT = 50;
++const REMOTE_ENDED_LIMIT = 20;
+ const MAX_JOIN_TEXT_LENGTH = 512;
+ 
+ /** Inbox 的拒绝到操作结果；较早的 Inbox 不认识这个请求时原因为 unsupported。 */
+@@ -139,3 +154,125 @@ export function createComputerOperations(withInbox: WithInbox): IANetInboxComput
+     },
+   };
+ }
++
++function refusedSend(error: ANetInboxApiError): ANetInboxRemoteSendResult {
++  return { outcome: "refused", id: null, ...refusalReason(error) };
++}
++
++function sentTo(id: string): ANetInboxRemoteSendResult {
++  return { outcome: "sent", id, reason: null, detail: null };
++}
++
++/**
++ * 其他电脑的任务（specs/anet-inbox-link.md「Tasks of other computers」）。列表与详情读本机 Inbox
++ * 的镜像，刷新经查询代理读那台电脑；消息、取消与新任务经投递队列发出，结果稍后出现在镜像中。
++ * 回答请求走 answerAsk（POST /v1/panel/answer，inbox 为那台电脑）。onDidChangePanel 由
++ * anetInboxService 提供。
++ */
++export function createRemoteTaskOperations(
++  withInbox: WithInbox,
++): Omit<IANetInboxRemoteTaskOperations, "onDidChangePanel"> {
++  return {
++    listRemoteTasks: async (request) => {
++      const state = request?.state;
++      if (state !== "open" && state !== "ended" && state !== "all") throw invalidRequest("state");
++      const computer = request?.computer === undefined ? undefined : checkAid(request.computer);
++      return withInbox(async (client) => {
++        try {
++          const [upstreams, tasks] = await Promise.all([
++            client.upstreams(),
++            client.upstreamTasks({
++              state,
++              limit: state === "open" ? REMOTE_OPEN_LIMIT : REMOTE_ENDED_LIMIT,
++              ...(computer ? { computer } : {}),
++            }),
++          ]);
++          const computers = computerRefsOf(upstreams);
++          const byAid = new Map(computers.map((entry) => [entry.aid, entry]));
++          return {
++            supported: true,
++            computers,
++            tasks: tasks.map((task) =>
++              mapRemoteTask(
++                task,
++                computerRefOf(task.inbox, byAid, {
++                  ...(task.inbox_name ? { name: task.inbox_name } : {}),
++                  ...(task.peer !== undefined ? { peer: task.peer } : {}),
++                }),
++              ),
++            ),
++          };
++        } catch (error) {
++          if (isUnsupported(error)) return { supported: false, computers: [], tasks: [] };
++          throw error;
++        }
++      });
++    },
++    getRemoteTask: async (request) => {
++      const computer = checkAid(request?.computer);
++      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
++      const refresh = request?.refresh === true;
++      return withInbox(async (client) => {
++        try {
++          const [detail, upstreams] = await Promise.all([
++            client.upstreamTask(computer, id, refresh),
++            client.upstreams(),
++          ]);
++          const ref = computerRefOf(
++            computer,
++            new Map(computerRefsOf(upstreams).map((entry) => [entry.aid, entry])),
++            {
++              ...(detail.task.inbox_name ? { name: detail.task.inbox_name } : {}),
++              ...(detail.task.peer !== undefined ? { peer: detail.task.peer } : {}),
++            },
++          );
++          return { detail: mapRemoteTaskDetail(detail, ref), reason: null, explanation: null };
++        } catch (error) {
++          if (isRefusal(error)) {
++            return { detail: null, ...explained(refusalReason(error)) };
++          }
++          throw error;
++        }
++      });
++    },
++    sendRemoteTaskMessage: async (request) => {
++      const computer = checkAid(request?.computer);
++      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
++      const text = checkText(request?.text);
++      return withInbox(async (client) => ({
++        sent: await orRefused(
++          async () => sentTo((await client.upstreamTaskMessage(computer, id, { text })).id),
++          refusedSend,
++        ),
++      }));
++    },
++    cancelRemoteTask: async (request) => {
++      const computer = checkAid(request?.computer);
++      const id = checkId(request?.id, "id", MAX_ID_LENGTH, false);
++      return withInbox(async (client) => ({
++        sent: await orRefused(
++          async () => sentTo((await client.cancelUpstreamTask(computer, id)).id),
++          refusedSend,
++        ),
++      }));
++    },
++    submitRemoteTask: async (request) => {
++      const computer = checkAid(request?.computer);
++      const thread = typeof request?.thread === "string" ? request.thread.trim() : null;
++      if (thread === null || (thread !== "" && !isThreadName(thread))) {
++        throw invalidRequest("thread");
++      }
++      const text = checkText(request?.text);
++      return withInbox(async (client) => ({
++        sent: await orRefused(
++          async () => sentTo((await client.submitUpstreamTask(computer, { thread, text })).id),
++          refusedSend,
++        ),
++      }));
++    },
++  };
++}
++
++function explained(refusal: { reason: string; detail: string | null }) {
++  return { reason: refusal.reason, explanation: refusal.detail };
++}
+diff --git a/packages/services/src/anet-inbox/remoteWire.ts b/packages/services/src/anet-inbox/remoteWire.ts
+index 40f7b5b9..c19d7cc7 100644
+--- a/packages/services/src/anet-inbox/remoteWire.ts
++++ b/packages/services/src/anet-inbox/remoteWire.ts
+@@ -1,5 +1,5 @@
+ import { z } from "zod";
+-import { wireStatusObjectSchema } from "./inboxWire.js";
++import { wireMessageSchema, wireStatusObjectSchema } from "./inboxWire.js";
+ 
+ /**
+  * ANet Inbox 0.3.0 本机接口中其他电脑的应答结构（Inbox 源码 internal/localapi 的 upstreamRoutes、
+@@ -80,3 +80,31 @@ export const wireHelloSchema = z.object({
+   time: z.number().optional(),
+ });
+ export type WireHello = z.output<typeof wireHelloSchema>;
++
++/**
++ * store.Remote：镜像中的一条消息——那台电脑发来的（state new，请求为 waiting 等），或本机发出的
++ * （state sent、delivered、refused、failed）。verdict 是 JSON 文本：对本机回答或消息的确认
++ * （contract.Ack）、关闭（contract.Close）或投递失败 {error}。
++ */
++export const wireRemoteRowSchema = z.object({
++  id: z.string().min(1),
++  inbox: optionalText,
++  kind: z.string(),
++  message: wireMessageSchema,
++  state: z.string(),
++  received: z.number(),
++  updated: z.number().optional(),
++  verdict: optionalText,
++  task_id: optionalText,
++});
++export type WireRemoteRow = z.output<typeof wireRemoteRowSchema>;
++
++/** GET /v1/upstreams/{aid}/tasks/{id}：core.MirrorDetail。 */
++export const wireMirrorDetailSchema = z.object({
++  task: wireMirrorTaskSchema,
++  messages: listOf(wireRemoteRowSchema),
++});
++export type WireMirrorDetail = z.output<typeof wireMirrorDetailSchema>;
++
++/** 发往那台电脑的消息、取消与新任务：{id, state: "sent"}。 */
++export const wireSentUpstreamSchema = z.object({ id: z.string().min(1), state: optionalText });
+diff --git a/packages/services/src/anet-inbox/types.ts b/packages/services/src/anet-inbox/types.ts
+index a9624b36..5d66a15d 100644
+--- a/packages/services/src/anet-inbox/types.ts
++++ b/packages/services/src/anet-inbox/types.ts
+@@ -149,6 +149,8 @@ export interface ANetInboxMessage {
+ export interface ANetInboxUpstream {
+   readonly aid: string;
+   readonly name: string;
++  /** 另一个人的电脑（协作授权）：只能允许低风险请求，且只一次。 */
++  readonly peer: boolean;
+ }
+ 
+ /** 面板：待决请求、最近条目与本机最近消息。 */
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index ab3b3ef2..57910b73 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -267,6 +267,7 @@ export {
+   inboxSupportsTasks,
+   isComputerNameValid,
+   isInboxAid,
++  isThreadName,
+   readInboxJoinText,
+   scopeANetInboxServiceForRemoteControl,
+ } from "./anet-inbox/index.js";
+@@ -341,6 +342,12 @@ export type {
+   ANetInboxComputerRef,
+   ANetInboxJoinText,
+   ANetInboxJoinTextProblem,
++  ANetInboxPanelChange,
++  ANetInboxRemoteAsk,
++  ANetInboxRemoteSendResult,
++  ANetInboxRemoteSent,
++  ANetInboxRemoteTask,
++  ANetInboxRemoteTaskDetail,
+   ANetInboxAnswerRequest,
+   ANetInboxAnswerResult,
+   ANetInboxAsk,
+diff --git a/packages/services/test/anetInboxRemote.test.ts b/packages/services/test/anetInboxRemote.test.ts
+index 50657ac8..60a927fb 100644
+--- a/packages/services/test/anetInboxRemote.test.ts
++++ b/packages/services/test/anetInboxRemote.test.ts
+@@ -74,6 +74,189 @@ const MIRROR_TASK_RUNNING = {
+   inbox_name: "Build server",
+ };
+ 
++const THREAD = "claude:anet-card";
++const ASK_BODY = {
++  type: "approval",
++  risk: 1,
++  expires: NOW + 600,
++  options: ["Allow", "Deny"],
++  deny: 1,
++  scopes: ["once", "task"],
++};
++
++/** store.Remote rows of MIRROR_TASK as core.MirrorDetail returns them, oldest first. */
++const MIRROR_MESSAGES = [
++  {
++    id: "n-1",
++    inbox: SERVER_AID,
++    kind: "notice",
++    message: {
++      id: "n-1",
++      kind: "notice",
++      at: NOW - 800,
++      text: "Flashing the board",
++      agent: "Claude Code",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++    },
++    state: "new",
++    received: NOW - 800,
++    updated: NOW - 800,
++    task_id: "t-remote-1",
++  },
++  {
++    // The owner's text from another device: relayed without an agent.
++    id: "m-phone",
++    inbox: SERVER_AID,
++    kind: "text",
++    message: {
++      id: "m-phone",
++      kind: "text",
++      at: NOW - 700,
++      text: "Use the spare board",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++    },
++    state: "new",
++    received: NOW - 700,
++    updated: NOW - 700,
++    task_id: "t-remote-1",
++  },
++  {
++    id: "a-done",
++    inbox: SERVER_AID,
++    kind: "ask",
++    message: {
++      id: "a-done",
++      kind: "ask",
++      at: NOW - 650,
++      text: "Erase the flash?",
++      agent: "Claude Code",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++      ask: { ...ASK_BODY, expires: NOW + 60 },
++    },
++    state: "answered",
++    received: NOW - 650,
++    updated: NOW - 640,
++    verdict: JSON.stringify({ id: "p-1", state: "delivered", accepted: true, by: "Build server" }),
++    task_id: "t-remote-1",
++  },
++  {
++    id: "o-1",
++    inbox: SERVER_AID,
++    kind: "text",
++    message: {
++      id: "o-1",
++      kind: "text",
++      at: NOW - 600,
++      text: "Stop after flashing",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++    },
++    state: "delivered",
++    received: NOW - 600,
++    updated: NOW - 598,
++    verdict: JSON.stringify({ id: "o-1", state: "delivered" }),
++    task_id: "t-remote-1",
++  },
++  {
++    id: "o-2",
++    inbox: SERVER_AID,
++    kind: "text",
++    message: {
++      id: "o-2",
++      kind: "text",
++      at: NOW - 500,
++      text: "And run the tests",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++    },
++    state: "refused",
++    received: NOW - 500,
++    updated: NOW - 499,
++    verdict: JSON.stringify({
++      id: "o-2",
++      state: "delivered",
++      task: "refused",
++      reason: "task_ended",
++    }),
++    task_id: "t-remote-1",
++  },
++  {
++    id: "x-1",
++    inbox: SERVER_AID,
++    kind: "task",
++    message: {
++      id: "x-1",
++      kind: "task",
++      at: NOW - 400,
++      reply_to: "t-remote-1",
++      task: { op: "cancel" },
++    },
++    state: "sent",
++    received: NOW - 400,
++    updated: NOW - 400,
++    task_id: "t-remote-1",
++  },
++  {
++    id: "a-remote-1",
++    inbox: SERVER_AID,
++    kind: "ask",
++    message: {
++      id: "a-remote-1",
++      kind: "ask",
++      at: NOW - 300,
++      text: "Flash the board?",
++      agent: "Claude Code",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++      ask: ASK_BODY,
++    },
++    state: "waiting",
++    received: NOW - 300,
++    updated: NOW - 300,
++    task_id: "t-remote-1",
++  },
++  {
++    id: "st:t-remote-1",
++    inbox: SERVER_AID,
++    kind: "status",
++    message: {
++      id: "s-9",
++      kind: "status",
++      at: NOW - 60,
++      reply_to: "t-remote-1",
++      status: { state: "running", ev: "milestone", step: "Flash the board", n: 2, of: 4 },
++    },
++    state: "new",
++    received: NOW - 60,
++    updated: NOW - 60,
++    task_id: "t-remote-1",
++  },
++];
++
++/** A panel item of an upstream's request (core.PanelItem). */
++function panelAsk(inbox: string, inboxName: string, id: string, risk: number) {
++  return {
++    id,
++    inbox,
++    inbox_name: inboxName,
++    state: "waiting",
++    received: NOW - 30,
++    message: {
++      id,
++      kind: "ask",
++      at: NOW - 30,
++      text: "Push the branch?",
++      agent: "Claude Code",
++      thread: THREAD,
++      reply_to: "t-remote-1",
++      ask: { ...ASK_BODY, risk, ...(risk >= 2 ? { kind: "p0raw" } : {}) },
++    },
++  };
++}
++
+ type Scripted = { readonly status: number; readonly body: unknown } | "hang";
+ 
+ class FakeInbox {
+@@ -84,6 +267,18 @@ class FakeInbox {
+   mirror: Record<string, unknown>[] = [MIRROR_TASK, MIRROR_TASK_RUNNING];
+   /** Scripted answers by "METHOD path"; the default handlers answer otherwise. */
+   readonly scripted = new Map<string, Scripted>();
++  panelSeq = 7;
++  panelAsks: Record<string, unknown>[] = [
++    panelAsk(SERVER_AID, "Build server", "a-remote-1", 1),
++    panelAsk(SERVER_AID, "Build server", "a-high", 2),
++    panelAsk(ALICE_AID, "Alice's server", "a-alice", 1),
++  ];
++  private readonly waiters = new Set<() => void>();
++  /** A change of the panel, as core.bumpPanel signals it. */
++  bump(): void {
++    this.panelSeq += 1;
++    for (const wake of [...this.waiters]) wake();
++  }
+   private server: Server | null = null;
+   private readonly hanging = new Set<ServerResponse>();
+ 
+@@ -110,6 +305,7 @@ class FakeInbox {
+   }
+ 
+   async stop(): Promise<void> {
++    for (const wake of [...this.waiters]) wake();
+     for (const res of this.hanging) res.destroy();
+     if (!this.server) return;
+     this.server.closeAllConnections();
+@@ -173,6 +369,39 @@ class FakeInbox {
+       sendJson(res, 200, { ok: true });
+       return;
+     }
++    if (method === "GET" && path === "/v1/panel") {
++      const since = Number(query.get("since") ?? "0");
++      const wait = Number(query.get("wait") ?? "0");
++      const reply = () =>
++        sendJson(res, 200, {
++          seq: this.panelSeq,
++          name: "Desk",
++          asks: this.panelAsks,
++          recent: [],
++          inboxes: this.upstreams,
++        });
++      if (wait > 0 && this.panelSeq <= since) {
++        const wake = () => {
++          this.waiters.delete(wake);
++          clearTimeout(timer);
++          reply();
++        };
++        const timer = setTimeout(wake, wait * 1000);
++        this.waiters.add(wake);
++        return;
++      }
++      reply();
++      return;
++    }
++    if (method === "GET" && path === "/v1/messages") {
++      sendJson(res, 200, { messages: [] });
++      return;
++    }
++    if (method === "POST" && path === "/v1/panel/answer") {
++      // An answer to an upstream's request is queued for that Inbox (core.AnswerPanel).
++      sendJson(res, 200, { id: "p-2", state: "queued" });
++      return;
++    }
+     if (this.version === "0.2.0") {
+       // Go's ServeMux: an unknown path is 404 in plain text.
+       notFound(res);
+@@ -244,6 +473,41 @@ class FakeInbox {
+       sendJson(res, 200, { tasks: 2 });
+       return;
+     }
++    const detail = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)$/.exec(path);
++    if (method === "GET" && detail) {
++      const id = decodeURIComponent(detail[2]!);
++      const task = this.mirror.find((entry) => entry.id === id);
++      if (!task) {
++        sendJson(res, 422, {
++          error: "unknown_request",
++          message: `no task ${id} of the Inbox ${detail[1]} in the mirror`,
++        });
++        return;
++      }
++      sendJson(res, 200, { task, messages: id === "t-remote-1" ? MIRROR_MESSAGES : [] });
++      return;
++    }
++    const action = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)\/(message|cancel)$/.exec(path);
++    if (method === "POST" && action) {
++      if (action[3] === "message" && !String(body.text ?? "").trim()) {
++        sendJson(res, 422, { error: "bad_text", message: "empty text" });
++        return;
++      }
++      sendJson(res, 200, { id: action[3] === "cancel" ? "x-2" : "o-3", state: "sent" });
++      return;
++    }
++    const submit = /^\/v1\/upstreams\/([^/]+)\/tasks$/.exec(path);
++    if (method === "POST" && submit) {
++      if (!this.upstreams.some((entry) => entry.aid === decodeURIComponent(submit[1]!))) {
++        sendJson(res, 422, {
++          error: "unknown_request",
++          message: `not a member of the Inbox ${submit[1]}`,
++        });
++        return;
++      }
++      sendJson(res, 200, { id: "m-4", state: "sent" });
++      return;
++    }
+     notFound(res);
+   }
+ }
+@@ -259,6 +523,14 @@ function notFound(res: ServerResponse): void {
+   res.end("404 page not found\n");
+ }
+ 
++async function waitFor(check: () => boolean, timeoutMs = 3_000): Promise<void> {
++  const started = Date.now();
++  while (!check()) {
++    if (Date.now() - started > timeoutMs) throw new Error("timed out");
++    await new Promise((resolve) => setTimeout(resolve, 10));
++  }
++}
++
+ function fakeLogger(): ServiceLogger {
+   return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+ }
+@@ -536,6 +808,252 @@ describe("other computers", () => {
+   });
+ });
+ 
++describe("tasks of other computers", () => {
++  const SERVER = { aid: SERVER_AID, name: "Build server", peer: false };
++
++  it("lists the mirror's tasks with their computer", async () => {
++    await inbox.start();
++    const reply = connected(await service().listRemoteTasks({ state: "open" }));
++    expect(reply.supported).toBe(true);
++    expect(reply.computers).toEqual([
++      SERVER,
++      { aid: ALICE_AID, name: "Alice's server", peer: true },
++    ]);
++    expect(
++      reply.tasks.map((task) => [task.computer.aid, task.id, task.state, task.waiting]),
++    ).toEqual([
++      [SERVER_AID, "t-remote-1", "waiting", ["a-remote-1"]],
++      [SERVER_AID, "t-remote-2", "running", []],
++    ]);
++    expect(reply.tasks[0]).toMatchObject({
++      title: "Run the firmware tests",
++      thread: THREAD,
++      agent: "Claude Code",
++      app: "claude-code",
++      host: "Build server",
++      created: NOW - 900,
++      held: 0,
++      session: null,
++      progress: { step: "Flash the board", n: 2, of: 4 },
++    });
++    const [call] = inbox.calls("GET", "/v1/upstreams/tasks");
++    expect(call?.query.get("state")).toBe("open");
++    expect(call?.query.get("limit")).toBe("50");
++    await service().listRemoteTasks({ state: "ended", computer: SERVER_AID });
++    const [one] = inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks`);
++    expect(one?.query.get("state")).toBe("ended");
++    await expect(service().listRemoteTasks({ state: "new" as "open" })).rejects.toThrow(
++      "anet-inbox.invalid-request: state",
++    );
++  });
++
++  it("reads a task's conversation: requests, the owner's words and their delivery", async () => {
++    await inbox.start();
++    const reply = connected(
++      await service().getRemoteTask({ computer: SERVER_AID, id: "t-remote-1" }),
++    );
++    expect(
++      inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1`)[0]?.query.get("refresh"),
++    ).toBeNull();
++    const detail = reply.detail!;
++    expect(detail.task.computer).toEqual(SERVER);
++    expect(detail.asks.map(({ ask }) => [ask.id, ask.state, ask.inbox, ask.inboxName])).toEqual([
++      ["a-done", "answered", SERVER_AID, "Build server"],
++      ["a-remote-1", "waiting", SERVER_AID, "Build server"],
++    ]);
++    expect(detail.asks[0]!.ask.verdict).toMatchObject({ accepted: true, by: "Build server" });
++    expect(detail.asks[1]!.ask).toMatchObject({
++      risk: 1,
++      taskId: "t-remote-1",
++      scopes: ["once", "task"],
++    });
++    expect(detail.sent).toEqual([
++      {
++        id: "o-1",
++        kind: "text",
++        text: "Stop after flashing",
++        at: NOW - 600,
++        state: "delivered",
++        reason: null,
++      },
++      {
++        id: "o-2",
++        kind: "text",
++        text: "And run the tests",
++        at: NOW - 500,
++        state: "refused",
++        reason: "task_ended",
++      },
++      { id: "x-1", kind: "cancel", text: "", at: NOW - 400, state: "sent", reason: null },
++    ]);
++    expect(detail.messages.map((message) => [message.id, message.kind, message.direction])).toEqual(
++      [
++        ["n-1", "notice", "out"],
++        ["m-phone", "text", "in"],
++        ["s-9", "status", "out"],
++      ],
++    );
++  });
++
++  it("reads a task again from the other computer, and reports why when it cannot", async () => {
++    await inbox.start();
++    const inboxService = service();
++    await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true });
++    expect(
++      inbox.calls("GET", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1`)[0]?.query.get("refresh"),
++    ).toBe("1");
++    inbox.scripted.set(`GET /v1/upstreams/${SERVER_AID}/tasks/t-remote-1`, {
++      status: 422,
++      body: { error: "timeout", message: "the Inbox did not answer in time" },
++    });
++    expect(
++      connected(
++        await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true }),
++      ),
++    ).toEqual({
++      state: "connected",
++      detail: null,
++      reason: "timeout",
++      explanation: "the Inbox did not answer in time",
++    });
++    expect(
++      connected(await inboxService.getRemoteTask({ computer: SERVER_AID, id: "t-gone" })),
++    ).toMatchObject({ detail: null, reason: "unknown_request" });
++  });
++
++  it("sends the owner's message, a cancellation and a new task to the other computer", async () => {
++    await inbox.start();
++    const inboxService = service();
++    expect(
++      connected(
++        await inboxService.sendRemoteTaskMessage({
++          computer: SERVER_AID,
++          id: "t-remote-1",
++          text: "  Use the spare board  ",
++        }),
++      ).sent,
++    ).toEqual({ outcome: "sent", id: "o-3", reason: null, detail: null });
++    expect(
++      inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/message`)[0]?.body,
++    ).toEqual({
++      text: "Use the spare board",
++    });
++    expect(
++      connected(await inboxService.cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" }))
++        .sent,
++    ).toMatchObject({ outcome: "sent", id: "x-2" });
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/cancel`)).toHaveLength(
++      1,
++    );
++    expect(
++      connected(
++        await inboxService.submitRemoteTask({
++          computer: SERVER_AID,
++          thread: " claude:docs ",
++          text: "Rewrite the install page",
++        }),
++      ).sent,
++    ).toMatchObject({ outcome: "sent", id: "m-4" });
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)[0]?.body).toEqual({
++      thread: "claude:docs",
++      text: "Rewrite the install page",
++    });
++    // The default thread of that computer.
++    await inboxService.submitRemoteTask({
++      computer: SERVER_AID,
++      thread: "",
++      text: "Check the logs",
++    });
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)[1]?.body).toEqual({
++      thread: "",
++      text: "Check the logs",
++    });
++  });
++
++  it("checks a new task before sending and reports the Inbox's refusals by reason", async () => {
++    await inbox.start();
++    const inboxService = service();
++    for (const thread of ["claude anet", "*", "x".repeat(33)]) {
++      await expect(
++        inboxService.submitRemoteTask({ computer: SERVER_AID, thread, text: "Run" }),
++      ).rejects.toThrow("anet-inbox.invalid-request: thread");
++    }
++    await expect(
++      inboxService.sendRemoteTaskMessage({ computer: SERVER_AID, id: "t-remote-1", text: " " }),
++    ).rejects.toThrow("anet-inbox.invalid-request: text");
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)).toEqual([]);
++    const stranger = aidOf("stranger");
++    expect(
++      connected(
++        await inboxService.submitRemoteTask({ computer: stranger, thread: "", text: "Run" }),
++      ).sent,
++    ).toEqual({
++      outcome: "refused",
++      id: null,
++      reason: "unknown_request",
++      detail: `not a member of the Inbox ${stranger}`,
++    });
++  });
++
++  it("answers another computer's request through the panel, naming that computer", async () => {
++    await inbox.start();
++    const reply = connected(
++      await service().answerAsk({ id: "a-remote-1", inbox: SERVER_AID, choice: 0, hold: false }),
++    );
++    expect(reply.answer).toMatchObject({ outcome: "queued" });
++    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body).toMatchObject({
++      id: "a-remote-1",
++      inbox: SERVER_AID,
++      choice: 0,
++    });
++  });
++
++  it("states that ANet Inbox 0.2.0 does not offer the tasks of other computers", async () => {
++    inbox.version = "0.2.0";
++    await inbox.start();
++    expect(connected(await service().listRemoteTasks({ state: "open" }))).toEqual({
++      state: "connected",
++      supported: false,
++      computers: [],
++      tasks: [],
++    });
++    expect(
++      connected(await service().cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" })).sent,
++    ).toMatchObject({ outcome: "refused", reason: "unsupported" });
++  });
++
++  it("signals a change of the panel while someone listens, not for the first read", async () => {
++    await inbox.start();
++    const seen: number[] = [];
++    const subscription = service({ attentionWaitSeconds: 5 }).onDidChangePanel((change) =>
++      seen.push(change.seq),
++    );
++    try {
++      await waitFor(() => inbox.calls("GET", "/v1/panel").length >= 2);
++      expect(seen).toEqual([]);
++      inbox.bump();
++      await waitFor(() => seen.length === 1);
++      expect(seen).toEqual([8]);
++    } finally {
++      subscription.dispose();
++    }
++    const reads = inbox.calls("GET", "/v1/panel").length;
++    inbox.bump();
++    await new Promise((resolve) => setTimeout(resolve, 100));
++    // No listener: the long poll has ended.
++    expect(inbox.calls("GET", "/v1/panel").length).toBeLessThanOrEqual(reads + 1);
++    expect(seen).toEqual([8]);
++  });
++
++  it("never connects for the change signal while the Inbox is stopped", async () => {
++    const createClient = vi.fn((path: string) => createANetInboxClient({ socketPath: path }));
++    const subscription = service({ createClient, attentionRetryMs: 50 }).onDidChangePanel(() => {});
++    await new Promise((resolve) => setTimeout(resolve, 150));
++    subscription.dispose();
++    expect(createClient).not.toHaveBeenCalled();
++  });
++});
++
+ describe("mobile remote control", () => {
+   it("keeps other computers read-only: list and refresh pass, membership changes are refused", async () => {
+     await inbox.start();
+@@ -565,4 +1083,51 @@ describe("mobile remote control", () => {
+     expect(inbox.calls("POST", "/v1/upstreams/remove")).toEqual([]);
+     expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/hello`)).toEqual([]);
+   });
++
++  it("keeps the tasks of other computers readable and answerable within the remote rule", async () => {
++    await inbox.start();
++    const scoped = scopeANetInboxServiceForRemoteControl(service());
++    expect(connected(await scoped.listRemoteTasks({ state: "open" })).tasks).toHaveLength(2);
++    expect(
++      connected(
++        await scoped.getRemoteTask({ computer: SERVER_AID, id: "t-remote-1", refresh: true }),
++      ).detail?.asks,
++    ).toHaveLength(2);
++    await scoped.sendRemoteTaskMessage({ computer: SERVER_AID, id: "t-remote-1", text: "Pause" });
++    await scoped.cancelRemoteTask({ computer: SERVER_AID, id: "t-remote-1" });
++    await scoped.submitRemoteTask({ computer: SERVER_AID, thread: "", text: "Check the logs" });
++    expect(
++      inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/message`),
++    ).toHaveLength(1);
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks/t-remote-1/cancel`)).toHaveLength(
++      1,
++    );
++    expect(inbox.calls("POST", `/v1/upstreams/${SERVER_AID}/tasks`)).toHaveLength(1);
++    // A medium-risk request of the other computer: answered once, marked as a remote surface.
++    expect(
++      connected(
++        await scoped.answerAsk({ id: "a-remote-1", inbox: SERVER_AID, choice: 0, hold: true }),
++      ).answer.outcome,
++    ).toBe("queued");
++    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body).toMatchObject({
++      id: "a-remote-1",
++      inbox: SERVER_AID,
++      choice: 0,
++      via: "remote-control",
++    });
++    expect(inbox.calls("POST", "/v1/panel/answer")[0]?.body.hold).toBe(false);
++    // Allowing a high-risk request of the other computer is refused by the Host; declining passes.
++    expect(
++      connected(await scoped.answerAsk({ id: "a-high", inbox: SERVER_AID, choice: 0, hold: true }))
++        .answer,
++    ).toEqual({ outcome: "refused", reason: "remote_high_risk", by: null });
++    expect(inbox.calls("POST", "/v1/panel/answer")).toHaveLength(1);
++    await scoped.answerAsk({ id: "a-high", inbox: SERVER_AID, choice: 1, hold: false });
++    expect(inbox.calls("POST", "/v1/panel/answer")[1]?.body).toMatchObject({
++      id: "a-high",
++      choice: 1,
++    });
++    // The change signal is the Host's, followed on the phone too.
++    expect(scoped.onDidChangePanel).toBeTypeOf("function");
++  });
+ });
+diff --git a/packages/services/test/anetInboxService.test.ts b/packages/services/test/anetInboxService.test.ts
+index 5a1e8ed4..51116f4e 100644
+--- a/packages/services/test/anetInboxService.test.ts
++++ b/packages/services/test/anetInboxService.test.ts
+@@ -221,7 +221,9 @@ describe("reads", () => {
+     if (reply.state !== "connected") throw new Error(`unexpected ${reply.state}`);
+     const { panel } = reply;
+     expect(panel.seq).toBe(4);
+-    expect(panel.upstreams).toEqual([{ aid: "up.agentnetwork.org.cn", name: "Office" }]);
++    expect(panel.upstreams).toEqual([
++      { aid: "up.agentnetwork.org.cn", name: "Office", peer: false },
++    ]);
+     expect(panel.asks).toHaveLength(1);
+     expect(panel.asks[0]).toMatchObject({
+       id: "ask-1",
+diff --git a/packages/ui/src/anet-link/app/useANetRemoteTasks.ts b/packages/ui/src/anet-link/app/useANetRemoteTasks.ts
+new file mode 100644
+index 00000000..93d4c8df
+--- /dev/null
++++ b/packages/ui/src/anet-link/app/useANetRemoteTasks.ts
+@@ -0,0 +1,259 @@
++import { useCallback, useEffect, useRef, useState } from "react";
++import type {
++  ANetInboxComputerRef,
++  ANetInboxRemoteSendResult,
++  ANetInboxRemoteTask,
++  ANetInboxRemoteTaskDetail,
++  ANetInboxReply,
++  IANetInboxService,
++} from "@anet-one/services";
++import { logger } from "@/logger.js";
++import { mergeTaskLists } from "@/anet-link/domain/tasks.js";
++import { remoteTaskKey } from "@/anet-link/domain/remoteTasks.js";
++import type { ANetActionResult } from "@/anet-link/app/useANetInbox.js";
++
++/**
++ * The mirror is a local read of ANet Inbox. The panel's change signal makes the list and the open
++ * detail current at once; these intervals only cover a missed signal.
++ */
++const OPEN_INTERVAL_MS = 10_000;
++const ENDED_INTERVAL_MS = 30_000;
++const DETAIL_INTERVAL_MS = 5_000;
++/** Several changes in a row lead to one read. */
++const CHANGE_DEBOUNCE_MS = 250;
++const ENDED_SHOWN = 8;
++
++export interface ANetRemoteTasksState {
++  /** null while unknown; false for an Inbox without other computers (0.2.0 and earlier). */
++  readonly supported: boolean | null;
++  readonly computers: readonly ANetInboxComputerRef[];
++  readonly tasks: readonly ANetInboxRemoteTask[] | null;
++}
++
++export interface ANetRemoteTaskSelection {
++  readonly computer: string;
++  readonly id: string;
++  readonly detail: ANetInboxRemoteTaskDetail | null;
++  /** Why the detail is missing: unknown_request, offline and so on. */
++  readonly reason: string | null;
++  /** Reading the task from the other computer (at most about 20 seconds). */
++  readonly reading: boolean;
++  /** Why the last reading from the other computer failed; null after a success. */
++  readonly readFailure: string | null;
++}
++
++export interface ANetRemoteTasksController {
++  readonly state: ANetRemoteTasksState;
++  readonly selected: ANetRemoteTaskSelection | null;
++  open(computer: string, id: string): void;
++  close(): void;
++  /** Reads the task again from the other computer. */
++  readFromComputer(): Promise<void>;
++  refresh(): Promise<void>;
++  sendMessage(
++    computer: string,
++    id: string,
++    text: string,
++  ): Promise<ANetActionResult<ANetInboxRemoteSendResult>>;
++  cancel(computer: string, id: string): Promise<ANetActionResult<ANetInboxRemoteSendResult>>;
++  submit(
++    computer: string,
++    thread: string,
++    text: string,
++  ): Promise<ANetActionResult<ANetInboxRemoteSendResult>>;
++}
++
++function errorText(error: unknown): string {
++  return error instanceof Error ? error.message : String(error);
++}
++
++/**
++ * The tasks of other computers in the Tasks section (specs/anet-inbox-link.md, "Tasks of other
++ * computers"): the mirror that ANet Inbox keeps of the computers this computer has joined, and the
++ * detail of the task the owner opened. Reads only while the section is visible; the Inbox's change
++ * signal is followed only then, and a stopped Inbox is never waited for.
++ */
++export function useANetRemoteTasks(
++  service: IANetInboxService,
++  active: boolean,
++): ANetRemoteTasksController {
++  const [open, setOpen] = useState<readonly ANetInboxRemoteTask[] | null>(null);
++  const [ended, setEnded] = useState<readonly ANetInboxRemoteTask[]>([]);
++  const [computers, setComputers] = useState<readonly ANetInboxComputerRef[]>([]);
++  const [supported, setSupported] = useState<boolean | null>(null);
++  const [selected, setSelected] = useState<ANetRemoteTaskSelection | null>(null);
++  const selectedComputer = selected?.computer ?? null;
++  const selectedId = selected?.id ?? null;
++  const readFailing = useRef(false);
++
++  const readList = useCallback(
++    async (state: "open" | "ended") => {
++      try {
++        const reply = await service.listRemoteTasks({ state });
++        readFailing.current = false;
++        if (reply.state !== "connected") {
++          setOpen(null);
++          setEnded([]);
++          setSupported(null);
++          return;
++        }
++        setSupported(reply.supported);
++        setComputers(reply.computers);
++        if (state === "open") setOpen(reply.tasks);
++        else setEnded(reply.tasks);
++      } catch (error) {
++        if (!readFailing.current) {
++          logger.warn("[ANet] 读取其他电脑的任务失败，下次轮询重试", { error: errorText(error) });
++        }
++        readFailing.current = true;
++      }
++    },
++    [service],
++  );
++
++  const readDetail = useCallback(
++    async (computer: string, id: string, fromComputer: boolean) => {
++      const same = (current: ANetRemoteTaskSelection | null) =>
++        current?.computer === computer && current.id === id;
++      if (fromComputer) {
++        setSelected((current) => (same(current) ? { ...current!, reading: true } : current));
++      }
++      try {
++        const reply = await service.getRemoteTask({ computer, id, refresh: fromComputer });
++        setSelected((current) => {
++          if (!same(current)) return current;
++          const base = { ...current!, reading: fromComputer ? false : current!.reading };
++          if (reply.state !== "connected") {
++            // Reading from the other computer can outlast the call's deadline: the copy stays.
++            if (fromComputer && base.detail) {
++              return {
++                ...base,
++                readFailure: reply.state === "unavailable" ? reply.reason : "offline",
++              };
++            }
++            return { ...base, detail: null, reason: "offline" };
++          }
++          if (reply.detail) {
++            return {
++              ...base,
++              detail: reply.detail,
++              reason: null,
++              ...(fromComputer ? { readFailure: null } : {}),
++            };
++          }
++          // Reading from the other computer failed: the mirror's copy stays as it was.
++          if (fromComputer && base.detail) return { ...base, readFailure: reply.reason };
++          return {
++            ...base,
++            reason: reply.reason,
++            ...(fromComputer ? { readFailure: reply.reason } : {}),
++          };
++        });
++      } catch (error) {
++        logger.warn("[ANet] 读取其他电脑的任务详情失败", { error: errorText(error) });
++        if (fromComputer) {
++          setSelected((current) => (same(current) ? { ...current!, reading: false } : current));
++        }
++      }
++    },
++    [service],
++  );
++
++  useEffect(() => {
++    if (!active) return;
++    const timers = new Set<ReturnType<typeof setTimeout>>();
++    let disposed = false;
++    const loop = (read: () => Promise<void>, interval: number) => {
++      const run = () => {
++        void read().then(() => {
++          if (disposed) return;
++          const timer = setTimeout(() => {
++            timers.delete(timer);
++            run();
++          }, interval);
++          timers.add(timer);
++        });
++      };
++      run();
++    };
++    loop(() => readList("open"), OPEN_INTERVAL_MS);
++    loop(() => readList("ended"), ENDED_INTERVAL_MS);
++    if (selectedComputer && selectedId) {
++      loop(() => readDetail(selectedComputer, selectedId, false), DETAIL_INTERVAL_MS);
++    }
++    // The panel's change signal (new requests, mirrored task changes, acknowledgements).
++    let pending: ReturnType<typeof setTimeout> | null = null;
++    const subscription = service.onDidChangePanel(() => {
++      if (disposed || pending) return;
++      pending = setTimeout(() => {
++        pending = null;
++        if (disposed) return;
++        void readList("open");
++        void readList("ended");
++        if (selectedComputer && selectedId) void readDetail(selectedComputer, selectedId, false);
++      }, CHANGE_DEBOUNCE_MS);
++    });
++    return () => {
++      disposed = true;
++      subscription.dispose();
++      if (pending) clearTimeout(pending);
++      for (const timer of timers) clearTimeout(timer);
++    };
++  }, [active, readDetail, readList, selectedComputer, selectedId, service]);
++
++  const refresh = useCallback(async () => {
++    await Promise.all([
++      readList("open"),
++      selectedComputer && selectedId ? readDetail(selectedComputer, selectedId, false) : undefined,
++    ]);
++  }, [readDetail, readList, selectedComputer, selectedId]);
++
++  const readFromComputer = useCallback(async () => {
++    if (selectedComputer && selectedId) await readDetail(selectedComputer, selectedId, true);
++  }, [readDetail, selectedComputer, selectedId]);
++
++  const act = useCallback(
++    async (
++      call: () => Promise<ANetInboxReply<{ readonly sent: ANetInboxRemoteSendResult }>>,
++    ): Promise<ANetActionResult<ANetInboxRemoteSendResult>> => {
++      try {
++        const reply = await call();
++        if (reply.state !== "connected") return { kind: "offline" };
++        await refresh();
++        return { kind: "done", result: reply.sent };
++      } catch (error) {
++        logger.warn("[ANet] 其他电脑的任务操作失败", { error: errorText(error) });
++        return { kind: "failed" };
++      }
++    },
++    [refresh],
++  );
++
++  const openTask = useCallback(
++    (computer: string, id: string) => {
++      setSelected({ computer, id, detail: null, reason: null, reading: false, readFailure: null });
++      // The mirror is shown at once; the task is also read from the other computer, which brings
++      // the conversation up to date (Inbox waits for it at most 20 seconds).
++      void readDetail(computer, id, false).then(() => readDetail(computer, id, true));
++    },
++    [readDetail],
++  );
++
++  return {
++    state: {
++      supported,
++      computers,
++      tasks: open === null ? null : mergeTaskLists(open, ended, ENDED_SHOWN, remoteTaskKey),
++    },
++    selected,
++    open: openTask,
++    close: () => setSelected(null),
++    readFromComputer,
++    refresh,
++    sendMessage: (computer, id, text) =>
++      act(() => service.sendRemoteTaskMessage({ computer, id, text })),
++    cancel: (computer, id) => act(() => service.cancelRemoteTask({ computer, id })),
++    submit: (computer, thread, text) =>
++      act(() => service.submitRemoteTask({ computer, thread, text })),
++  };
++}
+diff --git a/packages/ui/src/anet-link/contract.ts b/packages/ui/src/anet-link/contract.ts
+index 41dbc174..107f0d7e 100644
+--- a/packages/ui/src/anet-link/contract.ts
++++ b/packages/ui/src/anet-link/contract.ts
+@@ -14,6 +14,7 @@ export type {
+   ANetInboxOffline,
+   ANetInboxPanel,
+   ANetInboxPermissionAnswer,
++  ANetInboxRemoteTask,
+   ANetInboxRouting,
+   ANetInboxRoutingAgentRule,
+   ANetInboxSessionRef,
+diff --git a/packages/ui/src/anet-link/domain/asks.ts b/packages/ui/src/anet-link/domain/asks.ts
+index d42273d4..436b6c70 100644
+--- a/packages/ui/src/anet-link/domain/asks.ts
++++ b/packages/ui/src/anet-link/domain/asks.ts
+@@ -41,6 +41,13 @@ export interface ANetAskView {
+   readonly outcome: ANetAskOutcome | null;
+   /** 这个表面不能允许它（手机远控上的高风险请求）：只能拒绝，允许须在电脑或本人设备上进行。 */
+   readonly allowElsewhere: boolean;
++  /**
++   * 另一个人的电脑的请求，风险不是低：只能拒绝。那台电脑的协作授权只接受低风险、只一次的允许，
++   * 本机的 Inbox 也不转交更高风险的允许。
++   */
++  readonly lowRiskOnly: boolean;
++  /** 请求来自另一个人的电脑：回答只一次，不提供「本任务内允许」。 */
++  readonly peer: boolean;
+ }
+ 
+ export interface ANetAskSurface {
+@@ -49,6 +56,8 @@ export interface ANetAskSurface {
+    * Host 也会拒绝这样的回答。缺省为 true（电脑本身）。
+    */
+   readonly canAllowHighRisk?: boolean;
++  /** 请求来自另一个人的电脑（协作授权的上游）：只能允许低风险请求，且只一次。 */
++  readonly peer?: boolean;
+ }
+ 
+ function isValidChoice(ask: ANetInboxAsk, choice: number): boolean {
+@@ -119,13 +128,22 @@ export function describeAsk(
+     ask.highRisk &&
+     surface.canAllowHighRisk === false &&
+     (ask.type === "approval" || ask.type === "choice");
++  const lowRiskOnly =
++    phase === "open" &&
++    !allowElsewhere &&
++    surface.peer === true &&
++    (ask.risk >= 1 || ask.highRisk) &&
++    ask.type !== "context";
+   const actions = phase === "open" ? actionsOf(ask) : [];
+   return {
+     phase,
+     riskLevel: riskLevelOf(ask),
+-    actions: allowElsewhere ? actions.filter((action) => action.kind === "deny") : actions,
++    actions:
++      allowElsewhere || lowRiskOnly ? actions.filter((action) => action.kind === "deny") : actions,
+     outcome: outcomeOf(ask, phase),
+     allowElsewhere,
++    lowRiskOnly,
++    peer: surface.peer === true,
+   };
+ }
+ 
+diff --git a/packages/ui/src/anet-link/domain/remoteTasks.ts b/packages/ui/src/anet-link/domain/remoteTasks.ts
+new file mode 100644
+index 00000000..7631c3ec
+--- /dev/null
++++ b/packages/ui/src/anet-link/domain/remoteTasks.ts
+@@ -0,0 +1,212 @@
++import {
++  isThreadName,
++  type ANetInboxAsk,
++  type ANetInboxComputerRef,
++  type ANetInboxRemoteSent,
++  type ANetInboxRemoteTask,
++  type ANetInboxRemoteTaskDetail,
++  type ANetInboxTask,
++} from "@anet-one/services";
++import { compareTasksForDisplay, isTaskMessageValid } from "@/anet-link/domain/tasks.js";
++
++/**
++ * 其他电脑的任务（纯函数；specs/anet-inbox-link.md「Tasks of other computers」）：与本机任务合并的
++ * 列表与按电脑筛选、镜像中任务的对话、请求在镜像中的结局，以及给那台电脑的新任务的检查。
++ */
++
++/** 筛选：全部电脑、本机，或一台其他电脑的 AID。 */
++export const ANET_TASKS_ALL_COMPUTERS = "all";
++export const ANET_TASKS_THIS_COMPUTER = "this";
++export type ANetTaskComputerFilter = string;
++
++/** 任务列表的一行：本机任务的 computer 为 null。 */
++export interface ANetTaskRow {
++  readonly key: string;
++  readonly task: ANetInboxTask;
++  readonly computer: ANetInboxComputerRef | null;
++}
++
++export function remoteTaskKey(task: Pick<ANetInboxRemoteTask, "computer" | "id">): string {
++  return `${task.computer.aid}:${task.id}`;
++}
++
++/** 本机与其他电脑的任务合为一个列表，按筛选取舍，等待本人的在前、新的在前。 */
++export function taskRowsOf(
++  local: readonly ANetInboxTask[],
++  remote: readonly ANetInboxRemoteTask[],
++  filter: ANetTaskComputerFilter,
++): ANetTaskRow[] {
++  const rows: ANetTaskRow[] = [];
++  if (filter === ANET_TASKS_ALL_COMPUTERS || filter === ANET_TASKS_THIS_COMPUTER) {
++    for (const task of local) rows.push({ key: `this:${task.id}`, task, computer: null });
++  }
++  if (filter !== ANET_TASKS_THIS_COMPUTER) {
++    for (const task of remote) {
++      if (filter !== ANET_TASKS_ALL_COMPUTERS && task.computer.aid !== filter) continue;
++      rows.push({ key: remoteTaskKey(task), task, computer: task.computer });
++    }
++  }
++  return rows.sort((a, b) => compareTasksForDisplay(a.task, b.task) || a.key.localeCompare(b.key));
++}
++
++/** 筛选值不再对应一台电脑时（电脑被移除）回到全部。 */
++export function normalizeComputerFilter(
++  filter: ANetTaskComputerFilter,
++  computers: readonly ANetInboxComputerRef[],
++): ANetTaskComputerFilter {
++  if (filter === ANET_TASKS_ALL_COMPUTERS || filter === ANET_TASKS_THIS_COMPUTER) return filter;
++  return computers.some((computer) => computer.aid === filter) ? filter : ANET_TASKS_ALL_COMPUTERS;
++}
++
++/**
++ * 镜像中一个请求的结局：waiting 为可回答（由 describeAsk 呈现），answering 为回答已发出、等待那台
++ * 电脑确认，answered 为那台电脑接受了本机的回答，closed 为由别处决定或撤回，expired 为过期，
++ * refused 为那台电脑不再接受本机的回答（例如协作授权已结束）。
++ */
++export type ANetRemoteAskOutcome =
++  | { readonly kind: "open" }
++  | { readonly kind: "answering" }
++  | { readonly kind: "answered" }
++  | { readonly kind: "closed"; readonly by: string | null }
++  | { readonly kind: "expired" }
++  | { readonly kind: "refused"; readonly reason: string | null };
++
++export function remoteAskOutcomeOf(ask: ANetInboxAsk, nowSeconds: number): ANetRemoteAskOutcome {
++  switch (ask.state) {
++    case "waiting":
++      return ask.expires > nowSeconds ? { kind: "open" } : { kind: "expired" };
++    case "answering":
++      return { kind: "answering" };
++    case "answered":
++      return { kind: "answered" };
++    case "expired":
++      return { kind: "expired" };
++    case "refused":
++      return { kind: "refused", reason: ask.verdict?.reason ?? ask.verdict?.error ?? null };
++    default:
++      if (ask.verdict?.reason === "expired") return { kind: "expired" };
++      return { kind: "closed", by: ask.verdict?.by ?? null };
++  }
++}
++
++export type ANetRemoteTimelineEntry =
++  | {
++      readonly kind: "agent";
++      readonly key: string;
++      readonly at: number;
++      readonly text: string;
++      readonly messageKind: string;
++      readonly state: string | null;
++    }
++  | {
++      /** 本人在其他设备上写给任务的文字（那台电脑转来）。 */
++      readonly kind: "owner";
++      readonly key: string;
++      readonly at: number;
++      readonly text: string;
++    }
++  | { readonly kind: "ask"; readonly key: string; readonly at: number; readonly ask: ANetInboxAsk }
++  | {
++      /** 本机发给那台电脑的文字或取消请求，及其投递结果。 */
++      readonly kind: "sent";
++      readonly key: string;
++      readonly at: number;
++      readonly sent: ANetInboxRemoteSent;
++    };
++
++/** 镜像中任务的对话，旧的在前；请求以请求呈现，不重复为消息。 */
++export function remoteTaskTimelineOf(detail: ANetInboxRemoteTaskDetail): ANetRemoteTimelineEntry[] {
++  const askIds = new Set(detail.asks.map(({ ask }) => ask.id));
++  const entries: ANetRemoteTimelineEntry[] = [
++    ...detail.messages.flatMap((message): ANetRemoteTimelineEntry[] => {
++      if (askIds.has(message.id)) return [];
++      if (message.direction === "in") {
++        return message.text
++          ? [{ kind: "owner", key: `m:${message.id}`, at: message.at, text: message.text }]
++          : [];
++      }
++      const text = message.text || message.progress?.step || "";
++      if (!text && !message.progress) return [];
++      return [
++        {
++          kind: "agent",
++          key: `m:${message.id}`,
++          at: message.at,
++          text,
++          messageKind: message.kind,
++          state: message.progress?.state ?? null,
++        },
++      ];
++    }),
++    ...detail.asks.map(
++      ({ ask }): ANetRemoteTimelineEntry => ({
++        kind: "ask",
++        key: `a:${ask.id}`,
++        at: ask.received,
++        ask,
++      }),
++    ),
++    // 新任务不属于已有任务的对话；这里只有文字与取消请求。
++    ...detail.sent
++      .filter((sent) => sent.kind !== "task")
++      .map(
++        (sent): ANetRemoteTimelineEntry => ({
++          kind: "sent",
++          key: `s:${sent.id}`,
++          at: sent.at,
++          sent,
++        }),
++      ),
++  ];
++  return entries.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
++}
++
++/** 投递状态的文案键：sent、delivered、refused、failed；其他按 sent。 */
++export function sentStateMessageId(sent: Pick<ANetInboxRemoteSent, "state">): string {
++  switch (sent.state) {
++    case "delivered":
++    case "refused":
++    case "failed":
++      return `anetLink.remoteTasks.sent.${sent.state}`;
++    default:
++      return "anetLink.remoteTasks.sent.sent";
++  }
++}
++
++/** 已知拒绝原因的说明；其他原因按代码显示。 */
++const KNOWN_REFUSALS = new Set([
++  "unknown_request",
++  "not_owner",
++  "task_ended",
++  "timeout",
++  "unreachable",
++  "refused",
++  "node_unavailable",
++  "bad_text",
++  "unsupported",
++]);
++
++export function remoteTaskRefusalMessageId(reason: string | null): string {
++  return reason && KNOWN_REFUSALS.has(reason)
++    ? `anetLink.remoteTasks.refusal.${reason}`
++    : "anetLink.remoteTasks.refusal.other";
++}
++
++/** 给另一台电脑的新任务：线程为空（那台电脑的缺省线程）或一个线程名；文字 1–4000 个字符。 */
++export type ANetNewTaskProblem = "thread" | "text";
++
++export function newRemoteTaskProblemsOf(input: {
++  readonly thread: string;
++  readonly text: string;
++}): ANetNewTaskProblem[] {
++  const problems: ANetNewTaskProblem[] = [];
++  const thread = input.thread.trim();
++  if (thread !== "" && !isThreadName(thread)) problems.push("thread");
++  if (!isTaskMessageValid(input.text)) problems.push("text");
++  return problems;
++}
++
++/** 本机发出、尚未得到那台电脑确认的文字与取消请求的个数。 */
++export function pendingSentCount(detail: ANetInboxRemoteTaskDetail): number {
++  return detail.sent.filter((sent) => sent.state === "sent").length;
++}
+diff --git a/packages/ui/src/anet-link/domain/tasks.ts b/packages/ui/src/anet-link/domain/tasks.ts
+index e08f1fcd..e0a24f3f 100644
+--- a/packages/ui/src/anet-link/domain/tasks.ts
++++ b/packages/ui/src/anet-link/domain/tasks.ts
+@@ -18,13 +18,17 @@ export function isTaskEnded(task: Pick<ANetInboxTask, "state">): boolean {
+   return ENDED.includes(task.state);
+ }
+ 
+-/** The status shown for a task: waiting for the owner comes first, then the Inbox state. */
++/**
++ * The status shown for a task: waiting for the owner comes first, then the Inbox state. This
++ * computer's Inbox says open and claimed; the mirror of another computer says queued, running and
++ * waiting (a task whose requests are no longer listed as open is running).
++ */
+ export function taskStatusOf(task: Pick<ANetInboxTask, "state" | "waiting">): ANetTaskStatus {
+   if (task.state === "done" || task.state === "failed" || task.state === "cancelled") {
+     return task.state;
+   }
+   if (task.waiting.length > 0) return "waiting";
+-  return task.state === "open" ? "queued" : "running";
++  return task.state === "open" || task.state === "queued" ? "queued" : "running";
+ }
+ 
+ const STATUS_RANK: Record<ANetTaskStatus, number> = {
+@@ -37,23 +41,27 @@ const STATUS_RANK: Record<ANetTaskStatus, number> = {
+ };
+ 
+ /** Tasks that wait for the owner first, then running tasks, then ended ones; recent first. */
+-export function sortTasksForDisplay(tasks: readonly ANetInboxTask[]): ANetInboxTask[] {
+-  return [...tasks].sort(
+-    (a, b) =>
+-      STATUS_RANK[taskStatusOf(a)] - STATUS_RANK[taskStatusOf(b)] ||
+-      b.updated - a.updated ||
+-      a.id.localeCompare(b.id),
++export function sortTasksForDisplay<T extends ANetInboxTask>(tasks: readonly T[]): T[] {
++  return [...tasks].sort(compareTasksForDisplay);
++}
++
++export function compareTasksForDisplay(a: ANetInboxTask, b: ANetInboxTask): number {
++  return (
++    STATUS_RANK[taskStatusOf(a)] - STATUS_RANK[taskStatusOf(b)] ||
++    b.updated - a.updated ||
++    a.id.localeCompare(b.id)
+   );
+ }
+ 
+ /** Ended tasks the Inbox still lists, after the open ones, without duplicates. */
+-export function mergeTaskLists(
+-  open: readonly ANetInboxTask[],
+-  ended: readonly ANetInboxTask[],
++export function mergeTaskLists<T extends ANetInboxTask>(
++  open: readonly T[],
++  ended: readonly T[],
+   endedLimit: number,
+-): ANetInboxTask[] {
+-  const seen = new Set(open.map((task) => task.id));
+-  const recent = ended.filter((task) => !seen.has(task.id)).slice(0, Math.max(0, endedLimit));
++  keyOf: (task: T) => string = (task) => task.id,
++): T[] {
++  const seen = new Set(open.map(keyOf));
++  const recent = ended.filter((task) => !seen.has(keyOf(task))).slice(0, Math.max(0, endedLimit));
+   return sortTasksForDisplay([...open, ...recent]);
+ }
+ 
+diff --git a/packages/ui/src/anet-link/messages/remote/en-US.ts b/packages/ui/src/anet-link/messages/remote/en-US.ts
+index 3ce322ba..3efafb9a 100644
+--- a/packages/ui/src/anet-link/messages/remote/en-US.ts
++++ b/packages/ui/src/anet-link/messages/remote/en-US.ts
+@@ -110,4 +110,63 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
+     "Requests of another person's computer can be allowed here only at low risk and only once. The ANet Inbox of that person decides what this computer sees and may do.",
+   "anetLink.computers.addDialog.peer.add": "Add computer",
+   "anetLink.computers.addDialog.peer.added": "{name} is added.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "This request comes from another person's computer. Only low-risk requests from it can be allowed, and only once.",
++  "anetLink.remoteTasks.filter.label": "Computer",
++  "anetLink.remoteTasks.filter.all": "All computers",
++  "anetLink.remoteTasks.filter.this": "This computer",
++  "anetLink.remoteTasks.unsupported":
++    "Tasks of other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
++  "anetLink.remoteTasks.newTask": "New task",
++  "anetLink.remoteTasks.newTask.title": "New task on another computer",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox delivers the task to the chosen computer, whose agents for the thread take it up. The task appears in this list once that computer reports it.",
++  "anetLink.remoteTasks.newTask.computer": "Computer",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "Another person's computer accepts a new task only in the threads for which its owner allows this computer to submit tasks.",
++  "anetLink.remoteTasks.newTask.thread": "Thread",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "Leave empty to use the default thread of that computer.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "A thread name has 1 to 32 characters: letters, digits and . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Task",
++  "anetLink.remoteTasks.newTask.submit": "Send task",
++  "anetLink.remoteTasks.newTask.sending": "Sending",
++  "anetLink.remoteTasks.newTask.sent": "The task has been queued for {computer}.",
++  "anetLink.remoteTasks.detail.reading":
++    "Reading the task from {computer}. This can take up to 20 seconds.",
++  "anetLink.remoteTasks.detail.readAgain": "Read again from {computer}",
++  "anetLink.remoteTasks.detail.copyShown": "The copy shown is the last one received.",
++  "anetLink.remoteTasks.detail.noCopy": "This computer has no copy of the task.",
++  "anetLink.remoteTasks.detail.missing":
++    "This computer has no copy of the task, and the other computer does not list it.",
++  "anetLink.remoteTasks.ask.answering": "Answer sent. Awaiting confirmation from {computer}.",
++  "anetLink.remoteTasks.ask.answered": "{computer} accepted the answer.",
++  "anetLink.remoteTasks.ask.expired": "The request has expired.",
++  "anetLink.remoteTasks.ask.refused": "{computer} no longer accepts answers from this computer.",
++  "anetLink.remoteTasks.ask.closed": "Decided or withdrawn elsewhere.",
++  "anetLink.remoteTasks.ask.closedBy": "Decided on {device}.",
++  "anetLink.remoteTasks.ownerElsewhere": "Sent from another of the owner's devices",
++  "anetLink.remoteTasks.sent.sent": "Queued for {computer}",
++  "anetLink.remoteTasks.sent.delivered": "Delivered to {computer}",
++  "anetLink.remoteTasks.sent.refused": "Refused by {computer}",
++  "anetLink.remoteTasks.sent.failed": "Not delivered to {computer}",
++  "anetLink.remoteTasks.sent.cancel": "Cancellation requested",
++  "anetLink.remoteTasks.message.queued": "The message has been queued for {computer}.",
++  "anetLink.remoteTasks.cancel.queued": "The cancellation request has been queued for {computer}.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox asks {computer} to cancel the task. The agent there stops once that computer accepts the request.",
++  "anetLink.remoteTasks.refusal.unknown_request": "ANet Inbox does not know this task or computer.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "The other computer does not accept this from this computer.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "The task has ended, and the other computer does not start follow-up tasks.",
++  "anetLink.remoteTasks.refusal.timeout": "The other computer did not answer within 20 seconds.",
++  "anetLink.remoteTasks.refusal.unreachable": "The other computer cannot be reached.",
++  "anetLink.remoteTasks.refusal.refused": "The other computer refused the request.",
++  "anetLink.remoteTasks.refusal.node_unavailable": "The anet node of this computer is not running.",
++  "anetLink.remoteTasks.refusal.bad_text": "The text is empty.",
++  "anetLink.remoteTasks.refusal.unsupported": "The installed ANet Inbox does not offer this.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox refused the request ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/es-ES.ts b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+index 60715f04..23be05e9 100644
+--- a/packages/ui/src/anet-link/messages/remote/es-ES.ts
++++ b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+@@ -112,4 +112,67 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
+     "Las solicitudes del ordenador de otra persona solo pueden permitirse aquí si son de riesgo bajo y solo una vez. El ANet Inbox de esa persona decide lo que este ordenador ve y puede hacer.",
+   "anetLink.computers.addDialog.peer.add": "Añadir ordenador",
+   "anetLink.computers.addDialog.peer.added": "Se ha añadido {name}.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "Esta solicitud procede del ordenador de otra persona. Solo pueden permitirse sus solicitudes de riesgo bajo, y solo una vez.",
++  "anetLink.remoteTasks.filter.label": "Ordenador",
++  "anetLink.remoteTasks.filter.all": "Todos los ordenadores",
++  "anetLink.remoteTasks.filter.this": "Este ordenador",
++  "anetLink.remoteTasks.unsupported":
++    "Las tareas de otros ordenadores requieren ANet Inbox 0.3.0 o posterior. La versión instalada no las ofrece.",
++  "anetLink.remoteTasks.newTask": "Nueva tarea",
++  "anetLink.remoteTasks.newTask.title": "Nueva tarea en otro ordenador",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox entrega la tarea al ordenador elegido, cuyos agentes del hilo la asumen. La tarea aparece en esta lista cuando ese ordenador la notifica.",
++  "anetLink.remoteTasks.newTask.computer": "Ordenador",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "El ordenador de otra persona solo acepta tareas nuevas en los hilos en los que su propietario permite a este ordenador enviar tareas.",
++  "anetLink.remoteTasks.newTask.thread": "Hilo",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "Déjelo vacío para usar el hilo predeterminado de ese ordenador.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "Un nombre de hilo tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Tarea",
++  "anetLink.remoteTasks.newTask.submit": "Enviar tarea",
++  "anetLink.remoteTasks.newTask.sending": "Enviando",
++  "anetLink.remoteTasks.newTask.sent": "La tarea se ha puesto en cola para {computer}.",
++  "anetLink.remoteTasks.detail.reading":
++    "Leyendo la tarea desde {computer}. Puede tardar hasta 20 segundos.",
++  "anetLink.remoteTasks.detail.readAgain": "Volver a leer desde {computer}",
++  "anetLink.remoteTasks.detail.copyShown": "La copia mostrada es la última recibida.",
++  "anetLink.remoteTasks.detail.noCopy": "Este ordenador no tiene ninguna copia de la tarea.",
++  "anetLink.remoteTasks.detail.missing":
++    "Este ordenador no tiene ninguna copia de la tarea y el otro ordenador no la incluye.",
++  "anetLink.remoteTasks.ask.answering":
++    "Respuesta enviada. En espera de la confirmación de {computer}.",
++  "anetLink.remoteTasks.ask.answered": "{computer} ha aceptado la respuesta.",
++  "anetLink.remoteTasks.ask.expired": "La solicitud ha caducado.",
++  "anetLink.remoteTasks.ask.refused": "{computer} ya no acepta respuestas de este ordenador.",
++  "anetLink.remoteTasks.ask.closed": "Decidida o retirada en otro lugar.",
++  "anetLink.remoteTasks.ask.closedBy": "Decidida en {device}.",
++  "anetLink.remoteTasks.ownerElsewhere": "Enviado desde otro dispositivo del propietario",
++  "anetLink.remoteTasks.sent.sent": "En cola para {computer}",
++  "anetLink.remoteTasks.sent.delivered": "Entregado a {computer}",
++  "anetLink.remoteTasks.sent.refused": "Rechazado por {computer}",
++  "anetLink.remoteTasks.sent.failed": "No entregado a {computer}",
++  "anetLink.remoteTasks.sent.cancel": "Cancelación solicitada",
++  "anetLink.remoteTasks.message.queued": "El mensaje se ha puesto en cola para {computer}.",
++  "anetLink.remoteTasks.cancel.queued":
++    "La solicitud de cancelación se ha puesto en cola para {computer}.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox pide a {computer} que cancele la tarea. El agente de ese ordenador se detiene cuando este acepta la solicitud.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox no conoce esta tarea o este ordenador.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "El otro ordenador no acepta esta acción de este ordenador.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "La tarea ha finalizado y el otro ordenador no inicia tareas de seguimiento.",
++  "anetLink.remoteTasks.refusal.timeout": "El otro ordenador no ha respondido en 20 segundos.",
++  "anetLink.remoteTasks.refusal.unreachable": "No se puede acceder al otro ordenador.",
++  "anetLink.remoteTasks.refusal.refused": "El otro ordenador ha rechazado la solicitud.",
++  "anetLink.remoteTasks.refusal.node_unavailable":
++    "El nodo anet de este ordenador no está en ejecución.",
++  "anetLink.remoteTasks.refusal.bad_text": "El texto está vacío.",
++  "anetLink.remoteTasks.refusal.unsupported": "El ANet Inbox instalado no ofrece esta función.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/hi-IN.ts b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+index 537ce94a..2f08fc4e 100644
+--- a/packages/ui/src/anet-link/messages/remote/hi-IN.ts
++++ b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+@@ -106,4 +106,59 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
+     "किसी अन्य व्यक्ति के कंप्यूटर के अनुरोधों को यहाँ केवल कम जोखिम पर और केवल एक बार अनुमति दी जा सकती है। यह कंप्यूटर क्या देख और कर सकता है, यह उस व्यक्ति का ANet Inbox तय करता है।",
+   "anetLink.computers.addDialog.peer.add": "कंप्यूटर जोड़ें",
+   "anetLink.computers.addDialog.peer.added": "{name} जोड़ा गया।",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "यह अनुरोध किसी अन्य व्यक्ति के कंप्यूटर से आया है। उससे केवल कम जोखिम वाले अनुरोधों की अनुमति दी जा सकती है, और केवल एक बार।",
++  "anetLink.remoteTasks.filter.label": "कंप्यूटर",
++  "anetLink.remoteTasks.filter.all": "सभी कंप्यूटर",
++  "anetLink.remoteTasks.filter.this": "यह कंप्यूटर",
++  "anetLink.remoteTasks.unsupported":
++    "अन्य कंप्यूटरों के कार्यों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण इन्हें उपलब्ध नहीं कराता।",
++  "anetLink.remoteTasks.newTask": "नया कार्य",
++  "anetLink.remoteTasks.newTask.title": "दूसरे कंप्यूटर पर नया कार्य",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox कार्य को चुने गए कंप्यूटर तक पहुँचाता है, जहाँ उस थ्रेड के एजेंट उसे लेते हैं। उस कंप्यूटर के रिपोर्ट करने पर कार्य इस सूची में दिखाई देता है।",
++  "anetLink.remoteTasks.newTask.computer": "कंप्यूटर",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "किसी अन्य व्यक्ति का कंप्यूटर नए कार्य केवल उन थ्रेड में स्वीकार करता है जिनमें उसके स्वामी ने इस कंप्यूटर को कार्य भेजने की अनुमति दी है।",
++  "anetLink.remoteTasks.newTask.thread": "थ्रेड",
++  "anetLink.remoteTasks.newTask.threadHint": "उस कंप्यूटर का डिफ़ॉल्ट थ्रेड उपयोग करने के लिए खाली छोड़ें।",
++  "anetLink.remoteTasks.newTask.threadInvalid": "थ्रेड नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
++  "anetLink.remoteTasks.newTask.text": "कार्य",
++  "anetLink.remoteTasks.newTask.submit": "कार्य भेजें",
++  "anetLink.remoteTasks.newTask.sending": "भेजा जा रहा है",
++  "anetLink.remoteTasks.newTask.sent": "कार्य {computer} के लिए कतार में रखा गया है।",
++  "anetLink.remoteTasks.detail.reading": "{computer} से कार्य पढ़ा जा रहा है। इसमें 20 सेकंड तक लग सकते हैं।",
++  "anetLink.remoteTasks.detail.readAgain": "{computer} से फिर से पढ़ें",
++  "anetLink.remoteTasks.detail.copyShown": "दिखाई गई प्रति अंतिम प्राप्त प्रति है।",
++  "anetLink.remoteTasks.detail.noCopy": "इस कंप्यूटर के पास कार्य की कोई प्रति नहीं है।",
++  "anetLink.remoteTasks.detail.missing":
++    "इस कंप्यूटर के पास कार्य की कोई प्रति नहीं है, और दूसरा कंप्यूटर इसे सूचीबद्ध नहीं करता।",
++  "anetLink.remoteTasks.ask.answering": "उत्तर भेजा गया। {computer} की पुष्टि की प्रतीक्षा है।",
++  "anetLink.remoteTasks.ask.answered": "{computer} ने उत्तर स्वीकार किया।",
++  "anetLink.remoteTasks.ask.expired": "अनुरोध की समय-सीमा समाप्त हो गई है।",
++  "anetLink.remoteTasks.ask.refused": "{computer} अब इस कंप्यूटर से उत्तर स्वीकार नहीं करता।",
++  "anetLink.remoteTasks.ask.closed": "कहीं और तय किया गया या वापस लिया गया।",
++  "anetLink.remoteTasks.ask.closedBy": "{device} पर तय किया गया।",
++  "anetLink.remoteTasks.ownerElsewhere": "स्वामी के दूसरे डिवाइस से भेजा गया",
++  "anetLink.remoteTasks.sent.sent": "{computer} के लिए कतार में",
++  "anetLink.remoteTasks.sent.delivered": "{computer} तक पहुँचाया गया",
++  "anetLink.remoteTasks.sent.refused": "{computer} द्वारा अस्वीकार किया गया",
++  "anetLink.remoteTasks.sent.failed": "{computer} तक नहीं पहुँचाया जा सका",
++  "anetLink.remoteTasks.sent.cancel": "रद्द करने का अनुरोध किया गया",
++  "anetLink.remoteTasks.message.queued": "संदेश {computer} के लिए कतार में रखा गया है।",
++  "anetLink.remoteTasks.cancel.queued": "रद्द करने का अनुरोध {computer} के लिए कतार में रखा गया है।",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox {computer} से कार्य रद्द करने का अनुरोध करता है। उस कंप्यूटर के अनुरोध स्वीकार करने पर वहाँ का एजेंट रुक जाता है।",
++  "anetLink.remoteTasks.refusal.unknown_request": "ANet Inbox इस कार्य या कंप्यूटर को नहीं जानता।",
++  "anetLink.remoteTasks.refusal.not_owner": "दूसरा कंप्यूटर इस कंप्यूटर से यह कार्रवाई स्वीकार नहीं करता।",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "कार्य समाप्त हो चुका है, और दूसरा कंप्यूटर अनुवर्ती कार्य शुरू नहीं करता।",
++  "anetLink.remoteTasks.refusal.timeout": "दूसरे कंप्यूटर ने 20 सेकंड के भीतर उत्तर नहीं दिया।",
++  "anetLink.remoteTasks.refusal.unreachable": "दूसरे कंप्यूटर तक नहीं पहुँचा जा सकता।",
++  "anetLink.remoteTasks.refusal.refused": "दूसरे कंप्यूटर ने अनुरोध अस्वीकार कर दिया।",
++  "anetLink.remoteTasks.refusal.node_unavailable": "इस कंप्यूटर का anet नोड नहीं चल रहा है।",
++  "anetLink.remoteTasks.refusal.bad_text": "टेक्स्ट खाली है।",
++  "anetLink.remoteTasks.refusal.unsupported": "इंस्टॉल किया गया ANet Inbox यह सुविधा उपलब्ध नहीं कराता।",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/id-ID.ts b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+index d4054fbf..db178b8b 100644
+--- a/packages/ui/src/anet-link/messages/remote/id-ID.ts
++++ b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+@@ -110,4 +110,68 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
+     "Permintaan dari komputer orang lain hanya dapat diizinkan di sini jika berisiko rendah dan hanya sekali. ANet Inbox orang tersebut menentukan apa yang dapat dilihat dan dilakukan komputer ini.",
+   "anetLink.computers.addDialog.peer.add": "Tambahkan komputer",
+   "anetLink.computers.addDialog.peer.added": "{name} telah ditambahkan.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "Permintaan ini berasal dari komputer orang lain. Hanya permintaan berisiko rendah darinya yang dapat diizinkan, dan hanya sekali.",
++  "anetLink.remoteTasks.filter.label": "Komputer",
++  "anetLink.remoteTasks.filter.all": "Semua komputer",
++  "anetLink.remoteTasks.filter.this": "Komputer ini",
++  "anetLink.remoteTasks.unsupported":
++    "Tugas komputer lain memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
++  "anetLink.remoteTasks.newTask": "Tugas baru",
++  "anetLink.remoteTasks.newTask.title": "Tugas baru di komputer lain",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox mengirimkan tugas ke komputer yang dipilih, dan agen untuk utas tersebut di sana mengambilnya. Tugas muncul di daftar ini setelah komputer itu melaporkannya.",
++  "anetLink.remoteTasks.newTask.computer": "Komputer",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "Komputer orang lain hanya menerima tugas baru di utas yang pemiliknya izinkan komputer ini untuk mengirim tugas.",
++  "anetLink.remoteTasks.newTask.thread": "Utas",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "Biarkan kosong untuk menggunakan utas bawaan komputer tersebut.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "Nama utas terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Tugas",
++  "anetLink.remoteTasks.newTask.submit": "Kirim tugas",
++  "anetLink.remoteTasks.newTask.sending": "Sedang mengirim",
++  "anetLink.remoteTasks.newTask.sent": "Tugas telah dimasukkan ke antrean untuk {computer}.",
++  "anetLink.remoteTasks.detail.reading":
++    "Sedang membaca tugas dari {computer}. Ini dapat memerlukan waktu hingga 20 detik.",
++  "anetLink.remoteTasks.detail.readAgain": "Baca ulang dari {computer}",
++  "anetLink.remoteTasks.detail.copyShown":
++    "Salinan yang ditampilkan adalah yang terakhir diterima.",
++  "anetLink.remoteTasks.detail.noCopy": "Komputer ini tidak memiliki salinan tugas tersebut.",
++  "anetLink.remoteTasks.detail.missing":
++    "Komputer ini tidak memiliki salinan tugas tersebut, dan komputer lain tidak mencantumkannya.",
++  "anetLink.remoteTasks.ask.answering":
++    "Jawaban telah dikirim. Menunggu konfirmasi dari {computer}.",
++  "anetLink.remoteTasks.ask.answered": "{computer} menerima jawaban.",
++  "anetLink.remoteTasks.ask.expired": "Permintaan telah kedaluwarsa.",
++  "anetLink.remoteTasks.ask.refused": "{computer} tidak lagi menerima jawaban dari komputer ini.",
++  "anetLink.remoteTasks.ask.closed": "Diputuskan atau ditarik di tempat lain.",
++  "anetLink.remoteTasks.ask.closedBy": "Diputuskan di {device}.",
++  "anetLink.remoteTasks.ownerElsewhere": "Dikirim dari perangkat lain milik pemilik",
++  "anetLink.remoteTasks.sent.sent": "Dalam antrean untuk {computer}",
++  "anetLink.remoteTasks.sent.delivered": "Terkirim ke {computer}",
++  "anetLink.remoteTasks.sent.refused": "Ditolak oleh {computer}",
++  "anetLink.remoteTasks.sent.failed": "Tidak terkirim ke {computer}",
++  "anetLink.remoteTasks.sent.cancel": "Pembatalan diminta",
++  "anetLink.remoteTasks.message.queued": "Pesan telah dimasukkan ke antrean untuk {computer}.",
++  "anetLink.remoteTasks.cancel.queued":
++    "Permintaan pembatalan telah dimasukkan ke antrean untuk {computer}.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox meminta {computer} membatalkan tugas. Agen di sana berhenti setelah komputer itu menerima permintaan.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox tidak mengenal tugas atau komputer ini.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "Komputer lain tidak menerima tindakan ini dari komputer ini.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "Tugas telah berakhir, dan komputer lain tidak memulai tugas lanjutan.",
++  "anetLink.remoteTasks.refusal.timeout": "Komputer lain tidak menjawab dalam 20 detik.",
++  "anetLink.remoteTasks.refusal.unreachable": "Komputer lain tidak dapat dijangkau.",
++  "anetLink.remoteTasks.refusal.refused": "Komputer lain menolak permintaan.",
++  "anetLink.remoteTasks.refusal.node_unavailable": "Node anet di komputer ini tidak berjalan.",
++  "anetLink.remoteTasks.refusal.bad_text": "Teks kosong.",
++  "anetLink.remoteTasks.refusal.unsupported":
++    "ANet Inbox yang terpasang tidak menyediakan fitur ini.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ja-JP.ts b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+index 7a2b8811..652feff0 100644
+--- a/packages/ui/src/anet-link/messages/remote/ja-JP.ts
++++ b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+@@ -114,4 +114,68 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
+     "他の人のコンピューターのリクエストは、ここでは低リスクのものを 1 回限りでのみ許可できます。このコンピューターが何を見て何をできるかは、相手の ANet Inbox が決定します。",
+   "anetLink.computers.addDialog.peer.add": "コンピューターを追加",
+   "anetLink.computers.addDialog.peer.added": "{name} を追加しました。",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "このリクエストは他の人のコンピューターからのものです。許可できるのは低リスクのリクエストのみで、1 回限りです。",
++  "anetLink.remoteTasks.filter.label": "コンピューター",
++  "anetLink.remoteTasks.filter.all": "すべてのコンピューター",
++  "anetLink.remoteTasks.filter.this": "このコンピューター",
++  "anetLink.remoteTasks.unsupported":
++    "他のコンピューターのタスクには ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
++  "anetLink.remoteTasks.newTask": "新しいタスク",
++  "anetLink.remoteTasks.newTask.title": "他のコンピューターで新しいタスク",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox は選択したコンピューターにタスクを届け、そのスレッドを担当するエージェントが引き受けます。そのコンピューターが報告すると、タスクがこの一覧に表示されます。",
++  "anetLink.remoteTasks.newTask.computer": "コンピューター",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "他の人のコンピューターは、所有者がこのコンピューターにタスクの送信を許可したスレッドでのみ新しいタスクを受け付けます。",
++  "anetLink.remoteTasks.newTask.thread": "スレッド",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "空欄の場合はそのコンピューターの既定のスレッドを使用します。",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "スレッド名は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
++  "anetLink.remoteTasks.newTask.text": "タスク",
++  "anetLink.remoteTasks.newTask.submit": "タスクを送信",
++  "anetLink.remoteTasks.newTask.sending": "送信しています",
++  "anetLink.remoteTasks.newTask.sent": "タスクを {computer} 宛てのキューに入れました。",
++  "anetLink.remoteTasks.detail.reading":
++    "{computer} からタスクを読み取っています。最大 20 秒かかることがあります。",
++  "anetLink.remoteTasks.detail.readAgain": "{computer} から再度読み取る",
++  "anetLink.remoteTasks.detail.copyShown": "表示しているのは最後に受信した写しです。",
++  "anetLink.remoteTasks.detail.noCopy": "このコンピューターにはこのタスクの写しがありません。",
++  "anetLink.remoteTasks.detail.missing":
++    "このコンピューターにはこのタスクの写しがなく、もう一方のコンピューターにも記載されていません。",
++  "anetLink.remoteTasks.ask.answering": "回答を送信しました。{computer} の確認を待っています。",
++  "anetLink.remoteTasks.ask.answered": "{computer} が回答を受け付けました。",
++  "anetLink.remoteTasks.ask.expired": "リクエストの有効期限が切れました。",
++  "anetLink.remoteTasks.ask.refused":
++    "{computer} はこのコンピューターからの回答を受け付けなくなりました。",
++  "anetLink.remoteTasks.ask.closed": "他の場所で決定または取り下げられました。",
++  "anetLink.remoteTasks.ask.closedBy": "{device} で決定されました。",
++  "anetLink.remoteTasks.ownerElsewhere": "所有者の別のデバイスから送信",
++  "anetLink.remoteTasks.sent.sent": "{computer} 宛てのキューに追加済み",
++  "anetLink.remoteTasks.sent.delivered": "{computer} に配信済み",
++  "anetLink.remoteTasks.sent.refused": "{computer} が拒否",
++  "anetLink.remoteTasks.sent.failed": "{computer} に配信できませんでした",
++  "anetLink.remoteTasks.sent.cancel": "キャンセルを要求しました",
++  "anetLink.remoteTasks.message.queued": "メッセージを {computer} 宛てのキューに入れました。",
++  "anetLink.remoteTasks.cancel.queued": "キャンセル要求を {computer} 宛てのキューに入れました。",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox は {computer} にタスクのキャンセルを求めます。そのコンピューターが要求を受け付けると、そちらのエージェントは停止します。",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox はこのタスクまたはコンピューターを認識していません。",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "もう一方のコンピューターは、このコンピューターからのこの操作を受け付けません。",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "タスクは終了しており、もう一方のコンピューターは後続のタスクを開始しません。",
++  "anetLink.remoteTasks.refusal.timeout":
++    "もう一方のコンピューターが 20 秒以内に応答しませんでした。",
++  "anetLink.remoteTasks.refusal.unreachable": "もう一方のコンピューターに接続できません。",
++  "anetLink.remoteTasks.refusal.refused": "もう一方のコンピューターがリクエストを拒否しました。",
++  "anetLink.remoteTasks.refusal.node_unavailable":
++    "このコンピューターの anet ノードが動作していません。",
++  "anetLink.remoteTasks.refusal.bad_text": "テキストが空です。",
++  "anetLink.remoteTasks.refusal.unsupported":
++    "インストールされている ANet Inbox はこの機能を提供していません。",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ko-KR.ts b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+index e1ed78d9..4ba8bde6 100644
+--- a/packages/ui/src/anet-link/messages/remote/ko-KR.ts
++++ b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+@@ -106,4 +106,62 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
+     "다른 사람의 컴퓨터에서 온 요청은 여기에서 낮은 위험의 요청만 한 번에 한해 허용할 수 있습니다. 이 컴퓨터가 보고 할 수 있는 것은 상대의 ANet Inbox가 결정합니다.",
+   "anetLink.computers.addDialog.peer.add": "컴퓨터 추가",
+   "anetLink.computers.addDialog.peer.added": "{name}을(를) 추가했습니다.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "이 요청은 다른 사람의 컴퓨터에서 왔습니다. 저위험 요청만 허용할 수 있으며 1회에 한합니다.",
++  "anetLink.remoteTasks.filter.label": "컴퓨터",
++  "anetLink.remoteTasks.filter.all": "모든 컴퓨터",
++  "anetLink.remoteTasks.filter.this": "이 컴퓨터",
++  "anetLink.remoteTasks.unsupported":
++    "다른 컴퓨터의 작업에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이를 제공하지 않습니다.",
++  "anetLink.remoteTasks.newTask": "새 작업",
++  "anetLink.remoteTasks.newTask.title": "다른 컴퓨터의 새 작업",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox는 선택한 컴퓨터에 작업을 전달하고, 해당 스레드를 담당하는 에이전트가 작업을 맡습니다. 그 컴퓨터가 보고하면 작업이 이 목록에 표시됩니다.",
++  "anetLink.remoteTasks.newTask.computer": "컴퓨터",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "다른 사람의 컴퓨터는 소유자가 이 컴퓨터에 작업 제출을 허용한 스레드에서만 새 작업을 받습니다.",
++  "anetLink.remoteTasks.newTask.thread": "스레드",
++  "anetLink.remoteTasks.newTask.threadHint": "비워 두면 해당 컴퓨터의 기본 스레드를 사용합니다.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "스레드 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
++  "anetLink.remoteTasks.newTask.text": "작업",
++  "anetLink.remoteTasks.newTask.submit": "작업 보내기",
++  "anetLink.remoteTasks.newTask.sending": "보내는 중",
++  "anetLink.remoteTasks.newTask.sent": "작업을 {computer}로 보낼 대기열에 넣었습니다.",
++  "anetLink.remoteTasks.detail.reading":
++    "{computer}에서 작업을 읽는 중입니다. 최대 20초가 걸릴 수 있습니다.",
++  "anetLink.remoteTasks.detail.readAgain": "{computer}에서 다시 읽기",
++  "anetLink.remoteTasks.detail.copyShown": "표시된 내용은 마지막으로 받은 사본입니다.",
++  "anetLink.remoteTasks.detail.noCopy": "이 컴퓨터에는 이 작업의 사본이 없습니다.",
++  "anetLink.remoteTasks.detail.missing":
++    "이 컴퓨터에는 이 작업의 사본이 없으며, 다른 컴퓨터도 이 작업을 표시하지 않습니다.",
++  "anetLink.remoteTasks.ask.answering": "답변을 보냈습니다. {computer}의 확인을 기다리는 중입니다.",
++  "anetLink.remoteTasks.ask.answered": "{computer}이(가) 답변을 수락했습니다.",
++  "anetLink.remoteTasks.ask.expired": "요청이 만료되었습니다.",
++  "anetLink.remoteTasks.ask.refused": "{computer}은(는) 더 이상 이 컴퓨터의 답변을 받지 않습니다.",
++  "anetLink.remoteTasks.ask.closed": "다른 곳에서 결정되었거나 철회되었습니다.",
++  "anetLink.remoteTasks.ask.closedBy": "{device}에서 결정되었습니다.",
++  "anetLink.remoteTasks.ownerElsewhere": "소유자의 다른 기기에서 보냄",
++  "anetLink.remoteTasks.sent.sent": "{computer}로 보낼 대기열에 있음",
++  "anetLink.remoteTasks.sent.delivered": "{computer}에 전달됨",
++  "anetLink.remoteTasks.sent.refused": "{computer}이(가) 거부함",
++  "anetLink.remoteTasks.sent.failed": "{computer}에 전달되지 않음",
++  "anetLink.remoteTasks.sent.cancel": "취소 요청됨",
++  "anetLink.remoteTasks.message.queued": "메시지를 {computer}로 보낼 대기열에 넣었습니다.",
++  "anetLink.remoteTasks.cancel.queued": "취소 요청을 {computer}로 보낼 대기열에 넣었습니다.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox가 {computer}에 작업 취소를 요청합니다. 그 컴퓨터가 요청을 수락하면 해당 에이전트가 중지됩니다.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox가 이 작업 또는 컴퓨터를 알지 못합니다.",
++  "anetLink.remoteTasks.refusal.not_owner": "다른 컴퓨터가 이 컴퓨터의 이 작업을 받지 않습니다.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "작업이 끝났으며 다른 컴퓨터는 후속 작업을 시작하지 않습니다.",
++  "anetLink.remoteTasks.refusal.timeout": "다른 컴퓨터가 20초 안에 응답하지 않았습니다.",
++  "anetLink.remoteTasks.refusal.unreachable": "다른 컴퓨터에 연결할 수 없습니다.",
++  "anetLink.remoteTasks.refusal.refused": "다른 컴퓨터가 요청을 거부했습니다.",
++  "anetLink.remoteTasks.refusal.node_unavailable": "이 컴퓨터의 anet 노드가 실행 중이 아닙니다.",
++  "anetLink.remoteTasks.refusal.bad_text": "텍스트가 비어 있습니다.",
++  "anetLink.remoteTasks.refusal.unsupported": "설치된 ANet Inbox는 이 기능을 제공하지 않습니다.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/pt-BR.ts b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+index c6b9fa96..8d6b8e0c 100644
+--- a/packages/ui/src/anet-link/messages/remote/pt-BR.ts
++++ b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+@@ -109,4 +109,66 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
+     "Solicitações do computador de outra pessoa só podem ser permitidas aqui se forem de baixo risco e apenas uma vez. O ANet Inbox dessa pessoa decide o que este computador vê e pode fazer.",
+   "anetLink.computers.addDialog.peer.add": "Adicionar computador",
+   "anetLink.computers.addDialog.peer.added": "{name} foi adicionado.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "Esta solicitação vem do computador de outra pessoa. Somente as solicitações de baixo risco dele podem ser permitidas, e apenas uma vez.",
++  "anetLink.remoteTasks.filter.label": "Computador",
++  "anetLink.remoteTasks.filter.all": "Todos os computadores",
++  "anetLink.remoteTasks.filter.this": "Este computador",
++  "anetLink.remoteTasks.unsupported":
++    "As tarefas de outros computadores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não as oferece.",
++  "anetLink.remoteTasks.newTask": "Nova tarefa",
++  "anetLink.remoteTasks.newTask.title": "Nova tarefa em outro computador",
++  "anetLink.remoteTasks.newTask.description":
++    "O ANet Inbox entrega a tarefa ao computador escolhido, cujos agentes do thread a assumem. A tarefa aparece nesta lista quando esse computador a informa.",
++  "anetLink.remoteTasks.newTask.computer": "Computador",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "O computador de outra pessoa só aceita novas tarefas nos threads em que o proprietário permite que este computador envie tarefas.",
++  "anetLink.remoteTasks.newTask.thread": "Thread",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "Deixe em branco para usar o thread padrão desse computador.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "Um nome de thread tem de 1 a 32 caracteres: letras, dígitos e . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Tarefa",
++  "anetLink.remoteTasks.newTask.submit": "Enviar tarefa",
++  "anetLink.remoteTasks.newTask.sending": "Enviando",
++  "anetLink.remoteTasks.newTask.sent": "A tarefa foi colocada na fila para {computer}.",
++  "anetLink.remoteTasks.detail.reading":
++    "Lendo a tarefa de {computer}. Isso pode levar até 20 segundos.",
++  "anetLink.remoteTasks.detail.readAgain": "Ler novamente de {computer}",
++  "anetLink.remoteTasks.detail.copyShown": "A cópia exibida é a última recebida.",
++  "anetLink.remoteTasks.detail.noCopy": "Este computador não tem cópia da tarefa.",
++  "anetLink.remoteTasks.detail.missing":
++    "Este computador não tem cópia da tarefa, e o outro computador não a lista.",
++  "anetLink.remoteTasks.ask.answering": "Resposta enviada. Aguardando a confirmação de {computer}.",
++  "anetLink.remoteTasks.ask.answered": "{computer} aceitou a resposta.",
++  "anetLink.remoteTasks.ask.expired": "A solicitação expirou.",
++  "anetLink.remoteTasks.ask.refused": "{computer} não aceita mais respostas deste computador.",
++  "anetLink.remoteTasks.ask.closed": "Decidida ou retirada em outro lugar.",
++  "anetLink.remoteTasks.ask.closedBy": "Decidida em {device}.",
++  "anetLink.remoteTasks.ownerElsewhere": "Enviado de outro dispositivo do proprietário",
++  "anetLink.remoteTasks.sent.sent": "Na fila para {computer}",
++  "anetLink.remoteTasks.sent.delivered": "Entregue a {computer}",
++  "anetLink.remoteTasks.sent.refused": "Recusado por {computer}",
++  "anetLink.remoteTasks.sent.failed": "Não entregue a {computer}",
++  "anetLink.remoteTasks.sent.cancel": "Cancelamento solicitado",
++  "anetLink.remoteTasks.message.queued": "A mensagem foi colocada na fila para {computer}.",
++  "anetLink.remoteTasks.cancel.queued":
++    "A solicitação de cancelamento foi colocada na fila para {computer}.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "O ANet Inbox pede a {computer} que cancele a tarefa. O agente desse computador para quando ele aceita a solicitação.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "O ANet Inbox não conhece esta tarefa ou este computador.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "O outro computador não aceita esta ação deste computador.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "A tarefa terminou, e o outro computador não inicia tarefas de acompanhamento.",
++  "anetLink.remoteTasks.refusal.timeout": "O outro computador não respondeu em 20 segundos.",
++  "anetLink.remoteTasks.refusal.unreachable": "Não é possível acessar o outro computador.",
++  "anetLink.remoteTasks.refusal.refused": "O outro computador recusou a solicitação.",
++  "anetLink.remoteTasks.refusal.node_unavailable":
++    "O nó anet deste computador não está em execução.",
++  "anetLink.remoteTasks.refusal.bad_text": "O texto está vazio.",
++  "anetLink.remoteTasks.refusal.unsupported": "O ANet Inbox instalado não oferece este recurso.",
++  "anetLink.remoteTasks.refusal.other": "O ANet Inbox recusou a solicitação ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/ru-RU.ts b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+index e0a14217..fe4dadaf 100644
+--- a/packages/ui/src/anet-link/messages/remote/ru-RU.ts
++++ b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+@@ -108,4 +108,65 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
+     "Запросы компьютера другого человека можно разрешать здесь только при низком риске и только однократно. ANet Inbox этого человека решает, что этот компьютер видит и может делать.",
+   "anetLink.computers.addDialog.peer.add": "Добавить компьютер",
+   "anetLink.computers.addDialog.peer.added": "{name} добавлен.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "Этот запрос поступил с компьютера другого человека. Разрешить можно только запросы с низким риском и только однократно.",
++  "anetLink.remoteTasks.filter.label": "Компьютер",
++  "anetLink.remoteTasks.filter.all": "Все компьютеры",
++  "anetLink.remoteTasks.filter.this": "Этот компьютер",
++  "anetLink.remoteTasks.unsupported":
++    "Для задач других компьютеров требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
++  "anetLink.remoteTasks.newTask": "Новая задача",
++  "anetLink.remoteTasks.newTask.title": "Новая задача на другом компьютере",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox доставляет задачу на выбранный компьютер, где её принимают агенты этой ветки. Задача появится в этом списке, когда тот компьютер сообщит о ней.",
++  "anetLink.remoteTasks.newTask.computer": "Компьютер",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "Компьютер другого человека принимает новые задачи только в тех ветках, в которых его владелец разрешил этому компьютеру отправлять задачи.",
++  "anetLink.remoteTasks.newTask.thread": "Ветка",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "Оставьте пустым, чтобы использовать ветку по умолчанию на том компьютере.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "Имя ветки содержит от 1 до 32 символов: буквы, цифры и . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Задача",
++  "anetLink.remoteTasks.newTask.submit": "Отправить задачу",
++  "anetLink.remoteTasks.newTask.sending": "Отправка",
++  "anetLink.remoteTasks.newTask.sent": "Задача поставлена в очередь для {computer}.",
++  "anetLink.remoteTasks.detail.reading":
++    "Чтение задачи с {computer}. Это может занять до 20 секунд.",
++  "anetLink.remoteTasks.detail.readAgain": "Прочитать снова с {computer}",
++  "anetLink.remoteTasks.detail.copyShown": "Показана последняя полученная копия.",
++  "anetLink.remoteTasks.detail.noCopy": "На этом компьютере нет копии задачи.",
++  "anetLink.remoteTasks.detail.missing":
++    "На этом компьютере нет копии задачи, и другой компьютер её не перечисляет.",
++  "anetLink.remoteTasks.ask.answering": "Ответ отправлен. Ожидается подтверждение от {computer}.",
++  "anetLink.remoteTasks.ask.answered": "{computer} принял ответ.",
++  "anetLink.remoteTasks.ask.expired": "Срок действия запроса истёк.",
++  "anetLink.remoteTasks.ask.refused": "{computer} больше не принимает ответы с этого компьютера.",
++  "anetLink.remoteTasks.ask.closed": "Решено или отозвано в другом месте.",
++  "anetLink.remoteTasks.ask.closedBy": "Решено на {device}.",
++  "anetLink.remoteTasks.ownerElsewhere": "Отправлено с другого устройства владельца",
++  "anetLink.remoteTasks.sent.sent": "В очереди для {computer}",
++  "anetLink.remoteTasks.sent.delivered": "Доставлено на {computer}",
++  "anetLink.remoteTasks.sent.refused": "Отклонено {computer}",
++  "anetLink.remoteTasks.sent.failed": "Не доставлено на {computer}",
++  "anetLink.remoteTasks.sent.cancel": "Запрошена отмена",
++  "anetLink.remoteTasks.message.queued": "Сообщение поставлено в очередь для {computer}.",
++  "anetLink.remoteTasks.cancel.queued": "Запрос на отмену поставлен в очередь для {computer}.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox попросит {computer} отменить задачу. Агент на том компьютере остановится, когда компьютер примет запрос.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox не знает эту задачу или этот компьютер.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "Другой компьютер не принимает это действие от этого компьютера.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "Задача завершена, и другой компьютер не запускает последующие задачи.",
++  "anetLink.remoteTasks.refusal.timeout": "Другой компьютер не ответил в течение 20 секунд.",
++  "anetLink.remoteTasks.refusal.unreachable": "Другой компьютер недоступен.",
++  "anetLink.remoteTasks.refusal.refused": "Другой компьютер отклонил запрос.",
++  "anetLink.remoteTasks.refusal.node_unavailable": "Узел anet этого компьютера не запущен.",
++  "anetLink.remoteTasks.refusal.bad_text": "Текст пуст.",
++  "anetLink.remoteTasks.refusal.unsupported":
++    "Установленный ANet Inbox не поддерживает эту функцию.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/tr-TR.ts b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+index d13bb361..28aa723c 100644
+--- a/packages/ui/src/anet-link/messages/remote/tr-TR.ts
++++ b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+@@ -108,4 +108,64 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
+     "Başka bir kişinin bilgisayarından gelen isteklere burada yalnızca düşük riskli olduklarında ve yalnızca bir kez izin verilebilir. Bu bilgisayarın neyi görebileceğine ve yapabileceğine o kişinin ANet Inbox'ı karar verir.",
+   "anetLink.computers.addDialog.peer.add": "Bilgisayarı ekle",
+   "anetLink.computers.addDialog.peer.added": "{name} eklendi.",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "Bu istek başka bir kişinin bilgisayarından geliyor. Yalnızca düşük riskli istekleri ve yalnızca bir kez izin verilebilir.",
++  "anetLink.remoteTasks.filter.label": "Bilgisayar",
++  "anetLink.remoteTasks.filter.all": "Tüm bilgisayarlar",
++  "anetLink.remoteTasks.filter.this": "Bu bilgisayar",
++  "anetLink.remoteTasks.unsupported":
++    "Diğer bilgisayarların görevleri için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
++  "anetLink.remoteTasks.newTask": "Yeni görev",
++  "anetLink.remoteTasks.newTask.title": "Başka bir bilgisayarda yeni görev",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox görevi seçilen bilgisayara iletir; o iş parçacığının ajanları görevi üstlenir. O bilgisayar bildirdiğinde görev bu listede görünür.",
++  "anetLink.remoteTasks.newTask.computer": "Bilgisayar",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "Başka bir kişinin bilgisayarı yeni görevleri yalnızca sahibinin bu bilgisayarın görev göndermesine izin verdiği iş parçacıklarında kabul eder.",
++  "anetLink.remoteTasks.newTask.thread": "İş parçacığı",
++  "anetLink.remoteTasks.newTask.threadHint":
++    "O bilgisayarın varsayılan iş parçacığını kullanmak için boş bırakın.",
++  "anetLink.remoteTasks.newTask.threadInvalid":
++    "Bir iş parçacığı adı 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
++  "anetLink.remoteTasks.newTask.text": "Görev",
++  "anetLink.remoteTasks.newTask.submit": "Görevi gönder",
++  "anetLink.remoteTasks.newTask.sending": "Gönderiliyor",
++  "anetLink.remoteTasks.newTask.sent": "Görev {computer} için kuyruğa alındı.",
++  "anetLink.remoteTasks.detail.reading":
++    "Görev {computer} üzerinden okunuyor. Bu işlem 20 saniye kadar sürebilir.",
++  "anetLink.remoteTasks.detail.readAgain": "{computer} üzerinden yeniden oku",
++  "anetLink.remoteTasks.detail.copyShown": "Gösterilen kopya en son alınandır.",
++  "anetLink.remoteTasks.detail.noCopy": "Bu bilgisayarda görevin bir kopyası yok.",
++  "anetLink.remoteTasks.detail.missing":
++    "Bu bilgisayarda görevin bir kopyası yok ve diğer bilgisayar da görevi listelemiyor.",
++  "anetLink.remoteTasks.ask.answering": "Yanıt gönderildi. {computer} onayının gelmesi bekleniyor.",
++  "anetLink.remoteTasks.ask.answered": "{computer} yanıtı kabul etti.",
++  "anetLink.remoteTasks.ask.expired": "İsteğin süresi doldu.",
++  "anetLink.remoteTasks.ask.refused": "{computer} artık bu bilgisayardan yanıt kabul etmiyor.",
++  "anetLink.remoteTasks.ask.closed": "Başka bir yerde karara bağlandı veya geri çekildi.",
++  "anetLink.remoteTasks.ask.closedBy": "{device} üzerinde karara bağlandı.",
++  "anetLink.remoteTasks.ownerElsewhere": "Sahibin başka bir cihazından gönderildi",
++  "anetLink.remoteTasks.sent.sent": "{computer} için kuyrukta",
++  "anetLink.remoteTasks.sent.delivered": "{computer} bilgisayarına iletildi",
++  "anetLink.remoteTasks.sent.refused": "{computer} tarafından reddedildi",
++  "anetLink.remoteTasks.sent.failed": "{computer} bilgisayarına iletilemedi",
++  "anetLink.remoteTasks.sent.cancel": "İptal istendi",
++  "anetLink.remoteTasks.message.queued": "İleti {computer} için kuyruğa alındı.",
++  "anetLink.remoteTasks.cancel.queued": "İptal isteği {computer} için kuyruğa alındı.",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox, {computer} bilgisayarından görevi iptal etmesini ister. O bilgisayar isteği kabul ettiğinde oradaki ajan durur.",
++  "anetLink.remoteTasks.refusal.unknown_request":
++    "ANet Inbox bu görevi veya bilgisayarı tanımıyor.",
++  "anetLink.remoteTasks.refusal.not_owner":
++    "Diğer bilgisayar bu işlemi bu bilgisayardan kabul etmiyor.",
++  "anetLink.remoteTasks.refusal.task_ended":
++    "Görev sona erdi ve diğer bilgisayar takip görevleri başlatmıyor.",
++  "anetLink.remoteTasks.refusal.timeout": "Diğer bilgisayar 20 saniye içinde yanıt vermedi.",
++  "anetLink.remoteTasks.refusal.unreachable": "Diğer bilgisayara ulaşılamıyor.",
++  "anetLink.remoteTasks.refusal.refused": "Diğer bilgisayar isteği reddetti.",
++  "anetLink.remoteTasks.refusal.node_unavailable": "Bu bilgisayarın anet düğümü çalışmıyor.",
++  "anetLink.remoteTasks.refusal.bad_text": "Metin boş.",
++  "anetLink.remoteTasks.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
+ };
+diff --git a/packages/ui/src/anet-link/messages/remote/zh-CN.ts b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+index 8fbb019f..0ed3bd00 100644
+--- a/packages/ui/src/anet-link/messages/remote/zh-CN.ts
++++ b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+@@ -100,4 +100,57 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
+     "他人电脑的请求在此只能以低风险、仅一次的方式允许。对方的 ANet Inbox 决定这台电脑可以看到和执行的内容。",
+   "anetLink.computers.addDialog.peer.add": "添加电脑",
+   "anetLink.computers.addDialog.peer.added": "已添加 {name}。",
++
++  "anetLink.approvals.peerLowRiskOnly":
++    "此请求来自他人的电脑。只能允许其中的低风险请求，且仅限一次。",
++  "anetLink.remoteTasks.filter.label": "电脑",
++  "anetLink.remoteTasks.filter.all": "全部电脑",
++  "anetLink.remoteTasks.filter.this": "本机",
++  "anetLink.remoteTasks.unsupported":
++    "其他电脑的任务需要 ANet Inbox 0.3.0 或更高版本。已安装的版本不提供此功能。",
++  "anetLink.remoteTasks.newTask": "新任务",
++  "anetLink.remoteTasks.newTask.title": "在另一台电脑上新建任务",
++  "anetLink.remoteTasks.newTask.description":
++    "ANet Inbox 将任务送达所选电脑，由该电脑上负责此线程的 Agent 接手。该电脑报告后，任务即出现在此列表中。",
++  "anetLink.remoteTasks.newTask.computer": "电脑",
++  "anetLink.remoteTasks.newTask.peerNote":
++    "他人的电脑只在其所有者允许本机提交任务的线程中接受新任务。",
++  "anetLink.remoteTasks.newTask.thread": "线程",
++  "anetLink.remoteTasks.newTask.threadHint": "留空则使用该电脑的缺省线程。",
++  "anetLink.remoteTasks.newTask.threadInvalid": "线程名为 1 至 32 个字符：字母、数字及 . _ : -",
++  "anetLink.remoteTasks.newTask.text": "任务",
++  "anetLink.remoteTasks.newTask.submit": "发送任务",
++  "anetLink.remoteTasks.newTask.sending": "正在发送",
++  "anetLink.remoteTasks.newTask.sent": "任务已排队发往 {computer}。",
++  "anetLink.remoteTasks.detail.reading": "正在从 {computer} 读取任务，最长可能需要 20 秒。",
++  "anetLink.remoteTasks.detail.readAgain": "从 {computer} 重新读取",
++  "anetLink.remoteTasks.detail.copyShown": "显示的是最近一次收到的副本。",
++  "anetLink.remoteTasks.detail.noCopy": "本机没有此任务的副本。",
++  "anetLink.remoteTasks.detail.missing": "本机没有此任务的副本，另一台电脑也未列出此任务。",
++  "anetLink.remoteTasks.ask.answering": "回答已发出，等待 {computer} 确认。",
++  "anetLink.remoteTasks.ask.answered": "{computer} 已接受该回答。",
++  "anetLink.remoteTasks.ask.expired": "请求已过期。",
++  "anetLink.remoteTasks.ask.refused": "{computer} 不再接受本机的回答。",
++  "anetLink.remoteTasks.ask.closed": "已在别处决定或撤回。",
++  "anetLink.remoteTasks.ask.closedBy": "已在 {device} 上决定。",
++  "anetLink.remoteTasks.ownerElsewhere": "来自您的另一台设备",
++  "anetLink.remoteTasks.sent.sent": "已排队发往 {computer}",
++  "anetLink.remoteTasks.sent.delivered": "已送达 {computer}",
++  "anetLink.remoteTasks.sent.refused": "被 {computer} 拒绝",
++  "anetLink.remoteTasks.sent.failed": "未能送达 {computer}",
++  "anetLink.remoteTasks.sent.cancel": "已请求取消",
++  "anetLink.remoteTasks.message.queued": "消息已排队发往 {computer}。",
++  "anetLink.remoteTasks.cancel.queued": "取消请求已排队发往 {computer}。",
++  "anetLink.remoteTasks.cancelConfirm.description":
++    "ANet Inbox 将请 {computer} 取消该任务。该电脑接受请求后，其上的 Agent 即停止。",
++  "anetLink.remoteTasks.refusal.unknown_request": "ANet Inbox 不认识此任务或此电脑。",
++  "anetLink.remoteTasks.refusal.not_owner": "另一台电脑不接受本机的此项操作。",
++  "anetLink.remoteTasks.refusal.task_ended": "任务已结束，另一台电脑不发起后续任务。",
++  "anetLink.remoteTasks.refusal.timeout": "另一台电脑未在 20 秒内应答。",
++  "anetLink.remoteTasks.refusal.unreachable": "无法连接另一台电脑。",
++  "anetLink.remoteTasks.refusal.refused": "另一台电脑拒绝了该请求。",
++  "anetLink.remoteTasks.refusal.node_unavailable": "本机的 anet 节点未在运行。",
++  "anetLink.remoteTasks.refusal.bad_text": "文字为空。",
++  "anetLink.remoteTasks.refusal.unsupported": "已安装的 ANet Inbox 不提供此功能。",
++  "anetLink.remoteTasks.refusal.other": "ANet Inbox 拒绝了该请求（{reason}）。",
+ };
+diff --git a/packages/ui/src/anet-link/ui/ANetAnswerForm.tsx b/packages/ui/src/anet-link/ui/ANetAnswerForm.tsx
+index cb47306c..e9ad5095 100644
+--- a/packages/ui/src/anet-link/ui/ANetAnswerForm.tsx
++++ b/packages/ui/src/anet-link/ui/ANetAnswerForm.tsx
+@@ -333,7 +333,7 @@ export function ANetAnswerForm({
+   const scopeId = useId();
+   const deny = view.actions.find((action) => action.kind === "deny") ?? null;
+   const showTaskScope = offersTaskScope(ask, kind, { remoteControl });
+-  const composed = isComposedForm(kind) && !view.allowElsewhere;
++  const composed = isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly;
+ 
+   const send = (input: ANetAnswerInput, confirm: boolean, label: string) => {
+     if (confirm) {
+diff --git a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+index b04ff2d3..f76c30f9 100644
+--- a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
++++ b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+@@ -1,4 +1,4 @@
+-import { Monitor, Shield, ShieldAlert } from "lucide-react";
++import { Monitor, Shield, ShieldAlert, Users } from "lucide-react";
+ import { useEffect, useMemo, useRef } from "react";
+ import type { ANetInboxAsk } from "@/anet-link/contract.js";
+ import { Badge } from "@/components/ui/badge.js";
+@@ -97,7 +97,8 @@ export function ANetAskItem({
+   const contextOnly = view.phase === "open" && kind === "context";
+   const answerable =
+     view.phase === "open" &&
+-    (view.actions.length > 0 || (isComposedForm(kind) && !view.allowElsewhere));
++    (view.actions.length > 0 ||
++      (isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly));
+   return (
+     <div className="flex min-w-0 flex-col gap-2" data-phase={view.phase}>
+       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+@@ -142,6 +143,15 @@ export function ANetAskItem({
+           {intl.formatMessage({ id: "anetLink.approvals.allowElsewhere" })}
+         </p>
+       ) : null}
++      {view.lowRiskOnly ? (
++        <p
++          className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle"
++          data-testid="anet-ask-low-risk-only"
++        >
++          <Users className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
++          {intl.formatMessage({ id: "anetLink.approvals.peerLowRiskOnly" })}
++        </p>
++      ) : null}
+       {view.phase === "answering" || busy ? (
+         <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
+           <Spinner className="size-3.5" />
+@@ -152,7 +162,7 @@ export function ANetAskItem({
+           ask={ask}
+           kind={kind}
+           view={view}
+-          remoteControl={remoteControl}
++          remoteControl={remoteControl || view.peer}
+           onSubmit={(input) => onSubmit(ask, input)}
+           trailing={expiryText(ask.expires, nowSeconds)}
+         />
+@@ -190,6 +200,7 @@ export function ANetApprovalsSection({
+   controller,
+   canAllowHighRisk = true,
+   remoteControl = false,
++  peerInboxes,
+ }: {
+   asks: readonly ANetInboxAsk[] | null;
+   nowSeconds: number;
+@@ -198,6 +209,8 @@ export function ANetApprovalsSection({
+   canAllowHighRisk?: boolean;
+   /** 手机远控：不提供「本任务内允许」。 */
+   remoteControl?: boolean;
++  /** 另一个人的电脑（协作授权的上游）的 AID：其请求只能允许低风险的，且只一次。 */
++  peerInboxes?: ReadonlySet<string>;
+ }) {
+   const { intl } = useANetOneIntl();
+   const submit = useANetAnswerSubmit(controller);
+@@ -206,10 +219,13 @@ export function ANetApprovalsSection({
+       asks
+         ? sortAsksForDisplay(asks, nowSeconds).map((ask) => ({
+             ask,
+-            view: describeAsk(ask, nowSeconds, { canAllowHighRisk }),
++            view: describeAsk(ask, nowSeconds, {
++              canAllowHighRisk,
++              peer: ask.inbox !== "" && peerInboxes?.has(ask.inbox) === true,
++            }),
+           }))
+         : null,
+-    [asks, nowSeconds, canAllowHighRisk],
++    [asks, nowSeconds, canAllowHighRisk, peerInboxes],
+   );
+   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
+   // A notification's click for a request without a task: bring the request into view.
+diff --git a/packages/ui/src/anet-link/ui/ANetComputerName.tsx b/packages/ui/src/anet-link/ui/ANetComputerName.tsx
+new file mode 100644
+index 00000000..f5e34f6e
+--- /dev/null
++++ b/packages/ui/src/anet-link/ui/ANetComputerName.tsx
+@@ -0,0 +1,32 @@
++import { Monitor, Users } from "lucide-react";
++import type { ANetInboxComputerRef } from "@/anet-link/contract.js";
++import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++
++/**
++ * The name of another computer with its kind told by the icon and, for assistive technology, in
++ * words: the owner's own computer (Monitor) or another person's (Users).
++ */
++export function ANetComputerName({
++  computer,
++  className,
++}: {
++  computer: Pick<ANetInboxComputerRef, "name" | "peer">;
++  className?: string;
++}) {
++  const { intl } = useANetOneIntl();
++  const Icon = computer.peer ? Users : Monitor;
++  const kind = intl.formatMessage({
++    id: computer.peer ? "anetLink.computers.kind.peer" : "anetLink.computers.kind.own",
++  });
++  return (
++    <span
++      className={`inline-flex min-w-0 items-center gap-1.5 ${className ?? ""}`}
++      title={kind}
++      data-peer={computer.peer ? "true" : "false"}
++    >
++      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
++      <span className="truncate">{computer.name}</span>
++      <span className="sr-only">{` (${kind})`}</span>
++    </span>
++  );
++}
+diff --git a/packages/ui/src/anet-link/ui/ANetPage.tsx b/packages/ui/src/anet-link/ui/ANetPage.tsx
+index 721b4092..9bb1e897 100644
+--- a/packages/ui/src/anet-link/ui/ANetPage.tsx
++++ b/packages/ui/src/anet-link/ui/ANetPage.tsx
+@@ -1,3 +1,4 @@
++import { useMemo } from "react";
+ import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+@@ -64,6 +65,14 @@ export function ANetPage({
+     remoteControl,
+     remoteHighRiskApprovalRestricted: remoteHighRiskRestricted,
+   });
++  const upstreams = state.panel?.upstreams;
++  const peerInboxes = useMemo(
++    () =>
++      new Set(
++        (upstreams ?? []).filter((upstream) => upstream.peer).map((upstream) => upstream.aid),
++      ),
++    [upstreams],
++  );
+   const overview =
+     state.connection === "checking" ? (
+       <Card data-testid="anet-checking">
+@@ -86,6 +95,7 @@ export function ANetPage({
+           controller={controller}
+           canAllowHighRisk={canAllowHighRisk}
+           remoteControl={remoteControl}
++          peerInboxes={peerInboxes}
+         />
+         <ANetTasksSection
+           service={service}
+diff --git a/packages/ui/src/anet-link/ui/ANetRemoteNewTaskDialog.tsx b/packages/ui/src/anet-link/ui/ANetRemoteNewTaskDialog.tsx
+new file mode 100644
+index 00000000..eae5961d
+--- /dev/null
++++ b/packages/ui/src/anet-link/ui/ANetRemoteNewTaskDialog.tsx
+@@ -0,0 +1,194 @@
++import { useId, useState } from "react";
++import type { ANetInboxComputerRef } from "@/anet-link/contract.js";
++import { Button } from "@/components/ui/button.js";
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogFooter,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog.js";
++import { Input } from "@/components/ui/input.js";
++import { Label } from "@/components/ui/label.js";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select.js";
++import { Spinner } from "@/components/ui/spinner.js";
++import { Textarea } from "@/components/ui/textarea.js";
++import { toast } from "@/components/ui/toast.js";
++import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import type { ANetRemoteTasksController } from "@/anet-link/app/useANetRemoteTasks.js";
++import {
++  newRemoteTaskProblemsOf,
++  remoteTaskRefusalMessageId,
++} from "@/anet-link/domain/remoteTasks.js";
++
++/**
++ * A new task for the agents of another computer (specs/anet-inbox-link.md, "Tasks of other
++ * computers"): the computer, a thread (empty for that computer's default thread) and the text.
++ * ANet Inbox queues it for that computer; the task appears in the list once that computer reports
++ * it.
++ */
++export function ANetRemoteNewTaskDialog({
++  open,
++  onOpenChange,
++  computers,
++  initialComputer,
++  tasks,
++}: {
++  open: boolean;
++  onOpenChange: (open: boolean) => void;
++  computers: readonly ANetInboxComputerRef[];
++  initialComputer: string | null;
++  tasks: Pick<ANetRemoteTasksController, "submit">;
++}) {
++  const { intl } = useANetOneIntl();
++  const ids = useId();
++  // The parent mounts the dialog afresh for each opening (key), so the fields start empty.
++  const [computer, setComputer] = useState<string>(
++    () => initialComputer ?? computers[0]?.aid ?? "",
++  );
++  const [thread, setThread] = useState("");
++  const [text, setText] = useState("");
++  const [sending, setSending] = useState(false);
++
++  const target = computers.find((entry) => entry.aid === computer) ?? null;
++  const problems = newRemoteTaskProblemsOf({ thread, text });
++  const threadInvalid = problems.includes("thread");
++
++  const submit = async () => {
++    if (!target || problems.length > 0) return;
++    setSending(true);
++    try {
++      const outcome = await tasks.submit(target.aid, thread.trim(), text.trim());
++      if (outcome.kind === "failed") {
++        toast(intl.formatMessage({ id: "anetLink.tasks.action.failed" }));
++        return;
++      }
++      if (outcome.kind !== "done") return;
++      if (outcome.result.outcome === "refused") {
++        toast(
++          intl.formatMessage(
++            { id: remoteTaskRefusalMessageId(outcome.result.reason) },
++            { reason: outcome.result.reason ?? "unknown" },
++          ),
++        );
++        return;
++      }
++      toast(
++        intl.formatMessage({ id: "anetLink.remoteTasks.newTask.sent" }, { computer: target.name }),
++      );
++      onOpenChange(false);
++    } finally {
++      setSending(false);
++    }
++  };
++
++  return (
++    <Dialog open={open} onOpenChange={onOpenChange}>
++      <DialogContent className="sm:max-w-lg" data-testid="anet-remote-new-task">
++        <DialogHeader>
++          <DialogTitle>
++            {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.title" })}
++          </DialogTitle>
++          <DialogDescription>
++            {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.description" })}
++          </DialogDescription>
++        </DialogHeader>
++        <div className="flex flex-col gap-4">
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-computer`}>
++              {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.computer" })}
++            </Label>
++            <Select value={computer} onValueChange={setComputer}>
++              <SelectTrigger
++                id={`${ids}-computer`}
++                className="w-full min-w-0 justify-between"
++                data-testid="anet-remote-new-task-computer"
++              >
++                <SelectValue />
++              </SelectTrigger>
++              <SelectContent>
++                {computers.map((entry) => (
++                  <SelectItem key={entry.aid} value={entry.aid}>
++                    {entry.name}
++                  </SelectItem>
++                ))}
++              </SelectContent>
++            </Select>
++            {target?.peer ? (
++              <p className="text-ui-sm text-foreground-subtle">
++                {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.peerNote" })}
++              </p>
++            ) : null}
++          </div>
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-thread`}>
++              {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.thread" })}
++            </Label>
++            <Input
++              id={`${ids}-thread`}
++              value={thread}
++              maxLength={64}
++              spellCheck={false}
++              autoComplete="off"
++              aria-invalid={threadInvalid}
++              aria-describedby={`${ids}-thread-hint`}
++              onChange={(event) => setThread(event.target.value)}
++              data-testid="anet-remote-new-task-thread"
++            />
++            <p
++              id={`${ids}-thread-hint`}
++              className={`text-ui-sm ${threadInvalid ? "text-foreground" : "text-foreground-subtle"}`}
++            >
++              {intl.formatMessage({
++                id: threadInvalid
++                  ? "anetLink.remoteTasks.newTask.threadInvalid"
++                  : "anetLink.remoteTasks.newTask.threadHint",
++              })}
++            </p>
++          </div>
++          <div className="flex flex-col gap-1.5">
++            <Label htmlFor={`${ids}-text`}>
++              {intl.formatMessage({ id: "anetLink.remoteTasks.newTask.text" })}
++            </Label>
++            <Textarea
++              id={`${ids}-text`}
++              value={text}
++              rows={4}
++              className="min-h-24 resize-y"
++              onChange={(event) => setText(event.target.value)}
++              onKeyDown={(event) => {
++                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
++                  event.preventDefault();
++                  void submit();
++                }
++              }}
++              data-testid="anet-remote-new-task-text"
++            />
++          </div>
++        </div>
++        <DialogFooter>
++          <Button
++            type="button"
++            disabled={sending || target === null || problems.length > 0}
++            onClick={() => void submit()}
++            data-testid="anet-remote-new-task-submit"
++          >
++            {sending ? <Spinner className="size-4" /> : null}
++            {intl.formatMessage({
++              id: sending
++                ? "anetLink.remoteTasks.newTask.sending"
++                : "anetLink.remoteTasks.newTask.submit",
++            })}
++          </Button>
++        </DialogFooter>
++      </DialogContent>
++    </Dialog>
++  );
++}
+diff --git a/packages/ui/src/anet-link/ui/ANetRemoteTaskDetailDialog.tsx b/packages/ui/src/anet-link/ui/ANetRemoteTaskDetailDialog.tsx
+new file mode 100644
+index 00000000..5f7b0638
+--- /dev/null
++++ b/packages/ui/src/anet-link/ui/ANetRemoteTaskDetailDialog.tsx
+@@ -0,0 +1,449 @@
++import { CornerDownRight, RefreshCw, Send } from "lucide-react";
++import { useState } from "react";
++import type { ANetInboxComputerRef, ANetInboxRemoteTask } from "@/anet-link/contract.js";
++import {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog.js";
++import { Button } from "@/components/ui/button.js";
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog.js";
++import { Spinner } from "@/components/ui/spinner.js";
++import { Textarea } from "@/components/ui/textarea.js";
++import { toast } from "@/components/ui/toast.js";
++import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
++import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
++import type { ANetRemoteTasksController } from "@/anet-link/app/useANetRemoteTasks.js";
++import { describeAsk } from "@/anet-link/domain/asks.js";
++import {
++  remoteAskOutcomeOf,
++  remoteTaskRefusalMessageId,
++  remoteTaskTimelineOf,
++  sentStateMessageId,
++  type ANetRemoteTimelineEntry,
++} from "@/anet-link/domain/remoteTasks.js";
++import { isTaskEnded, isTaskMessageValid, taskAppOf } from "@/anet-link/domain/tasks.js";
++import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
++import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
++import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
++
++function refusalText(intl: IntlInstance, reason: string | null): string {
++  return intl.formatMessage(
++    { id: remoteTaskRefusalMessageId(reason) },
++    { reason: reason ?? "unknown" },
++  );
++}
++
++function closedAskText(
++  entry: Extract<ANetRemoteTimelineEntry, { kind: "ask" }>,
++  computer: ANetInboxComputerRef,
++  nowSeconds: number,
++  intl: IntlInstance,
++): string | null {
++  const outcome = remoteAskOutcomeOf(entry.ask, nowSeconds);
++  switch (outcome.kind) {
++    case "open":
++      return null;
++    case "answering":
++      return intl.formatMessage(
++        { id: "anetLink.remoteTasks.ask.answering" },
++        { computer: computer.name },
++      );
++    case "answered":
++      return intl.formatMessage(
++        { id: "anetLink.remoteTasks.ask.answered" },
++        { computer: computer.name },
++      );
++    case "expired":
++      return intl.formatMessage({ id: "anetLink.remoteTasks.ask.expired" });
++    case "refused":
++      return intl.formatMessage(
++        { id: "anetLink.remoteTasks.ask.refused" },
++        { computer: computer.name },
++      );
++    case "closed":
++      return outcome.by
++        ? intl.formatMessage({ id: "anetLink.remoteTasks.ask.closedBy" }, { device: outcome.by })
++        : intl.formatMessage({ id: "anetLink.remoteTasks.ask.closed" });
++  }
++}
++
++function TimelineEntry({
++  entry,
++  computer,
++  nowSeconds,
++  inbox,
++  remoteControl,
++  canAllowHighRisk,
++  onAnswered,
++}: {
++  entry: ANetRemoteTimelineEntry;
++  computer: ANetInboxComputerRef;
++  nowSeconds: number;
++  inbox: Pick<ANetInboxController, "answer" | "answering">;
++  remoteControl: boolean;
++  canAllowHighRisk: boolean;
++  onAnswered: () => void;
++}) {
++  const { intl } = useANetOneIntl();
++  const relative = useRelativeTime();
++  const submit = useANetAnswerSubmit(inbox);
++  const time = (
++    <span className="shrink-0 text-ui-xs text-foreground-subtle">
++      {relative(entry.at, nowSeconds)}
++    </span>
++  );
++  if (entry.kind === "ask") {
++    const closed = closedAskText(entry, computer, nowSeconds, intl);
++    if (closed === null) {
++      return (
++        <li className="rounded-lg border border-border px-3 py-3" data-testid="anet-task-ask">
++          <ANetAskItem
++            ask={entry.ask}
++            view={describeAsk(entry.ask, nowSeconds, { canAllowHighRisk, peer: computer.peer })}
++            nowSeconds={nowSeconds}
++            busy={inbox.answering.has(entry.ask.id)}
++            remoteControl={remoteControl}
++            showSource={false}
++            onSubmit={(target, input) =>
++              void submit(target, input).then((answered) => answered && onAnswered())
++            }
++          />
++        </li>
++      );
++    }
++    return (
++      <li className="flex min-w-0 flex-col gap-1" data-testid="anet-task-ask" data-open="false">
++        <span className="flex min-w-0 items-start justify-between gap-3">
++          <span className="min-w-0 text-ui-base break-words text-foreground">{entry.ask.text}</span>
++          {time}
++        </span>
++        <span className="flex items-center gap-1.5 text-ui-sm text-foreground-subtle">
++          <CornerDownRight className="size-3.5 shrink-0" aria-hidden="true" />
++          {closed}
++        </span>
++      </li>
++    );
++  }
++  if (entry.kind === "owner" || entry.kind === "sent") {
++    const sent = entry.kind === "sent" ? entry.sent : null;
++    const text =
++      sent?.kind === "cancel"
++        ? intl.formatMessage({ id: "anetLink.remoteTasks.sent.cancel" })
++        : entry.kind === "sent"
++          ? entry.sent.text
++          : entry.text;
++    return (
++      <li
++        className="flex min-w-0 flex-col items-end gap-1"
++        data-testid="anet-task-owner-message"
++        data-state={sent?.state ?? "elsewhere"}
++      >
++        <span className="max-w-[85%] rounded-lg bg-surface px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
++          {text}
++        </span>
++        <span className="flex flex-wrap items-center justify-end gap-2 text-ui-xs text-foreground-subtle">
++          {sent
++            ? intl.formatMessage({ id: sentStateMessageId(sent) }, { computer: computer.name })
++            : intl.formatMessage({ id: "anetLink.remoteTasks.ownerElsewhere" })}
++          {sent?.state === "refused" && sent.reason ? refusalText(intl, sent.reason) : null}
++          {relative(entry.at, nowSeconds)}
++        </span>
++      </li>
++    );
++  }
++  return (
++    <li
++      className="flex min-w-0 items-start justify-between gap-3"
++      data-testid="anet-task-agent-message"
++    >
++      <span className="min-w-0 text-ui-base break-words whitespace-pre-wrap text-foreground">
++        {entry.messageKind === "result" && entry.state
++          ? `${intl.formatMessage({ id: `anetLink.tasks.result.${entry.state === "done" || entry.state === "failed" ? entry.state : "cancelled"}` })} `
++          : null}
++        {entry.text}
++      </span>
++      {time}
++    </li>
++  );
++}
++
++/**
++ * The detail of a task of another computer (specs/anet-inbox-link.md, "Tasks of other
++ * computers"): the copy that ANet Inbox keeps of its conversation, read again from that computer
++ * when the dialog opens and on request; its requests with their answer forms (the answer goes to
++ * that computer, whose ANet Inbox decides); the owner's messages with their delivery; cancel.
++ */
++export function ANetRemoteTaskDetailDialog({
++  tasks,
++  summary,
++  nowSeconds,
++  inbox,
++  remoteControl,
++  canAllowHighRisk,
++}: {
++  tasks: ANetRemoteTasksController;
++  summary: ANetInboxRemoteTask | null;
++  nowSeconds: number;
++  inbox: Pick<ANetInboxController, "answer" | "answering">;
++  remoteControl: boolean;
++  canAllowHighRisk: boolean;
++}) {
++  const { intl } = useANetOneIntl();
++  const [draft, setDraft] = useState("");
++  const [sending, setSending] = useState(false);
++  const [confirmCancel, setConfirmCancel] = useState(false);
++  const selected = tasks.selected;
++  const detail = selected?.detail ?? null;
++  const task = detail?.task ?? summary;
++  const computer =
++    task?.computer ??
++    (selected
++      ? (tasks.state.computers.find((entry) => entry.aid === selected.computer) ?? {
++          aid: selected.computer,
++          name: selected.computer,
++          peer: false,
++        })
++      : null);
++  const ended = task ? isTaskEnded(task) : false;
++  const timeline = detail ? remoteTaskTimelineOf(detail) : [];
++
++  const close = () => {
++    tasks.close();
++    setDraft("");
++  };
++
++  const report = (
++    outcome: Awaited<ReturnType<ANetRemoteTasksController["sendMessage"]>>,
++    queuedId: string,
++  ): boolean => {
++    if (outcome.kind === "failed") {
++      toast(intl.formatMessage({ id: "anetLink.tasks.action.failed" }));
++      return false;
++    }
++    if (outcome.kind !== "done") return false;
++    if (outcome.result.outcome === "refused") {
++      toast(refusalText(intl, outcome.result.reason));
++      return false;
++    }
++    toast(intl.formatMessage({ id: queuedId }, { computer: computer?.name ?? "" }));
++    return true;
++  };
++
++  const send = async () => {
++    if (!task || !computer || !isTaskMessageValid(draft)) return;
++    setSending(true);
++    try {
++      const outcome = await tasks.sendMessage(computer.aid, task.id, draft.trim());
++      if (report(outcome, "anetLink.remoteTasks.message.queued")) setDraft("");
++    } finally {
++      setSending(false);
++    }
++  };
++
++  const cancel = async () => {
++    if (!task || !computer) return;
++    report(await tasks.cancel(computer.aid, task.id), "anetLink.remoteTasks.cancel.queued");
++  };
++
++  return (
++    <Dialog open={selected !== null} onOpenChange={(open) => !open && close()}>
++      <DialogContent
++        className="flex max-h-[85vh] flex-col gap-4 sm:max-w-2xl"
++        data-testid="anet-remote-task-detail"
++      >
++        <DialogHeader>
++          <DialogTitle className="break-words">
++            {task?.title ?? intl.formatMessage({ id: "anetLink.tasks.loading" })}
++          </DialogTitle>
++          <DialogDescription asChild>
++            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-sm text-foreground-subtle">
++              {computer ? <ANetComputerName computer={computer} /> : null}
++              {task ? (
++                <>
++                  <span>
++                    {task.agent ??
++                      intl.formatMessage({ id: `anetLink.tasks.app.${taskAppOf(task)}` })}
++                  </span>
++                  <ANetTaskStatusLabel task={task} />
++                </>
++              ) : null}
++            </div>
++          </DialogDescription>
++        </DialogHeader>
++        {selected && computer ? (
++          <div
++            className="flex flex-wrap items-center justify-between gap-2 text-ui-sm text-foreground-subtle"
++            data-testid="anet-remote-task-reading"
++          >
++            <span className="flex min-w-0 items-center gap-2">
++              {selected.reading ? <Spinner className="size-3.5 shrink-0" /> : null}
++              {selected.reading
++                ? intl.formatMessage(
++                    { id: "anetLink.remoteTasks.detail.reading" },
++                    { computer: computer.name },
++                  )
++                : selected.readFailure
++                  ? `${refusalText(intl, selected.readFailure)} ${intl.formatMessage({
++                      id: detail
++                        ? "anetLink.remoteTasks.detail.copyShown"
++                        : "anetLink.remoteTasks.detail.noCopy",
++                    })}`
++                  : null}
++            </span>
++            <Button
++              type="button"
++              variant="ghost"
++              size="sm"
++              disabled={selected.reading}
++              onClick={() => void tasks.readFromComputer()}
++              data-testid="anet-remote-task-read-again"
++            >
++              <RefreshCw className="size-3.5" aria-hidden="true" />
++              {intl.formatMessage(
++                { id: "anetLink.remoteTasks.detail.readAgain" },
++                { computer: computer.name },
++              )}
++            </Button>
++          </div>
++        ) : null}
++        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
++          {selected && !detail ? (
++            selected.reason && !selected.reading ? (
++              <p className="text-ui-base text-foreground-subtle">
++                {intl.formatMessage({
++                  id:
++                    selected.reason === "offline"
++                      ? "anetLink.tasks.detail.offline"
++                      : "anetLink.remoteTasks.detail.missing",
++                })}
++              </p>
++            ) : (
++              <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
++                <Spinner className="size-3.5" />
++                {intl.formatMessage({ id: "anetLink.tasks.loading" })}
++              </div>
++            )
++          ) : timeline.length === 0 ? (
++            <p className="text-ui-base text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.tasks.detail.empty" })}
++            </p>
++          ) : (
++            <ul className="flex flex-col gap-3" data-testid="anet-task-timeline">
++              {computer
++                ? timeline.map((entry) => (
++                    <TimelineEntry
++                      key={entry.key}
++                      entry={entry}
++                      computer={computer}
++                      nowSeconds={nowSeconds}
++                      inbox={inbox}
++                      remoteControl={remoteControl}
++                      canAllowHighRisk={canAllowHighRisk}
++                      onAnswered={() => void tasks.refresh()}
++                    />
++                  ))
++                : null}
++              {task?.result ? (
++                <li className="rounded-lg border border-border px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
++                  {task.result}
++                </li>
++              ) : null}
++            </ul>
++          )}
++        </div>
++        {task && computer ? (
++          <div className="flex flex-col gap-3 border-t border-border pt-3">
++            <div className="flex items-end gap-2">
++              <Textarea
++                value={draft}
++                rows={2}
++                className="min-h-16 flex-1 resize-y"
++                aria-label={intl.formatMessage({ id: "anetLink.tasks.message.label" })}
++                placeholder={intl.formatMessage({
++                  id: ended
++                    ? "anetLink.tasks.message.placeholderEnded"
++                    : "anetLink.tasks.message.placeholder",
++                })}
++                onChange={(event) => setDraft(event.target.value)}
++                onKeyDown={(event) => {
++                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
++                    event.preventDefault();
++                    void send();
++                  }
++                }}
++                data-testid="anet-task-message"
++              />
++              <Button
++                type="button"
++                size="icon"
++                disabled={sending || !isTaskMessageValid(draft)}
++                aria-label={intl.formatMessage({ id: "anetLink.tasks.message.send" })}
++                onClick={() => void send()}
++                data-testid="anet-task-send"
++              >
++                {sending ? (
++                  <Spinner className="size-4" />
++                ) : (
++                  <Send className="size-4" aria-hidden="true" />
++                )}
++              </Button>
++            </div>
++            {!ended ? (
++              <div className="flex flex-wrap items-center justify-end gap-2">
++                <Button
++                  type="button"
++                  variant="outline"
++                  onClick={() => setConfirmCancel(true)}
++                  data-testid="anet-task-cancel"
++                >
++                  {intl.formatMessage({ id: "anetLink.tasks.cancel" })}
++                </Button>
++              </div>
++            ) : null}
++          </div>
++        ) : null}
++        <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
++          <AlertDialogContent data-testid="anet-task-cancel-confirm">
++            <AlertDialogHeader>
++              <AlertDialogTitle>
++                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.title" })}
++              </AlertDialogTitle>
++              <AlertDialogDescription>
++                {intl.formatMessage(
++                  { id: "anetLink.remoteTasks.cancelConfirm.description" },
++                  { computer: computer?.name ?? "" },
++                )}
++              </AlertDialogDescription>
++            </AlertDialogHeader>
++            <AlertDialogFooter>
++              <AlertDialogCancel>
++                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.keep" })}
++              </AlertDialogCancel>
++              <AlertDialogAction
++                onClick={() => {
++                  setConfirmCancel(false);
++                  void cancel();
++                }}
++                data-testid="anet-task-cancel-confirm-action"
++              >
++                {intl.formatMessage({ id: "anetLink.tasks.cancelConfirm.action" })}
++              </AlertDialogAction>
++            </AlertDialogFooter>
++          </AlertDialogContent>
++        </AlertDialog>
++      </DialogContent>
++    </Dialog>
++  );
++}
+diff --git a/packages/ui/src/anet-link/ui/ANetTasksSection.tsx b/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
+index b2777b20..3a561a49 100644
+--- a/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
++++ b/packages/ui/src/anet-link/ui/ANetTasksSection.tsx
+@@ -1,26 +1,50 @@
+-import { useEffect } from "react";
++import { Plus } from "lucide-react";
++import { useEffect, useMemo, useState } from "react";
+ import type {
++  ANetInboxComputerRef,
+   ANetInboxSessionRef,
+   ANetInboxTask,
+   IANetInboxService,
+ } from "@/anet-link/contract.js";
+ import { Badge } from "@/components/ui/badge.js";
++import { Button } from "@/components/ui/button.js";
+ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select.js";
+ import { Spinner } from "@/components/ui/spinner.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
++import { useANetRemoteTasks } from "@/anet-link/app/useANetRemoteTasks.js";
+ import { useANetTasks } from "@/anet-link/app/useANetTasks.js";
+ import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
++import {
++  ANET_TASKS_ALL_COMPUTERS,
++  ANET_TASKS_THIS_COMPUTER,
++  normalizeComputerFilter,
++  remoteTaskKey,
++  taskRowsOf,
++} from "@/anet-link/domain/remoteTasks.js";
+ import { taskAppOf, taskProgressOf, taskStatusOf } from "@/anet-link/domain/tasks.js";
++import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
++import { ANetRemoteNewTaskDialog } from "@/anet-link/ui/ANetRemoteNewTaskDialog.js";
++import { ANetRemoteTaskDetailDialog } from "@/anet-link/ui/ANetRemoteTaskDetailDialog.js";
+ import { ANetTaskDetailDialog } from "@/anet-link/ui/ANetTaskDetailDialog.js";
+ import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
+ 
+ function TaskRow({
+   task,
++  computer,
+   nowSeconds,
+   onOpen,
+ }: {
+   task: ANetInboxTask;
++  /** The other computer the task runs on; null for this computer. */
++  computer: ANetInboxComputerRef | null;
+   nowSeconds: number;
+   onOpen: () => void;
+ }) {
+@@ -36,6 +60,7 @@ function TaskRow({
+         onClick={onOpen}
+         data-testid="anet-task"
+         data-status={taskStatusOf(task)}
++        data-computer={computer?.aid ?? "this"}
+       >
+         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+           <span className="min-w-0 flex-1 truncate text-ui-base font-medium text-foreground">
+@@ -44,6 +69,7 @@ function TaskRow({
+           <ANetTaskStatusLabel task={task} />
+         </span>
+         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ui-sm text-foreground-subtle">
++          {computer ? <ANetComputerName computer={computer} className="max-w-[40%]" /> : null}
+           <span className="truncate">
+             {task.agent ?? intl.formatMessage({ id: `anetLink.tasks.app.${app}` })}
+           </span>
+@@ -63,10 +89,49 @@ function TaskRow({
+   );
+ }
+ 
++/** The computer filter: all computers, this computer, or one other computer. */
++function ComputerFilter({
++  value,
++  onChange,
++  computers,
++}: {
++  value: string;
++  onChange: (value: string) => void;
++  computers: readonly ANetInboxComputerRef[];
++}) {
++  const { intl } = useANetOneIntl();
++  return (
++    <Select value={value} onValueChange={onChange}>
++      <SelectTrigger
++        className="w-full min-w-0 justify-between sm:w-56"
++        aria-label={intl.formatMessage({ id: "anetLink.remoteTasks.filter.label" })}
++        data-testid="anet-tasks-computer-filter"
++      >
++        <SelectValue />
++      </SelectTrigger>
++      <SelectContent>
++        <SelectItem value={ANET_TASKS_ALL_COMPUTERS}>
++          {intl.formatMessage({ id: "anetLink.remoteTasks.filter.all" })}
++        </SelectItem>
++        <SelectItem value={ANET_TASKS_THIS_COMPUTER}>
++          {intl.formatMessage({ id: "anetLink.remoteTasks.filter.this" })}
++        </SelectItem>
++        {computers.map((computer) => (
++          <SelectItem key={computer.aid} value={computer.aid}>
++            {computer.name}
++          </SelectItem>
++        ))}
++      </SelectContent>
++    </Select>
++  );
++}
++
+ /**
+- * Tasks of every agent on this computer (specs/anet-inbox-link.md, "Tasks section"): open tasks
+- * first (those waiting for the owner on top), then recently ended ones. Opening a task shows its
+- * conversation, its requests with their answer forms, and the owner's actions.
++ * Tasks of every agent on this computer and on the other computers it has joined
++ * (specs/anet-inbox-link.md, "Tasks section" and "Tasks of other computers"): open tasks first
++ * (those waiting for the owner on top), then recently ended ones, with a filter by computer.
++ * Opening a task shows its conversation, its requests with their answer forms, and the owner's
++ * actions; a task of another computer shows ANet Inbox's copy, read again from that computer.
+  */
+ export function ANetTasksSection({
+   service,
+@@ -87,7 +152,15 @@ export function ANetTasksSection({
+ }) {
+   const { intl } = useANetOneIntl();
+   const tasks = useANetTasks(service, active);
++  const remote = useANetRemoteTasks(service, active);
+   const { supported, tasks: list } = tasks.state;
++  const computers = remote.state.computers;
++  const [chosenFilter, setFilter] = useState<string>(ANET_TASKS_ALL_COMPUTERS);
++  const filter = normalizeComputerFilter(chosenFilter, computers);
++  const [newTask, setNewTask] = useState<{ open: boolean; generation: number }>({
++    open: false,
++    generation: 0,
++  });
+   // A notification's click: the request belongs to a task, whose detail shows it with its form.
+   const [focus, clearFocus] = useANetPageFocus();
+   const { open } = tasks;
+@@ -96,7 +169,14 @@ export function ANetTasksSection({
+     open(focus.taskId);
+     clearFocus();
+   }, [active, clearFocus, focus, open, supported]);
+-  const waiting = list?.filter((task) => taskStatusOf(task) === "waiting").length ?? 0;
++  const remoteTasks = remote.state.tasks;
++  const rows = useMemo(
++    () => (list === null ? null : taskRowsOf(list, remoteTasks ?? [], filter)),
++    [filter, list, remoteTasks],
++  );
++  const waiting = rows?.filter((row) => taskStatusOf(row.task) === "waiting").length ?? 0;
++  const hasComputers = remote.state.supported === true && computers.length > 0;
++  const selectedRemote = remote.selected;
+   if (supported === false) {
+     return (
+       <Card data-testid="anet-tasks" data-supported="false">
+@@ -110,7 +190,7 @@ export function ANetTasksSection({
+     );
+   }
+   return (
+-    <Card data-testid="anet-tasks">
++    <Card data-testid="anet-tasks" data-remote={String(remote.state.supported)}>
+       <CardHeader>
+         <CardTitle className="flex items-center gap-2">
+           {intl.formatMessage({ id: "anetLink.tasks.title" })}
+@@ -123,29 +203,58 @@ export function ANetTasksSection({
+         <CardDescription>
+           {intl.formatMessage({ id: "anetLink.tasks.description" })}
+         </CardDescription>
++        {hasComputers ? (
++          <div className="flex flex-wrap items-center gap-2 pt-2">
++            <ComputerFilter value={filter} onChange={setFilter} computers={computers} />
++            <Button
++              type="button"
++              variant="outline"
++              onClick={() =>
++                setNewTask((current) => ({ open: true, generation: current.generation + 1 }))
++              }
++              data-testid="anet-tasks-new-remote"
++            >
++              <Plus className="size-4" aria-hidden="true" />
++              {intl.formatMessage({ id: "anetLink.remoteTasks.newTask" })}
++            </Button>
++          </div>
++        ) : null}
+       </CardHeader>
+-      <CardContent>
+-        {list === null ? (
++      <CardContent className="flex flex-col gap-3">
++        {rows === null ? (
+           <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
+             <Spinner className="size-3.5" />
+             {intl.formatMessage({ id: "anetLink.tasks.loading" })}
+           </div>
+-        ) : list.length === 0 ? (
++        ) : rows.length === 0 ? (
+           <p className="text-ui-base text-foreground-subtle">
+             {intl.formatMessage({ id: "anetLink.tasks.empty" })}
+           </p>
+         ) : (
+           <ul className="-mx-2 flex flex-col">
+-            {list.map((task) => (
++            {rows.map((row) => (
+               <TaskRow
+-                key={task.id}
+-                task={task}
++                key={row.key}
++                task={row.task}
++                computer={row.computer}
+                 nowSeconds={nowSeconds}
+-                onOpen={() => tasks.open(task.id)}
++                onOpen={() =>
++                  row.computer
++                    ? remote.open(row.computer.aid, row.task.id)
++                    : tasks.open(row.task.id)
++                }
+               />
+             ))}
+           </ul>
+         )}
++        {remote.state.supported === false ? (
++          <p
++            className="text-ui-sm text-foreground-subtle"
++            data-testid="anet-tasks-remote-unsupported"
++          >
++            {intl.formatMessage({ id: "anetLink.remoteTasks.unsupported" })}
++          </p>
++        ) : null}
+       </CardContent>
+       <ANetTaskDetailDialog
+         tasks={tasks}
+@@ -156,6 +265,34 @@ export function ANetTasksSection({
+         canAllowHighRisk={canAllowHighRisk}
+         {...(onOpenSession ? { onOpenSession } : {})}
+       />
++      <ANetRemoteTaskDetailDialog
++        tasks={remote}
++        summary={
++          selectedRemote
++            ? (remoteTasks?.find(
++                (task) => remoteTaskKey(task) === `${selectedRemote.computer}:${selectedRemote.id}`,
++              ) ?? null)
++            : null
++        }
++        nowSeconds={nowSeconds}
++        inbox={inbox}
++        remoteControl={remoteControl}
++        canAllowHighRisk={canAllowHighRisk}
++      />
++      {hasComputers ? (
++        <ANetRemoteNewTaskDialog
++          key={newTask.generation}
++          open={newTask.open}
++          onOpenChange={(open) => setNewTask((current) => ({ ...current, open }))}
++          computers={computers}
++          initialComputer={
++            filter !== ANET_TASKS_ALL_COMPUTERS && filter !== ANET_TASKS_THIS_COMPUTER
++              ? filter
++              : null
++          }
++          tasks={remote}
++        />
++      ) : null}
+     </Card>
+   );
+ }
+diff --git a/packages/ui/test/anetLink.test.ts b/packages/ui/test/anetLink.test.ts
+index 7aabd9e5..07061b0a 100644
+--- a/packages/ui/test/anetLink.test.ts
++++ b/packages/ui/test/anetLink.test.ts
+@@ -217,6 +217,8 @@ describe("pending approvals", () => {
+       ],
+       outcome: null,
+       allowElsewhere: false,
++      lowRiskOnly: false,
++      peer: false,
+     });
+   });
+ 
+@@ -313,7 +315,7 @@ describe("pending approvals", () => {
+ });
+ 
+ describe("conversations", () => {
+-  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office" };
++  const upstream = { aid: "up.agentnetwork.org.cn", name: "Office", peer: false };
+ 
+   it("groups local messages by thread and adds one conversation per upstream Inbox", () => {
+     const conversations = buildConversations({
+diff --git a/packages/ui/test/anetLinkRemote.test.ts b/packages/ui/test/anetLinkRemote.test.ts
+index 2a8a3f1d..582c5e72 100644
+--- a/packages/ui/test/anetLinkRemote.test.ts
++++ b/packages/ui/test/anetLinkRemote.test.ts
+@@ -1,5 +1,25 @@
+ import { describe, expect, it } from "vitest";
+-import type { ANetInboxComputer } from "@anet-one/services";
++import type {
++  ANetInboxAsk,
++  ANetInboxComputer,
++  ANetInboxRemoteTask,
++  ANetInboxRemoteTaskDetail,
++  ANetInboxTask,
++} from "@anet-one/services";
++import { describeAsk } from "@/anet-link/domain/asks.js";
++import {
++  ANET_TASKS_ALL_COMPUTERS,
++  ANET_TASKS_THIS_COMPUTER,
++  newRemoteTaskProblemsOf,
++  normalizeComputerFilter,
++  remoteAskOutcomeOf,
++  remoteTaskKey,
++  remoteTaskRefusalMessageId,
++  remoteTaskTimelineOf,
++  sentStateMessageId,
++  taskRowsOf,
++} from "@/anet-link/domain/remoteTasks.js";
++import { taskStatusOf } from "@/anet-link/domain/tasks.js";
+ import {
+   ANET_INBOX_DOWNLOAD_COMMANDS,
+   ANET_INBOX_PAIR_COMMAND,
+@@ -132,6 +152,240 @@ describe("the list of computers", () => {
+   });
+ });
+ 
++const SERVER = { aid: SERVER_AID, name: "Build server", peer: false };
++const ALICE = { aid: aidOf("alice"), name: "Alice's server", peer: true };
++
++function task(overrides: Partial<ANetInboxTask> = {}): ANetInboxTask {
++  return {
++    id: "t-1",
++    thread: "claude:anet-card",
++    title: "Run the firmware tests",
++    text: null,
++    state: "claimed",
++    app: "claude-code",
++    agent: "Claude Code",
++    from: null,
++    after: null,
++    created: NOW - 600,
++    updated: NOW - 60,
++    progress: null,
++    result: null,
++    waiting: [],
++    held: 0,
++    session: null,
++    ...overrides,
++  };
++}
++
++function remoteTask(overrides: Partial<ANetInboxRemoteTask> = {}): ANetInboxRemoteTask {
++  return { ...task({ state: "running" }), computer: SERVER, host: "Build server", ...overrides };
++}
++
++function ask(overrides: Partial<ANetInboxAsk> = {}): ANetInboxAsk {
++  return {
++    id: "a-1",
++    inbox: SERVER_AID,
++    inboxName: "Build server",
++    state: "waiting",
++    received: NOW - 30,
++    text: "Flash the board?",
++    title: null,
++    agent: "Claude Code",
++    thread: "claude:anet-card",
++    type: "approval",
++    risk: 0,
++    highRisk: false,
++    category: null,
++    expires: NOW + 600,
++    options: ["Allow", "Deny"],
++    deny: 1,
++    reason: null,
++    detail: null,
++    preview: null,
++    verdict: null,
++    scopes: ["once", "task"],
++    form: null,
++    free: 0,
++    multi: null,
++    questions: [],
++    taskId: "t-1",
++    src: null,
++    ...overrides,
++  };
++}
++
++describe("tasks of other computers", () => {
++  it("reads the mirror's states as this computer's", () => {
++    expect(taskStatusOf(remoteTask({ state: "queued" }))).toBe("queued");
++    expect(taskStatusOf(remoteTask({ state: "running" }))).toBe("running");
++    // Waiting with no request left open is running.
++    expect(taskStatusOf(remoteTask({ state: "waiting", waiting: [] }))).toBe("running");
++    expect(taskStatusOf(remoteTask({ state: "waiting", waiting: ["a-1"] }))).toBe("waiting");
++    expect(taskStatusOf(task({ state: "open" }))).toBe("queued");
++  });
++
++  it("merges this computer's tasks with others', filtered by computer", () => {
++    const local = [task({ id: "t-local", updated: NOW - 10 })];
++    const remote = [
++      remoteTask({ id: "t-1", waiting: ["a-1"], state: "waiting", updated: NOW - 300 }),
++      remoteTask({ id: "t-1", computer: ALICE, updated: NOW - 5 }),
++    ];
++    const keys = (filter: string) => taskRowsOf(local, remote, filter).map((row) => row.key);
++    // Waiting first, then by recency; the same id on two computers stays two rows.
++    expect(keys(ANET_TASKS_ALL_COMPUTERS)).toEqual([
++      `${SERVER_AID}:t-1`,
++      `${ALICE.aid}:t-1`,
++      "this:t-local",
++    ]);
++    expect(keys(ANET_TASKS_THIS_COMPUTER)).toEqual(["this:t-local"]);
++    expect(keys(ALICE.aid)).toEqual([`${ALICE.aid}:t-1`]);
++    expect(taskRowsOf(local, remote, SERVER_AID)[0]?.computer).toEqual(SERVER);
++    expect(remoteTaskKey(remote[1]!)).toBe(`${ALICE.aid}:t-1`);
++    // A computer that was removed no longer filters the list.
++    expect(normalizeComputerFilter(ALICE.aid, [SERVER])).toBe(ANET_TASKS_ALL_COMPUTERS);
++    expect(normalizeComputerFilter(SERVER_AID, [SERVER])).toBe(SERVER_AID);
++    expect(normalizeComputerFilter(ANET_TASKS_THIS_COMPUTER, [])).toBe(ANET_TASKS_THIS_COMPUTER);
++  });
++
++  it("tells a request's outcome as the mirror records it", () => {
++    expect(remoteAskOutcomeOf(ask(), NOW)).toEqual({ kind: "open" });
++    expect(remoteAskOutcomeOf(ask({ expires: NOW - 1 }), NOW)).toEqual({ kind: "expired" });
++    expect(remoteAskOutcomeOf(ask({ state: "answering" }), NOW)).toEqual({ kind: "answering" });
++    expect(remoteAskOutcomeOf(ask({ state: "answered" }), NOW)).toEqual({ kind: "answered" });
++    expect(
++      remoteAskOutcomeOf(
++        ask({
++          state: "closed",
++          verdict: { accepted: null, reason: "closed", by: "Phone", choice: null, error: null },
++        }),
++        NOW,
++      ),
++    ).toEqual({ kind: "closed", by: "Phone" });
++    expect(
++      remoteAskOutcomeOf(
++        ask({
++          state: "refused",
++          verdict: { accepted: false, reason: "not_owner", by: null, choice: null, error: null },
++        }),
++        NOW,
++      ),
++    ).toEqual({ kind: "refused", reason: "not_owner" });
++  });
++
++  it("shows the conversation oldest first, with the owner's words and their delivery", () => {
++    const detail: ANetInboxRemoteTaskDetail = {
++      task: remoteTask(),
++      messages: [
++        {
++          id: "n-1",
++          kind: "notice",
++          direction: "out",
++          peer: null,
++          inbox: SERVER_AID,
++          inboxName: "Build server",
++          at: NOW - 300,
++          received: NOW - 300,
++          text: "Flashing",
++          title: null,
++          agent: "Claude Code",
++          thread: null,
++          replyTo: "t-1",
++          progress: null,
++          priority: null,
++        },
++        {
++          id: "m-phone",
++          kind: "text",
++          direction: "in",
++          peer: null,
++          inbox: SERVER_AID,
++          inboxName: "Build server",
++          at: NOW - 200,
++          received: NOW - 200,
++          text: "Use the spare board",
++          title: null,
++          agent: null,
++          thread: null,
++          replyTo: "t-1",
++          progress: null,
++          priority: null,
++        },
++      ],
++      asks: [{ ask: ask({ received: NOW - 250 }) }],
++      sent: [
++        { id: "o-1", kind: "text", text: "Stop", at: NOW - 100, state: "delivered", reason: null },
++        { id: "x-1", kind: "cancel", text: "", at: NOW - 50, state: "sent", reason: null },
++        { id: "m-4", kind: "task", text: "New", at: NOW - 40, state: "sent", reason: null },
++      ],
++    };
++    expect(remoteTaskTimelineOf(detail).map((entry) => [entry.kind, entry.key])).toEqual([
++      ["agent", "m:n-1"],
++      ["ask", "a:a-1"],
++      ["owner", "m:m-phone"],
++      ["sent", "s:o-1"],
++      ["sent", "s:x-1"],
++    ]);
++    expect(sentStateMessageId({ state: "delivered" })).toBe("anetLink.remoteTasks.sent.delivered");
++    expect(sentStateMessageId({ state: "queued" })).toBe("anetLink.remoteTasks.sent.sent");
++  });
++
++  it("checks a new task as ANet Inbox does", () => {
++    expect(newRemoteTaskProblemsOf({ thread: "", text: "Check the logs" })).toEqual([]);
++    expect(newRemoteTaskProblemsOf({ thread: " claude:docs ", text: "Run" })).toEqual([]);
++    expect(newRemoteTaskProblemsOf({ thread: "claude docs", text: " " })).toEqual([
++      "thread",
++      "text",
++    ]);
++    expect(newRemoteTaskProblemsOf({ thread: "x".repeat(33), text: "Run" })).toEqual(["thread"]);
++    expect(newRemoteTaskProblemsOf({ thread: "", text: "x".repeat(4001) })).toEqual(["text"]);
++  });
++
++  it("explains each refusal of a message, cancellation or new task", () => {
++    for (const reason of [
++      "unknown_request",
++      "not_owner",
++      "task_ended",
++      "timeout",
++      "unreachable",
++      "refused",
++      "node_unavailable",
++      "bad_text",
++      "unsupported",
++    ]) {
++      const id = remoteTaskRefusalMessageId(reason);
++      expect(id).toBe(`anetLink.remoteTasks.refusal.${reason}`);
++      expect(anetLinkRemoteMessagesEnUS[id]).toBeTruthy();
++    }
++    expect(remoteTaskRefusalMessageId("bad_op")).toBe("anetLink.remoteTasks.refusal.other");
++  });
++});
++
++describe("requests of another person's computer", () => {
++  const PEER = { canAllowHighRisk: true, peer: true } as const;
++
++  it("can allow a low-risk request once", () => {
++    const view = describeAsk(ask({ risk: 0 }), NOW, PEER);
++    expect(view).toMatchObject({ lowRiskOnly: false, peer: true });
++    expect(view.actions.map((action) => action.kind)).toEqual(["allow", "deny"]);
++  });
++
++  it("can only decline a request of medium or high risk, and says why", () => {
++    for (const overrides of [{ risk: 1 }, { risk: 2, highRisk: true }]) {
++      const view = describeAsk(ask(overrides), NOW, PEER);
++      expect(view.lowRiskOnly).toBe(true);
++      expect(view.actions).toEqual([{ kind: "deny", choice: 1 }]);
++    }
++    // This computer's own other computers keep every option.
++    expect(describeAsk(ask({ risk: 1 }), NOW, { peer: false }).actions).toHaveLength(2);
++    // On the phone a high-risk request is declined there for the phone's own reason.
++    const phone = describeAsk(ask({ risk: 2, highRisk: true }), NOW, {
++      canAllowHighRisk: false,
++      peer: true,
++    });
++    expect(phone).toMatchObject({ allowElsewhere: true, lowRiskOnly: false });
++  });
++});
++
+ describe("copy", () => {
+   const locales: Record<string, Record<string, string>> = {
+     "zh-CN": anetLinkRemoteMessagesZhCN,
+diff --git a/packages/ui/test/anetLinkRemoteControl.test.ts b/packages/ui/test/anetLinkRemoteControl.test.ts
+index 9c182eeb..9a60c9a0 100644
+--- a/packages/ui/test/anetLinkRemoteControl.test.ts
++++ b/packages/ui/test/anetLinkRemoteControl.test.ts
+@@ -44,6 +44,8 @@ describe("requests on a remote-control surface", () => {
+       actions: [{ kind: "deny", choice: 1 }],
+       outcome: null,
+       allowElsewhere: true,
++      lowRiskOnly: false,
++      peer: false,
+     });
+   });
+ 

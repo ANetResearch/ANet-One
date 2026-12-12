@@ -529,6 +529,8 @@ const appSettingsObjectSchema = z.object({
   keepAwakeWhileRunning: z.boolean().default(false),
   // 权限桥开关（specs/anet-inbox-link.md）：完整 schema 必须声明，否则显式 false 在合并后被剥离。
   anetInboxPermissionBridgeEnabled: z.boolean().default(true),
+  anetInboxTaskRoutingEnabled: z.boolean().default(true),
+  anetInboxNotificationsEnabled: z.boolean().default(true),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
   desktopWindowSize: desktopWindowSizeSchema.optional(),
   desktopChromiumHardwareAccelerationEnabled: z.boolean().default(true),
@@ -634,6 +636,8 @@ export const appSettingsPatchSchema = z.object({
   closeToTrayOnWindows: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
   anetInboxPermissionBridgeEnabled: z.boolean().optional(),
+  anetInboxTaskRoutingEnabled: z.boolean().optional(),
+  anetInboxNotificationsEnabled: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
