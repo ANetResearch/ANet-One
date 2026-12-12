@@ -11,7 +11,7 @@ extensions = [
 ]
 autosectionlabel_prefix_document = True
 
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "pages", "locale"]
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
