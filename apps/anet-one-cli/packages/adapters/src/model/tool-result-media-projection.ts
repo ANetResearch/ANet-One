@@ -7,6 +7,11 @@ import {
   type ModelMessageContentBlock,
 } from "@anet-one/contracts";
 import { containsOfficialCuaImageRefCredentialText } from "@anet-one/anet-one-cua/frame-contract";
+import {
+  PLATFORM_ADAPTER_FRAME_REFERENCE_UNAVAILABLE_PROMPT,
+  PLATFORM_ADAPTER_TOOL_RESULT_MEDIA_INTRO_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { dataUrlToDataContent, unsupportedInputMediaText } from "./media-transform-policy.js";
 
 type AiSdkUserContent = Extract<AiSdkModelMessage, { role: "user" }>["content"];
@@ -21,7 +26,6 @@ interface ToolResultMediaProjectionOptions {
 }
 
 const CHAT_STYLE_TOOL_RESULT_PROVIDER_KINDS = new Set(["openai-compatible", "gateway"]);
-const TOOL_RESULT_MEDIA_INTRO_PREFIX = "Tool result media from";
 
 export function shouldTextifyStructuredToolResults(
   options: Pick<ToolResultMediaProjectionOptions, "apiFormat" | "providerKind">,
@@ -125,7 +129,9 @@ export function toToolResultMediaUserParts(
   const parts: AiSdkUserContentParts = [
     {
       type: "text",
-      text: `${TOOL_RESULT_MEDIA_INTRO_PREFIX} ${options.toolName}:`,
+      text: promptText(PLATFORM_ADAPTER_TOOL_RESULT_MEDIA_INTRO_PROMPT, {
+        toolName: options.toolName,
+      }),
     },
   ];
   // 分隔符只用于隔开"连续两段配对文本"。原判据是 parts.length > 1，隐含假设配对
@@ -216,10 +222,7 @@ export function undeliverableFrameReferenceText(
     block.type === "text" && containsOfficialCuaImageRefCredentialText(block.text) ? [index] : [],
   );
   if (frameReferenceIndexes.length === 0) return undefined;
-  const unavailable =
-    "This tool returned a coordinate frame reference without a deliverable raster. " +
-    "No image_ref or raster was exposed; do not use frame-bound coordinates. " +
-    "Switch to an image-capable model and capture a new raster first.";
+  const unavailable = promptText(PLATFORM_ADAPTER_FRAME_REFERENCE_UNAVAILABLE_PROMPT);
   if (options.stripMedia === true) return unavailable;
   // 每个凭证都必须由它直接前面的 raster 独立满足可投递性；结果中其他无关图片
   // 不能替 orphan ref 背书。

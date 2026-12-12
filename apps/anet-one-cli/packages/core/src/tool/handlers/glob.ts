@@ -2,6 +2,7 @@
 // Glob Tool Handler
 // ============================================================
 
+import { promptText, TOOL_GLOB_PROMPT } from "@anet-one/shared/prompts";
 import { isAbsolute, relative, sep } from "node:path";
 import {
   CoreErrorType,
@@ -19,8 +20,6 @@ import type { ToolEntry, ToolHandler } from "../types.js";
 
 const MAX_GLOB_RESULTS = 100;
 const MAX_GLOB_MODEL_BYTES = 100_000;
-const GLOB_TOOL_DESCRIPTION =
-  'Fast file pattern matching. Supports glob patterns like "**/*.js" or "src/**/*.ts". Returns matching file paths sorted by modification time.';
 
 export const globHandler: ToolHandler = async (input, context) => {
   const { pattern, path } = GlobInputSchema.parse(input) as GlobInput;
@@ -82,10 +81,13 @@ export const globHandler: ToolHandler = async (input, context) => {
 };
 
 export const globToolEntry: ToolEntry = {
-  capability: "Find files by glob pattern through the file-system adapter without reading file contents",
+  capability:
+    "Find files by glob pattern through the file-system adapter without reading file contents",
   metadata: {
     name: "Glob",
-    description: GLOB_TOOL_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_GLOB_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

@@ -29,7 +29,7 @@ import { ConversationV4Gateway } from "../src/anet-one-protocol-v4/v4-gateway.js
 import { V4CapabilityUnsupportedError } from "../src/anet-one-protocol-v4/commands/handlers/interaction-background.js";
 import { V4InteractionRegistry } from "../src/anet-one-protocol-v4/interaction-registry.js";
 import { createProtocolInteractionBroker } from "../src/anet-one-protocol/interaction-broker.js";
-import { PERMISSION_DENIED_BY_USER_CONTENT } from "../src/permission-options.js";
+import { permissionDeniedByUserContent } from "../src/permission-options.js";
 import type { ANetOneProtocolAgentServerContext } from "../src/anet-one-protocol/server-types.js";
 import type {
   V4CommandCoreHost,
@@ -939,7 +939,7 @@ describe("broker × v4 竞速", () => {
     registry.resolve("perm_race", { optionId: "mystery" });
     await expect(pending).resolves.toMatchObject({
       decision: "deny",
-      reason: PERMISSION_DENIED_BY_USER_CONTENT,
+      reason: permissionDeniedByUserContent(),
     });
   });
 

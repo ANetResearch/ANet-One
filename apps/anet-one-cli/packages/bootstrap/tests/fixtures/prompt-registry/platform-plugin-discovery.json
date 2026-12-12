@@ -1,0 +1,18 @@
+{
+  "notDiscoverable": "unavailable: Plugin is not a visible official marketplace entry.",
+  "previouslySkipped": "skipped: The user skipped this plugin. Do not recommend it again unless a new user message explicitly asks to reconsider.",
+  "refreshStale": "unavailable: Official marketplace could not be refreshed.",
+  "absent": "unavailable: Plugin is absent from the official catalog or has conflicting identities.",
+  "alreadyEnabled": "alreadyAvailable: Plugin is installed and enabled; check activation before using it.",
+  "userSkipped": "skipped: The user skipped installation. Continue without this plugin and do not repeat the recommendation.",
+  "forcedRefreshStale": "unavailable: Official marketplace refresh failed. Nothing was installed.",
+  "noLongerAvailable": "unavailable: Plugin is no longer available.",
+  "stateChanged": "unavailable: Plugin state changed during confirmation. Request a new confirmation.",
+  "applyFailedUnknown": "failed: Plugin installation failed.",
+  "ready": "installed: Plugin is ready in this session.",
+  "disabled": "installed: Plugin is installed but disabled in this workspace. Enabling it requires separate confirmation.",
+  "needsConfiguration": "installed: Plugin is installed. Complete configuration or authorization in plugin settings.",
+  "installedRefreshRequired": "installed: Plugin is installed.",
+  "installedUnverified": "installed: Plugin is installed. Its capability has not been verified in this session.",
+  "unchangedUnverified": "alreadyAvailable: Plugin is installed. Its capability has not been verified in this session."
+}

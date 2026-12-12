@@ -1,8 +1,8 @@
+import { promptText, TOOL_TASK_OUTPUT_PROMPT } from "@anet-one/shared/prompts";
 import {
   CoreErrorType,
   SessionEventType,
   TASK_OUTPUT_ALIASES,
-  TASK_OUTPUT_PROVIDER_DESCRIPTION,
   TASK_OUTPUT_TOOL_NAME,
   TaskOutputInputSchema,
   TaskOutputResultSchema,
@@ -25,11 +25,7 @@ import type {
   ToolInputValidationResult,
   ToolPersistedModelContentInput,
 } from "../types.js";
-import {
-  formatCompactFileSize,
-  projectTask,
-  throwIfAborted,
-} from "./task-output-projection.js";
+import { formatCompactFileSize, projectTask, throwIfAborted } from "./task-output-projection.js";
 
 const TASK_OUTPUT_DEFAULT_LENGTH = 32_000;
 const TASK_OUTPUT_MAX_LENGTH = 160_000;
@@ -92,7 +88,9 @@ export const taskOutputToolEntry: ToolEntry = {
     shouldDefer: true,
     name: TASK_OUTPUT_TOOL_NAME,
     searchHint: "read output/logs from a background task",
-    description: TASK_OUTPUT_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_TASK_OUTPUT_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,

@@ -10,6 +10,11 @@
 // 不变式）；本 handler 只做通用转交，schema 校验由引擎在 port 侧完成。
 
 import {
+  promptText,
+  TOOL_SUBMIT_RESULT_GENERIC_PROMPT,
+  TOOL_SUBMIT_RESULT_TYPED_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   SUBMIT_RESULT_TOOL_NAME,
   SubmitResultInputJsonSchema,
@@ -82,9 +87,11 @@ export function createSubmitResultToolEntry(resultSchema?: JsonSchema): ToolEntr
       // 主会话目录；而每个 actor 都必须调用它交付结果。延迟加载时 actor 每次都要先 ToolSearch，
       // Local 下还要经 DeferredToolCall 包装，typed 声明的 strict 约束到不了 provider。
       name: SUBMIT_RESULT_TOOL_NAME,
-      description: typed
-        ? "Submit the structured result for the current ask. The `result` argument must match this tool's schema."
-        : "Submit the structured result for the current ask. The required JSON shape is described in the ask instructions.",
+      get description() {
+        return promptText(
+          typed ? TOOL_SUBMIT_RESULT_TYPED_PROMPT : TOOL_SUBMIT_RESULT_GENERIC_PROMPT,
+        );
+      },
       readOnly: false,
       destructive: false,
       // 载荷性质：声明 concurrentSafe:false，调度器会把它放进独立的串行组。这样一个有效提交

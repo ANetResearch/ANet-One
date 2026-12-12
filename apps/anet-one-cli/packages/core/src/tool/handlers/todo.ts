@@ -3,6 +3,11 @@
 // ============================================================
 
 import {
+  promptText,
+  TOOL_TODO_READ_PROMPT,
+  TOOL_TODO_WRITE_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   CoreErrorType,
   TodoReadInputJsonSchema,
   TodoReadInputSchema,
@@ -76,7 +81,9 @@ export const todoReadToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: "TodoRead",
-    description: "Read the current session todo list",
+    get description() {
+      return promptText(TOOL_TODO_READ_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: true,
@@ -134,11 +141,9 @@ export const todoWriteToolEntry: ToolEntry = {
   metadata: {
     name: "TodoWrite",
     searchHint: "manage the session task checklist",
-    description: `Create and update a task list for the current session. The list is rendered to the user as your working plan.
-
-- Each todo has \`content\`, \`status\` ("pending" | "in_progress" | "completed"), and \`priority\` ("high" | "medium" | "low").
-- Send the full list each call; it replaces the previous one.
-- Keep one item \`in_progress\` at a time and mark it \`completed\` when done.`,
+    get description() {
+      return promptText(TOOL_TODO_WRITE_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     concurrentSafe: false,

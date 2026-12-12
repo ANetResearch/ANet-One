@@ -14,7 +14,7 @@ import {
 } from "@anet-one/contracts";
 import type { ModelMessageContent } from "@anet-one/contracts";
 import type { ToolEntry, ToolHandler } from "../types.js";
-import { WORKFLOW_TOOL_DESCRIPTION } from "./workflow-description.js";
+import { workflowToolDescription } from "./workflow-description.js";
 
 const WORKFLOW_TOOL_NAME = "Workflow";
 
@@ -62,7 +62,9 @@ export const workflowToolEntry: ToolEntry = {
     "Start or resume a deterministic script workflow that orchestrates multiple child agent sessions",
   metadata: {
     name: "Workflow",
-    description: WORKFLOW_TOOL_DESCRIPTION,
+    get description() {
+      return workflowToolDescription();
+    },
     readOnly: false,
     destructive: true,
     concurrentSafe: false,

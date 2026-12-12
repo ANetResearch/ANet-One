@@ -2,7 +2,7 @@ export {
   buildProtocolPermissionOptions,
   buildPermissionDeniedContent,
   buildSessionPermissionUpdates,
-  PERMISSION_DENIED_BY_USER_CONTENT,
+  permissionDeniedByUserContent,
   SESSION_ALLOW_PERMISSION_OPTION_KIND,
   toLegacyPermissionOptionsPolicy,
 } from "../permission-options.js";

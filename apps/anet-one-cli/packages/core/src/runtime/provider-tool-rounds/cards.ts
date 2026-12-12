@@ -2,6 +2,11 @@
 // 在界面上显示调用和返回结果，并按流里的顺序落盘（冷恢复按 part 顺序切轮回放）。
 // 事件序列与 browser-turn-screenshot 的合成工具一致：Scheduled → Started → Result。
 import {
+  defaultPromptText,
+  promptText,
+  TOOL_RESULT_PROVIDER_INTERRUPTED_PROMPT,
+} from "@anet-one/shared/prompts";
+import {
   SessionEventType,
   createPartId,
   type MessageId,
@@ -18,9 +23,13 @@ import { persistTextBlockParts } from "../methods/message-persistence.js";
 /** 卡片走 MCP 渲染器：服务端本身就是以 MCP 执行这些内置工具。 */
 const PROVIDER_TOOL_DISPLAY_SERVER_NAME = "server";
 
-/** 结果到达前流就结束、失败或被取消时写入的结果；语义与本地工具的中断结果一致。 */
-export const PROVIDER_TOOL_INTERRUPTED_RESULT =
-  "[Server-side tool execution was interrupted before its result arrived]";
+/**
+ * 结果到达前流就结束、失败或被取消时写入的结果；语义与本地工具的中断结果一致。
+ * 默认文字（registry 的 tool-result.provider-interrupted）；写入时经 promptText 读取当前文字。
+ */
+export const PROVIDER_TOOL_INTERRUPTED_RESULT = defaultPromptText(
+  TOOL_RESULT_PROVIDER_INTERRUPTED_PROMPT,
+);
 
 interface ProviderToolCardContext {
   assistantMessageId: MessageId;
@@ -41,7 +50,7 @@ export async function settleUnfinishedProviderToolCards(
   let settled = false;
   for (const round of rounds) {
     if (round.result) continue;
-    const result = { output: PROVIDER_TOOL_INTERRUPTED_RESULT, isError: true };
+    const result = { output: promptText(TOOL_RESULT_PROVIDER_INTERRUPTED_PROMPT), isError: true };
     round.result = result;
     settled = true;
     await finishProviderToolCard(

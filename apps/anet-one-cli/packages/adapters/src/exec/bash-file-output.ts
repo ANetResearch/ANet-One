@@ -3,6 +3,11 @@ import { buildBashOutputPreview } from "./bash-output-preview.js";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, rm, stat, statfs, type FileHandle } from "node:fs/promises";
 import { dirname } from "node:path";
+import {
+  PLATFORM_ADAPTER_BASH_OUTPUT_LOST_INODES_PROMPT,
+  PLATFORM_ADAPTER_BASH_OUTPUT_LOST_SPACE_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { decodeExecutionOutputBuffer } from "./outputEncoding.js";
 import type { ExecutionStreamResult, ExecutionOutputPreview } from "@anet-one/contracts";
 
@@ -187,14 +192,18 @@ export async function diagnoseLostBashOutput(outputPath: string): Promise<string
     const outputDirectory = dirname(outputPath);
     const fileSystem = await statfs(outputDirectory, { bigint: true });
     const availableMegabytes = (fileSystem.bavail * fileSystem.bsize) / (1024n * 1024n);
-    const recoveryHint =
-      "Free up space on this filesystem.";
     if (availableMegabytes < 0n) return undefined;
     if (availableMegabytes < 10n) {
-      return `Command output was lost: the temp filesystem at ${outputDirectory} is full (${availableMegabytes}MB free). The child process's stdout/stderr writes failed with ENOSPC. ${recoveryHint}`;
+      return promptText(PLATFORM_ADAPTER_BASH_OUTPUT_LOST_SPACE_PROMPT, {
+        outputDirectory,
+        availableMegabytes: String(availableMegabytes),
+      });
     }
     if (fileSystem.files > 0n && fileSystem.ffree < 1000n) {
-      return `Command output was lost: the temp filesystem at ${outputDirectory} is out of inodes (${fileSystem.ffree} free). The child process's stdout/stderr writes failed with ENOSPC. ${recoveryHint}`;
+      return promptText(PLATFORM_ADAPTER_BASH_OUTPUT_LOST_INODES_PROMPT, {
+        outputDirectory,
+        freeInodes: String(fileSystem.ffree),
+      });
     }
   } catch {
 

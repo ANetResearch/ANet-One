@@ -1,3 +1,8 @@
+import {
+  promptText,
+  TOOL_APPLY_PATCH_INSTRUCTIONS_PROMPT,
+  TOOL_APPLY_PATCH_PROMPT,
+} from "@anet-one/shared/prompts";
 import { performFileMutation } from "../executor/timeout.js";
 import type { ToolEntry, ToolHandler } from "../types.js";
 import {
@@ -19,16 +24,6 @@ import { createStructuredPatch } from "../diff.js";
 import { derivePatchedContent } from "../patch-apply.js";
 import { parseStructuredPatch, type ParsedPatch } from "../patch-parser.js";
 import { resolveWorkspacePath } from "../path-policy.js";
-
-const APPLY_PATCH_MODEL_INSTRUCTIONS = [
-  "Use ApplyPatch for structured, reviewable edits that are easier to express as local diff hunks than exact old_string replacements.",
-  "The patch must start with `*** Begin Patch` and end with `*** End Patch`.",
-  "Use `*** Update File: <path>` with `@@` hunks for existing files. Prefix context lines with a space, removed lines with `-`, and added lines with `+`.",
-  "Use `*** Add File: <path>` for new files and prefix every content line with `+`.",
-  "Use `*** Delete File: <path>` only when deleting the file is intentional.",
-  "Patch hunks are logical Unicode text, just like Read output. Updates preserve each existing file's detected original text encoding and line endings when possible, including GB2312, GBK, and GB18030.",
-  "If verification fails, re-read the relevant range and provide more exact context; do not switch to Python or shell replacement scripts.",
-];
 
 interface VerifiedPatchChange {
   filePath: string;
@@ -399,8 +394,12 @@ export const applyPatchToolEntry: ToolEntry = {
   capability: "Apply a structured patch through the file-system adapter",
   metadata: {
     name: "ApplyPatch",
-    description: "Apply structured file patches with verification before writing.",
-    modelInstructions: APPLY_PATCH_MODEL_INSTRUCTIONS,
+    get description() {
+      return promptText(TOOL_APPLY_PATCH_PROMPT);
+    },
+    get modelInstructions() {
+      return promptText(TOOL_APPLY_PATCH_INSTRUCTIONS_PROMPT).split("\n");
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,

@@ -77,11 +77,6 @@ import {
 
 const MAX_INLINE_OUTPUT_BYTES = 30_000;
 const MAX_RUNTIME_PERSISTED_OUTPUT_BYTES = 5 * 1024 * 1024 * 1024;
-const BASH_PROVIDER_DESCRIPTION = createBashProviderDescription({
-  defaultTimeoutMs: DEFAULT_BASH_TIMEOUT_POLICY.defaultTimeoutMs,
-  maxTimeoutMs: DEFAULT_BASH_TIMEOUT_POLICY.maxTimeoutMs,
-});
-
 export function getBashPrompt(
   timeoutPolicy: BashTimeoutPolicy = DEFAULT_BASH_TIMEOUT_POLICY,
 ): string {
@@ -528,7 +523,10 @@ export const bashToolEntry: ToolEntry = {
   capability: "Execute platform shell commands through the execution adapter",
   metadata: {
     name: "Bash",
-    description: BASH_PROVIDER_DESCRIPTION,
+    // 描述在读取时经提示词注册表生成，保存的覆盖从下一次请求起生效。
+    get description() {
+      return getBashPrompt();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,
@@ -607,11 +605,13 @@ export function createBashToolEntry(
     resolveTimeoutBudgetMs: createBashTimeoutBudgetResolver(timeoutPolicy),
     metadata: {
       ...bashToolEntry.metadata,
-      description: createBashProviderDescription({
-        defaultTimeoutMs: timeoutPolicy.defaultTimeoutMs,
-        embeddedSearchEnabled: options.embeddedSearchEnabled,
-        maxTimeoutMs: timeoutPolicy.maxTimeoutMs,
-      }),
+      get description() {
+        return createBashProviderDescription({
+          defaultTimeoutMs: timeoutPolicy.defaultTimeoutMs,
+          embeddedSearchEnabled: options.embeddedSearchEnabled,
+          maxTimeoutMs: timeoutPolicy.maxTimeoutMs,
+        });
+      },
       timeoutMs: timeoutPolicy.defaultTimeoutMs,
     },
     timeout: {

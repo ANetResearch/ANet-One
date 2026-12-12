@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { compareMcpServerNames } from "./mcp-diagnostics.js";
-import { LOCAL_TOOL_SEARCH_DESCRIPTION, renderToolSearchAnnouncement } from "./description.js";
+import { localToolSearchDescription, renderToolSearchAnnouncement } from "./description.js";
 import {
   TOOL_SEARCH_NAME,
   LOCAL_TOOL_SEARCH_NAME,
@@ -170,7 +170,7 @@ export function buildToolExposure(input: ToolExposureInput) {
         return {
           ...contract,
           name: LOCAL_TOOL_SEARCH_NAME,
-          description: LOCAL_TOOL_SEARCH_DESCRIPTION,
+          description: localToolSearchDescription(),
         };
       if (mode === "native" && deferred.has(tool.name))
         return { ...contract, ...history.retained.get(tool.name)?.tool, deferLoading: true };

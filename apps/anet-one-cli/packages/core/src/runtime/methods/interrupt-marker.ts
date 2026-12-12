@@ -1,4 +1,10 @@
 import { CoreErrorType, type TraceContext } from "@anet-one/contracts";
+import {
+  promptText,
+  REMINDER_INTERRUPTED_PROMPT,
+  REMINDER_INTERRUPTED_TOOL_USE_PROMPT,
+  REMINDER_TOOL_STOPPED_BY_USER_PROMPT,
+} from "@anet-one/shared/prompts";
 import { traceContextToLogContext, type ToolExecutionResult } from "../deps.js";
 import { INTERRUPT_MARKER_SOURCE, type RuntimeMessageEntry } from "../../agent/message-history.js";
 import type { AgentRuntimeInternal } from "../internal.js";
@@ -7,13 +13,14 @@ import { buildProjectionAnchor } from "./projection-anchor.js";
 import { persistRuntimeReminderMessage } from "./runtime-reminder-persistence.js";
 import { commitTurnRequestEntries } from "./turn-output-token-continuation.js";
 
-/** 用户停止本轮后，下一次请求里模型看到的标记：模型请求阶段与工具执行阶段文字不同。 */
-const INTERRUPT_MARKER = "[Request interrupted by user]";
-const TOOL_USE_INTERRUPT_MARKER = "[Request interrupted by user for tool use]";
+// 用户停止本轮后，下一次请求里模型看到的标记：模型请求阶段与工具执行阶段文字不同
+// （registry 的 reminder.interrupted 与 reminder.interrupted.tool-use）。
 
-/** 用户停止时，被取消的工具（未开始、执行中、等待权限）统一给模型这段文字。 */
-export const USER_STOPPED_TOOL_RESULT_CONTENT =
-  "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.";
+/**
+ * 用户停止时，被取消的工具（未开始、执行中、等待权限）统一给模型这段文字。
+ * 这里是默认写法（不含用户覆盖）；替换时按 registry 的 reminder.tool-stopped-by-user 读取。
+ */
+export const USER_STOPPED_TOOL_RESULT_CONTENT = REMINDER_TOOL_STOPPED_BY_USER_PROMPT.defaultText;
 
 /**
  * 用户停止的工具批次：被取消的工具结果改用上面的固定文字。
@@ -28,10 +35,9 @@ export function withUserStoppedToolResultContent(
 ): ToolExecutionResult[] {
   if (!state.turnAbortSignal.aborted) return results;
   if (runtime.activeForegroundExecution?.preserveQueueAutoDrainOnCancel === true) return results;
+  const modelContent = promptText(REMINDER_TOOL_STOPPED_BY_USER_PROMPT);
   return results.map((result) =>
-    result.error?.type === CoreErrorType.ToolCancelled
-      ? { ...result, modelContent: USER_STOPPED_TOOL_RESULT_CONTENT }
-      : result,
+    result.error?.type === CoreErrorType.ToolCancelled ? { ...result, modelContent } : result,
   );
 }
 
@@ -45,7 +51,11 @@ export async function appendInterruptMarker(
   state: RegularTurnLoopState,
   traceContext: TraceContext,
 ): Promise<void> {
-  const text = state.interruptedDuringToolBatch ? TOOL_USE_INTERRUPT_MARKER : INTERRUPT_MARKER;
+  const text = promptText(
+    state.interruptedDuringToolBatch
+      ? REMINDER_INTERRUPTED_TOOL_USE_PROMPT
+      : REMINDER_INTERRUPTED_PROMPT,
+  );
   let entry: RuntimeMessageEntry = {
     message: { role: "user", content: text },
     metadata: { source: INTERRUPT_MARKER_SOURCE },

@@ -1,3 +1,4 @@
+import { MEMORY_SELECTOR_MANIFEST_PROMPT, promptText } from "@anet-one/shared/prompts";
 import { basename, relative, sep } from "node:path";
 import type { FileSystemPort } from "@anet-one/contracts";
 import { parse as parseYaml } from "yaml";
@@ -70,7 +71,9 @@ export function formatMemoryManifest(manifest: readonly MemoryManifestEntry[]): 
 function createManifestMessage(manifest: readonly MemoryManifestEntry[]) {
   return {
     role: "user" as const,
-    content: `Available memories:\n${formatMemoryManifest(manifest)}`,
+    content: promptText(MEMORY_SELECTOR_MANIFEST_PROMPT, {
+      manifest: formatMemoryManifest(manifest),
+    }),
     cacheControl: { type: "ephemeral" as const },
   };
 }

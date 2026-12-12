@@ -5,6 +5,7 @@
 // runtime 注入的 McpServerWaitPort 完成（只读会话视图、不发起连接或授权），本 handler 只做投影。
 // 描述与结果文本是固定字节，规则见 docs/mcp-async-tool-catalog-cache.md「ToolSearch 关闭时」。
 
+import { promptText, TOOL_WAIT_FOR_MCP_SERVERS_PROMPT } from "@anet-one/shared/prompts";
 import {
   WAIT_FOR_MCP_SERVERS_TOOL_NAME,
   WaitForMcpServersInputJsonSchema,
@@ -21,27 +22,18 @@ const WAIT_FOR_MCP_SERVERS_MODEL_BYTES = 10_000;
 /** 业务失败码；从 41 起编，避开其他工具已用的区间。 */
 const WAIT_FOR_MCP_SERVERS_UNAVAILABLE_ERROR_CODE = 41;
 
-export const WAIT_FOR_MCP_SERVERS_DESCRIPTION = [
-  "Wait for MCP servers that are still connecting and whose tools are not",
-  "yet in your tool list. Pass `servers` to wait for specific ones, or omit",
-  "it to wait for all pending servers (once none is pending, a call without",
-  "`servers` reports any server that failed to connect or is not configured).",
-  "",
-  "If the user's request needs tools from a still-connecting server, call this",
-  "tool to wait for it. Once it connects, its tools will be added to your tool",
-  "list and you can use them directly. Returns ready=true when servers are",
-  "ready, ready=false if they failed to connect, need authentication, or are",
-  "disabled.",
-  "",
-  "You do not need to ask the user for confirmation to use this tool.",
-].join("\n");
+/** Default text of the WaitForMcpServers description (registry entry tool.wait-for-mcp-servers). */
+export const WAIT_FOR_MCP_SERVERS_DESCRIPTION = TOOL_WAIT_FOR_MCP_SERVERS_PROMPT.defaultText;
 
 /** 每组一行，空组省略；顺序固定。 */
 const RESULT_GROUPS = [
   ["connected", "Connected (their tools are now available — call them directly)"],
   ["failed", "Failed to connect"],
   ["stillPending", "Still connecting (try again or proceed without)"],
-  ["needsAuth", "Needs authentication (ask the user to authorize them in the ANet One MCP settings)"],
+  [
+    "needsAuth",
+    "Needs authentication (ask the user to authorize them in the ANet One MCP settings)",
+  ],
   ["disabled", "Disabled (ask the user to enable them in the ANet One MCP settings)"],
   ["unknown", "Unknown (no MCP server with this name is configured)"],
 ] as const;
@@ -76,7 +68,9 @@ export const waitForMcpServersToolEntry: ToolEntry = {
     // 常驻：只在 ToolSearch 关闭时出现，延迟加载没有搜索入口。
     shouldDefer: false,
     name: WAIT_FOR_MCP_SERVERS_TOOL_NAME,
-    description: WAIT_FOR_MCP_SERVERS_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_WAIT_FOR_MCP_SERVERS_PROMPT);
+    },
     readOnly: true,
     destructive: false,
     // 不可并发：不在流式阶段提前执行，等待结果按回复顺序结算。

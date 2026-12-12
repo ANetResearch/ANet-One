@@ -1,3 +1,8 @@
+import {
+  promptText,
+  REMINDER_STREAM_RECOVERY_NOT_EXECUTED_PROMPT,
+  REMINDER_STREAM_RECOVERY_UNKNOWN_PROMPT,
+} from "@anet-one/shared/prompts";
 import { SessionEventType, createPartId } from "../deps.js";
 import type {
   ModelToolCall,
@@ -12,12 +17,6 @@ import type { StreamedToolExecutionResult } from "../types.js";
 
 const STREAM_RECOVERY_TOOL_ERROR_TYPE = "stream_recovery_interrupted_tool";
 
-const TOOL_NOT_EXECUTED_MESSAGE =
-  "Tool execution was interrupted during streaming recovery before this tool was executed. Treat this tool call as failed and do not retry blindly.";
-
-const TOOL_STATE_UNKNOWN_MESSAGE =
-  "Tool execution was interrupted during streaming recovery before a result was committed. Side effects may be unknown; inspect current state before retrying.";
-
 type SyntheticStreamedToolReason = "not_executed" | "unknown_execution_state";
 
 export function createSyntheticStreamedToolResult(
@@ -25,8 +24,11 @@ export function createSyntheticStreamedToolResult(
   reason: SyntheticStreamedToolReason,
 ): StreamedToolExecutionResult {
   const now = new Date();
-  const message =
-    reason === "not_executed" ? TOOL_NOT_EXECUTED_MESSAGE : TOOL_STATE_UNKNOWN_MESSAGE;
+  const message = promptText(
+    reason === "not_executed"
+      ? REMINDER_STREAM_RECOVERY_NOT_EXECUTED_PROMPT
+      : REMINDER_STREAM_RECOVERY_UNKNOWN_PROMPT,
+  );
   const result: ToolExecutionResult = {
     toolCallId: toolCall.id,
     toolName: toolCall.name,

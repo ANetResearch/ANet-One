@@ -6,6 +6,24 @@ import type {
   SuggestPluginInstallOutput,
 } from "@anet-one/contracts";
 import { isDiscoverableOfficialPlugin } from "@anet-one/shared";
+import {
+  PLATFORM_PLUGIN_DISCOVERY_ABSENT_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_ALREADY_ENABLED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_DISABLED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_FORCED_REFRESH_FAILED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_INSTALLED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_INSTALLED_UNVERIFIED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_INSTALL_FAILED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_NEEDS_CONFIGURATION_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_NOT_DISCOVERABLE_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_NO_LONGER_AVAILABLE_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_READY_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_REFRESH_FAILED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_SKIPPED_BEFORE_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_STATE_CHANGED_PROMPT,
+  PLATFORM_PLUGIN_DISCOVERY_USER_SKIPPED_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { searchPluginCatalog } from "./search.js";
 
 export interface PluginDiscoveryDependencies {
@@ -39,36 +57,29 @@ export function createPluginDiscoveryPort(deps: PluginDiscoveryDependencies): Pl
     ): SuggestPluginInstallOutput => ({ pluginId, status, message });
     context.signal.throwIfAborted();
     if (!isDiscoverableOfficialPlugin(pluginId))
-      return outcome("unavailable", "Plugin is not a visible official marketplace entry.");
+      return outcome("unavailable", promptText(PLATFORM_PLUGIN_DISCOVERY_NOT_DISCOVERABLE_PROMPT));
     const previous = skipped.has(pluginId) ? skipped : await deps.readSkipped?.();
     if (
       previous?.has(pluginId) &&
       !(input.reconsider === true && context.turnId && context.turnId !== previous.get(pluginId))
     ) {
-      return outcome(
-        "skipped",
-        "The user skipped this plugin. Do not recommend it again unless a new user message explicitly asks to reconsider.",
-      );
+      return outcome("skipped", promptText(PLATFORM_PLUGIN_DISCOVERY_SKIPPED_BEFORE_PROMPT));
     }
     let plugin = await deps.resolve(pluginId);
     if (!plugin) {
       const refreshed = await deps.refresh({ force: false, signal: context.signal });
       if (refreshed.stale)
-        return outcome("unavailable", "Official marketplace could not be refreshed.");
+        return outcome("unavailable", promptText(PLATFORM_PLUGIN_DISCOVERY_REFRESH_FAILED_PROMPT));
       plugin = await deps.resolve(pluginId);
     }
-    if (!plugin)
-      return outcome(
-        "unavailable",
-        "Plugin is absent from the official catalog or has conflicting identities.",
-      );
+    if (!plugin) return outcome("unavailable", promptText(PLATFORM_PLUGIN_DISCOVERY_ABSENT_PROMPT));
     if (plugin.action === "none") {
       skipped.delete(pluginId);
       const activation = await activate(pluginId, context, false);
       return {
         ...outcome(
           "alreadyAvailable",
-          "Plugin is installed and enabled; check activation before using it.",
+          promptText(PLATFORM_PLUGIN_DISCOVERY_ALREADY_ENABLED_PROMPT),
         ),
         activation,
       };
@@ -77,26 +88,27 @@ export function createPluginDiscoveryPort(deps: PluginDiscoveryDependencies): Pl
     context.signal.throwIfAborted();
     if (!accepted) {
       skipped.set(pluginId, context.turnId);
-      return outcome(
-        "skipped",
-        "The user skipped installation. Continue without this plugin and do not repeat the recommendation.",
-      );
+      return outcome("skipped", promptText(PLATFORM_PLUGIN_DISCOVERY_USER_SKIPPED_PROMPT));
     }
     // 确认期间目录、安装态或 Workspace 覆盖可能变化；必须重新可信解析后才执行。
     const refreshed = await deps.refresh({ force: true, signal: context.signal });
     context.signal.throwIfAborted();
     if (refreshed.stale)
-      return outcome("unavailable", "Official marketplace refresh failed. Nothing was installed.");
+      return outcome(
+        "unavailable",
+        promptText(PLATFORM_PLUGIN_DISCOVERY_FORCED_REFRESH_FAILED_PROMPT),
+      );
     const current = await deps.resolve(pluginId);
-    if (!current) return outcome("unavailable", "Plugin is no longer available.");
+    if (!current)
+      return outcome(
+        "unavailable",
+        promptText(PLATFORM_PLUGIN_DISCOVERY_NO_LONGER_AVAILABLE_PROMPT),
+      );
     if (
       current.action !== "none" &&
       (current.action !== plugin.action || current.scope !== plugin.scope)
     ) {
-      return outcome(
-        "unavailable",
-        "Plugin state changed during confirmation. Request a new confirmation.",
-      );
+      return outcome("unavailable", promptText(PLATFORM_PLUGIN_DISCOVERY_STATE_CHANGED_PROMPT));
     }
     let changed: boolean;
     try {
@@ -105,7 +117,9 @@ export function createPluginDiscoveryPort(deps: PluginDiscoveryDependencies): Pl
       context.signal.throwIfAborted();
       return outcome(
         "failed",
-        error instanceof Error ? error.message : "Plugin installation failed.",
+        error instanceof Error
+          ? error.message
+          : promptText(PLATFORM_PLUGIN_DISCOVERY_INSTALL_FAILED_PROMPT),
       );
     }
     const activation = await activate(pluginId, context, changed);
@@ -114,16 +128,16 @@ export function createPluginDiscoveryPort(deps: PluginDiscoveryDependencies): Pl
       ...outcome(
         !changed ? "alreadyAvailable" : current.action === "enable" ? "enabled" : "installed",
         activation === "ready"
-          ? "Plugin is ready in this session."
+          ? promptText(PLATFORM_PLUGIN_DISCOVERY_READY_PROMPT)
           : activation === "disabled"
-            ? "Plugin is installed but disabled in this workspace. Enabling it requires separate confirmation."
+            ? promptText(PLATFORM_PLUGIN_DISCOVERY_DISABLED_PROMPT)
             : activation === "needsConfiguration"
-              ? "Plugin is installed. Complete configuration or authorization in plugin settings."
+              ? promptText(PLATFORM_PLUGIN_DISCOVERY_NEEDS_CONFIGURATION_PROMPT)
               : changed && deps.activate
                 ? // skill 与 MCP 目录已随安装记录热更，原先「本轮不要使用新能力」会误导模型放弃已可用的能力；
                   // 这里只报告安装结果，hooks 等仍由本轮结束后的自动重载生效，activation 保持 refreshRequired。
-                  "Plugin is installed."
-                : "Plugin is installed. Its capability has not been verified in this session.",
+                  promptText(PLATFORM_PLUGIN_DISCOVERY_INSTALLED_PROMPT)
+                : promptText(PLATFORM_PLUGIN_DISCOVERY_INSTALLED_UNVERIFIED_PROMPT),
       ),
       activation,
     };

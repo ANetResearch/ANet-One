@@ -21,6 +21,12 @@ import type {
   DynamicWorkflowResolveQuestionResult,
   DynamicWorkflowRunPendingQuestion,
 } from "@anet-one/contracts";
+import {
+  PLATFORM_WORKFLOW_QUESTION_ALREADY_RESOLVED_PROMPT,
+  PLATFORM_WORKFLOW_QUESTION_NOT_IN_FLIGHT_PROMPT,
+  PLATFORM_WORKFLOW_QUESTION_UNKNOWN_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 
 /**
  * 已退场 qid 的记忆条数。**有界**：一个长跑的会话可以问答任意多次，无界的历史表就是一处
@@ -110,30 +116,24 @@ export function createWorkflowEscalationRegistry(): WorkflowEscalationRegistry {
           return {
             ok: false,
             reason: "already_resolved",
-            message:
-              `Question ${qid} was already answered and the subagent has moved on with that ` +
-              `answer. No need to answer again; if you have more to add, wait for its next ` +
-              `escalation.`,
+            message: promptText(PLATFORM_WORKFLOW_QUESTION_ALREADY_RESOLVED_PROMPT, {
+              questionId: qid,
+            }),
           };
         }
         if (reason === "withdrawn") {
           return {
             ok: false,
             reason: "run_not_in_flight",
-            message:
-              `The ask that raised question ${qid} is no longer in flight (the run was ` +
-              `cancelled, or that ask already failed), so nobody is waiting for this answer. ` +
-              `Use GetWorkflowRun to see the run's current state before deciding what to do next.`,
+            message: promptText(PLATFORM_WORKFLOW_QUESTION_NOT_IN_FLIGHT_PROMPT, {
+              questionId: qid,
+            }),
           };
         }
         return {
           ok: false,
           reason: "unknown_question",
-          message:
-            `Unknown question id ${qid}. It may be misspelled, or it may come from a process ` +
-            `that is gone: parked questions are not persisted, so they vanish on restart (a ` +
-            `resume makes the subagent ask again under a new id). Use GetWorkflowRun to read ` +
-            `the run's pendingQuestions for the ids that are actually awaiting an answer.`,
+          message: promptText(PLATFORM_WORKFLOW_QUESTION_UNKNOWN_PROMPT, { questionId: qid }),
         };
       }
       retire(qid, "resolved");

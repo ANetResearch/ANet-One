@@ -1,5 +1,15 @@
+import {
+  promptText,
+  REMINDER_REPEATED_TOOL_CALL_PROMPT,
+  REMINDER_REPEATED_TOOL_RESULT_PROMPT,
+  REMINDER_TOOL_CALL_BUDGET_PROMPT,
+} from "@anet-one/shared/prompts";
 import { createHash } from "node:crypto";
-import { TASK_OUTPUT_ALIASES, TASK_OUTPUT_TOOL_NAME, TASK_STOP_TOOL_NAME } from "@anet-one/contracts";
+import {
+  TASK_OUTPUT_ALIASES,
+  TASK_OUTPUT_TOOL_NAME,
+  TASK_STOP_TOOL_NAME,
+} from "@anet-one/contracts";
 import type { ModelAnomalyGuardConfig, ModelToolCall, ToolCallId } from "../deps.js";
 
 const DEFAULT_REPEATED_TOOL_RESULT_WARNING_THRESHOLD = 2;
@@ -185,25 +195,18 @@ export function detectToolCallBudgetWarning(
 }
 
 export function buildRepeatedToolCallReminderBody(toolName: string, observedCount: number): string {
-  return [
-    `You have called ${toolName} with the same input ${observedCount} times in a row.`,
-    "Do not repeat the exact same tool call again unless the user explicitly asked you to retry it unchanged.",
-    "Use the existing result to take a different next step, explain the blocker, or ask the user for guidance.",
-  ].join("\n");
+  return promptText(REMINDER_REPEATED_TOOL_CALL_PROMPT, {
+    toolName,
+    count: String(observedCount),
+  });
 }
 
 export function buildRepeatedToolResultReminderBody(toolName: string): string {
-  return [
-    `You just called ${toolName} with exactly the same input as an earlier call in this turn, and got exactly the same result.`,
-    "Repeating it will not change the outcome. If you are deliberately waiting for something to change, that is fine; otherwise, use the existing result and take a different next step.",
-  ].join("\n");
+  return promptText(REMINDER_REPEATED_TOOL_RESULT_PROMPT, { toolName });
 }
 
 export function buildToolCallBudgetReminderBody(observedCount: number): string {
-  return [
-    `This turn has already made ${observedCount} tool calls.`,
-    "Do not keep calling tools reflexively. Use the gathered results to choose a different next step, summarize the blocker, or ask the user for guidance if you are stuck.",
-  ].join("\n");
+  return promptText(REMINDER_TOOL_CALL_BUDGET_PROMPT, { count: String(observedCount) });
 }
 
 /** `toolName + stableJson(input)`；§4.1、§4.3 与单轮重复调用检测（§5）共用同一口径。 */

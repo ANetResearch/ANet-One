@@ -1,3 +1,10 @@
+import {
+  MEMORY_DREAM_FILES_CHANGED_PROMPT,
+  MEMORY_DREAM_STALE_COPY_PROMPT,
+  MEMORY_DREAM_UPDATED_PROMPT,
+  promptText,
+  REMINDER_AMBIENT_CONTEXT_PROMPT,
+} from "@anet-one/shared/prompts";
 import { basename, join, resolve } from "node:path";
 
 import type { SessionInfo, TraceContext } from "../deps.js";
@@ -217,19 +224,15 @@ function createProjectMemoryUpdate(
 }
 
 function formatProjectMemoryUpdate(update: ProjectMemoryUpdate): string {
-  const lines = [
-    `Background memory consolidation updated your memory directory: ${update.summary}`,
-  ];
+  const lines = [promptText(MEMORY_DREAM_UPDATED_PROMPT, { summary: update.summary })];
   if (update.paths.length > 0) {
-    lines.push(`Files changed: ${update.paths.join(", ")}`);
+    lines.push(promptText(MEMORY_DREAM_FILES_CHANGED_PROMPT, { paths: update.paths.join(", ") }));
   }
   if (update.inContextPaths.length > 0) {
     lines.push(
-      `Your loaded copy of ${update.inContextPaths.join(", ")} is now stale relative to disk — Read it again if you need current contents.`,
+      promptText(MEMORY_DREAM_STALE_COPY_PROMPT, { paths: update.inContextPaths.join(", ") }),
     );
   }
-  lines.push(
-    "This is ambient context — do not narrate it to the user unless they ask or it is directly relevant to their request.",
-  );
+  lines.push(promptText(REMINDER_AMBIENT_CONTEXT_PROMPT));
   return lines.join("\n");
 }

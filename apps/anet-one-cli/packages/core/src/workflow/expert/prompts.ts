@@ -7,48 +7,56 @@ import {
   type WorkflowNodeStatus,
   type WorkflowPhaseDefinition,
 } from "@anet-one/contracts";
+import {
+  promptText,
+  WORKFLOW_ARTIFACTS_PROMPT,
+  WORKFLOW_EXPERT_GRAPH_CONTRACT_PROMPT,
+  WORKFLOW_EXPERT_NODE_PROMPT,
+  WORKFLOW_EXPERT_PHASE_PROMPT,
+  WORKFLOW_NO_ARTIFACTS_PROMPT,
+  WORKFLOW_NODE_INSTRUCTIONS_PROMPT,
+  WORKFLOW_NODE_OBJECTIVE_PROMPT,
+} from "@anet-one/shared/prompts";
 import { workflowDefinitionPhaseMap } from "../definition.js";
 import { phaseNodeId } from "./ids.js";
+
+/** 前序产物清单；没有时给固定的一句（registry 的 workflow.artifacts / workflow.artifacts.none）。 */
+function previousArtifactsText(snapshot: ExpertWorkflowRunSnapshot): string {
+  const previousArtifacts = snapshot.artifacts
+    .map((artifact) => `- ${artifact.label}: ${artifact.path}`)
+    .join("\n");
+  return previousArtifacts.length > 0
+    ? promptText(WORKFLOW_ARTIFACTS_PROMPT, { artifacts: previousArtifacts })
+    : promptText(WORKFLOW_NO_ARTIFACTS_PROMPT);
+}
 
 export function buildPhasePrompt(
   snapshot: ExpertWorkflowRunSnapshot,
   definition: WorkflowPhaseDefinition,
 ): string {
-  const previousArtifacts = snapshot.artifacts
-    .map((artifact) => `- ${artifact.label}: ${artifact.path}`)
-    .join("\n");
-  const architectureGraphContract =
+  const graphContract =
     definition.seedGraphFromArtifact !== undefined
-      ? [
-          "",
-          "Architecture graph contract:",
-          `Return a JSON object, either raw or fenced as \`\`\`json, so the workflow runtime can seed the ${definition.seedGraphFromArtifact.targetPhase} DAG:`,
-          '{"nodes":[{"id":"implement_auth","title":"Implement auth","description":"small executable unit","dependsOn":["setup_config"],"collectionId":"implementation","prompt":"optional node-specific instructions"}],"edges":[{"from":"setup_config","to":"implement_auth"}],"collections":[{"collectionId":"implementation","title":"Implementation","nodeIds":["setup_config","implement_auth"],"explorable":false,"goal":"ship the feature","metric":"tests pass"}],"reasoning":"brief rationale"}',
-          "Node ids must be unique, references must point to real node ids, and edges must not create cycles.",
-        ]
-      : [];
-  return [
-    `You are running the ANet One workflow phase: ${definition.phase}.`,
-    `Workflow run: ${snapshot.runId}`,
-    `Working directory: ${snapshot.cwd}`,
-    "",
-    `User task:\n${snapshot.task}`,
-    "",
-    "Scheduling strategy:",
-    `- Clarify max rounds: ${snapshot.strategy.clarify.maxRounds}, min rounds: ${snapshot.strategy.clarify.minRounds}, confidence threshold: ${snapshot.strategy.clarify.confidenceThreshold}`,
-    `- Executor frontier target: ${snapshot.strategy.executor.frontierTarget}, max concurrent loops: ${snapshot.strategy.executor.maxConcurrentLoops}, max planner runs: ${snapshot.strategy.executor.maxPlannerRuns}`,
-    `- React loop max rounds: ${snapshot.strategy.reactLoop.maxRounds}`,
-    `- Final critic max iterations: ${snapshot.strategy.finalCritic.maxIterations}`,
-    "",
-    `Phase objective:\n${definition.description}`,
-    "",
-    previousArtifacts.length > 0
-      ? `Previous artifacts available on disk:\n${previousArtifacts}`
-      : "No previous artifacts yet.",
-    ...architectureGraphContract,
-    "",
-    "Output a concise Markdown artifact for this phase. Preserve concrete file paths, commands, risks, and next actions. If this phase executes code, make the edits and run focused validation when practical.",
-  ].join("\n");
+      ? `\n\n${promptText(WORKFLOW_EXPERT_GRAPH_CONTRACT_PROMPT, {
+          targetPhase: definition.seedGraphFromArtifact.targetPhase,
+        })}`
+      : "";
+  return promptText(WORKFLOW_EXPERT_PHASE_PROMPT, {
+    phase: definition.phase,
+    runId: snapshot.runId,
+    cwd: snapshot.cwd,
+    task: snapshot.task,
+    clarifyMaxRounds: String(snapshot.strategy.clarify.maxRounds),
+    clarifyMinRounds: String(snapshot.strategy.clarify.minRounds),
+    confidenceThreshold: String(snapshot.strategy.clarify.confidenceThreshold),
+    frontierTarget: String(snapshot.strategy.executor.frontierTarget),
+    maxConcurrentLoops: String(snapshot.strategy.executor.maxConcurrentLoops),
+    maxPlannerRuns: String(snapshot.strategy.executor.maxPlannerRuns),
+    reactLoopMaxRounds: String(snapshot.strategy.reactLoop.maxRounds),
+    finalCriticMaxIterations: String(snapshot.strategy.finalCritic.maxIterations),
+    objective: definition.description,
+    artifacts: previousArtifactsText(snapshot),
+    graphContract,
+  });
 }
 
 export function buildScheduledNodePrompt(
@@ -59,33 +67,29 @@ export function buildScheduledNodePrompt(
   if (node.phase === definition.phase && node.kind === "phase") {
     return buildPhasePrompt(snapshot, definition);
   }
-  const previousArtifacts = snapshot.artifacts
-    .map((artifact) => `- ${artifact.label}: ${artifact.path}`)
-    .join("\n");
-  return [
-    `You are running a ANet One workflow node inside phase: ${definition.phase}.`,
-    `Workflow run: ${snapshot.runId}`,
-    `Working directory: ${snapshot.cwd}`,
-    "",
-    `User task:\n${snapshot.task}`,
-    "",
-    `Node: ${node.title}`,
-    `Node id: ${node.id}`,
-    node.description ? `Node objective:\n${node.description}` : undefined,
-    node.prompt ? `Node prompt:\n${node.prompt}` : undefined,
-    "",
-    "Scheduling constraints:",
-    `- Max concurrent loops: ${snapshot.strategy.executor.maxConcurrentLoops}`,
-    `- React loop max rounds: ${snapshot.strategy.reactLoop.maxRounds}`,
-    "",
-    previousArtifacts.length > 0
-      ? `Previous artifacts available on disk:\n${previousArtifacts}`
-      : "No previous artifacts yet.",
-    "",
-    "Execute only this node's scope. Return a concise Markdown artifact with changes, validation, and residual risk.",
+  // 节点目标与节点提示可有可无，各占一行，接在 Node id 行之后。
+  const details = [
+    ...(node.description
+      ? [promptText(WORKFLOW_NODE_OBJECTIVE_PROMPT, { objective: node.description })]
+      : []),
+    ...(node.prompt
+      ? [promptText(WORKFLOW_NODE_INSTRUCTIONS_PROMPT, { prompt: node.prompt })]
+      : []),
   ]
-    .filter((line): line is string => line !== undefined)
-    .join("\n");
+    .map((line) => `\n${line}`)
+    .join("");
+  return promptText(WORKFLOW_EXPERT_NODE_PROMPT, {
+    phase: definition.phase,
+    runId: snapshot.runId,
+    cwd: snapshot.cwd,
+    task: snapshot.task,
+    title: node.title,
+    nodeId: node.id,
+    details,
+    maxConcurrentLoops: String(snapshot.strategy.executor.maxConcurrentLoops),
+    reactLoopMaxRounds: String(snapshot.strategy.reactLoop.maxRounds),
+    artifacts: previousArtifactsText(snapshot),
+  });
 }
 
 export function buildScheduledPhaseSummary(

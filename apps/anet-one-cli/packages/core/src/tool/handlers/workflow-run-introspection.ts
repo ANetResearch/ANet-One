@@ -14,6 +14,7 @@
 //   3. **异步引导文案**。两个工具描述都要说清「本会话的 run 会自动送达携产物的通知」，
 //      文案分叉就等于给模型两套默认行为。
 
+import { promptText, TOOL_WORKFLOW_RUNS_STEERING_PROMPT } from "@anet-one/shared/prompts";
 import { escapeXml } from "../../runtime-task/notification.js";
 import type { ToolHandlerFailure } from "../types.js";
 
@@ -52,10 +53,9 @@ export function workflowRunNotFoundFailure(runId: string): ToolHandlerFailure {
  *
  * 不禁用轮询——用户显式要求盯着在飞 run 时它仍是对的动作；这里只设默认。
  */
-export const WORKFLOW_RUN_INTROSPECTION_STEERING = [
-  "Runs this session starts settle on their own: you receive a completion notification carrying the final output. Do NOT poll this tool while waiting for one — continue with other work.",
-  "Reach for it when: (a) the user asks how a workflow is going, (b) you want to review this project's earlier runs, including ones other sessions started, (c) a completion notification was truncated and you need the run's full record by ID.",
-].join("\n");
+export function workflowRunIntrospectionSteering(): string {
+  return promptText(TOOL_WORKFLOW_RUNS_STEERING_PROMPT);
+}
 
 /**
  * epoch ms → ISO 8601（UTC）。结构化输出里时间戳是 epoch ms（journal 的原样事实），模型面给

@@ -1,4 +1,10 @@
 import { basename } from "node:path";
+import {
+  promptText,
+  SUBAGENT_EXPLORE_DESCRIPTION_PROMPT,
+  SUBAGENT_GENERAL_PURPOSE_DESCRIPTION_PROMPT,
+  SUBAGENT_PROFILES_HEADING_PROMPT,
+} from "@anet-one/shared/prompts";
 import { GENERAL_PURPOSE_AGENT_TYPE, buildGeneralPurposeSystemPrompt } from "./general-purpose.js";
 import { EXPLORE_AGENT_TYPE } from "./explore.js";
 import { formatExploreAllowedToolsForAgentDescription } from "./explore-tools.js";
@@ -25,8 +31,7 @@ export function createBuiltInExploreAgentProfile(
 ): AgentProfile {
   return {
     name: EXPLORE_AGENT_TYPE,
-    description:
-      'Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn\'t review or audit it. Specify search breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions.',
+    description: promptText(SUBAGENT_EXPLORE_DESCRIPTION_PROMPT),
     color: "cyan",
     injectAgentsMd: false,
     ...(options.modelSelection ? { modelSelection: options.modelSelection } : {}),
@@ -83,8 +88,7 @@ export function createBuiltInGeneralPurposeAgentProfile(
 ): AgentProfile {
   return {
     name: DEFAULT_SUBAGENT_TYPE,
-    description:
-      "General-purpose agent for researching complex questions, searching for code, and executing multi-step tasks. When you are searching for a keyword or file and are not confident that you will find the right match in the first few tries use this agent to perform the search for you.",
+    description: promptText(SUBAGENT_GENERAL_PURPOSE_DESCRIPTION_PROMPT),
     // 内置子智能体使用显式身份色，避免 UI 按名称 hash 后把 general-purpose 显示为红色。
     color: "blue",
     injectAgentsMd: true,
@@ -104,7 +108,7 @@ export function formatAgentProfilesForPrompt(
   if (active.length === 0) return null;
 
   return [
-    "Available agent types and the tools they have access to:",
+    promptText(SUBAGENT_PROFILES_HEADING_PROMPT),
     ...active.map((profile) => formatAgentProfileForPrompt(profile, options)),
   ].join("\n");
 }

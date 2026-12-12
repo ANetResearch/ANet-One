@@ -1,3 +1,12 @@
+import {
+  MCP_UNAVAILABLE_CONNECTED_PROMPT,
+  MCP_UNAVAILABLE_DISABLED_PROMPT,
+  MCP_UNAVAILABLE_DISCONNECTED_PROMPT,
+  MCP_UNAVAILABLE_NEEDS_AUTH_PROMPT,
+  MCP_UNAVAILABLE_NOT_CONFIGURED_PROMPT,
+  MCP_UNAVAILABLE_PENDING_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import type {
   Logger,
   McpConfigurationSnapshot,
@@ -66,18 +75,18 @@ export function classifyServer(
 export function mcpUnavailableReason(serverClass: McpServerClass, name: string): string {
   switch (serverClass) {
     case "not_configured":
-      return "No MCP server in this session provides it; continue without this tool.";
+      return promptText(MCP_UNAVAILABLE_NOT_CONFIGURED_PROMPT);
     case "disabled":
-      return `Its MCP server '${name}' was disabled by the user. Continue without this tool.`;
+      return promptText(MCP_UNAVAILABLE_DISABLED_PROMPT, { name });
     case "needs_auth":
-      return `Its MCP server '${name}' needs the user to re-authorize it before its tools work again. Ask the user to authorize it in the ANet One MCP settings. Continue without this tool and tell the user if the task depends on it.`;
+      return promptText(MCP_UNAVAILABLE_NEEDS_AUTH_PROMPT, { name });
     case "pending":
-      return `Its MCP server '${name}' is still connecting; try again shortly.`;
+      return promptText(MCP_UNAVAILABLE_PENDING_PROMPT, { name });
     case "connected":
-      return `Its MCP server '${name}' is connected but does not offer this tool here. Continue without it.`;
+      return promptText(MCP_UNAVAILABLE_CONNECTED_PROMPT, { name });
     case "absent":
     case "failed":
-      return `Its MCP server '${name}' has disconnected. Continue without this tool; it becomes callable again only if the server reconnects.`;
+      return promptText(MCP_UNAVAILABLE_DISCONNECTED_PROMPT, { name });
   }
 }
 

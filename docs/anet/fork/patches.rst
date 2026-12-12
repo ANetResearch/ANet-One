@@ -388,3 +388,7 @@ Current patches
        debug snapshots are kept only when turned on (off for new installations
        and after the upgrade); the ``x-request-id`` header, startup timing lines
        and the startup disk sampler are removed.
+   * - ``0087-prompt-registry.patch``
+     - Every prompt the application sends to a model is read through one
+       registry (405 entries) with its default text unchanged; golden tests
+       hold the defaults byte for byte.

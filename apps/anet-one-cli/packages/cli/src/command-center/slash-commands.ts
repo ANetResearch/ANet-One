@@ -1,4 +1,10 @@
 import type { DynamicWorkflowMode } from "@anet-one/shared";
+import {
+  PLATFORM_COMMAND_SKILL_NO_REQUEST_PROMPT,
+  PLATFORM_COMMAND_SKILL_PROMPT,
+  PLATFORM_COMMAND_SKILL_REQUEST_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import type { TuiSlashCommandSuggestion } from "@anet-one/tui";
 import {
   findCustomCommandHelpEntry,
@@ -235,16 +241,10 @@ export function buildManualSkillPrompt(skillName: string, task: string): string 
   const trimmedTask = task.trim();
   const taskBlock =
     trimmedTask.length > 0
-      ? `User request:\n${trimmedTask}`
-      : "No additional user request was provided. Load the skill and respond according to its instructions.";
+      ? promptText(PLATFORM_COMMAND_SKILL_REQUEST_PROMPT, { task: trimmedTask })
+      : promptText(PLATFORM_COMMAND_SKILL_NO_REQUEST_PROMPT);
 
-  return [
-    `Use the skill named \`${skillName}\` for this turn.`,
-    `First call the \`Skill\` tool with name \`${skillName}\` before doing the task.`,
-    "After the skill content is loaded, follow its instructions and continue.",
-    "",
-    taskBlock,
-  ].join("\n");
+  return promptText(PLATFORM_COMMAND_SKILL_PROMPT, { skillName, request: taskBlock });
 }
 
 export function manualSkillCommandUsage(): string {

@@ -3,14 +3,14 @@
 // ============================================================
 
 import type { SkillMetadata } from "@anet-one/contracts";
+import { CONTEXT_SKILLS_LISTING_PROMPT, promptText } from "@anet-one/shared/prompts";
 
 export const DEFAULT_SKILL_METADATA_BUDGET = 20_000;
 const MAX_DESCRIPTION_CHARS = 250;
-const SKILLS_LISTING_HEADING = "The following skills are available for use with the Skill tool:";
 
 /** 列表公告正文：完整格式超过预算时，本次所有行降级为名称加路径。增量公告用同一规则。 */
 export function buildSkillsContent(skills: readonly SkillMetadata[], budget: number): string {
-  const lines = [SKILLS_LISTING_HEADING, ""];
+  const lines = [promptText(CONTEXT_SKILLS_LISTING_PROMPT), ""];
 
   const sortedSkills = sortSkillsForListing(skills);
   const skillLines = sortedSkills.map((skill) => formatSkillLine(skill));

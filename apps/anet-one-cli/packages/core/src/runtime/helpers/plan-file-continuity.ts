@@ -1,3 +1,4 @@
+import { promptText, REMINDER_PLAN_FILE_PROMPT } from "@anet-one/shared/prompts";
 import { join } from "node:path";
 import {
   CoreErrorType,
@@ -93,15 +94,10 @@ export function formatPlanFileReference(input: {
   planContent: string;
   planFilePath: string;
 }): string {
-  return [
-    `A plan file exists from plan mode at: ${input.planFilePath}`,
-    "",
-    "Plan contents:",
-    "",
-    input.planContent,
-    "",
-    "If this plan is relevant to the current work and not already complete, continue working on it.",
-  ].join("\n");
+  return promptText(REMINDER_PLAN_FILE_PROMPT, {
+    planFilePath: input.planFilePath,
+    planContent: input.planContent,
+  });
 }
 
 function sanitizePlanFileSessionId(sessionId: SessionId | string): string {
@@ -110,9 +106,13 @@ function sanitizePlanFileSessionId(sessionId: SessionId | string): string {
     .replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   if (!sanitized) {
-    throw createCoreError(CoreErrorType.InvalidInput, "Session id cannot produce a plan file name", {
-      recoverable: false,
-    });
+    throw createCoreError(
+      CoreErrorType.InvalidInput,
+      "Session id cannot produce a plan file name",
+      {
+        recoverable: false,
+      },
+    );
   }
   return sanitized;
 }

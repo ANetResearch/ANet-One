@@ -4,7 +4,7 @@
  */
 export const providerToolRoundsModule = {
   id: "provider-tool-rounds",
-  requires: ["anet-one-cli"],
+  requires: ["anet-one-cli", "shared"],
   provides: ["provider-tool-rounds"],
   publicEntrypoints: ["contract.ts"],
 } as const;

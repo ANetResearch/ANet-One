@@ -1,3 +1,4 @@
+import { promptText, TOOL_EDIT_PROMPT } from "@anet-one/shared/prompts";
 import { performFileMutation } from "../executor/timeout.js";
 /* eslint-disable max-lines -- Edit 工具需要集中维护文本匹配、read-before-edit 与写回状态，避免 bugfix 期间拆分扩大行为面。 */
 // ============================================================
@@ -48,13 +49,6 @@ import {
 } from "../read-file-state.js";
 import { createReadFileStateMetadataFromEntry } from "../read-file-state-metadata.js";
 
-const EDIT_PROVIDER_DESCRIPTION = [
-  "Performs exact string replacement in a file.",
-  "",
-  "- You must Read the file in this conversation before editing, or the call will fail.",
-  "- `old_string` must match the file exactly, including indentation, and be unique — the edit fails otherwise. Strip the Read line prefix (line number + tab) before matching.",
-  "- `replace_all: true` replaces every occurrence instead.",
-].join("\n");
 const NON_UNIQUE_OLD_STRING_MESSAGE =
   "old_string is not unique in the file. Provide more surrounding context or set replace_all to true.";
 const MAX_EDIT_FILE_SIZE_BYTES = 1024 * 1024 * 1024;
@@ -267,7 +261,9 @@ export const editToolEntry: ToolEntry = {
   capability: "Replace exact text in a file through the file-system adapter",
   metadata: {
     name: "Edit",
-    description: EDIT_PROVIDER_DESCRIPTION,
+    get description() {
+      return promptText(TOOL_EDIT_PROMPT);
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,

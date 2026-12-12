@@ -16,6 +16,12 @@ import type {
   WorkflowSubmitPort,
 } from "@anet-one/contracts";
 import { WorkflowError, type WorkflowReportSink } from "@anet-one/dynamic-workflow";
+import {
+  PLATFORM_WORKFLOW_SUBMIT_NO_ACTIVE_ASK_PROMPT,
+  PLATFORM_WORKFLOW_SUBMIT_SUPERSEDED_PROMPT,
+  PLATFORM_WORKFLOW_SUBMIT_UNTYPED_ASK_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { defer, rejectWith } from "./workflow-driver-helpers.js";
 import type { SessionState } from "./workflow-driver-types.js";
 
@@ -44,7 +50,9 @@ export function makeSessionSubmitPort(
       const instance = state?.currentInstance;
       if (state === undefined || instance === undefined) {
         // 无在飞 ask 却收到 submit：不路由到引擎，直接拒绝（避免悬挂）。
-        return Promise.resolve(rejectWith("no active ask is awaiting a submitted result"));
+        return Promise.resolve(
+          rejectWith(promptText(PLATFORM_WORKFLOW_SUBMIT_NO_ACTIVE_ASK_PROMPT)),
+        );
       }
       // Untyped ask 守卫（phase 1.5 偏离说明）：spec 要求「全 untyped 的 actor 不注册 submit_result」，
       // 但 driver 在 createActorSession 时拿不到 actor 的聚合 typed 信息（需 site graph，未透传），故
@@ -53,15 +61,11 @@ export function makeSessionSubmitPort(
       // 绝不上报 askSubmitAttempted。phase 2 应据 actor-graph 投影把 per-actor typed 信息透传进来，
       // 真正在 untyped-only actor 上跳过注册（关系到 prompt-cache 的 frozen-tools 不变式）。
       if (!state.currentTyped) {
-        return Promise.resolve(
-          rejectWith(
-            "this ask does not accept submit_result; provide your answer as your final message",
-          ),
-        );
+        return Promise.resolve(rejectWith(promptText(PLATFORM_WORKFLOW_SUBMIT_UNTYPED_ASK_PROMPT)));
       }
       // 单前实例不变式：至多一个挂起 deferred。若已有（不应发生），先拒旧的避免泄漏。
       state.pendingSubmit?.reject(
-        new WorkflowError("DriverError", "This submit was superseded by a newer submit."),
+        new WorkflowError("DriverError", promptText(PLATFORM_WORKFLOW_SUBMIT_SUPERSEDED_PROMPT)),
       );
       const deferred = defer<ContractsSubmitVerdict>();
       state.pendingSubmit = deferred;

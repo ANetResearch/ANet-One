@@ -33,7 +33,7 @@ import type {
   ToolHandlerFailure,
 } from "../types.js";
 import { resolveTraceContext } from "./create-workflow.js";
-import { FILL_WORKFLOW_HOLE_TOOL_DESCRIPTION } from "./fill-workflow-hole-description.js";
+import { fillWorkflowHoleToolDescription } from "./fill-workflow-hole-description.js";
 import {
   FILL_WORKFLOW_HOLE_ERROR_CODE,
   rememberRejectedFill,
@@ -302,7 +302,9 @@ export const fillWorkflowHoleToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: FILL_WORKFLOW_HOLE_TOOL_NAME,
-    description: FILL_WORKFLOW_HOLE_TOOL_DESCRIPTION,
+    get description() {
+      return fillWorkflowHoleToolDescription();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: true,

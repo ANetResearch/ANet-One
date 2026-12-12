@@ -24,14 +24,11 @@ import {
 import type { ToolEntry, ToolExecutionContext, ToolHandler } from "../types.js";
 import { writeApprovedPlanFile } from "../../runtime/helpers/plan-file-continuity.js";
 import {
-  ENTER_PLAN_MODE_PROVIDER_DESCRIPTION,
   createEnterPlanModeProviderDescription,
-  EXIT_PLAN_MODE_MODEL_INSTRUCTIONS,
+  createExitPlanModeProviderDescription,
 } from "./plan-mode-prompts.js";
 
 const MAX_PLAN_MODE_MODEL_BYTES = 100_000;
-
-const EXIT_PLAN_MODE_DESCRIPTION = EXIT_PLAN_MODE_MODEL_INSTRUCTIONS[0];
 
 export const enterPlanModeHandler: ToolHandler = async (input, context) => {
   EnterPlanModeInputSchema.parse(input);
@@ -110,7 +107,9 @@ export const enterPlanModeToolEntry: ToolEntry = {
     shouldDefer: true,
     name: ENTER_PLAN_MODE_TOOL_NAME,
     searchHint: "switch to plan mode to design an approach before coding",
-    description: ENTER_PLAN_MODE_PROVIDER_DESCRIPTION,
+    get description() {
+      return createEnterPlanModeProviderDescription();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,
@@ -147,7 +146,9 @@ export function createEnterPlanModeToolEntry(
     ...enterPlanModeToolEntry,
     metadata: {
       ...enterPlanModeToolEntry.metadata,
-      description: createEnterPlanModeProviderDescription(options),
+      get description() {
+        return createEnterPlanModeProviderDescription(options);
+      },
     },
   };
 }
@@ -159,7 +160,9 @@ export const exitPlanModeToolEntry: ToolEntry = {
     shouldDefer: true,
     name: EXIT_PLAN_MODE_TOOL_NAME,
     searchHint: "present plan for approval and start coding (plan mode only)",
-    description: EXIT_PLAN_MODE_DESCRIPTION,
+    get description() {
+      return createExitPlanModeProviderDescription();
+    },
     readOnly: false,
     destructive: false,
     concurrentSafe: false,

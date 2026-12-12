@@ -30,6 +30,12 @@ import {
 } from "@anet-one/core";
 import { resolveLocale } from "@anet-one/i18n";
 import { normalizeModelSelection, type ModelSelection } from "@anet-one/provider";
+import {
+  PLATFORM_REMINDER_GOAL_CLEARED_PROMPT,
+  PLATFORM_REMINDER_GOAL_PAUSED_PROMPT,
+  PLATFORM_REMINDER_GOAL_RESUMED_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { listMcpServerStatuses } from "../mcp-config.js";
 import { loadSessionTranscriptFromStore } from "../session-transcript.js";
 import { getLocaleConfigPath } from "./locale-selection.js";
@@ -921,11 +927,11 @@ function goalStateChangeReminderText(
 ): string | undefined {
   switch (action) {
     case "paused":
-      return "The active session goal is paused. Do not continue pursuing it unless the user resumes or replaces the goal.";
+      return promptText(PLATFORM_REMINDER_GOAL_PAUSED_PROMPT);
     case "resumed":
-      return "The session goal is active again and will be pursued.";
+      return promptText(PLATFORM_REMINDER_GOAL_RESUMED_PROMPT);
     case "cleared":
-      return "The session goal has been cleared. Do not continue pursuing any previous goal unless the user sets a new goal.";
+      return promptText(PLATFORM_REMINDER_GOAL_CLEARED_PROMPT);
     default:
       return undefined;
   }

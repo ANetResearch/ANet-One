@@ -5,21 +5,17 @@ import {
   type ModelRequest,
 } from "@anet-one/contracts";
 
+import {
+  MEMORY_SELECTOR_PROMPT,
+  MEMORY_SELECTOR_QUERY_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import type { RuntimeMessageEntry } from "../../agent/message-history.js";
 import { findLatestReadFileState } from "../../tool/read-file-state.js";
 import type { ReadFileStateMap } from "../../tool/types.js";
 import { formatMemoryManifest } from "./manifest.js";
 import type { MemoryManifestEntry, MemoryRecallState, MemorySelectorResult } from "./types.js";
 import { auxiliaryModelOptions } from "../../model/auxiliary-model-options.js";
-
-const MEMORY_SELECTOR_SYSTEM_PROMPT = `You are selecting memories that will be useful to the coding agent as it processes a user's query. The first message lists the available memory files with their filenames and descriptions; subsequent messages each contain one user query.
-
-Return a list of filenames for the memories that will clearly be useful to the coding agent as it processes the user's query (up to 5). Only include memories that you are certain will be helpful based on their name and description.
-- If you are unsure if a memory will be useful in processing the user's query, then do not include it in your list. Be selective and discerning.
-- If there are no memories in the list that would clearly be useful, feel free to return an empty list.
-- Be especially conservative with user-profile and project-overview memories ([user], [project]). These describe the user's ongoing focus, not what every question is about. A profile saying "works on DB performance" is NOT relevant to a question that merely contains the word "performance" unless the question is actually about that DB work. Match on what the question IS ABOUT, not on surface keyword overlap with who the user is.
-- Do not re-select memories you already returned for an earlier query in this conversation.
-`;
 
 const MEMORY_SELECTOR_RESPONSE_SCHEMA = {
   type: "object",
@@ -76,13 +72,13 @@ export function buildMemorySelectorRequest(input: {
     messages: [
       {
         role: "system",
-        content: MEMORY_SELECTOR_SYSTEM_PROMPT,
+        content: promptText(MEMORY_SELECTOR_PROMPT),
         cacheControl: { type: "ephemeral" },
       },
       ...conversation,
       {
         role: "user",
-        content: `Select memories relevant to:\n${input.query}`,
+        content: promptText(MEMORY_SELECTOR_QUERY_PROMPT, { query: input.query }),
         cacheControl: { type: "ephemeral" },
       },
     ],
@@ -116,7 +112,7 @@ export async function runMemorySelector(input: {
     const conversation = selectorConversation(input.state);
     input.state.selectorMessages = [
       ...conversation,
-      { role: "user", content: `Select memories relevant to:\n${input.query}` },
+      { role: "user", content: promptText(MEMORY_SELECTOR_QUERY_PROMPT, { query: input.query }) },
       { role: "assistant", content: response.text },
     ];
     return parsed;

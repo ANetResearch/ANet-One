@@ -15,15 +15,15 @@ import type {
   WebSearchBudgetCharge,
   WorkflowWebSearchBudgetPort,
 } from "@anet-one/contracts";
+import { PLATFORM_WORKFLOW_WEB_SEARCH_BUDGET_PROMPT, promptText } from "@anet-one/shared/prompts";
 import type { SessionState } from "./workflow-driver-types.js";
 
-/** 预算耗尽时回给模型的错误文案。要求在结果里说明，是让主代理与用户得知预算被打满的唯一通道。 */
+/**
+ * 预算耗尽时回给模型的错误文案（读自提示词注册表）。要求在结果里说明，是让主代理与用户得知预算被打满的
+ * 唯一通道。
+ */
 export function webSearchBudgetExhaustedMessage(limit: number): string {
-  return (
-    `Search budget exhausted: at most ${limit} WebSearch calls per task. ` +
-    "Do not call WebSearch again in this task. Finish from the information you already have, " +
-    "and state in your result that your search was cut short by the search budget."
-  );
+  return promptText(PLATFORM_WORKFLOW_WEB_SEARCH_BUDGET_PROMPT, { limit: String(limit) });
 }
 
 /** 本子代理每个 ask 的上限：persona 写了（引擎已校验为合法整数）就用它，否则默认值。 */

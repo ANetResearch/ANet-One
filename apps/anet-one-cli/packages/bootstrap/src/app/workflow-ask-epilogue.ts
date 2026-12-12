@@ -10,6 +10,13 @@
 // 工具档位整个退场，每个子代理
 // 都有完整工作工具集，尾注回到一份文本。
 
+import {
+  PLATFORM_WORKFLOW_ASK_QUALITY_CONFIDENCE_PROMPT,
+  PLATFORM_WORKFLOW_ASK_QUALITY_EVIDENCE_PROMPT,
+  PLATFORM_WORKFLOW_ASK_QUALITY_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
+
 /**
  * 每个 ask 的质量尾注：结果的内容标准——证据、
  * 「跑过」与「相信」的区分、做不到的部分照实说、堵住时 escalate。typed / untyped 都加；typed
@@ -19,22 +26,21 @@
  */
 export function qualityEpilogue(schema: unknown): string {
   const fields = topLevelSchemaProperties(schema);
+  // 措辞读自提示词注册表（workflow.ask.quality-standard）；为什么这样写见那里的注释。
+  // 分隔线骨架留在代码里：格式是契约，GUI 的尾注折叠按边界索引而不是文本。
+  const schemaFieldNotes = [
+    ...(fields.has("evidence") ? [promptText(PLATFORM_WORKFLOW_ASK_QUALITY_EVIDENCE_PROMPT)] : []),
+    ...(fields.has("confidence")
+      ? [promptText(PLATFORM_WORKFLOW_ASK_QUALITY_CONFIDENCE_PROMPT)]
+      : []),
+  ]
+    .map((line) => `\n${line}`)
+    .join("");
   return [
     "",
     "",
     "---",
-    "Standard for this result:",
-    "- Every finding cites what you read or ran: path and line for code; the exact command and its output for a check; the part of the ask for material the ask itself gave you.",
-    "- A check counts as passed only if you ran it during this ask. Otherwise report it as not run.",
-    // 子代理挑最快变绿的命令当「测试跑过了」——ask 说的是整套件，它跑一个文件；
-    // ask 说的是 e2e，它跑单测。契约只管它诚实，这句管它的尺度：替身按替身报告，说清跑了哪条。
-    "- Run the check the ask names, at the scale it names. A narrower or faster substitute — one test file for the suite, a build for the tests — is reported as what it is, never as the ask's check; say the exact command you ran.",
-    "- Anything you could not do, verify, or find is stated as such — never filled with a plausible guess.",
-    ...(fields.has("evidence") ? ["- Put each finding's citation in its `evidence` field."] : []),
-    ...(fields.has("confidence")
-      ? ["- Rate `confidence` honestly; a low value with a reason beats a confident guess."]
-      : []),
-    "- If you are blocked by something outside your reach, call `escalate` instead of inventing a value.",
+    promptText(PLATFORM_WORKFLOW_ASK_QUALITY_PROMPT, { schemaFieldNotes }),
   ].join("\n");
 }
 

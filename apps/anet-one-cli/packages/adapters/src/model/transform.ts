@@ -13,6 +13,12 @@ import {
   type ModelMessageContent,
   type ModelMessageContentBlock,
 } from "@anet-one/contracts";
+import {
+  PLATFORM_ADAPTER_EMPTY_USER_CONTENT_PROMPT,
+  PLATFORM_ADAPTER_IMAGE_UNREADABLE_PROMPT,
+  PLATFORM_ADAPTER_VIDEO_UNREADABLE_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
 import { AiSdkModelAdapterError } from "./errors.js";
 import { providerOptionsForReasoningBlock } from "./anthropic-reasoning-metadata.js";
 import {
@@ -229,9 +235,7 @@ function contentBlockToAiSdkToolResultParts(
       }
       const data = dataUrlToDataContent(block.dataUrl);
       if (!data) {
-        return [
-          { type: "text", text: "ERROR: Image file is empty or corrupted. Inform the user." },
-        ];
+        return [{ type: "text", text: promptText(PLATFORM_ADAPTER_IMAGE_UNREADABLE_PROMPT) }];
       }
       return [{ type: "image-data", data: data.data, mediaType: block.mediaType }];
     }
@@ -505,8 +509,6 @@ function objectRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-const EMPTY_USER_CONTENT_FALLBACK = "(no content)";
-
 function toAiSdkUserContent(
   content: ModelMessageContent,
   options: AiSdkMessageTransformOptions,
@@ -514,10 +516,12 @@ function toAiSdkUserContent(
   // 附件-only query 拆出 prompt attachment 后可能留下空 user
   // content，空白占位又可能被 provider trim 后视为缺失 prompt。只在 wire
   // 序列化边界使用固定 fallback，避免改写 session 事实、UI 可见 query 和标题种子。
-  if (typeof content === "string") return content || EMPTY_USER_CONTENT_FALLBACK;
+  if (typeof content === "string") {
+    return content || promptText(PLATFORM_ADAPTER_EMPTY_USER_CONTENT_PROMPT);
+  }
 
   const parts = content.flatMap((block) => contentBlockToAiSdkUserParts(block, options));
-  return parts.length > 0 ? parts : EMPTY_USER_CONTENT_FALLBACK;
+  return parts.length > 0 ? parts : promptText(PLATFORM_ADAPTER_EMPTY_USER_CONTENT_PROMPT);
 }
 
 function contentBlockToAiSdkUserParts(
@@ -554,7 +558,7 @@ function contentBlockToAiSdkUserParts(
         return [
           {
             type: "text",
-            text: "ERROR: Image file is empty or corrupted. Inform the user.",
+            text: promptText(PLATFORM_ADAPTER_IMAGE_UNREADABLE_PROMPT),
           },
         ];
       }
@@ -579,7 +583,7 @@ function contentBlockToAiSdkUserParts(
         return [
           {
             type: "text",
-            text: "ERROR: Video file is empty or corrupted. Inform the user.",
+            text: promptText(PLATFORM_ADAPTER_VIDEO_UNREADABLE_PROMPT),
           },
         ];
       }

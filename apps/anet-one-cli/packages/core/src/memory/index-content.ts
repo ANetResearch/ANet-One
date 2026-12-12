@@ -1,4 +1,5 @@
 import { dropTrailingHighSurrogate } from "@anet-one/contracts";
+import { MEMORY_INDEX_TRUNCATED_PROMPT, promptText } from "@anet-one/shared/prompts";
 import { Lexer } from "marked";
 
 /** 记忆目录里的索引文件名；上下文前缀注入它，compaction 补回据此排除它。 */
@@ -51,7 +52,10 @@ export function formatMemoryIndexContent(content: string): string {
       ? `everything after the first ${truncated.length} characters of line 1 was cut off`
       : `${lineCount - retainedLines} of ${lineCount} lines were cut off, starting at line ${retainedLines + 1}${preview ? ` ("${preview}")` : ""}`;
 
-  return `${truncated}\n\n> WARNING: MEMORY.md is ${sizeDescription}. Only part of it was loaded: ${omittedDescription}. Keep index entries to one line under ~200 chars; move detail into topic files.`;
+  return `${truncated}\n\n${promptText(MEMORY_INDEX_TRUNCATED_PROMPT, {
+    size: sizeDescription,
+    omitted: omittedDescription,
+  })}`;
 }
 
 function previewOmittedLine(line: string): string {

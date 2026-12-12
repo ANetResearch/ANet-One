@@ -40,7 +40,7 @@ import type {
   ToolInputResolutionResult,
   ToolInputValidationResult,
 } from "../types.js";
-import { SAVE_WORKFLOW_TOOL_DESCRIPTION } from "./save-workflow-description.js";
+import { saveWorkflowToolDescription } from "./save-workflow-description.js";
 import {
   SAVED_WORKFLOW_SENTINEL,
   findSavedWorkflowShadowing,
@@ -250,7 +250,9 @@ export const saveWorkflowToolEntry: ToolEntry = {
   metadata: {
     shouldDefer: true,
     name: SAVE_WORKFLOW_TOOL_NAME,
-    description: SAVE_WORKFLOW_TOOL_DESCRIPTION,
+    get description() {
+      return saveWorkflowToolDescription();
+    },
     readOnly: false,
     // 覆盖一个已有定义会丢掉磁盘上那一份，但确认窗会先把这件事说清楚；与 Write 同档。
     destructive: false,

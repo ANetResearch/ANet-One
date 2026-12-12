@@ -4,6 +4,7 @@ import { access, realpath, stat } from "node:fs/promises";
 import { dirname, join, posix, win32 } from "node:path";
 import { promisify } from "node:util";
 import type { GitContext } from "@anet-one/contracts";
+import { PLATFORM_CONTEXT_GIT_STATUS_TRUNCATED_PROMPT, promptText } from "@anet-one/shared/prompts";
 import { getWindowsEnvValue, splitWindowsPath } from "../exec/windows-executable.js";
 
 const DEFAULT_GIT_COMMAND_TIMEOUT_MS = 3000;
@@ -612,8 +613,10 @@ function splitGitStatusForContext(status: string): string[] {
 
   const boundedStatus =
     status.length > MAX_GIT_STATUS_CONTEXT_CHARS
-      ? `${status.substring(0, MAX_GIT_STATUS_CONTEXT_CHARS)}
-... (truncated because it exceeds 2k characters. If you need more information, run "git status" using ${gitStatusToolName()})`
+      ? `${status.substring(0, MAX_GIT_STATUS_CONTEXT_CHARS)}\n${promptText(
+          PLATFORM_CONTEXT_GIT_STATUS_TRUNCATED_PROMPT,
+          { toolName: gitStatusToolName() },
+        )}`
       : status;
 
   // 与上游 CLI 保持一致：git status 只按 2k 字符截断，不按文件条目数截断，避免 provider-visible prompt 形状漂移。

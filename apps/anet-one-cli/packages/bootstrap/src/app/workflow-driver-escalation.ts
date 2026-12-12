@@ -23,7 +23,11 @@ import {
   type RunEvent,
 } from "@anet-one/dynamic-workflow";
 import {
-  ESCALATION_BUDGET_EXHAUSTED,
+  PLATFORM_WORKFLOW_ESCALATION_NO_ACTIVE_ASK_PROMPT,
+  promptText,
+} from "@anet-one/shared/prompts";
+import {
+  escalationBudgetExhaustedMessage,
   MAX_ESCALATIONS_PER_ASK,
   defer,
   effectiveActorName,
@@ -130,9 +134,7 @@ export function makeSessionEscalatePort(
         return Promise.resolve({
           kind: "refused",
           reason: "no_active_ask",
-          message:
-            "No ask is in flight, so there is nowhere to park this question and nobody " +
-            "would answer it. Escalate only while working on an ask.",
+          message: promptText(PLATFORM_WORKFLOW_ESCALATION_NO_ACTIVE_ASK_PROMPT),
         });
       }
       if (state.escalationsUsed >= MAX_ESCALATIONS_PER_ASK) {
@@ -140,7 +142,7 @@ export function makeSessionEscalatePort(
         return Promise.resolve({
           kind: "refused",
           reason: "budget_exhausted",
-          message: ESCALATION_BUDGET_EXHAUSTED,
+          message: escalationBudgetExhaustedMessage(),
         });
       }
       state.escalationsUsed++;

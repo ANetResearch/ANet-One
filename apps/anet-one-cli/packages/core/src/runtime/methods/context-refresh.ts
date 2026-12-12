@@ -24,12 +24,18 @@ import {
   type RuntimeAttachmentEntry,
 } from "../../agent/message-history.js";
 import {
+  promptText,
+  REMINDER_LANGUAGE_CLEARED_PROMPT,
+  REMINDER_OUTPUT_STYLE_RESET_PROMPT,
+  type PromptDefinition,
+} from "@anet-one/shared/prompts";
+import {
   buildDateChangeReminderBody,
   buildLanguageReminderBody,
   buildOutputStyleInstructionsBody,
-  LANGUAGE_CLEARED_REMINDER,
+  languageClearedReminder,
   languageOfReminderBody,
-  OUTPUT_STYLE_RESET_REMINDER,
+  outputStyleResetReminder,
 } from "../helpers/runtime-reminders.js";
 import { querySourceForTask } from "./turn-model-step-usage.js";
 import { commitTurnRequestEntries } from "./turn-output-token-continuation.js";
@@ -202,7 +208,7 @@ export function buildRuntimeContextAnnouncements(
     const previousStyle = last.get("output_style_instructions")?.content;
     const instructions =
       buildOutputStyleInstructionsBody(input.outputStyle) ??
-      (previousStyle === undefined ? undefined : OUTPUT_STYLE_RESET_REMINDER);
+      (previousStyle === undefined ? undefined : outputStyleResetReminder());
     if (instructions !== undefined && instructions !== previousStyle) {
       attachments.push(systemReminderAttachmentEntry("output_style_instructions", instructions));
     }
@@ -212,7 +218,7 @@ export function buildRuntimeContextAnnouncements(
     const language = input.replyLanguage
       ? buildLanguageReminderBody(input.replyLanguage)
       : input.replyLanguage === null && previousLanguage !== undefined
-        ? LANGUAGE_CLEARED_REMINDER
+        ? languageClearedReminder()
         : undefined;
     if (language !== undefined && language !== previousLanguage) {
       attachments.push(systemReminderAttachmentEntry("language", language));
@@ -601,9 +607,14 @@ function environmentAttachment(
 // output style 指令与回复语言：保留段没有同类公告时，按顺序重述 compact 前最近一次；
 // 最近一次是该来源自己的重置 / 清除公告时不重述。
 const RESTATED_SOURCES = [
-  ["output_style_instructions", OUTPUT_STYLE_RESET_REMINDER],
-  ["language", LANGUAGE_CLEARED_REMINDER],
+  ["output_style_instructions", REMINDER_OUTPUT_STYLE_RESET_PROMPT],
+  ["language", REMINDER_LANGUAGE_CLEARED_PROMPT],
 ] as const;
+
+/** 重置 / 清除公告可能写于覆盖保存之前，当前写法与默认写法都认。 */
+function isResetAnnouncement(content: string, definition: PromptDefinition<never>): boolean {
+  return content === promptText(definition) || content === definition.defaultText;
+}
 
 function restateLatestAnnouncements(
   preCompactEntries: readonly RuntimeMessageEntry[],
@@ -613,7 +624,7 @@ function restateLatestAnnouncements(
   const previous = lastAnnouncedAttachments(preCompactEntries);
   return RESTATED_SOURCES.flatMap(([source, sentinel]) => {
     const latest = previous.get(source);
-    return latest && !kept.has(source) && latest.content !== sentinel
+    return latest && !kept.has(source) && !isResetAnnouncement(latest.content, sentinel)
       ? [systemReminderAttachmentEntry(source, latest.content)]
       : [];
   });

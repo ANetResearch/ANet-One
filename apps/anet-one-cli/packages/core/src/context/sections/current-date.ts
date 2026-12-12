@@ -2,6 +2,7 @@
 // Current Date Section Builder
 // ============================================================
 
+import { CONTEXT_CURRENT_DATE_PROMPT, promptText } from "@anet-one/shared/prompts";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
@@ -10,7 +11,7 @@ export function buildCurrentDateSection(currentDate: string | undefined): Contex
     return null;
   }
 
-  const content = `Today's date is ${currentDate}.`;
+  const content = promptText(CONTEXT_CURRENT_DATE_PROMPT, { date: currentDate });
 
   return {
     name: "Current Date",

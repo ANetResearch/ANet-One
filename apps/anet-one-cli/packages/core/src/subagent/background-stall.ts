@@ -9,6 +9,13 @@
  * - 钟只持有每个 Agent 的提醒次数，其余全部从快照派生；首个提醒在无进展 firstAfterMs 后，
  *   之后每次间隔加倍（上限 maxIntervalMs）。模型不停止它就是「继续等」；有新进展后计数清零。
  */
+import {
+  promptText,
+  SUBAGENT_STALL_BANNER_PROMPT,
+  SUBAGENT_STALL_GUIDANCE_PROMPT,
+  SUBAGENT_STALL_SUMMARY_PROMPT,
+  SUBAGENT_STALL_TOOL_PROMPT,
+} from "@anet-one/shared/prompts";
 import { SessionEventType, type SessionEvent } from "@anet-one/contracts";
 import { escapeXml, truncateTaskNotification } from "../runtime-task/notification.js";
 import type {
@@ -375,16 +382,9 @@ function positiveOr(value: number | undefined, fallback: number): number {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-const SYSTEM_NOTIFICATION_BANNER = [
-  "[SYSTEM NOTIFICATION - NOT USER INPUT]",
-  "This is an automated status report about a background agent, NOT a message from the user.",
-  "Do NOT interpret this as user acknowledgement, confirmation, or response to any pending question.",
-  "",
-] as const;
-
 /**
  * 给模型的报告正文。刻意不用 `<task-notification>`：App 把带 tool-use-id 的该标签读成 Agent 终态，
- * 不认识的 status 会落成「已完成」。措辞要让模型能判断、且不引导它草率停掉合理的长任务。
+ * 不认识的 status 会落成「已完成」。抬头与正文文字见 registry 的 subagent.stall.*。
  */
 export function formatBackgroundSubagentStallNotification(
   reminder: BackgroundSubagentStallReminder,
@@ -396,7 +396,8 @@ export function formatBackgroundSubagentStallNotification(
   const tools = [...reminder.runningTools].sort((a, b) => b.runningForMs - a.runningForMs);
   const listed = tools.slice(0, RUNNING_TOOLS_MAX);
   const lines: string[] = [
-    ...SYSTEM_NOTIFICATION_BANNER,
+    promptText(SUBAGENT_STALL_BANNER_PROMPT),
+    "",
     "<background-agent-stall>",
     `  <task-id>${agentId}</task-id>`,
     `  <description>${description}</description>`,
@@ -416,18 +417,25 @@ export function formatBackgroundSubagentStallNotification(
     `  <next-report-in-ms>${Math.floor(reminder.nextReportInMs)}</next-report-in-ms>`,
     "</background-agent-stall>",
     "",
-    `Background agent "${description}" (${agentId}) has been running for ${minutes(reminder.runningForMs)} and has made no progress for ${minutes(reminder.noProgressForMs)}: no new model request and no tool call has finished.`,
+    promptText(SUBAGENT_STALL_SUMMARY_PROMPT, {
+      description,
+      agentId,
+      runningFor: minutes(reminder.runningForMs),
+      noProgressFor: minutes(reminder.noProgressForMs),
+    }),
   );
   const [longest] = tools;
   if (longest) {
     lines.push(
-      `It is inside ${escapeXml(longest.toolName)}, which has been running for ${minutes(longest.runningForMs)}${longest.summary ? `: ${escapeXml(longest.summary)}` : ""}.`,
+      promptText(SUBAGENT_STALL_TOOL_PROMPT, {
+        toolName: escapeXml(longest.toolName),
+        runningFor: minutes(longest.runningForMs),
+        toolSummary: longest.summary ? `: ${escapeXml(longest.summary)}` : "",
+      }),
     );
   }
   lines.push(
-    "This is a status report, not a failure. Test suites, builds, simulations and polling loops with sleep often run this long or longer.",
-    `If that fits what the agent is doing, do nothing and end your turn; if it is still quiet, the next report comes in about ${minutes(reminder.nextReportInMs)}.`,
-    "Stop it with TaskStop only if you have a concrete reason to think it is stuck (for example, it waits for input that will never arrive). Tell the user if they are waiting on it.",
+    promptText(SUBAGENT_STALL_GUIDANCE_PROMPT, { nextReportIn: minutes(reminder.nextReportInMs) }),
   );
   return truncateTaskNotification(lines.join("\n"));
 }

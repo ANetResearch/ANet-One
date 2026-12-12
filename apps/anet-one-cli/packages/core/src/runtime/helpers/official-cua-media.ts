@@ -1,9 +1,15 @@
 import type { ModelMessageContentBlock } from "../deps.js";
 import { containsOfficialCuaImageRefCredentialText } from "@anet-one/anet-one-cua/frame-contract";
+import {
+  defaultPromptText,
+  promptText,
+  REMINDER_CUA_RASTER_UNAVAILABLE_PROMPT,
+} from "@anet-one/shared/prompts";
 
-export const OFFICIAL_CUA_RASTER_UNAVAILABLE_TEXT =
-  "This CUA raster is not visible in this request. " +
-  "Do not send a coordinate target; capture a new raster first.";
+/** 默认文字（registry 的 reminder.cua.raster-unavailable）；发送时经 promptText 读取当前文字。 */
+export const OFFICIAL_CUA_RASTER_UNAVAILABLE_TEXT = defaultPromptText(
+  REMINDER_CUA_RASTER_UNAVAILABLE_PROMPT,
+);
 
 export function officialCuaImageRefIndexesForUnavailableMedia(
   content: readonly ModelMessageContentBlock[],
@@ -13,10 +19,7 @@ export function officialCuaImageRefIndexesForUnavailableMedia(
   for (const mediaIndex of unavailableMediaIndexes) {
     if (content[mediaIndex]?.type !== "image") continue;
     const candidate = content[mediaIndex + 1];
-    if (
-      candidate?.type === "text" &&
-      containsOfficialCuaImageRefCredentialText(candidate.text)
-    ) {
+    if (candidate?.type === "text" && containsOfficialCuaImageRefCredentialText(candidate.text)) {
       imageRefIndexes.add(mediaIndex + 1);
     }
   }
@@ -24,5 +27,5 @@ export function officialCuaImageRefIndexesForUnavailableMedia(
 }
 
 export function officialCuaRasterUnavailableBlock(): ModelMessageContentBlock {
-  return { type: "text", text: OFFICIAL_CUA_RASTER_UNAVAILABLE_TEXT };
+  return { type: "text", text: promptText(REMINDER_CUA_RASTER_UNAVAILABLE_PROMPT) };
 }

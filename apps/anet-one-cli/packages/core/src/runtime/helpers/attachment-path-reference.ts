@@ -1,3 +1,14 @@
+import {
+  promptText,
+  REMINDER_ATTACHMENT_PATH_REASON_CLIPBOARD_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_IMAGE_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_PDF_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_TEXT_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_TOPIC_HISTORY_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_UNKNOWN_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REASON_VIDEO_PROMPT,
+  REMINDER_ATTACHMENT_PATH_REFERENCE_PROMPT,
+} from "@anet-one/shared/prompts";
 import { basename } from "../deps.js";
 import type { FilePartSource, TurnAttachment } from "../deps.js";
 import type { ResolvedTurnAttachment } from "../types.js";
@@ -51,11 +62,11 @@ export function resolvedPathReferenceAttachment(
 ): ResolvedTurnAttachment {
   const mime =
     options.mime ?? (attachment.type === "image" ? "image/*" : "application/octet-stream");
-  const content = [
-    `Attached ${mime}: ${placeholder}`,
-    `The file was sent by local path because ${formatPathReferenceReason(options.reason)}.`,
-    "Use the available file reading tools if you need to inspect the file contents.",
-  ].join("\n");
+  const content = promptText(REMINDER_ATTACHMENT_PATH_REFERENCE_PROMPT, {
+    mime,
+    path: placeholder,
+    reason: formatPathReferenceReason(options.reason),
+  });
   return {
     contentBlock: { type: "text", text: content },
     filename: options.filename,
@@ -96,13 +107,15 @@ export function inferAttachmentMimeFromPath(path: string): string {
 }
 
 function formatPathReferenceReason(reason: PathReferenceReason): string {
-  if (reason === "deferred_topic_history") return "topic history is provided for on-demand reading";
-  if (reason === "deferred_clipboard_text") {
-    return "it is a pasted-text temporary attachment that is deferred to keep the model context small";
+  if (reason === "deferred_topic_history") {
+    return promptText(REMINDER_ATTACHMENT_PATH_REASON_TOPIC_HISTORY_PROMPT);
   }
-  if (reason === "image_too_large") return "the image is larger than the inline media budget";
-  if (reason === "pdf_too_large") return "the PDF is larger than the inline PDF input limit";
-  if (reason === "text_too_large") return "the text file is larger than the inline text budget";
-  if (reason === "video_too_large") return "the video is larger than the ANet One video input limit";
-  return "the file is not a known text attachment";
+  if (reason === "deferred_clipboard_text") {
+    return promptText(REMINDER_ATTACHMENT_PATH_REASON_CLIPBOARD_PROMPT);
+  }
+  if (reason === "image_too_large") return promptText(REMINDER_ATTACHMENT_PATH_REASON_IMAGE_PROMPT);
+  if (reason === "pdf_too_large") return promptText(REMINDER_ATTACHMENT_PATH_REASON_PDF_PROMPT);
+  if (reason === "text_too_large") return promptText(REMINDER_ATTACHMENT_PATH_REASON_TEXT_PROMPT);
+  if (reason === "video_too_large") return promptText(REMINDER_ATTACHMENT_PATH_REASON_VIDEO_PROMPT);
+  return promptText(REMINDER_ATTACHMENT_PATH_REASON_UNKNOWN_PROMPT);
 }
