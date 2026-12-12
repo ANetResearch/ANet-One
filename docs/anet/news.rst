@@ -2,6 +2,17 @@
 Release notes
 =============
 
+4.8.0 (unreleased)
+==================
+
+* The HTTP server of ANet One (``packages/server``), when started without
+  ``ANET_ONE_SERVER_HOST`` or ``HOST``, listens on ``127.0.0.1`` only;
+  earlier versions listened on every network interface. An explicit
+  address other than a loopback address without
+  ``ANET_ONE_SERVER_AUTH_TOKEN`` is still honoured and prints a warning.
+  ``anet-one --web`` is unchanged: it listens on ``127.0.0.1`` unless
+  ``--host`` is given, and protects other addresses with an access token.
+
 4.7.0 (2026-12-12)
 ==================
 

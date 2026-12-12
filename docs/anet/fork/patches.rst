@@ -400,3 +400,6 @@ Current patches
    * - ``0089-release-4.7.0.patch``
      - Version 4.7.0 (carries ANet Inbox 0.2.0), release notes, third-party
        inventory.
+   * - ``0090-server-loopback-default.patch``
+     - The HTTP server listens on ``127.0.0.1`` unless a host is configured; a
+       non-loopback host without an access token prints a warning.

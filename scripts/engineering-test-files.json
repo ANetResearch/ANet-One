@@ -177,6 +177,7 @@
   "packages/provider-node/test/endpoint-scoped-unconfigured.test.ts",
   "packages/provider-node/test/retired-off-peak-provider-config.test.ts",
   "packages/provider-node/test/provider-config-file-migration.test.ts",
+  "packages/server/test/listenHost.test.ts",
   "packages/server/test/remoteOfficialPluginAssets.test.ts",
   "packages/server/test/tsupConfig.test.ts",
   "packages/services/test/agentProcessExit.test.ts",
