@@ -119,6 +119,8 @@ export function availabilityMessageOf(
 
 /** 界面有专门文案的原因码；其他原因码原样显示。 */
 const KNOWN_CODES = new Set([
+  "other-instance",
+  "restarted",
   "not-writable",
   "checksum-mismatch",
   "source-missing",

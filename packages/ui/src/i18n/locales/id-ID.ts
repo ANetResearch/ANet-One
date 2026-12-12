@@ -127,6 +127,8 @@ const idID: Record<string, string> = {
     "inti lokal yang lebih baru didaftarkan oleh salinan ANet One yang lain",
   "anetComponents.code.not-present": "tidak ada",
   "anetComponents.code.no-answer": "inti lokal tidak menjawab",
+  "anetComponents.code.other-instance": "proses inti lokal lain memegang kunci",
+  "anetComponents.code.restarted": "dimulai ulang",
   "anetComponents.code.exited": "inti lokal keluar",
   "anetComponents.code.kickstart-failed": "launchd tidak dapat menjalankan inti lokal",
   "anetComponents.code.bootstrap-failed": "launchd tidak dapat memuat inti lokal",

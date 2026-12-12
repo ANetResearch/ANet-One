@@ -127,6 +127,8 @@ const ruRU: Record<string, string> = {
     "более новое локальное ядро зарегистрировано другой копией ANet One",
   "anetComponents.code.not-present": "отсутствует",
   "anetComponents.code.no-answer": "локальное ядро не ответило",
+  "anetComponents.code.other-instance": "блокировку удерживает другой процесс локального ядра",
+  "anetComponents.code.restarted": "перезапущено",
   "anetComponents.code.exited": "локальное ядро завершило работу",
   "anetComponents.code.kickstart-failed": "launchd не удалось запустить локальное ядро",
   "anetComponents.code.bootstrap-failed": "launchd не удалось загрузить локальное ядро",

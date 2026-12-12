@@ -45,6 +45,8 @@ export interface ANetComponentsLayout {
   readonly coreAgentPlist: string;
   /** 本机核心的本机接口套接字 `~/.anet-local/run/api.sock`。 */
   readonly anetLocalApiSocket: string;
+  /** 核心的运行锁（0.3.0 起）：持有者写入进程号、版本、运行方式与可执行文件。 */
+  readonly anetLocalLockFile: string;
   /** 本机核心的能力套接字 `~/.anet-local/run/anet-local.sock`（节点经它调用本机能力）。 */
   readonly anetLocalCapabilitySocket: string;
   /** 本机核心的数据目录 `~/Library/Application Support/ANetLocal`（迁移不移动它）。 */
@@ -80,6 +82,7 @@ export function resolveANetComponentsLayout(
     launchAgentsDir,
     coreAgentPlist: join(launchAgentsDir, `${LOCAL_CORE_AGENT_LABEL}.plist`),
     anetLocalApiSocket: join(home, ".anet-local", "run", "api.sock"),
+    anetLocalLockFile: join(home, ".anet-local", "run", "anet-local.lock"),
     anetLocalCapabilitySocket: join(home, ".anet-local", "run", "anet-local.sock"),
     anetLocalDataDir: join(home, "Library", "Application Support", "ANetLocal"),
     anetLocalSecrets: join(home, "Library", "Application Support", "ANetLocal", "secrets.json"),

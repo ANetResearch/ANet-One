@@ -123,6 +123,8 @@ const zhCN: Record<string, string> = {
   "anetComponents.code.newer-elsewhere": "另一份 ANet One 登记了更新的本机核心",
   "anetComponents.code.not-present": "不存在",
   "anetComponents.code.no-answer": "本机核心未应答",
+  "anetComponents.code.other-instance": "另一个本机核心进程持有运行锁",
+  "anetComponents.code.restarted": "已重新启动",
   "anetComponents.code.exited": "本机核心已退出",
   "anetComponents.code.kickstart-failed": "launchd 未能启动本机核心",
   "anetComponents.code.bootstrap-failed": "launchd 未能载入本机核心",

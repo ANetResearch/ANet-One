@@ -130,6 +130,8 @@ const jaJP: Record<string, string> = {
     "ANet One の別のコピーが、より新しいローカルコアを登録しています",
   "anetComponents.code.not-present": "存在しません",
   "anetComponents.code.no-answer": "ローカルコアが応答しませんでした",
+  "anetComponents.code.other-instance": "別のローカルコアのプロセスがロックを保持しています",
+  "anetComponents.code.restarted": "再起動しました",
   "anetComponents.code.exited": "ローカルコアが終了しました",
   "anetComponents.code.kickstart-failed": "launchd がローカルコアを起動できませんでした",
   "anetComponents.code.bootstrap-failed": "launchd がローカルコアを読み込めませんでした",

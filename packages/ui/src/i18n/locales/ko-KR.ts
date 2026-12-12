@@ -124,6 +124,8 @@ const koKR: Record<string, string> = {
   "anetComponents.code.newer-elsewhere": "다른 ANet One 사본이 더 최신 로컬 코어를 등록함",
   "anetComponents.code.not-present": "없음",
   "anetComponents.code.no-answer": "로컬 코어가 응답하지 않음",
+  "anetComponents.code.other-instance": "다른 로컬 코어 프로세스가 잠금을 보유하고 있습니다",
+  "anetComponents.code.restarted": "다시 시작함",
   "anetComponents.code.exited": "로컬 코어가 종료됨",
   "anetComponents.code.kickstart-failed": "launchd가 로컬 코어를 시작할 수 없음",
   "anetComponents.code.bootstrap-failed": "launchd가 로컬 코어를 로드할 수 없음",

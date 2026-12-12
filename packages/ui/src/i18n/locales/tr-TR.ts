@@ -126,6 +126,8 @@ const trTR: Record<string, string> = {
     "daha yeni bir yerel çekirdek, başka bir ANet One kopyası tarafından kaydedilmiş",
   "anetComponents.code.not-present": "mevcut değil",
   "anetComponents.code.no-answer": "yerel çekirdek yanıt vermedi",
+  "anetComponents.code.other-instance": "kilidi başka bir yerel çekirdek işlemi tutuyor",
+  "anetComponents.code.restarted": "yeniden başlatıldı",
   "anetComponents.code.exited": "yerel çekirdek sonlandı",
   "anetComponents.code.kickstart-failed": "launchd yerel çekirdeği başlatamadı",
   "anetComponents.code.bootstrap-failed": "launchd yerel çekirdeği yükleyemedi",

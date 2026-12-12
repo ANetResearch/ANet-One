@@ -128,6 +128,8 @@ const enUS: Record<string, string> = {
     "a newer local core is registered by another copy of ANet One",
   "anetComponents.code.not-present": "not present",
   "anetComponents.code.no-answer": "the local core did not answer",
+  "anetComponents.code.other-instance": "another local core process holds the lock",
+  "anetComponents.code.restarted": "restarted",
   "anetComponents.code.exited": "the local core exited",
   "anetComponents.code.kickstart-failed": "launchd could not start the local core",
   "anetComponents.code.bootstrap-failed": "launchd could not load the local core",

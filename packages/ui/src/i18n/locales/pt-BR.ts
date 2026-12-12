@@ -129,6 +129,8 @@ const ptBR: Record<string, string> = {
     "um núcleo local mais recente foi registrado por outra cópia do ANet One",
   "anetComponents.code.not-present": "ausente",
   "anetComponents.code.no-answer": "o núcleo local não respondeu",
+  "anetComponents.code.other-instance": "outro processo do núcleo local mantém o bloqueio",
+  "anetComponents.code.restarted": "reiniciado",
   "anetComponents.code.exited": "o núcleo local foi encerrado",
   "anetComponents.code.kickstart-failed": "o launchd não conseguiu iniciar o núcleo local",
   "anetComponents.code.bootstrap-failed": "o launchd não conseguiu carregar o núcleo local",

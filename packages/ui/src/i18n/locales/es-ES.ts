@@ -130,6 +130,8 @@ const esES: Record<string, string> = {
     "otra copia de ANet One ha registrado un núcleo local más reciente",
   "anetComponents.code.not-present": "no presente",
   "anetComponents.code.no-answer": "el núcleo local no respondió",
+  "anetComponents.code.other-instance": "otro proceso del núcleo local tiene el bloqueo",
+  "anetComponents.code.restarted": "reiniciado",
   "anetComponents.code.exited": "el núcleo local finalizó",
   "anetComponents.code.kickstart-failed": "launchd no pudo iniciar el núcleo local",
   "anetComponents.code.bootstrap-failed": "launchd no pudo cargar el núcleo local",

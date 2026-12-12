@@ -124,6 +124,8 @@ const hiIN: Record<string, string> = {
     "ANet One की किसी अन्य प्रति ने एक नया स्थानीय कोर पंजीकृत किया है",
   "anetComponents.code.not-present": "मौजूद नहीं",
   "anetComponents.code.no-answer": "स्थानीय कोर ने उत्तर नहीं दिया",
+  "anetComponents.code.other-instance": "लॉक किसी अन्य स्थानीय कोर प्रक्रिया के पास है",
+  "anetComponents.code.restarted": "पुनः आरंभ किया गया",
   "anetComponents.code.exited": "स्थानीय कोर बंद हो गया",
   "anetComponents.code.kickstart-failed": "launchd स्थानीय कोर को शुरू नहीं कर सका",
   "anetComponents.code.bootstrap-failed": "launchd स्थानीय कोर को लोड नहीं कर सका",

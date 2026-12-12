@@ -229,10 +229,40 @@ export function bootoutCoreAgent(
   return launchctl(system, env, ["bootout", coreServiceTarget(system)]);
 }
 
-/** `launchctl kickstart gui/<uid>/<label>`：没有运行时启动核心（不带 -k，从不结束运行中的进程）。 */
+/**
+ * `launchctl kickstart gui/<uid>/<label>`：没有运行时启动核心。`restart` 时带 -k：launchd 先结束这个任务
+ * 自己的进程再启动（只用于进程在运行、本机接口却不应答的核心），从不涉及其他进程。
+ */
 export function kickstartCoreAgent(
   system: ANetComponentsSystem,
   env: NodeJS.ProcessEnv,
+  options: { readonly restart?: boolean } = {},
 ): Promise<ANetComponentsCommandResult> {
-  return launchctl(system, env, ["kickstart", coreServiceTarget(system)]);
+  return launchctl(
+    system,
+    env,
+    options.restart ? ["kickstart", "-k", coreServiceTarget(system)] : ["kickstart", coreServiceTarget(system)],
+  );
+}
+
+/** 核心运行锁的持有者（锁文件中的 JSON）。 */
+export interface InstanceLockHolder {
+  readonly pid: number;
+  readonly version: string | null;
+  readonly executable: string | null;
+}
+
+/** 读取核心的运行锁文件；没有持有者（文件不存在、为空或格式不符）时为 null。 */
+export async function readInstanceLock(path: string): Promise<InstanceLockHolder | null> {
+  try {
+    const value: unknown = JSON.parse(await readFile(path, "utf8"));
+    if (typeof value !== "object" || value === null) return null;
+    const record = value as Record<string, unknown>;
+    const pid = record["pid"];
+    if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return null;
+    const text = (key: string) => (typeof record[key] === "string" && record[key] ? (record[key] as string) : null);
+    return { pid, version: text("version"), executable: text("executable") };
+  } catch {
+    return null;
+  }
 }

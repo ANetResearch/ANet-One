@@ -279,7 +279,8 @@ lists the login item under ANet One.
   `/bin/launchctl print gui/<uid>/chat.anet.one.core` (state: pid, last exit code, program),
   `/bin/launchctl bootstrap gui/<uid> <plist>`, `/bin/launchctl bootout gui/<uid>/chat.anet.one.core`,
   `/bin/launchctl kickstart gui/<uid>/chat.anet.one.core` (without `-k`, so a running core is never
-  ended), `<executable> --version`, `/bin/ps -p <pid> -o pid=` and `/bin/ps -Ax -o comm=` (read the
+  ended; with `-k` only when launchd reports the agent's own process running while its interface has
+  not answered for 15 s after a start, see Start), `<executable> --version`, `/bin/ps -p <pid> -o pid=` and `/bin/ps -Ax -o comm=` (read the
   process table only). Every request to the core is a complete HTTP request on its socket; the Host
   never connects and closes without a request.
 - Only one core runs. The core holds `~/.anet-local/run/anet-local.lock`; a second start exits 0.
@@ -310,7 +311,12 @@ lists the login item under ANet One.
   (the only permission with a pane; other identifiers are refused).
 - Start verifies the carried core (`--version`), writes the agent when it differs, bootstraps it
   when not loaded and kickstarts it when the core does not answer, then waits up to 15 s for the
-  interface. Stop asks the core to quit through its interface and waits; Restart is Stop, then
+  interface. When launchd still reports the agent's process running and the interface stays silent
+  (a process left from before an update of ANet One, or one stopped during its start), the Host
+  restarts the agent once with `kickstart -k`, which ends only that process, and waits again. A core
+  that still does not answer is reported as failed with the agent's PID and, when another process
+  holds `anet-local.lock`, that process's PID, version and executable (`other-instance`); the status
+  is no longer "starting" once that run has failed. Stop asks the core to quit through its interface and waits; Restart is Stop, then
   Start. Each action returns its steps and is serialised with the installations.
 
 ### Keep running
