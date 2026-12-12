@@ -397,3 +397,6 @@ Current patches
        the Developer > Prompts page: overrides are files under the configuration
        directory, validated for placeholders, and apply from the next request
        (:doc:`../developer-mode`).
+   * - ``0089-release-4.7.0.patch``
+     - Version 4.7.0 (carries ANet Inbox 0.2.0), release notes, third-party
+       inventory.

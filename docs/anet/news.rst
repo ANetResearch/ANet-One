@@ -2,7 +2,7 @@
 Release notes
 =============
 
-4.7.0 (unreleased)
+4.7.0 (2026-12-12)
 ==================
 
 * Settings > Security and control lists each protection that ANet One
@@ -53,6 +53,17 @@ Release notes
   stored system prompt.
 * The skills of the bundled plugins are listed read-only on the same page,
   with *Open in folder*.
+* ANet One carries ANet Inbox 0.2.0 and replaces an installed 0.1.0 at the
+  first start. Inbox 0.2.0 implements contract 1.1 (tasks, progress, request
+  forms and free-text answers, answers that name the surface they came
+  from), routes messages to the owner's devices by a stored policy (quiet
+  hours for cards from 22:00 to 07:30, a card budget with an hourly digest,
+  progress coalescing, the phone wake switch on by default), masks secrets
+  in what agents send, and offers Claude Code hooks in three profiles
+  (decisions, progress, messages) that are installed only by
+  ``anet-inbox hooks install claude`` after a confirmation. Devices of
+  contract 1.0, including today's card firmware, receive exactly what they
+  received before.
 
 4.6.0 (2026-12-11)
 ==================

@@ -1,0 +1,97 @@
+Subject: Version 4.7.0
+
+Version 4.7.0: release notes for the protection switches, the
+configuration protection, records off by default, the prompt registry and
+developer mode (patches 0084 to 0088), and for ANet Inbox 0.2.0, which
+this version carries; README news entries; the components example in the
+release documentation names Inbox 0.2.0; third-party inventory version.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index 20d2cb1d..0225b497 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.7.0: the owner's control. Every protection is a switch, nothing is recorded on the computer unless a switch is turned on, and developer mode shows and edits every prompt while the application runs. ANet Inbox 0.2.0 routes tasks, questions and decisions to the owner's devices.
+ - **2026-12** ANet One 4.6.0: no telemetry. Event tracking, telemetry, installation identifiers, diagnostic collection and content restrictions are removed from the source. ANet One contacts only the model provider and the services you configure, and the update feed on GitHub Releases.
+ - **2026-12** ANet One 4.5.0: one application. The local core runs in the background inside ANet One, and its devices, models, data and diagnostics are sections of the ANet page.
+ - **2026-12** ANet One 4.4.0: services. ANet One installs the anet daemon, ANet Inbox and ANet Local, starts local inference on the computer, registers the node with a hub and offers the services to the owner's devices, to named users or to everyone, with limits and usage per caller. Permission requests of the agent reach the owner's ANet Card and phone.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index c4cd400d..95b44532 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.7.0：控制权交还用户。每项防护都是开关；本机记录默认关闭，开启后才记录；开发者模式可在应用运行时查看并修改全部提示词。ANet Inbox 0.2.0 将任务、提问与决策路由到本人的设备。
+ - **2026-12** ANet One 4.6.0：不含遥测。源码中的埋点、遥测、安装标识、诊断采集与内容限制均已移除。ANet One 只连接您配置的模型服务商与服务，以及 GitHub Releases 上的更新源。
+ - **2026-12** ANet One 4.5.0：合为一个应用。本机核心在 ANet One 内部后台运行，其设备、模型、数据与诊断成为 ANet 页面的分区。
+ - **2026-12** ANet One 4.4.0：接入服务。ANet One 安装 anet 守护进程、ANet Inbox 与 ANet Local，在本机启动推理服务，向 hub 注册节点，并将服务提供给本人设备、指定对象或所有人，按调用方限频并统计用量。智能体的权限请求可送达本人的 ANet Card 与手机。
+diff --git a/package-lock.json b/package-lock.json
+index 8734c7eb..a19f357e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.6.0",
++  "version": "4.7.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.6.0",
++      "version": "4.7.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 5d4f1a89..9382834e 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.6.0",
++  "version": "4.7.0",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 66dd5514..43a80db3 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -230,7 +230,7 @@
+     "apps/anet-one-cli/packages/anet-one-guide-plugin/package.json": "ed2cc4828a73dca04c01d879d28bb9de6f5d5c801d32f7a60706948e19c6d191",
+     "apps/anet-one-cli/packages/bootstrap/package.json": "3e5b44840405ed254d7ba01a04bfafe6ab3c4d73919784f5a926dd2a8f89a136",
+     "apps/anet-one-cli/packages/browser-use-plugin/package.json": "bf96eb34c1aabe9f92ca149321594f4ecc980e87b7a160d511c9484fcf5e02b2",
+-    "apps/anet-one-cli/packages/cli/package.json": "c59511adabe93c4bf3f699fbab9f3b4f5009604e3528ea8b2c8f0b57a7adae08",
++    "apps/anet-one-cli/packages/cli/package.json": "d53ab1cfa41dabd3b9a114407ddda7f4ec30331f20efe3a95df252abe3a6dcd2",
+     "apps/anet-one-cli/packages/contracts/package.json": "ad009fb8ee1074d6372745d4f2b5f2b8587d016988e9b3bc0a4953c93a8ff5bd",
+     "apps/anet-one-cli/packages/core/package.json": "24d86687f20bcde86a671721062ea1251a744a26777dafb0c86b2e0ed1a0f904",
+     "apps/anet-one-cli/packages/core/src/tool/handlers/generated/bash-command-registry.ts": "60fa5acd9f5c357f4e51b1d1e944ee39da92680e4bc5e98dd708f1457fcf612b",
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "afabbee2dd9e462ca8215644821a7d0e9c3ef20c08702331fb6c10137421d7b6",
++    "package.json": "16c73d80b7f04e97a8ef33f4be6106f1c2d1949f1cd1dbb23ea0569b26ec879d",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",
+@@ -1721,7 +1721,7 @@
+     "packages/services/package.json": "e84efbac1e06faf813a9056223698a367566d3a9caf07865c8a105da3286c1d7",
+     "packages/session-control/package.json": "a7ced71ef96a9f8dcda4a60c8f1b9802be4321796a3f5da06f53955c44490ff1",
+     "packages/share-ui/package.json": "f71bbe0087b5e8d11db6df838f6043cc1e76a923dbd06941b0f5c149f40bae59",
+-    "packages/shared/package.json": "ac900c22a66aba6f95ac4dcd3cd421e0130f9ba99668ca318ea2fbbe5af7706e",
++    "packages/shared/package.json": "0cde972ca6c16ef31b31336e77526bac95a0a4a3778015eac43a0259a4fb6932",
+     "packages/shared/src/anet-one-protocol-v4/wire-codec.ts": "6dfac192599ab8fbe11f798e41cae0056174ca342ed1aac2c416dedbe090cc0f",
+     "packages/ui/package.json": "c8993e14dffd336c6aa7c7017a24db0f86d3c0b0ccd332d64684cc403710a202",
+     "packages/ui/src/components/ai-elements/agent.tsx": "e64912e2ba442107e9078d82e46377d9d612c5079b8c2a6c159f85776d791001",
