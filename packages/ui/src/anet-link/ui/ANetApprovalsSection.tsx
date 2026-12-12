@@ -1,4 +1,4 @@
-import { Monitor, Shield, ShieldAlert, Users } from "lucide-react";
+import { Monitor, Shield, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import { Badge } from "@/components/ui/badge.js";
@@ -16,7 +16,10 @@ import {
   type ANetAskView,
 } from "@/anet-link/domain/asks.js";
 import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
+import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
+import { hasInvisible, revealInvisibleText } from "@/components/ai-elements/message.js";
 
 /** 到期时间：「4 分钟后」，按最大可用单位向上取整，跟随界面语言。 */
 export function useExpiryText(): (expires: number, nowSeconds: number) => string {
@@ -101,28 +104,55 @@ export function ANetAskItem({
       (isComposedForm(kind) && !view.allowElsewhere && !view.lowRiskOnly));
   return (
     <div className="flex min-w-0 flex-col gap-2" data-phase={view.phase}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      {/* The source, the risk and the command sit above the request's own text (a stacking context
+          of their own), which is clipped to its box (ANetMarkdown). */}
+      <div className="relative z-10 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         {showSource ? (
           <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
-            {source}
+            <ANetVisibleText text={source} />
           </span>
         ) : null}
         {showSource && showInbox ? (
           <span className="min-w-0 truncate text-ui-sm text-foreground-subtle">
-            {intl.formatMessage({ id: "anetLink.approvals.from" }, { inbox: ask.inboxName })}
+            {intl.formatMessage(
+              { id: "anetLink.approvals.from" },
+              { inbox: revealInvisibleText(ask.inboxName) },
+            )}
           </span>
         ) : null}
         <RiskLabel view={view} />
       </div>
-      {ask.title ? <p className="text-ui-base font-medium text-foreground">{ask.title}</p> : null}
-      <p className="text-ui-base break-words whitespace-pre-wrap text-foreground">{ask.text}</p>
-      {ask.reason ? (
-        <p className="text-ui-sm break-words text-foreground-subtle">{ask.reason}</p>
+      {ask.title ? (
+        <p className="text-ui-base font-medium text-foreground">
+          <ANetVisibleText text={ask.title} />
+        </p>
       ) : null}
-      {ask.detail || ask.preview ? (
-        <pre className="max-h-40 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 font-mono text-ui-sm break-words whitespace-pre-wrap text-foreground">
-          {[ask.detail, ask.preview].filter(Boolean).join("\n\n")}
-        </pre>
+      <ANetMarkdown className="text-foreground" text={ask.text} testId="anet-ask-text" />
+      {ask.reason ? (
+        <ANetMarkdown className="text-foreground-subtle" compact text={ask.reason} />
+      ) : null}
+      {kind === "plan" && ask.detail ? (
+        // The plan of a plan approval is Markdown; details of approvals (commands) stay verbatim.
+        <ANetMarkdown
+          className="max-h-80 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+          text={[ask.detail, ask.preview].filter(Boolean).join("\n\n")}
+          testId="anet-ask-plan"
+        />
+      ) : ask.detail || ask.preview ? (
+        <>
+          <pre className="relative z-10 max-h-40 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 font-mono text-ui-sm break-words whitespace-pre-wrap text-foreground">
+            <ANetVisibleText text={[ask.detail, ask.preview].filter(Boolean).join("\n\n")} />
+          </pre>
+          {hasInvisible([ask.detail, ask.preview].filter(Boolean).join("\n\n")) ? (
+            <p
+              className="flex items-start gap-1.5 text-ui-sm text-foreground"
+              data-testid="anet-ask-invisible"
+            >
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              {intl.formatMessage({ id: "anetLink.approvals.invisibleCharacters" })}
+            </p>
+          ) : null}
+        </>
       ) : null}
       {view.outcome ? (
         <p className="text-ui-sm text-foreground-subtle" data-testid="anet-ask-outcome">

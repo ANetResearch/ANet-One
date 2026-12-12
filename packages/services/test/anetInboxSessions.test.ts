@@ -377,6 +377,14 @@ describe("transcript", () => {
     expect(
       connected(await service().getTranscript({ computer: SERVER_AID, session: SESSION.id })),
     ).toMatchObject({ page: null, reason: "transcript_gone" });
+    // Only the code that leads the detail counts: a word in an explanation is not a refusal code.
+    inbox.answers.set(
+      `POST /v1/upstreams/${SERVER_AID}/query`,
+      refusal("refused", "pairing changed; sessions_off may apply later"),
+    );
+    expect(
+      connected(await service().getTranscript({ computer: SERVER_AID, session: SESSION.id })),
+    ).toMatchObject({ page: null, reason: "refused" });
   });
 
   it("reads one tool entry in full, an input object as indented JSON", async () => {

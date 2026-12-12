@@ -1,0 +1,805 @@
+.. _anet-guide:
+
+ANet One guide: ANet features
+=============================
+
+This guide describes how ANet One 4.9.0 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`ANet --> Components`.
+
+Overview
+--------
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Component
+      - Where
+      - Role
+   - 
+
+      - ANet One
+      - Mac
+      - The desktop workbench. In the main navigation, :guilabel:`Tasks` lists the sessions, tasks and requests of every agent, and the :guilabel:`ANet` page brings together the local services, paired devices and pending approvals.
+   - 
+
+      - Local core
+      - Mac, inside ANet One
+      - A background service (launchd agent ``chat.anet.one.core``) that pairs and connects cards and phones and runs the local services, local models and the anet node. macOS only.
+   - 
+
+      - anet daemon (``anet``)
+      - Every computer
+      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes through a hub.
+   - 
+
+      - ANet Inbox (``anet-inbox``)
+      - Every computer that runs agents
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.9.0 carries version 0.3.2 (contract 1.2).
+   - 
+
+      - hub
+      - Network
+      - Relays between anet nodes.
+   - 
+
+      - ANet Card
+      - Carried by the owner
+      - Receives requests, notices and results, takes tasks by voice, and calls the local services on the local network.
+   - 
+
+      - ANet Hi
+      - iPhone
+      - Receives and answers requests, shows sessions and conversations, and sends messages to agents.
+   - 
+
+      - Claude Code and other agents
+      - The computer that runs the agent
+      - Use ANet Inbox through hooks, an MCP server or the command line.
+
+::
+
+   Mac
+     ANet One (ANet page)
+       +-- local socket -----> ANet Inbox
+       +-- local interface --> Local core (card gateway, local services, local models)
+     Claude Code, other agents
+       +-- hooks / MCP / command line --> ANet Inbox
+     ANet Inbox, local core
+       +-- share --> anet node
+
+   Network
+     anet node <-- hub --> ANet Hi (iPhone), ANet Card, ANet Inbox on other computers
+     Local core <-- local network --> ANet Card (local services)
+
+ANet One talks only to the local ANet Inbox and the local core; it does not connect to the anet daemon or a hub directly. ANet Inbox delivers requests and messages to devices and other computers through the anet node and the hub, and the first valid answer to arrive takes effect. ANet Inbox on each computer keeps tasks, answers and notices; ANet One keeps only a local copy of conversation logs, within a size limit (4.6).
+
+The tabs of the :guilabel:`ANet` page are, in order, :guilabel:`Overview`, :guilabel:`Routing`, :guilabel:`Computers`, :guilabel:`Collaborators`, :guilabel:`Devices`, :guilabel:`Services`, :guilabel:`Models`, :guilabel:`Data`, :guilabel:`Diagnostics` and :guilabel:`Components`. :guilabel:`Devices` to :guilabel:`Diagnostics` come from the local core; :guilabel:`Components` appears only in the desktop app on the Mac itself.
+
+.. _1-first-start-components-and-the-local-core:
+
+1. First start: components and the local core
+---------------------------------------------
+
+**Purpose**: install and start the programs that ANet features need, and show their state.
+
+**Where**: the progress notice at first start; :menuselection:`ANet --> Components`.
+
+**Steps**
+
+1. Move ANet One to the :guilabel:`Applications` folder and start it. A few seconds after start, :guilabel:`Installing ANet components: …` and :guilabel:`ANet One is setting up its local services.` appear; when they finish, select :guilabel:`View` to open :guilabel:`Components`.
+2. In :guilabel:`Components`, check that :guilabel:`Local core` shows :guilabel:`Running, version …` and that anet and ANet Inbox show :guilabel:`Running`.
+3. If the local core shows :guilabel:`Running, version …; a permission is needed`, select :guilabel:`Open System Settings` and turn on ANet One Core under :menuselection:`System Settings --> Privacy & Security --> Local Network`; otherwise cards on the same network cannot connect.
+4. In :menuselection:`ANet --> Services --> Offer on ANet`, check :guilabel:`Node`. If it is not :guilabel:`Running, registered`, select :guilabel:`Set up and go online`; to join a hub, enter :guilabel:`Node name` and :guilabel:`Hub address` (an https address) and select :guilabel:`Join the hub and continue`. If the hub admits nodes by AID, give the line shown on the page to the hub's operator; setup completes automatically once the node is admitted.
+5. At the top of :menuselection:`ANet --> Overview`, check the :guilabel:`Version` and :guilabel:`Node AID` of ANet Inbox and the state of the :guilabel:`ANet node`.
+
+**How it works**: ANet One installs the ``anet`` and ``anet-inbox`` programs it carries into ``~/.local/bin``, then runs ``anet-inbox install --service --yes``, with which ANet Inbox declares its capabilities on the node and sets itself to start at login. The local core stays inside the application bundle and runs as a launchd agent of the current user. Every step verifies files and restores the previous state on failure.
+
+**Limits and prerequisites**
+
+-  No administrator rights are needed. An installed copy of the same or a newer version is not replaced; :guilabel:`Repair` replaces only a copy of the same version whose files differ from the carried copy.
+-  :guilabel:`Install and update ANet components automatically` (on by default) controls automatic installation; a component removed with :guilabel:`Uninstall` in :guilabel:`Components` is not installed again automatically. The local core is not affected by this switch and is checked at every start.
+-  With :guilabel:`Keep running when ANet One is closed` (on by default), the local core starts at login and keeps serving cards and phones after ANet One quits.
+-  The installation creates no node identity; the local core manages the node in :guilabel:`Services` and :guilabel:`Diagnostics`.
+
+.. _2-connecting-claude-code-and-other-agents-to-anet-inbox:
+
+2. Connecting Claude Code and other agents to ANet Inbox
+--------------------------------------------------------
+
+.. _21-agent-connections:
+
+2.1 Agent connections
+~~~~~~~~~~~~~~~~~~~~~
+
+**Purpose**: let Claude Code on this computer hand requests, progress and results to ANet Inbox and receive the owner's messages.
+
+**Where**: :menuselection:`ANet --> Components --> Agent connections`. Requires ANet Inbox 0.2.0 or later.
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Switch
+      - What it does
+      - Corresponds to
+   - 
+
+      - :guilabel:`Decisions on the paired devices`
+      - Permission requests, questions, plan approvals and single-field requests of MCP servers go to paired devices; without an answer, Claude Code asks at the terminal.
+      - Hook profile ``decisions``
+   - 
+
+      - :guilabel:`Progress and messages`
+      - Every turn becomes a task with milestones and a result; the owner's messages reach the session.
+      - Hook profiles ``progress`` and ``messages``
+   - 
+
+      - :guilabel:`Tools for the agent`
+      - Registers the ANet Inbox MCP server for Claude Code (for all projects), with which the agent sends notices, asks questions and reports tasks itself.
+      - ``anet-inbox mcp``
+
+**Steps**
+
+1. Turn on the switches needed.
+2. The confirmation dialog (for example :guilabel:`Install the ANet Inbox hooks`) lists the exact changes ANet Inbox reports: files, profiles, whether a copy of the original file is kept, every entry removed and added, and the commands that will run. After checking them, select :guilabel:`Apply change`.
+3. If :guilabel:`Partly installed` appears, or a connection does not match the current ANet Inbox, select :guilabel:`Update hooks` or :guilabel:`Update MCP registration`.
+
+**How it works**: ANet One runs only ANet Inbox's own commands, plans first and applies after confirmation. It does not edit Claude Code's settings files directly, and other entries stay unchanged; if a file changes after planning, nothing is applied and the new changes are shown. The equivalent terminal commands are ``anet-inbox hooks install claude`` and ``anet-inbox mcp install claude``. Changes take effect for sessions started afterwards.
+
+.. _22-what-agents-send:
+
+2.2 What agents send
+~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Content
+      - Source
+      - Default delivery
+   - 
+
+      - Permission requests
+      - Tool calls
+      - Always sent. Read-only commands are low risk; file changes and most commands are medium risk; commands that delete, rewrite history, send data out, change permissions or touch credentials are high risk.
+   - 
+
+      - Questions, plan approvals, MCP requests
+      - ``AskUserQuestion``, ``ExitPlanMode``, MCP servers
+      - Sent only when the owner is away from the computer (section 5).
+   - 
+
+      - Turns
+      - The owner submits a prompt
+      - Titled with the first line of the prompt; shown on devices only after running longer than :guilabel:`Session display delay (s)` (120 seconds by default), on a request, or at a milestone.
+   - 
+
+      - Milestones
+      - An item of the agent's own plan starts
+      - Shown as :guilabel:`Step n of m`.
+   - 
+
+      - Results
+      - A turn ends or fails
+      - The last reply (at most 1,500 bytes).
+   - 
+
+      - The owner's messages
+      - A device or ANet One
+      - Delivered at the next tool call or when the turn ends; after the turn has ended, with the next prompt.
+
+When a request expires or no device can answer it, an interactive session asks at the Claude Code terminal instead; when ANet Inbox is not running, Claude Code behaves as if it were not connected. Outgoing content is masked for secrets first and goes only to the owner's devices.
+
+**Other agents**: any MCP client can use ``anet-inbox mcp`` as a server, and scripts can use commands such as ``anet-inbox ask`` and ``anet-inbox task start``; their tasks also appear in :guilabel:`Tasks`.
+
+.. _23-anet-ones-own-sessions:
+
+2.3 ANet One's own sessions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two switches in :menuselection:`Settings --> General` (on by default) connect ANet One's own agent to ANet Inbox:
+
+-  :guilabel:`Route this computer's sessions through ANet Inbox`: sessions that run for a minute or longer or ask for a decision appear on paired devices. Their questions and plan approvals can be answered there, milestones reach phones and computers, and the result is sent at the end. Messages from devices enter the session as the owner's input, and cancelling the task on a device stops the run.
+-  :guilabel:`Offer permission requests to my devices through ANet Inbox`: permission requests also go to paired devices, and the first answer to arrive takes effect; on a device they can only be allowed once or declined.
+
+When ANet Inbox is unavailable, sessions are not delayed by it.
+
+.. _3-pairing-devices-anet-hi-and-anet-card:
+
+3. Pairing devices: ANet Hi and ANet Card
+-----------------------------------------
+
+.. _31-anet-hi-on-the-iphone:
+
+3.1 ANet Hi on the iPhone
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Method 1: scan a QR code**. Where: :menuselection:`ANet --> Devices --> Pair a phone`.
+
+1. Optionally fill in :guilabel:`Phone name (optional)`, then select :guilabel:`Create pairing code`.
+2. Scan the QR code with ANet Hi. The code can be used once, is valid for 5 minutes, and can be withdrawn with :guilabel:`Withdraw`.
+3. When the state changes to :guilabel:`Used`, the phone appears in the :guilabel:`Devices` list.
+
+The QR code also carries the AID, name and contract version of the local ANet Inbox; the local core adds the phone to ANet Inbox's device group as well, so no separate pairing is needed.
+
+**Method 2: pairing text**. For any computer with ANet Inbox, including a Linux server without ANet One.
+
+1. Run ``anet-inbox pair`` on that computer to get a pairing text that begins with ``anet-inbox:1;``. The pairing window is three minutes, or ten minutes with ``--minutes 10``.
+2. Enter the pairing text in ANet Hi (ANet Hi accepts it as text or as a QR code).
+3. The pairing window closes after one device has paired; each device needs a new pairing text. The pairing code itself never travels over the network.
+
+**After pairing**: ANet Hi receives requests, progress and results, answers requests and sends messages to tasks. As a contract 1.2 device it can also list sessions, read compact transcripts and continue sessions (the last two depend on the switches described in 4.3 and 4.5).
+
+**Prerequisites**: pairing and all later messages travel through the anet node and the hub. The computer's node must be registered and running, and ANet Hi must have joined the hub.
+
+.. _32-anet-card:
+
+3.2 ANet Card
+~~~~~~~~~~~~~
+
+**Where**: :menuselection:`ANet --> Devices --> Pair a card`.
+
+1. Select :guilabel:`Open for 3 minutes`.
+2. Hold A and B together on the card to enter pairing mode.
+3. ANet One shows the pairing request (:guilabel:`From …`) with a six-digit pairing code. If it matches the code on the card, select :guilabel:`Codes match`; otherwise select :guilabel:`Decline`.
+
+**How it works**: after registering the card, the local core synchronizes it into the local ANet Inbox's device group, so that agents' requests and results can reach the card. From firmware 0.6.0, the card declares support for silent requests and voice answers, and the local core registers it accordingly.
+
+:guilabel:`Settings` on the card's row changes :guilabel:`Name on the card`, :guilabel:`Read replies aloud`, :guilabel:`Network use`, the screen and lock times, and :guilabel:`Volume`; the changes reach the card when it next connects.
+
+**Limits**: a card can approve requests up to medium risk; high-risk requests can only be declined on a card. A request shows at most 3 options on the card.
+
+.. _33-viewing-and-removing-paired-devices:
+
+3.3 Viewing and removing paired devices
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - List
+      - Contents
+      - Removal
+   - 
+
+      - :menuselection:`ANet --> Devices`
+      - Cards and phones paired with the local core, with :guilabel:`Connected`, :guilabel:`Not connected` and :guilabel:`Last seen`
+      - :guilabel:`Remove`, then confirm with :guilabel:`Remove device`. The local core also removes the device from ANet Inbox's device group.
+   - 
+
+      - :menuselection:`ANet --> Overview --> Devices`
+      - All devices in ANet Inbox's device group: :guilabel:`ANet Card`, :guilabel:`Phone`, :guilabel:`Computer`, :guilabel:`Registrar`, :guilabel:`Other device`
+      - Read only. List them with ``anet-inbox devices`` in a terminal and remove one with ``anet-inbox devices remove <AID>``.
+
+Phones paired with a pairing text, and other computers that joined the local ANet Inbox, appear only in :menuselection:`Overview --> Devices`.
+
+.. _4-tasks-and-sessions:
+
+4. Tasks and sessions
+---------------------
+
+.. _41-the-tasks-page:
+
+4.1 The Tasks page
+~~~~~~~~~~~~~~~~~~
+
+**Where**: :guilabel:`Tasks` in the main navigation, also opened with Command-Shift-T on the Mac and Ctrl+Shift+T on other systems. The badge on the entry counts the requests waiting for an answer on all computers.
+
+The list shows the sessions, tasks and requests of every agent on this computer (ANet One, Claude Code, MCP tools, the command line, the scheduler) and on the other computers joined, grouped as :guilabel:`Waiting for you`, :guilabel:`Working` and :guilabel:`Recent`, and can be filtered with :guilabel:`Computer`: :guilabel:`All computers`, :guilabel:`This computer` or one computer. The selected entry is shown beside the list; in a narrow window the list and the entry are shown one after the other, and :guilabel:`All tasks` returns to the list. The arrow keys move through the list and Enter opens an entry. The states of tasks are :guilabel:`Queued`, :guilabel:`Running`, :guilabel:`Waiting for a decision`, :guilabel:`Completed`, :guilabel:`Failed` and :guilabel:`Cancelled`.
+
+A task that is not part of a session shows its timeline and open requests. A message entered in the message field is sent with :guilabel:`Send message`; :guilabel:`Cancel task` cancels the task after confirmation (work already done is not undone); when the task has ended and messages are held, :guilabel:`Start the held messages as a new task (n)` starts them; for ANet One's own sessions on this computer, :guilabel:`Open conversation` opens the session.
+
+.. _42-claude-code-sessions:
+
+4.2 Claude Code sessions
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Prerequisite**: ANet Inbox 0.3.2 or later on the computer where the session runs.
+
+The turns of one session are merged into one row, and the sessions of the last seven days are listed, including turns too short to alert devices. Each row shows the title (the first line of the first prompt), the computer (this computer appears as :guilabel:`This computer`) and working directory, the state, :guilabel:`Tool now running` (for example ``Bash: go test ./...``) or :guilabel:`Last reply`, and the time of the last change. The states are :guilabel:`Working`, :guilabel:`Waiting for you`, :guilabel:`Idle` (the last turn has ended and the session is still open), :guilabel:`Ended`, or :guilabel:`<computer> not reachable since <time>`.
+
+.. _43-session-view:
+
+4.3 Session view
+~~~~~~~~~~~~~~~~
+
+**Layout**: a session is one view. Its open requests are at the top, ready to answer; the conversation follows, divided by turn; the message field is at the bottom. Each turn begins with a header that shows :guilabel:`Turn n`, its state, the :guilabel:`Prompt`, the milestones and the result; turns started by the agent's runtime are marked :guilabel:`Started by the agent environment`. :guilabel:`Details` opens the turn as a task, and :guilabel:`Back to the session` returns. :guilabel:`Show earlier turns` and :guilabel:`Show earlier entries` load older parts.
+
+**Conversation**: the compact transcript of the session: the owner's prompts, Claude's replies and every tool call (:guilabel:`Running`, :guilabel:`Done`, :guilabel:`Failed`, :guilabel:`Denied`). An expanded tool row shows :guilabel:`Input`, and file edits appear as :guilabel:`Changes`; when tool output is shared, :guilabel:`Output` is shown, otherwise :guilabel:`Output not shared`. The work of subagents is folded under :guilabel:`Subagent work (n entries)`. While the session is working, new entries appear automatically.
+
+**Formatting**: prompts, replies, results, request texts and questions are shown as formatted text (Markdown), as in ANet One's own conversations. Because this text comes from agents and other computers, raw HTML is shown as text, only http and https links are offered and they open in the system browser, images are not loaded (their address is shown as a link), and formulas and diagrams are not drawn.
+
+**Turning on compact transcripts**: they are off by default, and the conversation then shows one line of explanation with the command that turns them on. On the computer where the session runs:
+
+.. code:: sh
+
+   anet-inbox policy set transcripts compact
+   anet-inbox policy set transcripts_tool_output true   # also share tool output
+
+ANet Inbox reads the content from Claude Code's own transcript file at request time and masks secrets, keeping no copy; ANet One stores a copy only in its conversation log store (4.6). Compact transcripts include what tools read and output, so they are best turned on only on the computers that need them; cards never receive them.
+
+.. _44-answering-requests:
+
+4.4 Answering requests
+~~~~~~~~~~~~~~~~~~~~~~
+
+Requests appear in :menuselection:`Overview --> Pending approvals` and in their task or turn, marked :guilabel:`Low risk`, :guilabel:`Medium risk` or :guilabel:`High risk`, with an expiry time.
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Request
+      - How to answer
+   - 
+
+      - Approval, confirmation
+      - One button per option, for example :guilabel:`Allow` and :guilabel:`Deny`, or :guilabel:`Confirm` and :guilabel:`Cancel`.
+   - 
+
+      - Question, multiple choice
+      - Choose options, write a :guilabel:`Written answer`, or both, then select :guilabel:`Send answer`; :guilabel:`Skip` gives no answer.
+   - 
+
+      - Several questions
+      - Answer them one by one, as :guilabel:`Question n of m`.
+   - 
+
+      - Plan approval
+      - Read the plan, then select :guilabel:`Approve plan` or :guilabel:`Keep planning`.
+   - 
+
+      - Request of an MCP server
+      - A written answer or :guilabel:`Decline`.
+
+-  :guilabel:`Allow for the rest of this task` (check box): shown when the request offers this scope and is below high risk; later requests of the same kind in this task are then allowed without asking.
+-  :guilabel:`Allow for this session` (button): shown for requests of Claude Code sessions that offer this scope and are at most medium risk; later uses of the same tool in the session are then allowed without asking, and for shell commands only the same command. The grant ends with the session and can be listed with ``anet-inbox grants``.
+-  Both are offered only on this computer. Allowing a high-risk request requires selecting :guilabel:`Allow once` again in the :guilabel:`Allow a high-risk request` dialog. Requests from another person's computer can be allowed only once and only at low risk.
+
+The first valid answer to arrive takes effect; a request already decided on another device shows the outcome, such as :guilabel:`Allowed on …`. An expired request counts as declined; an interactive Claude Code session asks at the terminal instead.
+
+.. _45-messages-to-a-session-and-continuing-a-session:
+
+4.5 Messages to a session and continuing a session
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In :guilabel:`Message to the session` at the bottom of the session view:
+
+-  While the session is :guilabel:`Working` or :guilabel:`Waiting for you`, the message is delivered at the next tool call or when the turn ends.
+-  While the session is :guilabel:`Idle`, the message waits until the session starts its next turn at the terminal.
+-  When ``resume`` is on at the session's computer and no terminal holds the session, :guilabel:`Continue on <computer>` is shown: ANet Inbox continues the same session in the background with ``claude -p --resume`` in the session's working directory, and requests of the new turn reach the owner's devices as usual.
+
+Continuing sessions is off by default; it is turned on with ``anet-inbox policy set resume true`` on the session's computer. If the switch is off, a terminal still holds the session or the session no longer exists, the request is refused with the reason. Each session has at most one background run at a time, which runs for at most 30 minutes by default; requests in it that are not answered within 30 minutes count as declined.
+
+.. _46-conversation-log-storage:
+
+4.6 Conversation log storage
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Where**: :menuselection:`Settings --> General --> Conversation log storage`.
+
+ANet One keeps a local copy of the conversation logs of this computer and of the owner's other computers: sessions, turns, compact transcripts and the tool details already viewed. A session therefore opens at once and remains readable while its computer cannot be reached; such a view is marked :guilabel:`As of <time>`. The copy is synchronised in the background, also while no window is open: sessions with a turn in progress every 10 seconds on this computer and every 30 seconds on other computers, recently changed sessions less often, and less often still while a computer cannot be reached.
+
+-  :guilabel:`Storage limit`: :guilabel:`Off`, 50, 100, 250, 500 or 1,024 MB; 100 MB by default. The limit covers the real disk use of the store. When it is reached, the sessions updated longest ago are removed first. :guilabel:`Off` stops storage and synchronisation and deletes the stored logs.
+-  :guilabel:`Clear stored logs` deletes every stored log; while storage remains on, the logs are synchronised again from ANet Inbox.
+-  The store follows each ANet Inbox's transcript switch: the logs of a computer that does not share transcripts are neither stored nor kept, and the logs of a removed computer are deleted. Deleted text is overwritten and its space released.
+-  The limit can be changed, and stored logs cleared, only on the computer that holds them, not from a phone.
+
+The store is a file in ANet One's data directory that only the current user can read; the setting shows its path. It never leaves this computer.
+
+.. _5-routing-where-requests-and-notices-go:
+
+5. Routing: where requests and notices go
+-----------------------------------------
+
+**Purpose**: decide which agent messages each device receives and when. The policy is kept in ANet Inbox and applies to all agents.
+
+**Where**: :menuselection:`ANet --> Routing`. Requires ANet Inbox 0.2.0 or later.
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Group
+      - Settings
+      - Default
+   - 
+
+      - :guilabel:`Devices`
+      - Whether :guilabel:`Cards`, :guilabel:`Phones` and :guilabel:`Computers` receive :guilabel:`Decisions`, :guilabel:`Start and end of tasks`, :guilabel:`Progress` and :guilabel:`Sessions`
+      - Cards receive no progress; everything else is received
+   - 
+
+      - :guilabel:`Agent rules`
+      - Matched by thread pattern in order; the first matching rule applies: :guilabel:`Route this agent`, :guilabel:`Approvals`, :guilabel:`Questions and plans` (:guilabel:`Always`, :guilabel:`When away from the computer`, :guilabel:`Never`), :guilabel:`Progress` (:guilabel:`Milestones`, :guilabel:`All steps`, :guilabel:`Off`), :guilabel:`Show task titles on cards`
+      - Approvals :guilabel:`Always`, questions and plans :guilabel:`When away from the computer`, progress :guilabel:`Milestones`
+   - 
+
+      - :guilabel:`Applications`
+      - Claude Code, ANet One, MCP tools, the command line, the scheduler
+      - All on
+   - 
+
+      - :guilabel:`Quiet hours`
+      - Per device class: :guilabel:`From`, :guilabel:`To` and how :guilabel:`Requests` are handled (local time zone)
+      - Cards 22:00 to 07:30, :guilabel:`Hold until the hours end`
+   - 
+
+      - :guilabel:`Rate`
+      - Interval of progress messages; messages with an alert and messages in total per card per hour
+      - Cards 600 s, phones 60 s, computers 10 s; 6 and 30
+   - 
+
+      - :guilabel:`Other`
+      - :guilabel:`Wake phones for waiting requests`, :guilabel:`Messages to ended tasks start follow-up tasks`, :guilabel:`Mask secrets`, :guilabel:`Session display delay (s)`, :guilabel:`Long-task threshold (s)`, :guilabel:`Away threshold (s)`
+      - The first three on; all three durations 120 s
+   - 
+
+      - :guilabel:`Retention`
+      - Days kept for messages and ended tasks, and for audit records
+      - 30 days, 90 days
+
+Thread names: Claude Code uses ``claude:<directory>`` and ANet One ``anet-one:<directory>``; ``*`` matches any characters. A new rule added with :guilabel:`Add rule` is placed before the rule ``*``. :guilabel:`Save` sends only changed values; :guilabel:`Discard changes` restores the saved policy; :guilabel:`Restore defaults` restores all defaults after confirmation.
+
+**Requests during quiet hours**
+
+-  :guilabel:`Hold until the hours end`: delivered when the quiet hours end, if still undecided; if the request expires before then, that class of device does not count as able to answer.
+-  :guilabel:`Deliver without an alert`: delivered silently at once. Cards with firmware 0.6.0 neither alert nor light the screen, and the request counts as unread in that agent's session; cards with earlier firmware receive it after the quiet hours.
+-  :guilabel:`Deliver as usual`: as at any other time.
+
+**Voice answers on the card**: from firmware 0.6.0, a question that accepts a written answer can be answered on the card by holding A and speaking; the card sends the transcribed text as the answer, and the recording is not kept. High-risk questions offer no voice answer.
+
+**Presence and away**: when the terminal of a Claude Code session has had input within :guilabel:`Away threshold (s)`, the owner counts as at the computer, and requests routed :guilabel:`When away from the computer` stay at the terminal. Background runs without a terminal and ANet One's own sessions count as away. A turn's result alerts phones only when the owner is away from the terminal.
+
+**Fixed rules for cards**: a card receives a start notice only for tasks it submitted; at completion it is alerted only when it submitted the task or the task ran longer than :guilabel:`Long-task threshold (s)`. Requests do not count towards a card's hourly limit.
+
+The five switches for the session list, prompts, compact transcripts, tool output and continuing sessions are not in :guilabel:`Routing`. On the agent's computer, ``anet-inbox policy`` shows them and ``anet-inbox policy set`` sets them, optionally limited with ``--class phone`` or ``--device <name>``.
+
+.. _6-other-computers-and-collaborators:
+
+6. Other computers and collaborators
+------------------------------------
+
+**Prerequisites**: ANet Inbox 0.3.0 or later on both sides, and an initialized, running anet node (0.3.9 or later) on both sides. Reading the Claude Code sessions of another computer also requires ANet Inbox 0.3.2 or later on that computer.
+
+.. _61-joining-another-computer-of-the-owner:
+
+6.1 Joining another computer of the owner
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Purpose**: for example, once the Mac has joined the device group of a Linux server that runs agents, the server's requests, notices, results and tasks appear on the Mac's ANet page.
+
+**Where**: :menuselection:`ANet --> Computers --> Add a computer`, then :guilabel:`My computer`.
+
+1. Prepare the other computer (expand :guilabel:`Prepare the other computer`). A computer with ANet One installs ANet Inbox in :guilabel:`Components`; a Linux computer without ANet One follows the commands in the dialog, and continues only when the check reports ``OK``:
+
+   .. code:: sh
+
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/install.sh
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/SHA256SUMS
+      sha256sum --check --ignore-missing SHA256SUMS
+      less install.sh
+      sh install.sh
+      anet-inbox install
+      systemctl --user daemon-reload && systemctl --user enable --now anet-inbox
+
+2. Run ``anet-inbox pair`` on that computer and paste the pairing text into :guilabel:`Pairing text`. Under :guilabel:`Computer to join`, ANet One shows :guilabel:`Name`, :guilabel:`AID` and the time the pairing window closes; compare them with what that computer shows.
+
+3. Select :guilabel:`Join`. ANet Inbox waits up to 20 seconds for the other side, then shows :guilabel:`This computer joined …`.
+
+4. Select :guilabel:`Check` once for that computer. With it, ANet One declares to the other side this computer's contract version and its session, transcript and resume features, which reading the other side's Claude Code sessions requires.
+
+**How it works**: this computer joins the other computer's device group as a computer; the other ANet Inbox still decides every request of its agents, and this computer only provides answers.
+
+.. _62-adding-another-persons-computer:
+
+6.2 Adding another person's computer
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+1. In :guilabel:`Add a computer`, select :guilabel:`Another person's computer` and give :guilabel:`AID of this computer` to the other person.
+2. The other person creates a collaborator grant for that AID (see 6.4).
+3. Once the grant is in effect, fill in :guilabel:`AID of the other computer` and :guilabel:`Name`, then select :guilabel:`Add computer`.
+
+**Limits**: requests of that computer can be allowed only once and only at low risk; what is visible and possible is decided by the other person's grant; sessions of another person's computer are not read.
+
+.. _63-computer-list-and-tasks-of-other-computers:
+
+6.3 Computer list and tasks of other computers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The :guilabel:`Computers` list shows for each computer its name, :guilabel:`My computer` or :guilabel:`Another person's computer`, AID, time joined, and the numbers of :guilabel:`Open tasks` and :guilabel:`Waiting for a decision`, and offers:
+
+-  :guilabel:`Check`: reports the other side's ANet Inbox version and contract, and the contract registered there for this computer.
+-  :guilabel:`Refresh tasks`: reads the other side's task list into the local ANet Inbox's copy.
+-  :guilabel:`Remove`: after confirmation, leaves the other side's device group, deletes the copy kept here, and withdraws answers and messages not yet delivered. The other side keeps this computer until it is removed there.
+
+Tasks of other computers appear in :guilabel:`Tasks`. Opening one shows the copy first and then reads it again from the other side (up to 20 seconds). Answers, messages and :guilabel:`Cancel task` are queued for the other side and show results such as :guilabel:`Delivered to …` or :guilabel:`Refused by …`. :guilabel:`New task` creates a task on the selected computer: fill in :guilabel:`Thread` (if left empty, the other side's default thread is used) and :guilabel:`Task`, then select :guilabel:`Send task`. Claude Code sessions on the owner's other computers appear in the same way as local sessions.
+
+.. _64-collaborator-grants:
+
+6.4 Collaborator grants
+~~~~~~~~~~~~~~~~~~~~~~~
+
+**Purpose**: allow another person's computer to reach the agents of selected threads on this computer.
+
+**Where**: :menuselection:`ANet --> Collaborators --> Add a collaborator`.
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Field
+      - Rules
+   - 
+
+      - :guilabel:`AID of the collaborator's computer`
+      - 59 characters, beginning with ``bafy``; may not be this computer or a device in the owner's device group
+   - 
+
+      - :guilabel:`Name of the collaborator`
+      - Required, at most 32 bytes
+   - 
+
+      - :guilabel:`Threads`
+      - 1 to 16 thread names, no wildcards
+   - 
+
+      - :guilabel:`Permissions`
+      - :guilabel:`View tasks`, :guilabel:`Answer requests`, :guilabel:`Send messages`, :guilabel:`Give new tasks`; at least one
+   - 
+
+      - :guilabel:`Duration`
+      - 1, 7, 14 or 30 days
+
+The grant takes effect with :guilabel:`Create grant`. A collaborator can allow only low-risk requests, once each, and the agent sees the collaborator's messages marked as the collaborator's words. :guilabel:`Revoke` ends the grant at once after confirmation and withdraws content waiting for delivery. The steps on the other side are shown under :guilabel:`On the collaborator's computer`: add this computer's AID in ANet One, or run the command shown on the page, ``anet-inbox upstreams add <this computer's AID> --name '<name>' --peer``.
+
+.. _7-notifications-on-the-mac-and-what-each-device-may-allow:
+
+7. Notifications on the Mac and what each device may allow
+----------------------------------------------------------
+
+.. _71-system-notifications:
+
+7.1 System notifications
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Where**: :menuselection:`Settings --> General --> Notify about other agents' requests` and :guilabel:`Task notifications`; both must be on.
+
+When the ANet One window is not in front, a new request of another agent or a failed task raises a system notification titled :guilabel:`<Agent> is waiting for a decision` or :guilabel:`<Agent>: a task failed` (:guilabel:`<Agent> on <computer> …` for other computers), with a summary of at most 120 characters and no details, commands or paths. Requests of ANet One's own sessions are signalled by the conversation itself. Clicking the notification opens the session or task in :guilabel:`Tasks`.
+
+.. _72-what-each-device-may-allow:
+
+7.2 What each device may allow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Where the answer is given
+      - Highest risk that can be allowed
+      - Notes
+   - 
+
+      - ANet One on this computer
+      - High risk
+      - High risk needs a second confirmation; task and session scopes are available
+   - 
+
+      - ANet Hi, in the app
+      - High risk
+      - High risk needs a long press; once only
+   - 
+
+      - ANet Hi, outside the app (notifications)
+      - Medium risk
+      - Once only
+   - 
+
+      - ANet Card
+      - Medium risk
+      - High risk can only be declined
+   - 
+
+      - This computer answering another person's computer
+      - Low risk
+      - Once only
+   - 
+
+      - A collaborator answering this computer
+      - Low risk
+      - Once per request
+
+Every device can decline. ANet One's own :guilabel:`Mobile remote control` needs a remote control relay; this release has no relay configured and does not offer the feature. On the phone, ANet Hi handles requests.
+
+.. _8-local-services-and-models:
+
+8. Local services and models
+----------------------------
+
+**Where**: :menuselection:`ANet --> Services` and :menuselection:`ANet --> Models` (local core, macOS only).
+
+-  :guilabel:`Services`: :guilabel:`Local inference` (starting and stopping the local model), :guilabel:`Offer on ANet` (node, hub and :guilabel:`Set up and go online`), and the services that cards and other ANet users call, such as :guilabel:`Voice conversation`, :guilabel:`Chat model`, :guilabel:`Speech recognition` and :guilabel:`Personal memory`. Each has a switch, :guilabel:`Engine`, :guilabel:`Sharing` (:guilabel:`My cards only`, :guilabel:`Named users`, :guilabel:`Everyone`) and :guilabel:`Limits`, and shows its calls of the :guilabel:`Last 24 hours`; services that involve personal data cannot be offered to everyone.
+-  :guilabel:`Models`: download and choice of the :guilabel:`Local model`; keys and models for MiniMax and OpenAI-compatible interfaces under :guilabel:`Model providers` (keys are write-only and never shown); :guilabel:`Other engines`.
+
+The models of ANet One's own conversations are configured in :menuselection:`Settings --> Model settings` and are unrelated to these.
+
+.. _9-security-and-control-switches-that-affect-anet-features:
+
+9. Security and control switches that affect ANet features
+----------------------------------------------------------
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Where
+      - Switch
+      - Effect
+   - 
+
+      - :menuselection:`Settings --> General`
+      - :guilabel:`Offer permission requests to my devices through ANet Inbox`, :guilabel:`Route this computer's sessions through ANet Inbox`, :guilabel:`Notify about other agents' requests`
+      - See 2.3 and 7.1; on by default
+   - 
+
+      - :menuselection:`Settings --> General`
+      - :guilabel:`Conversation log storage`
+      - See 4.6; 100 MB by default; :guilabel:`Off` stores nothing
+   - 
+
+      - :menuselection:`Settings --> Security and control`
+      - :guilabel:`Risk classification`
+      - When on, requests of ANet One's agent sent through ANet Inbox for destructive, outbound or privileged commands are rated high risk and need a second confirmation on devices; when off, they are at most medium risk. Claude Code's requests are classified by ANet Inbox and are not affected.
+   - 
+
+      - Same page
+      - :guilabel:`Permission prompts`
+      - When off, tools no longer ask for approval, so no permission requests go to devices; agents' questions are routed as usual.
+   - 
+
+      - Same page
+      - :guilabel:`Phone approval of high-risk requests`
+      - Applies only to mobile remote control, not to ANet Hi.
+   - 
+
+      - Same page
+      - :guilabel:`Full control`
+      - Turns off every protection on the page at once; turning it off again restores each to its previous setting.
+   - 
+
+      - Same page
+      - :menuselection:`Records on this computer --> Application and agent log files`
+      - Also decides whether the local core writes logs; the switches for records on this computer do not affect paired devices.
+   - 
+
+      - :menuselection:`ANet --> Routing --> Other`
+      - :guilabel:`Mask secrets`
+      - ANet Inbox masks tokens, keys and passwords before storing and delivering.
+
+.. _10-troubleshooting:
+
+10. Troubleshooting
+-------------------
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Problem
+      - Symptom
+      - Remedy
+   - 
+
+      - Components not running
+      - :guilabel:`Overview` shows :guilabel:`ANet Inbox is not installed` or :guilabel:`ANet Inbox does not respond`; other tabs show :guilabel:`The local services are not running`; :guilabel:`ANet node` is :guilabel:`Not running`
+      - In :guilabel:`Components`, select :guilabel:`Start` or :guilabel:`Restart` for the local core. If ANet Inbox is not installed, select :guilabel:`Install`; if it is installed but :guilabel:`Not running`, run ``anet-inbox serve`` in a terminal, or set it up again to start at login with ``anet-inbox install --service``. If the node is not running, select :guilabel:`Start node` in :guilabel:`Diagnostics`. Then select :guilabel:`Check again` in :guilabel:`Overview`.
+   - 
+
+      - Phone cannot pair
+      - After ANet Hi scans the code or takes the pairing text, pairing does not complete and the code expires
+      - Pairing runs through the hub. In :menuselection:`Services --> Offer on ANet`, check that :guilabel:`Node` is :guilabel:`Running, registered`, otherwise select :guilabel:`Set up and go online`; check in ANet Hi that the phone is connected to the hub; then select :guilabel:`Create pairing code` again or run ``anet-inbox pair`` again.
+   - 
+
+      - No conversation in a session
+      - :guilabel:`The compact transcript is off in ANet Inbox on ….` appears, or tool rows show :guilabel:`Output not shared`
+      - On the session's computer, run ``anet-inbox policy set transcripts compact``, and for tool output also ``anet-inbox policy set transcripts_tool_output true``. If :guilabel:`ANet Inbox on … does not provide transcripts.` appears, upgrade that computer's ANet Inbox to 0.3.2.
+   - 
+
+      - The card receives no requests during quiet hours
+      - No requests reach the card between 22:00 and 07:30
+      - By default, cards :guilabel:`Hold until the hours end` in this period. In :menuselection:`Routing --> Quiet hours`, change the card's :guilabel:`From` and :guilabel:`To`, or set :guilabel:`Requests` to :guilabel:`Deliver without an alert` (firmware 0.6.0) or :guilabel:`Deliver as usual`, then select :guilabel:`Save`.
+   - 
+
+      - Another computer is not reachable
+      - :guilabel:`<computer> not reachable since <time>` or :guilabel:`The other computer did not answer within 20 seconds.` appears
+      - On that computer, run ``anet-inbox status`` to check that the node and ANet Inbox are running; then select :guilabel:`Check` and :guilabel:`Refresh tasks`. If the pairing window has closed, run ``anet-inbox pair`` again; if :guilabel:`This computer no longer belongs to that computer.` appears, join again.
+
+Features and versions
+---------------------
+
+.. list-table::
+   :header-rows: 1
+
+   - 
+
+      - Feature
+      - Where in ANet One
+      - Required versions
+   - 
+
+      - Component installation and state
+      - :menuselection:`ANet --> Components`
+      - ANet One 4.9.0 carries ANet Inbox 0.3.2 and local core 0.3.3; the local core runs on macOS only
+   - 
+
+      - Agent connections
+      - :menuselection:`ANet --> Components --> Agent connections`
+      - ANet Inbox 0.2.0 or later
+   - 
+
+      - Node registration, local services and models
+      - :menuselection:`ANet --> Services`, :guilabel:`Models`
+      - Local core (macOS)
+   - 
+
+      - Card pairing, phone pairing by QR code
+      - :menuselection:`ANet --> Devices`
+      - Local core; joining ANet Inbox through the QR code needs local core 0.3.2 or later and ANet Inbox 0.2.0 or later
+   - 
+
+      - Pairing ANet Hi with a pairing text
+      - Terminal, ``anet-inbox pair``
+      - ANet Inbox
+   - 
+
+      - Pending approvals, permission requests on devices
+      - :menuselection:`Overview --> Pending approvals`; :menuselection:`Settings --> General`
+      - ANet Inbox 0.1.0 or later
+   - 
+
+      - Tasks, routing of ANet One sessions, routing policy
+      - :guilabel:`Tasks`; :menuselection:`ANet --> Routing`
+      - ANet Inbox 0.2.0 or later
+   - 
+
+      - System notifications
+      - :menuselection:`Settings --> General`
+      - ANet Inbox; notifications of failed tasks need 0.2.0 or later
+   - 
+
+      - Claude Code sessions, :guilabel:`Allow for this session`
+      - :guilabel:`Tasks`
+      - ANet Inbox 0.3.2 or later on the session's computer
+   - 
+
+      - Conversation (compact transcript), continuing sessions
+      - Session view in :guilabel:`Tasks`, :guilabel:`Continue on …`
+      - As above, with ``transcripts`` set to ``compact`` and ``resume`` set to ``true``
+   - 
+
+      - Other computers, collaborators
+      - :menuselection:`ANet --> Computers`, :guilabel:`Collaborators`
+      - ANet Inbox 0.3.0 or later on both sides; anet node 0.3.9 or later
+   - 
+
+      - Conversation log storage
+      - :menuselection:`Settings --> General --> Conversation log storage`
+      - ANet One 4.9.0; transcripts shared by the computer's ANet Inbox
+   - 
+
+      - Silent card requests and voice answers
+      - :menuselection:`ANet --> Routing --> Quiet hours`
+      - Card firmware 0.6.0; ANet Inbox 0.3.1 or later; local core 0.3.3 or later

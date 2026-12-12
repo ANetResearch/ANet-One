@@ -13,6 +13,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   exposeWindowHostAttachmentServices,
+  MOBILE_LOG_STORE_READ_ONLY,
   MOBILE_RECORDS_READ_ONLY,
 } from "../src/host/windowHostAttachmentRpcPolicy.js";
 import { buildExportLogsMenuItem } from "../src/main/desktopExportLogsMenuItem.js";
@@ -20,7 +21,8 @@ import { readBootstrapRecordState } from "../src/main/desktopRecordsBootstrap.js
 import { exportLogs } from "../src/main/exportLogs.js";
 
 /* Settings > Security and control > Records on this computer (docs/anet/control.rst): what the
-   desktop does with each switch on and off, and the rule that a phone cannot change them. */
+   desktop does with each switch on and off, and the rule that a phone cannot change them. The
+   conversation log storage limit (docs/anet/tasks.rst) follows the same rule. */
 
 vi.mock("electron", () => ({
   app: {
@@ -90,6 +92,29 @@ describe("records from a phone", () => {
     const channel = exposeSettings("desktop-continuous", service);
     await channel.call("ctx", "update", [RECORDS_ON]);
     expect(service.update).toHaveBeenCalledWith(RECORDS_ON);
+  });
+
+  it("refuses a change of the conversation log storage limit, which would delete stored logs", async () => {
+    const service = fakeSettingService();
+    const channel = exposeSettings("web-remote-replayable", service);
+    for (const patch of [
+      { anetInboxLogStoreLimitMb: 0 },
+      { anetInboxLogStoreLimitMb: 50 },
+      { keepAwakeWhileRunning: true, anetInboxLogStoreLimitMb: 1024 },
+    ]) {
+      await expect(channel.call("ctx", "update", [patch])).rejects.toMatchObject({
+        code: MOBILE_LOG_STORE_READ_ONLY,
+      });
+    }
+    expect(service.update).not.toHaveBeenCalled();
+    await channel.call("ctx", "update", [{ keepAwakeWhileRunning: true }]);
+    expect(service.update).toHaveBeenCalledTimes(1);
+
+    const desktop = fakeSettingService();
+    await exposeSettings("desktop-continuous", desktop).call("ctx", "update", [
+      { anetInboxLogStoreLimitMb: 0 },
+    ]);
+    expect(desktop.update).toHaveBeenCalledWith({ anetInboxLogStoreLimitMb: 0 });
   });
 });
 

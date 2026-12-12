@@ -9,6 +9,7 @@ import {
 } from "@/anet-link/domain/attention.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import { revealInvisibleText } from "@/components/ai-elements/message.js";
 
 const targets = new AttentionTargets();
 
@@ -46,8 +47,9 @@ export function useANetAttentionNotifications(
             taskId,
             status: attention.kind === "decision" ? "permission_request" : "failed",
             requestId: attention.id,
-            title: intl.formatMessage({ id: copy.titleId }, copy.titleValues),
-            body: copy.body ?? intl.formatMessage({ id: copy.bodyId }),
+            // Agents' text with invisible or direction-changing characters is written out visibly.
+            title: revealInvisibleText(intl.formatMessage({ id: copy.titleId }, copy.titleValues)),
+            body: revealInvisibleText(copy.body ?? intl.formatMessage({ id: copy.bodyId })),
           });
         } catch (error) {
           logger.warn("[ANet] notification not shown", {
@@ -65,8 +67,9 @@ export function useANetAttentionNotifications(
 }
 
 /**
- * Handles the click on a notification of this window: opens the ANet page with the request, or
- * the task it belongs to, brought forward. Returns false for notifications of other kinds.
+ * Handles the click on a notification of this window: opens the Tasks destination with the session
+ * or task the request belongs to selected, or the request itself when it belongs to neither.
+ * Returns false for notifications of other kinds.
  */
 export function handleANetNotificationClick(id: string): boolean {
   if (!isAttentionNotificationId(id)) return false;
@@ -74,8 +77,7 @@ export function handleANetNotificationClick(id: string): boolean {
   requestANetRequestOpen({
     id: target?.id ?? "",
     inbox: target?.inbox ?? "",
-    // Tasks are this computer's; a request of an upstream Inbox is shown in Pending approvals.
-    taskId: target && target.inbox === "" ? target.taskId : null,
+    taskId: target?.taskId ?? null,
   });
   return true;
 }

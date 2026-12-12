@@ -20,8 +20,6 @@ export const anetLinkSessionsMessagesTrTR: Record<string, string> = {
     "{computer} üzerindeki ANet Inbox oturum ayrıntılarını sağlamıyor.",
   "anetLink.sessions.asOf": "{time} itibarıyla",
   "anetLink.sessions.turnCount": "Tur sayısı: {count}",
-  "anetLink.sessions.tab.turns": "Turlar",
-  "anetLink.sessions.tab.conversation": "Konuşma",
   "anetLink.sessions.turn": "Tur {n}",
   "anetLink.sessions.turn.system": "Aracı ortamı tarafından başlatıldı",
   "anetLink.sessions.turn.prompt": "İstem",
@@ -77,4 +75,45 @@ export const anetLinkSessionsMessagesTrTR: Record<string, string> = {
   "anetLink.sessions.resume.unknown":
     "Bu oturum artık {computer} üzerindeki ANet Inbox'ta bulunmuyor.",
   "anetLink.sessions.resume.refused": "ANet Inbox istemi kabul etmedi ({reason}).",
+  "anetLink.tasks.nav": "Görevler",
+  "anetLink.tasksPage.description":
+    "ANet Inbox'ın bildirdiği, bu bilgisayardaki ve sahibinin diğer bilgisayarlarındaki aracıların oturumları, görevleri ve istekleri. Bir öğe seçildiğinde konuşması gösterilir ve bekleyen istekleri orada yanıtlanabilir.",
+  "anetLink.tasksPage.linkDescription":
+    "Her aracının oturumları, görevleri ve istekleri gezinmedeki Görevler bölümünde, seçilen oturumun konuşmasıyla birlikte listelenir.",
+  "anetLink.tasksPage.open": "Görevleri aç",
+  "anetLink.tasksPage.waitingBadge": "Bekleyen istekler: {count}",
+  "anetLink.tasksPage.offline":
+    "ANet Inbox kullanılamıyor. Depolanan konuşma kayıtları gösteriliyor.",
+  "anetLink.tasksPage.listLabel": "Oturumlar ve görevler",
+  "anetLink.tasksPage.group.waiting": "Sizi bekliyor",
+  "anetLink.tasksPage.group.working": "Çalışıyor",
+  "anetLink.tasksPage.group.recent": "Yakın tarihli",
+  "anetLink.tasksPage.back": "Tüm görevler",
+  "anetLink.tasksPage.backToSession": "Oturuma dön",
+  "anetLink.tasksPage.noSelection": "Seçili oturum, görev veya istek yok.",
+  "anetLink.tasksPage.askClosed": "Bu istek yanıtlanmış veya artık beklemede değil.",
+  "anetLink.logStore.title": "Konuşma kaydı depolama",
+  "anetLink.logStore.hint":
+    "ANet One, bu bilgisayarın ve sahibinin diğer bilgisayarlarının konuşma kayıtlarının yerel bir kopyasını tutar: oturumlar, turlar, özet dökümler ve daha önce görüntülenen araç ayrıntıları. Böylece oturumlar hemen açılır ve bir bilgisayara ulaşılamadığında da okunabilir kalır. Kopya arka planda eşitlenir, ANet One veri dizininde tutulur ve bu bilgisayardan hiçbir zaman çıkmaz. Her ANet Inbox'ın döküm anahtarı geçerliliğini korur: döküm paylaşmayan bir bilgisayarın kayıtları depolanmaz ve saklanmaz. Sınıra ulaşıldığında en uzun süredir güncellenmeyen oturumlar önce kaldırılır. Kapalı seçeneği depolamayı ve eşitlemeyi durdurur ve depolanan kayıtları siler.",
+  "anetLink.logStore.file": "Dosya: {path}",
+  "anetLink.logStore.limit": "Depolama sınırı",
+  "anetLink.logStore.limitOff": "Kapalı",
+  "anetLink.logStore.off": "Depolama ve arka plan eşitlemesi kapalı.",
+  "anetLink.logStore.unavailable": "Konuşma kaydı deposu bu bağlantıda kullanılamıyor.",
+  "anetLink.logStore.failed": "Konuşma kaydı deposu açılamadı.",
+  "anetLink.logStore.usage": "Depolanan: {used} / {limit} · Oturumlar: {sessions}",
+  "anetLink.logStore.clear": "Depolanan kayıtları temizle",
+  "anetLink.logStore.clearTitle": "Depolanan konuşma kayıtlarını temizle",
+  "anetLink.logStore.clearDescription":
+    "Bu bilgisayarda depolanan tüm konuşma kayıtları silinir. Depolama açık kaldığı sürece kayıtlar ANet Inbox'tan yeniden eşitlenir.",
+  "anetLink.logStore.clearConfirm": "Temizle",
+  "anetLink.logStore.cancel": "İptal",
+  "anetLink.logStore.cleared": "Depolanan konuşma kayıtları temizlendi.",
+  "anetLink.logStore.clearRefused":
+    "Depolanan kayıtlar yalnızca onları tutan bilgisayarda temizlenebilir.",
+  "anetLink.logStore.clearFailed": "Depolanan kayıtlar temizlenemedi.",
+  "anetLink.logStore.readOnly":
+    "Depolama sınırı yalnızca kayıtları tutan bilgisayarda değiştirilebilir ve depolanan kayıtlar yalnızca orada temizlenebilir.",
+  "anetLink.approvals.invisibleCharacters":
+    "Komut, görünmeyen veya metin yönünü değiştiren karakterler içeriyor; bunlar çerçeveli kodlar olarak gösteriliyor. Yanıtlamadan önce komutu kontrol edin.",
 };

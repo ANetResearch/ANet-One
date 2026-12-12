@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesTrTR: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "Her soruyu yanıtlayın.",
 
   "anetLink.tasks.title": "Görevler",
-  "anetLink.tasks.description":
-    "Bu bilgisayardaki ajanların, ANet Inbox tarafından bildirilen görevleri. Açılan bir görevin konuşması ve istekleri görüntülenir.",
   "anetLink.tasks.loading": "Görevler yükleniyor",
   "anetLink.tasks.empty": "Şu anda görev yok.",
   "anetLink.tasks.unsupported":

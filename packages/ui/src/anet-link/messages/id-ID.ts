@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "Jawab setiap pertanyaan.",
 
   "anetLink.tasks.title": "Tugas",
-  "anetLink.tasks.description":
-    "Tugas Agent di komputer ini, sebagaimana dilaporkan ANet Inbox. Buka tugas untuk melihat percakapan dan permintaannya.",
   "anetLink.tasks.loading": "Memuat tugas",
   "anetLink.tasks.empty": "Saat ini tidak ada tugas.",
   "anetLink.tasks.unsupported":

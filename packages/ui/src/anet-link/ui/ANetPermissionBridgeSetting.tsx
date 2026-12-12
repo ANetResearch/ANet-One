@@ -7,6 +7,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 import { useANetInboxService } from "@/anet-link/app/useANetInboxService.js";
+import { ANetLogStoreSetting } from "@/anet-link/ui/ANetLogStoreSetting.js";
 
 type InboxSettingKey =
   | "anetInboxPermissionBridgeEnabled"
@@ -43,11 +44,17 @@ const ROWS: readonly {
  * 设置中 ANet Inbox 的三个开关（specs/anet-inbox-link.md）：经 Inbox 把权限请求发给本人的设备
  * （权限桥）；经 Inbox 路由本机会话（任务路由：生命周期、里程碑、问题与计划审批、本人消息）；
  * 其他 Agent 的请求显示系统通知。写本机 Host 的设置（base attachment），缺省均开启；连接没有
- * ANet Inbox 服务时不显示。
+ * ANet Inbox 服务时不显示。其后是会话记录存储的上限（「Conversation log store」，缺省 100 MB）。
  */
 export function ANetPermissionBridgeSetting() {
   // 先判断服务：没有服务上下文（静态渲染、测试）时不调用设置 hook。
-  return useANetInboxService() ? <InboxSettingRows /> : null;
+  const service = useANetInboxService();
+  return service ? (
+    <>
+      <InboxSettingRows />
+      <ANetLogStoreSetting service={service} />
+    </>
+  ) : null;
 }
 
 function InboxSettingRows() {

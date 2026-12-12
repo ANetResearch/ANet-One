@@ -1,5 +1,9 @@
 // 浏览器安全的公共入口：合同，以及手机远控 attachment 的受限服务实例（纯函数，不含 node API）。
 export {
+  ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
+  ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
+  ANET_INBOX_LOG_STORE_MAX_LIMIT_MB,
+  logStoreLimitMbOf,
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
   ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
   ANET_INBOX_SESSION_REFUSALS,
@@ -22,6 +26,12 @@ export {
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
 export type {
+  ANetInboxLogStoreClearResult,
+  ANetInboxLogStoreStatus,
+  ANetInboxStoredSessionDetail,
+  ANetInboxStoredSessions,
+  ANetInboxStoredTranscript,
+  IANetInboxLogStoreOperations,
   ANetInboxComputer,
   ANetInboxComputerActionResult,
   ANetInboxComputerCheck,

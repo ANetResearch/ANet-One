@@ -68,7 +68,7 @@ function errorText(error: unknown): string {
 }
 
 /**
- * The tasks of other computers in the Tasks section (specs/anet-inbox-link.md, "Tasks of other
+ * The tasks of other computers in the Tasks destination (specs/anet-inbox-link.md, "Tasks of other
  * computers"): the mirror that ANet Inbox keeps of the computers this computer has joined, and the
  * detail of the task the owner opened. Reads only while the section is visible; the Inbox's change
  * signal is followed only then, and a stopped Inbox is never waited for.

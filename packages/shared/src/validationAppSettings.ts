@@ -531,6 +531,8 @@ const appSettingsObjectSchema = z.object({
   anetInboxPermissionBridgeEnabled: z.boolean().default(true),
   anetInboxTaskRoutingEnabled: z.boolean().default(true),
   anetInboxNotificationsEnabled: z.boolean().default(true),
+  // 会话记录本机存储的上限（MB）；0 关闭。缺省 100（specs/anet-inbox-link.md「Conversation log store」）。
+  anetInboxLogStoreLimitMb: z.number().int().min(0).max(10_240).default(100),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
   desktopWindowSize: desktopWindowSizeSchema.optional(),
   desktopChromiumHardwareAccelerationEnabled: z.boolean().default(true),
@@ -638,6 +640,7 @@ export const appSettingsPatchSchema = z.object({
   anetInboxPermissionBridgeEnabled: z.boolean().optional(),
   anetInboxTaskRoutingEnabled: z.boolean().optional(),
   anetInboxNotificationsEnabled: z.boolean().optional(),
+  anetInboxLogStoreLimitMb: z.number().int().min(0).max(10_240).optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),

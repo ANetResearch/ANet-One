@@ -26,7 +26,7 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
   "anetLink.computers.commandsCopied": "Comandos copiados",
   "anetLink.computers.check": "Comprobar",
   "anetLink.computers.checkHint":
-    "Contacta con el ordenador y le declara este ordenador como ordenador del contrato 1.1.",
+    "Contacta con el ordenador y le declara este ordenador como ordenador del contrato 1.2, con las funciones session, transcript y resume.",
   "anetLink.computers.checking": "Contactando con el ordenador. Puede tardar hasta 20 segundos.",
   "anetLink.computers.checked": "Accesible: ANet Inbox {version}, contrato {contract}.",
   "anetLink.computers.registered":

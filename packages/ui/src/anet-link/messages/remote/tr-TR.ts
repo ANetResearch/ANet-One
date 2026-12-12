@@ -24,7 +24,7 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.commandsCopied": "Komutlar kopyalandı",
   "anetLink.computers.check": "Denetle",
   "anetLink.computers.checkHint":
-    "Bilgisayara bağlanır ve bu bilgisayarı ona sözleşme 1.1 bilgisayarı olarak bildirir.",
+    "Bilgisayara bağlanır ve bu bilgisayarı ona session, transcript ve resume özellikleriyle sözleşme 1.2 bilgisayarı olarak bildirir.",
   "anetLink.computers.checking": "Bilgisayara bağlanılıyor. Bu işlem 20 saniye kadar sürebilir.",
   "anetLink.computers.checked": "Erişilebilir: ANet Inbox {version}, sözleşme {contract}.",
   "anetLink.computers.registered": "Bu bilgisayar orada sözleşme {contract} ile kayıtlı.",

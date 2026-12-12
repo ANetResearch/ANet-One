@@ -26,6 +26,7 @@ export type ShortcutCommandId =
   | "nextConversation"
   | "navigateBack"
   | "navigateForward"
+  | "openTasks"
   | "openModelMenu"
   | "cycleSessionMode"
   | "cycleThoughtLevel"
@@ -78,6 +79,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "nextConversation", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+]"] },
   { id: "navigateBack", channel: "window", defaultBindings: ["CmdOrCtrl+["] },
   { id: "navigateForward", channel: "window", defaultBindings: ["CmdOrCtrl+]"] },
+  // 打开任务目的地（specs/anet-inbox-link.md「Tasks destination」）；没有 ANet Inbox 服务时不分发。
+  { id: "openTasks", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+t"] },
   // composer 工具条动作（原固定热键转正）：显式 Ctrl 修饰（mac 上也是 Ctrl，
   // 与旧 matchesCtrlShortcut 语义一致），由工具条的 window capture 监听按生效表消费。
   { id: "openModelMenu", channel: "window", defaultBindings: ["Ctrl+m"] },

@@ -33,6 +33,8 @@ import {
   type ANetAnswerProblem,
   type ANetComposedFormKind,
 } from "@/anet-link/domain/answerForms.js";
+import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 
 interface PendingConfirmation {
   readonly input: ANetAnswerInput;
@@ -122,9 +124,13 @@ function OptionList({
                 }
               />
               <Label htmlFor={id} className="flex flex-col gap-0.5 font-normal">
-                <span className="text-ui-base text-foreground">{option.label}</span>
+                <span className="text-ui-base text-foreground">
+                  <ANetVisibleText text={option.label} />
+                </span>
                 {option.description ? (
-                  <span className="text-ui-sm text-foreground-subtle">{option.description}</span>
+                  <span className="text-ui-sm text-foreground-subtle">
+                    <ANetVisibleText text={option.description} />
+                  </span>
                 ) : null}
               </Label>
             </div>
@@ -145,9 +151,13 @@ function OptionList({
           <div key={option.key} className="flex items-start gap-2">
             <RadioGroupItem id={id} value={option.key} className="mt-0.5" />
             <Label htmlFor={id} className="flex flex-col gap-0.5 font-normal">
-              <span className="text-ui-base text-foreground">{option.label}</span>
+              <span className="text-ui-base text-foreground">
+                <ANetVisibleText text={option.label} />
+              </span>
               {option.description ? (
-                <span className="text-ui-sm text-foreground-subtle">{option.description}</span>
+                <span className="text-ui-sm text-foreground-subtle">
+                  <ANetVisibleText text={option.description} />
+                </span>
               ) : null}
             </Label>
           </div>
@@ -183,14 +193,17 @@ function ComposedFields({
             >
               <legend className="flex flex-col gap-0.5">
                 <span className="text-ui-sm text-foreground-subtle">
-                  {question.header ??
+                  {question.header ? (
+                    <ANetVisibleText text={question.header} />
+                  ) : (
                     intl.formatMessage(
                       { id: "anetLink.answer.form.question" },
                       { n: index + 1, total: ask.questions.length },
-                    )}
+                    )
+                  )}
                 </span>
-                <span className="text-ui-base break-words text-foreground">{question.text}</span>
               </legend>
+              <ANetMarkdown className="-mt-1.5 text-foreground" text={question.text} />
               {question.options.length > 0 ? (
                 <OptionList
                   name={`${base}-q${index}`}
@@ -470,9 +483,10 @@ export function ANetAnswerForm({
               {formatMessage({ id: "anetLink.approvals.confirm.description" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <p className="max-h-40 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
-            {ask.text}
-          </p>
+          <ANetMarkdown
+            className="max-h-40 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+            text={ask.text}
+          />
           <AlertDialogFooter>
             <AlertDialogCancel>
               {formatMessage({ id: "anetLink.approvals.confirm.cancel" })}

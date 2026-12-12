@@ -24,7 +24,7 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.commandsCopied": "Perintah disalin",
   "anetLink.computers.check": "Periksa",
   "anetLink.computers.checkHint":
-    "Menghubungi komputer tersebut dan menyatakan komputer ini kepadanya sebagai komputer kontrak 1.1.",
+    "Menghubungi komputer tersebut dan menyatakan komputer ini kepadanya sebagai komputer kontrak 1.2, dengan fitur session, transcript, dan resume.",
   "anetLink.computers.checking": "Menghubungi komputer. Ini dapat memakan waktu hingga 20 detik.",
   "anetLink.computers.checked": "Dapat dijangkau: ANet Inbox {version}, kontrak {contract}.",
   "anetLink.computers.registered": "Komputer ini terdaftar di sana dengan kontrak {contract}.",

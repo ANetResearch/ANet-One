@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "प्रत्येक प्रश्न का उत्तर दें।",
 
   "anetLink.tasks.title": "कार्य",
-  "anetLink.tasks.description":
-    "इस कंप्यूटर पर एजेंटों के कार्य, ANet Inbox के अनुसार। किसी कार्य को खोलने पर उसकी बातचीत और अनुरोध दिखते हैं।",
   "anetLink.tasks.loading": "कार्य लोड हो रहे हैं",
   "anetLink.tasks.empty": "वर्तमान में कोई कार्य नहीं है।",
   "anetLink.tasks.unsupported":

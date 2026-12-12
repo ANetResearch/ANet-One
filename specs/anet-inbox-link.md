@@ -6,11 +6,12 @@
   the hub. Its only partner is ANet Inbox, a resident program on the same computer that links
   the owner's devices (ANet Card, ANetHi, other computers), the agents that run on the computer
   and the anet daemon.
-- The main navigation has an entry "ANet" below the plugin marketplace. It opens the ANet page
-  in the workspace main area, like Automations and the plugin marketplace. The back command
-  returns to the conversation. The entry is shown only when the window's local Host offers the
-  ANet Inbox service: the desktop application, the web client served by `anet-one --web`, and
-  mobile remote control of such a computer (see "Mobile remote control").
+- The main navigation has an entry "Tasks" and, below it, an entry "ANet", both below the plugin
+  marketplace. "Tasks" opens the Tasks destination (see "Tasks destination"), "ANet" opens the
+  ANet page, each in the workspace main area like Automations and the plugin marketplace. The
+  back command returns to the conversation. Both entries are shown only when the window's local
+  Host offers the ANet Inbox service: the desktop application, the web client served by
+  `anet-one --web`, and mobile remote control of such a computer (see "Mobile remote control").
 - The page opens on its Overview tab, which has five sections. The Routing, Computers and
   Collaborators tabs follow it (see "Routing tab", "Other computers" and "Collaborators"); the
   further tabs Devices, Services, Models, Data, Diagnostics and Components are described in
@@ -22,8 +23,8 @@
   3. Pending approvals: requests that wait for the owner, each with the answer form of its
      kind (see "Answer forms"). Allowing a high-risk request needs a second, explicit
      confirmation. Requests decided in the last minute stay visible with their outcome.
-  4. Tasks: the tasks of every agent on this computer and on the other computers it has
-     joined (see "Tasks section" and "Tasks of other computers").
+  4. Tasks: a card with the number of requests that wait for the owner and "Open Tasks", which
+     opens the Tasks destination. The tasks themselves are no longer listed on the ANet page.
   5. Conversations: this computer's recent messages grouped by thread, and the recent messages
      of each Inbox this computer belongs to, with a message box that sends to an agent (on this
      computer or on such an Inbox) or to all of the owner's devices.
@@ -45,27 +46,35 @@
   system notification that opens the request (see "Notifications"). The setting "Notify about
   other agents' requests" turns this off; it is on by default.
 - Every routing behaviour is a switch of the owner. Nothing is collected: ANet One keeps no
-  record of tasks, answers or notifications.
+  record of tasks, answers or notifications. The one local copy is the conversation log store
+  (see "Conversation log store"), on by default at the owner's explicit request with a limit of
+  100 MB; it never leaves the computer and the limit "Off" turns it off. Every other local record
+  of ANet One stays off by default (`docs/anet/control.rst`, "Records on this computer").
+- Everything an agent or another computer writes is rendered as Markdown with the chat's
+  renderer, within the limits of "Markdown".
 
 ## Ownership and boundaries
 
-| State                                                 | Owner                                                                              | ANet One keeps                                                |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Devices, requests, messages, threads, decisions       | ANet Inbox (its own database)                                                      | Nothing. Each poll reads the current state.                   |
-| Connection state                                      | ANet Inbox service in the Host (`packages/services/src/anet-inbox`)                | Nothing; every call checks the socket again.                  |
-| Page state (last replies, polling, in-flight answers) | `useANetInbox` in `packages/ui/src/anet-link`                                      | Memory of the open page only.                                 |
-| Asks created by the permission bridge                 | ANet Inbox                                                                         | Ask id and phase in Host memory until the local request ends. |
-| Permission bridge setting                             | ANet One settings (`anetInboxPermissionBridgeEnabled`)                             | One boolean, default on.                                      |
-| Tasks, their messages, inputs and requests            | ANet Inbox                                                                         | Nothing. The Tasks section reads them while it is visible.    |
-| Routing policy (quiet hours, budgets, agent rules)    | ANet Inbox (`/v1/routing`)                                                         | The unsaved draft of the open Routing tab only.               |
-| Task router state (session to task, open requests)    | Task router in the Host (`taskRouter.ts`)                                          | Host memory until the session ends or the Host exits.         |
-| Task routing and notification settings                | ANet One settings (`anetInboxTaskRoutingEnabled`, `anetInboxNotificationsEnabled`) | One boolean each, default on.                                 |
-| Other computers this computer has joined              | ANet Inbox (`/v1/upstreams`) and the anet node's allow list                        | Nothing. Check and refresh results live in page memory.       |
-| Copy of the other computers' tasks (the mirror)       | ANet Inbox                                                                         | Nothing. The Tasks section reads it while it is visible.      |
-| Collaborator grants                                   | ANet Inbox (`/v1/grants`) and the anet node's allow list                           | The unsent form of the open Collaborators tab only.           |
+| State                                                 | Owner                                                                              | ANet One keeps                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Devices, requests, messages, threads, decisions       | ANet Inbox (its own database)                                                      | Nothing. Each poll reads the current state.                    |
+| Connection state                                      | ANet Inbox service in the Host (`packages/services/src/anet-inbox`)                | Nothing; every call checks the socket again.                   |
+| Page state (last replies, polling, in-flight answers) | `useANetInbox` in `packages/ui/src/anet-link`                                      | Memory of the open page only.                                  |
+| Asks created by the permission bridge                 | ANet Inbox                                                                         | Ask id and phase in Host memory until the local request ends.  |
+| Permission bridge setting                             | ANet One settings (`anetInboxPermissionBridgeEnabled`)                             | One boolean, default on.                                       |
+| Tasks, their messages, inputs and requests            | ANet Inbox                                                                         | Nothing. The Tasks destination reads them while it is visible. |
+| Routing policy (quiet hours, budgets, agent rules)    | ANet Inbox (`/v1/routing`)                                                         | The unsaved draft of the open Routing tab only.                |
+| Task router state (session to task, open requests)    | Task router in the Host (`taskRouter.ts`)                                          | Host memory until the session ends or the Host exits.          |
+| Task routing and notification settings                | ANet One settings (`anetInboxTaskRoutingEnabled`, `anetInboxNotificationsEnabled`) | One boolean each, default on.                                  |
+| Other computers this computer has joined              | ANet Inbox (`/v1/upstreams`) and the anet node's allow list                        | Nothing. Check and refresh results live in page memory.        |
+| Copy of the other computers' tasks (the mirror)       | ANet Inbox                                                                         | Nothing. The Tasks destination reads it while it is visible.   |
+| Collaborator grants                                   | ANet Inbox (`/v1/grants`) and the anet node's allow list                           | The unsent form of the open Collaborators tab only.            |
+| Sessions, turns, transcripts, opened tool entries     | ANet Inbox (read from the agents' own files)                                       | The conversation log store (`logStore.ts`), within its limit.  |
+| Conversation log store limit                          | ANet One settings (`anetInboxLogStoreLimitMb`)                                     | One integer in MB, default 100; 0 turns the store off.         |
 
-ANet One stores no Inbox data: no file and no database row. Its only persisted state is the three
-settings above. An absent value reads as on; nothing is migrated.
+ANet One stores no other Inbox data: no other file and no other database row. Its persisted
+state is the four settings above and the conversation log store. An absent switch reads as on and
+an absent limit as 100 MB; nothing is migrated.
 
 - The Host service is registered by `createLocalServices` for the `desktop-local` and
   `standalone-server` authority modes, on channel `anet-inbox`. A desktop-attached remote Host
@@ -79,6 +88,12 @@ settings above. An absent value reads as on; nothing is migrated.
 - Windows named pipes are out of scope; the service reports `unsupported` on Windows.
 
 ## Mobile remote control
+
+The released build configures no relay (`anetOneProduct.ts`, `remoteRelayWsUrl: ""`) and has no
+pairing method, so it offers no mobile remote control (`docs/anet/fork/services.rst`, "Remote
+control and bots"); on the phone, ANet Hi handles the requests that ANet Inbox routes to the
+owner's phones. The rules below are enforced by the Host for a phone's attachment in any build
+and apply to a build that configures a relay.
 
 The ANet page is available in mobile remote control. On a phone it opens from the task home
 navigation as a content page titled "ANet". The back command returns to the home page and
@@ -117,8 +132,12 @@ answering lower-risk requests and sending messages are allowed.
 - The switch "Phone approval of high-risk requests" (Security and control,
   `remoteHighRiskApproval`) lifts this protection when the owner turns it off: answers are then
   forwarded without `via`, with the phone's own confirmation (`hold`).
-- Tasks. The Tasks section, task details, the owner's messages, cancellation and starting held
-  messages work on the phone as on the computer. "Open conversation" is not offered.
+- Tasks. The Tasks destination (list and detail as two levels), task details, the owner's
+  messages, cancellation and starting held messages work on the phone as on the computer. "Open
+  conversation" is not offered. The conversation log store is read on the phone; the restricted
+  service refuses `clearLogStore` with `remote_read_only`, and the phone's settings service
+  refuses a change of `anetInboxLogStoreLimitMb` with `log-store.read-only` (a smaller limit or
+  Off deletes stored logs, as Clear does).
 - Routing. The Routing tab is read-only on the phone: it shows the policy and a note, and the
   restricted service refuses `updateRouting` and `resetRouting` with `remote_read_only`
   without calling the Inbox.
@@ -384,25 +403,44 @@ when the Inbox reports contract 1.1 and the setting `anetInboxTaskRoutingEnabled
   client and normalises the content of AskUserQuestion (`answers`, `answer_i`, `answer`) and of
   plan approval. No Host or runtime change was needed.
 
-## Tasks section
+## Tasks destination
 
-The Overview's Tasks section reads `GET /v1/tasks` while it is visible: open tasks every 4
-seconds and the 8 most recently ended every 20 seconds. Tasks waiting for the owner come first,
-then running and queued tasks, then ended ones. Each row shows the status by shape and text
-(queued, running, waiting, done, failed, cancelled), the title, the agent and application, the
-plan step with its position, and the time of the last change.
+"Tasks" is a workspace main view (`anet-tasks`) at the same level as the ANet page
+(`ANetTasksPage.tsx`; pure rules in `domain/taskList.ts`).
 
-A task's detail (`GET /v1/tasks/{id}`, every 3 seconds while open) shows:
+- Entry. The navigation entry carries a badge with the number of open requests (waiting and not
+  expired) of this computer and of the other computers, read from the panel at start, on the
+  panel's change signal (at most every 2 seconds) and every 30 seconds while the window is
+  visible (`useANetWaitingCount`). The shortcut `openTasks` (default `CmdOrCtrl+Shift+t`) opens
+  it; `requestANetPageOpen("tasks")`, `requestANetTasksOpen(target)` and a notification's click
+  open it too.
+- List. Rows are the sessions and tasks of "Sessions" and "Tasks of other computers", plus one row
+  for each open request that no row shows (its session lists it as waiting, or it belongs to the
+  row's task). Groups: Waiting for you (requests, waiting sessions and tasks), Working, Recent
+  (ended or idle), each newest first; empty groups are left out. Each row: title, computer and
+  directory (or agent), status, the running tool or the last reply, the time. A filter offers all
+  computers, this computer or one computer. The arrow keys, Home and End move the focus through
+  the rows; Enter opens one.
+- Detail. A session (see "Sessions") is one continuous view: its open requests with their answer
+  forms at the top, the conversation with a header per turn (number, status, start, milestones,
+  Details), and the message box at the bottom ("Continue on <computer>" when resumable). There
+  is no Turns tab. When the transcript cannot be read, each turn is shown by its header, prompt
+  and result. Details opens the turn as a task with a way back to the session. A task (this
+  computer's or another computer's) shows its timeline, requests, message box and actions; a
+  request that belongs to neither shows its answer form.
+- Layout. A container query (`@3xl`) gives two panes, the list (20 to 24 rem) and the detail; at
+  narrower widths and on the phone the list and the detail are two levels with a back action.
+- Deep links. `requestANetTasksOpen({computer, session?, task?})` keeps the target for 30 seconds;
+  the destination selects its row once the lists hold it, otherwise opens the session from the
+  store or a live read (`openById`), or the task. A notification's request is selected through
+  `requestANetRequestOpen` (its session, its task, or its own row).
+- Reading. Tasks are read as before (`GET /v1/tasks`: open tasks every 4 seconds and the 8 most
+  recently ended every 20 seconds; a detail every 3 seconds while open). The stored sessions of
+  each computer are shown first (see "Conversation log store"); when ANet Inbox is not
+  available, the destination states it and shows the stored sessions of this computer and of the
+  computers already known in the window.
 
-- the timeline of the agent's messages, the owner's messages and every request with its
-  outcome;
-- the open requests with their answer forms (see "Answer forms");
-- a reply box (`POST /v1/tasks/{id}/message`; 4000 characters), Cancel task after a
-  confirmation, and Start held messages as a new task when the task has ended with messages
-  held for it;
-- "Open conversation" for a task of an ANet One session on this computer.
-
-With ANet Inbox 0.1.0 the section states that the installed Inbox does not offer tasks.
+With ANet Inbox 0.1.0 the destination states that the installed Inbox does not offer tasks.
 
 ## Answer forms
 
@@ -415,13 +453,124 @@ Every request form of contract 1.1 has an answer form (`ANetAnswerForm.tsx`; com
 | Question               | One option, free text, or both, as the request allows                                |
 | Multiple choice        | Between `min` and `max` options, and free text where allowed                         |
 | Questions (up to four) | One entry per question, each a choice or free text                                   |
-| Plan approval          | Approve plan or Keep planning; the plan text is shown                                |
+| Plan approval          | Approve plan or Keep planning; the plan text is shown as Markdown                    |
 | Elicitation            | Free text or Decline                                                                 |
 
 Free text is counted in bytes against the request's limit. Choosing the deny option is always
 possible. Allowing a high-risk request asks for a second confirmation and sends `hold: true`.
 The scope `task` is offered only on the computer, for approvals and confirmations below high
 risk.
+
+## Markdown
+
+Text from an agent or another computer is rendered by `ANetMarkdown` (`ui/ANetMarkdown.tsx`), the
+chat's `MessageResponse` in static mode with `untrusted`: requests (text, reason, questions, the
+plan of a plan approval, notices), results, the owner's and the agent's messages, turn prompts and
+results, transcript prompts and replies, and Conversations messages. No second Markdown library is
+used.
+
+- Raw HTML is shown as text: `untrusted` drops `rehype-raw`, so Streamdown turns HTML nodes into
+  text; `rehype-sanitize` and `rehype-harden` stay.
+- Links: only `http` and `https` (`isRemoteLinkOpenable`); they open through the platform's
+  `openExternal` (or a new browser window with `noopener`), never inside ANet One, and the "Open in
+  ANet One" item is not offered. Other protocols are shown as blocked text.
+- Images are never fetched: an image renders as its alt text (or "Remote image not loaded") with
+  an icon, linked to its address when that is `http` or `https`.
+- Code blocks are highlighted as in the chat; Mermaid is not drawn; file citations and workspace
+  file links are not resolved.
+- Tool rows stay compact (name, label, state); an expanded entry shows its input and output as
+  fenced code blocks (`codeFenceOf`) and an edit as a diff.
+- Invisible and direction-changing characters (`invisibleSegments` in `components/ai-elements/message.tsx`): bidirectional controls
+  (U+202A–U+202E, U+2066–U+2069, U+200E, U+200F, U+061C), zero-width and other default-ignorable
+  code points (U+200B–U+200D, U+2060, U+FEFF, the soft hyphen, variation selectors, tag
+  characters) and U+2028, U+2029 never reach the page as they are, so they can neither reorder nor
+  hide text (Trojan Source). In Markdown a rehype step after sanitizing shows each as a bordered
+  code (U+202E) in text and as `⟨U+202E⟩` in code and code blocks; a link whose decoded address
+  holds one does not open. The plain-text places (`ANetVisibleText`) do the same: the command,
+  title and source of a request, answer options, session and task titles, tool names and labels,
+  milestones and event lines; a request whose command holds one states it below the command.
+  Notifications write `⟨U+202E⟩`. Emoji sequences keep their joiners and variation selectors.
+
+## Conversation log store
+
+A rolling local copy of the conversation logs, owned by the Host (`logStore.ts`, `logSync.ts`,
+`logStoreOperations.ts` in `packages/services/src/anet-inbox`).
+
+- Location and format. `node:sqlite` at `<app config dir>/anet-inbox/conversation-logs.sqlite`
+  (`~/.anet-one/v2/` by default), WAL, incremental vacuum, `secure_delete`. The directory is
+  created 0700 and the file 0600 (the WAL and shared-memory files take the file's mode), as for
+  the tasks index. Tables (rowid tables with unique indexes): `sessions` (per Inbox and id: the
+  session, the sync cursor, and for an evicted session only its bookkeeping), `turns`, `entries`
+  (transcript entries by `seq`), `details` (opened tool entries), `sources`, `meta` (schema
+  version and the sync lease); a file of an earlier schema is emptied and rebuilt. Rows hold the
+  JSON that the service returns; nothing else is stored, and nothing is sent anywhere. Moving the
+  data directory does not copy the store (it is rebuilt from ANet Inbox).
+- Scope. This computer's Inbox (`""`) and each of the owner's other computers (not another
+  person's computer). Only what the Inbox shares for this device: a session with
+  `transcript: false` keeps no entries.
+- Write-through. Every live read of the service (`listSessions`, `getSession`, `getTranscript`,
+  `getTranscriptEntry`) is also written to the store; pages are stored only when they join the
+  stored range (`after=last`, `before=first`, or the newest page when no range is stored or the
+  ranges do not meet, which replaces the stored range).
+- Background synchronisation, without a window: a pass runs when the next computer is due (at
+  least 1 second and at most 30 seconds apart; the first 5 seconds after start, and at once when
+  the limit turns the store on), and only while ANet Inbox is installed. It holds a lease
+  (90 seconds) renewed before each computer, each session and each transcript page once half of
+  it has passed; a Host that cannot renew stops its pass at once, and a Host that exits gives the
+  lease up, so two Hosts on one data directory never synchronise at the same time. It lists the
+  sessions of each computer (`recent`), and reads a session when a turn is running (`working`;
+  10 seconds locally, 30 seconds for another computer), when it changed since its last
+  synchronisation (30 seconds, 120 seconds for another computer; this includes a session that
+  starts waiting for the owner), or when it ended and its transcript has not been read completely
+  or definitely refused since (once). An evicted session is not read again until it changes. Up to 8 sessions and 5 transcript pages (`after=last`, 100
+  entries) per session and pass. An unreachable computer backs off exponentially up to 10
+  minutes; an Inbox without sessions is asked again after 5 minutes. The computer list is read
+  every 60 seconds; a computer that is no longer joined has its logs deleted.
+- Relation to contract 1.2. The contract's "Device behaviour" reads transcripts only in the
+  foreground. The owner explicitly asked that desktops fetch the conversation logs in the
+  background ("支持异步拉取沟通日志"). A desktop with the conversation log store therefore reads
+  transcripts in the background within the schedule above, and only what the Inbox shares with
+  it; phones (ANet Hi, and ANet One's mobile remote control, which has no background process)
+  still never read transcripts in a background wake.
+- Purge. ANet Inbox computes a session's `transcript` flag per session (the switch, and a
+  readable transcript file), so a session listed or read with `transcript: false` loses only its
+  own entries. The refusal `transcript_off` deletes the transcripts and opened tool entries of the
+  whole computer (older sessions included), and `sessions_off` all its logs; `transcript_gone`
+  and `unknown_session` delete that session's entries; `removeComputer` deletes the computer's
+  logs. When a listing holds a session with `transcript: false` and the store keeps transcripts of
+  sessions outside the listing, the background synchronisation reads one entry after the stored
+  last one of such a session, at most every 10 minutes per computer: a `transcript_off` answer then
+  purges the computer, and a readable answer keeps its transcripts. An `entry` read without the
+  output that the store holds for it (`transcripts_tool_output` turned off) deletes the stored
+  output of every tool entry of that computer. A proxied refusal counts only when its code leads
+  the refusal's detail. Deleted content is overwritten with zeros (`secure_delete = ON`); after a
+  purge, clear or eviction that removed rows (and only then) the freed pages are vacuumed and the
+  WAL is checkpointed and truncated, so that deleted text is no longer in the files.
+- Limit. `anetInboxLogStoreLimitMb` (0 to 10240, default 100, choices Off, 50, 100, 250, 500,
+  1024). The limit bounds the space on disk: the pages in use (tables and indexes) plus a WAL
+  allowance (an eighth of the limit, at most 4 MiB, which also sets `journal_size_limit` and the
+  automatic checkpoint) and the shared-memory file. After each write, while the pages in use
+  exceed their share, the session with the oldest `updated` is evicted: its turns, entries and
+  tool entries are deleted and its bookkeeping is kept (for 30 days), so that it is not read
+  again until it changes; when only one remains, its oldest entries are deleted (a quarter, at
+  most 64 at a time; else half of its turns) and it is marked as having older entries. Eviction marks the session first and
+  deletes its rows in batches of 64 per table and transaction; reclaiming vacuums 128 pages at a
+  time. Both run for at most about 25 ms at a time on the Host's event loop and continue 50 ms
+  later; they never wait for another Host (`busy_timeout` 0 meanwhile): when another Host holds a
+  lock or a read transaction, the next attempt follows after 1 second, doubling up to 1 minute. 0 deletes every
+  row and stops writing and synchronising.
+- Reading. The service adds `readStoredSessions`, `readStoredSession`, `readStoredTranscript`,
+  `readStoredTranscriptEntry`, `getLogStoreStatus` and `clearLogStore`. The interface shows the
+  stored copy first, labelled "As of <time>" while the computer or the Inbox cannot be reached,
+  then merges the live reads: the transcript continues with `after=last` (up to five pages, else
+  the newest page), older entries come from the store first; an expanded entry is read live, and
+  from the store only when the Inbox or the computer cannot be reached.
+- Setting. Settings > General, "Conversation log storage": the limit, the usage ("Stored: <used>
+  of <limit> · Sessions: <n>", where <used> is the size of the database, WAL and shared-memory
+  files) and "Clear stored logs" after a confirmation; the (i) hint states what is stored, where,
+  that it never leaves the computer and that the transcript switch of ANet Inbox still applies.
+  On the phone the row is read-only (the status carries `readOnly`), and the Host refuses both
+  the limit and `clearLogStore`.
 
 ## Routing tab
 
@@ -460,8 +609,8 @@ while the Inbox's socket is missing it only checks for the socket every 30 secon
 
 - Content: the agent, the computer of an upstream Inbox, and the request's summary on one line
   of at most 120 characters. Never details, previews, commands, paths or the plan.
-- Click: the ANet page opens on its Overview; a request of a task opens the task's detail with
-  the request and its form, another request is brought into view in Pending approvals.
+- Click: the Tasks destination opens with the request's session or task selected (on this
+  computer or another computer), or the request's own row when it belongs to neither.
 
 ## Other computers
 
@@ -496,7 +645,7 @@ tasks. The list is a local read, every 10 seconds while the tab is visible.
 
 ## Tasks of other computers
 
-The Tasks section lists the tasks of the computers this computer has joined beside its own,
+The Tasks destination lists the tasks of the computers this computer has joined beside its own,
 from the Inbox's copy (`GET /v1/upstreams/tasks`): the 50 newest open tasks every 10 seconds
 and the 20 newest ended ones every 30 seconds, and at once when `onDidChangePanel` fires. A
 filter offers all computers, this computer, or one computer; each row names its computer. The
@@ -522,8 +671,8 @@ and the ended states.
   computer a new task: a thread (empty for that computer's default thread, otherwise a thread
   name of 1 to 32 characters of `[A-Za-z0-9._:-]`) and a text. Each is queued for the computer;
   its result appears in the copy when the computer acknowledges it.
-- A notification's click is unchanged: requests of other computers are shown in Pending
-  approvals.
+- A notification's click selects the request's task of the other computer in the Tasks
+  destination.
 - With ANet Inbox 0.2.0 the section states that the installed Inbox does not offer the tasks of
   other computers; this computer's tasks are shown as before.
 
@@ -540,7 +689,7 @@ predates 1.2: `supported: false`.
 
 - Tasks carry `session` (read as `sessionKey`), `turn`, `prompt` and `origin` when the Inbox
   sends them; a task of contract 1.1 is unchanged.
-- The Tasks section reads `sessions` (state `recent`) every 5 seconds for this computer and every
+- The Tasks destination reads `sessions` (state `recent`) every 5 seconds for this computer and every
   30 seconds for each of the owner's other computers (not another person's), and again on the
   panel's change signal at most every 10 seconds per computer; an Inbox without sessions is asked
   again after 5 minutes. A task is a turn of a listed session when it carries the session's key,
@@ -550,15 +699,19 @@ predates 1.2: `supported: false`.
   Ended, "<computer> not reachable since <time>" after a failed read), the running tool or the
   last reply, and the time.
 - An opened session is read with `session` every 4 seconds (10 for another computer); older
-  turns with `before`. Turns show the prompt, the milestones, the result, the running tool and
-  open requests with their answer forms; Details opens the turn as a task.
-- The conversation view reads `transcript` only while it is open and the window is visible: the
-  newest page on opening, `before=first` when scrolled to the top, and `after=last` every 3
-  seconds (6 for another computer) while the session is `working`, with up to five pages in a row
-  when the Inbox reports more. Tool lines are collapsed; expanding one reads `entry` once (input,
-  diff, output). `sub` entries are folded under the preceding Task or Agent line. What was read is
-  kept in memory while the page is open, labelled with its time when the computer cannot be
-  reached, and dropped for a computer whose Inbox answers `transcript_off`. A session with
+  turns with `before`. Its stored turns are shown until the first read answers. Turn headers in
+  the conversation show the number, status, start and milestones; open requests are at the top
+  of the view with their answer forms; Details opens the turn as a task.
+- The conversation view reads `transcript` live only while it is open and the window is visible:
+  on opening, the stored entries at once and then `after=last` (up to five pages; the newest page
+  when more remain), or the newest page when nothing is stored; `before=first` (from the store
+  first) when scrolled to the top; and `after=last` every 3 seconds (6 for another computer)
+  while the session is `working`, with up to five pages in a row when the Inbox reports more.
+  Tool lines are collapsed; expanding one reads `entry` live (from the store when the Inbox or
+  the computer cannot be reached), again when it was read while the tool ran, otherwise once. `sub`
+  entries are folded under the preceding Task or Agent line. What was read is kept in memory
+  while the page is open and in the conversation log store, labelled with its time when the
+  computer cannot be reached, and dropped for a computer whose Inbox answers `transcript_off`. A session with
   `transcript: false`, or the refusals `transcript_off`, `transcript_gone` and `unknown_session`,
   show one line instead; for the switch, with the command that turns it on:
   `anet-inbox policy set transcripts compact`.
@@ -653,7 +806,31 @@ all" adds expired and revoked grants, each state told in words. Scope grants cre
     the task fields, scope `session` and the phone's pass-through; domain tests for grouping by
     session, transcript paging, polling rules, resume feedback, scope `session`, the notice for
     the transcript switch and the rendering of rows, transcript lines and the answer form.
-16. Not covered by automation: the page in a running desktop application and on a phone
+16. Tasks destination (`anetLinkTasksPage.test.ts`): groups and order, request rows, the badge
+    count, keyboard movement, the rows of a notification and of a deep link, the open requests of
+    a session, `requestANetPageOpen("tasks")` and notifications opening Tasks, the deep-link
+    target, the navigation entry and its badge, a row that shows an open request grouped as
+    waiting, every message id of the ANet pages present in the ten locales, and the hooks reading
+    the store while ANet Inbox cannot be reached (sessions, turns, `openById`, transcript with
+    `after=last`) and reading a tool entry live, again after it ran, and from the store offline.
+17. Markdown (`anetLinkMarkdown.test.ts`): raw HTML shown as text, no remote image fetched,
+    links only `http(s)` and external, no formula drawn and a crafted overlay kept inside its
+    clipped box below the risk label and the command, Trojan Source payloads (bidirectional
+    controls and zero-width characters in prose, code, a code block, a link, an approval's command
+    and a tool label) shown as codes while emoji sequences stay intact, an image inside a link,
+    code blocks, fences, request text, plan, transcript.
+18. Conversation log store (`anetInboxLogStore.test.ts`): round trip, sync cursor and
+    contiguity, entry details, eviction within the limit on disk, evicted sessions not read
+    again until they change, deleted text absent from the database and WAL after purge, removal
+    and clear, owner-only file modes, exclusion from data-directory moves, limit 0,
+    write-through, purge on `transcript_off` and `sessions_off` (whole computer) and on
+    `transcript: false` (that session only), the switch probe, no reclaim after a purge that
+    deletes nothing, reclaiming that never waits for another Host and backs off, tool output no
+    longer shared, computer removal, the phone's refused clear and
+    read-only status, the sync schedule, backoff, finalising an ended session, no store while
+    ANet Inbox is not installed, and two Hosts never synchronising at once. The phone's refused
+    limit change is in `recordSwitches.test.ts`.
+19. Not covered by automation: the page in a running desktop application and on a phone
     (layout, both themes, narrow widths); answering, sending, the permission bridge, task routing
     and notifications, joining, collaborator grants and other computers' tasks against a real
     Inbox, real devices and a second computer.

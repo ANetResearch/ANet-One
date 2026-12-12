@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "모든 질문에 응답하십시오.",
 
   "anetLink.tasks.title": "작업",
-  "anetLink.tasks.description":
-    "ANet Inbox가 보고하는 이 컴퓨터의 에이전트 작업입니다. 작업을 열면 대화와 요청을 확인할 수 있습니다.",
   "anetLink.tasks.loading": "작업을 불러오는 중",
   "anetLink.tasks.empty": "현재 작업이 없습니다.",
   "anetLink.tasks.unsupported":

@@ -68,10 +68,16 @@ Using ANet One
    :caption: Using ANet One
    :hidden:
 
+   guide
    control
    developer-mode
    tasks
    computers
+
+:doc:`guide`
+    How ANet One works with the ANet family: components, agent connections,
+    pairing ANet Hi and ANet Card, tasks and sessions, routing, other
+    computers and collaborators.
 
 :doc:`control`
     The protections in Settings > Security and control, the master switch

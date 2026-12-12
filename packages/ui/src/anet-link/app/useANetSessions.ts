@@ -52,8 +52,10 @@ export interface ANetSessionSelection {
   readonly loadingOlder: boolean;
   /** Why the latest read failed (unknown_session, unsupported, timeout, unreachable, offline). */
   readonly reason: string | null;
-  /** Unix seconds of the last successful read. */
+  /** Unix seconds of the last successful read (or of the stored copy shown until then). */
   readonly fetchedAt: number | null;
+  /** What is shown comes from the conversation log store; no live read has succeeded yet. */
+  readonly stored: boolean;
 }
 
 /** The outcome of the session's message box. */
@@ -72,6 +74,15 @@ export interface ANetSessionsController {
     derived: boolean,
     fallbackTurns?: readonly ANetInboxSessionTurn[],
   ): void;
+  /**
+   * Opens a session known only by its key (a deep link): the stored copy, else a live read, gives
+   * its summary. Resolves false when neither knows the session.
+   */
+  /**
+   * Opens a session that no list holds (a deep link). `current` says whether the owner's selection is
+   * still the one that asked; when it is not, the session is found but not opened.
+   */
+  openById(computer: string | null, id: string, current?: () => boolean): Promise<boolean>;
   close(): void;
   /** Reads the open session and its computer's sessions again. */
   refresh(): Promise<void>;
@@ -91,10 +102,12 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 const NO_REACH: ANetComputerReach = { lastOkAt: null, failing: null };
 
 /**
- * Sessions of contract 1.2 in the Tasks section (specs/anet-inbox-link.md, "Sessions"): the recent
- * sessions of this computer and of the owner's other computers, and the turns of the session the
- * owner opened. Reads only while the section is visible; nothing is kept after the page closes.
- * Another person's computer is not asked: its Inbox answers only the owner's own devices.
+ * Sessions of contract 1.2 in the Tasks destination (specs/anet-inbox-link.md, "Sessions"): the
+ * recent sessions of this computer and of the owner's other computers, and the turns of the session
+ * the owner opened. The conversation log store is read first (at once, also while ANet Inbox or the
+ * computer cannot be reached), then the live reads replace it; live reads run only while the
+ * destination is visible. Another person's computer is not asked: its Inbox answers only the
+ * owner's own devices.
  */
 export function useANetSessions(
   service: IANetInboxService,
@@ -108,6 +121,7 @@ export function useANetSessions(
   const supportedRef = useRef(new Map<string, boolean | null>());
   const lastReadRef = useRef(new Map<string, number>());
   const failingRef = useRef(new Set<string>());
+  const seededRef = useRef(new Set<string>());
   const ownAids = computers
     .filter((computer) => !computer.peer)
     .map((computer) => computer.aid)
@@ -137,11 +151,12 @@ export function useANetSessions(
         });
         failingRef.current.delete(key);
         if (reply.state !== "connected") {
-          // ANet Inbox itself is not available: the page shows why; nothing is listed.
+          // ANet Inbox itself is not available: the page shows why; what was read or stored stays,
+          // labelled with its time.
           supportedRef.current.set(key, null);
           update((current) => ({
             supported: null,
-            sessions: null,
+            sessions: current?.sessions ?? null,
             reach: { lastOkAt: current?.reach.lastOkAt ?? null, failing: "offline" },
           }));
           return sessionsPollIntervalOf({ remote, supported: null });
@@ -179,6 +194,36 @@ export function useANetSessions(
     [service],
   );
 
+  /** The stored list of one computer, shown until the first live read answers. */
+  const seedSource = useCallback(
+    async (computer: string | null) => {
+      const key = computer ?? "";
+      if (seededRef.current.has(key)) return;
+      seededRef.current.add(key);
+      try {
+        const stored = await service.readStoredSessions(computer ? { computer } : {});
+        if (stored.sessions.length === 0) return;
+        setSources((current) => {
+          const existing = current.get(key);
+          if (existing?.sessions) return current;
+          const map = new Map(current);
+          map.set(key, {
+            supported: existing?.supported ?? null,
+            sessions: stored.sessions,
+            reach: {
+              lastOkAt: existing?.reach.lastOkAt ?? stored.syncedAt,
+              failing: existing?.reach.failing ?? null,
+            },
+          });
+          return map;
+        });
+      } catch (error) {
+        logger.debug("[ANet] stored sessions not read", { error: errorText(error) });
+      }
+    },
+    [service],
+  );
+
   const readDetail = useCallback(
     async (computer: string | null, id: string, before: number | null) => {
       const same = (current: ANetSessionSelection | null) =>
@@ -200,6 +245,7 @@ export function useANetSessions(
           const detail = reply.detail;
           return {
             ...base,
+            stored: false,
             session: detail.session,
             turns: mergeSessionTurns(base.turns, detail.turns),
             // The newest page tells about older turns only until older pages are read.
@@ -236,8 +282,9 @@ export function useANetSessions(
       };
       run();
     };
-    loopSource(null);
     const aids = ownAids ? ownAids.split(",") : [];
+    for (const computer of [null, ...aids]) void seedSource(computer);
+    loopSource(null);
     for (const aid of aids) loopSource(aid);
     // A change of the panel (new requests, progress of mirrored tasks) reads the other computers'
     // sessions again, at most every ten seconds each; asking costs a query to that computer.
@@ -254,7 +301,7 @@ export function useANetSessions(
       subscription.dispose();
       for (const timer of timers) clearTimeout(timer);
     };
-  }, [active, ownAids, readSource, service]);
+  }, [active, ownAids, readSource, seedSource, service]);
 
   useEffect(() => {
     if (!active || selectedId === null) return;
@@ -314,9 +361,52 @@ export function useANetSessions(
         loadingOlder: false,
         reason: null,
         fetchedAt: null,
+        stored: false,
       });
+      // The stored turns are shown at once; the live read replaces them.
+      void service
+        .readStoredSession({ ...(computer ? { computer } : {}), id: session.id })
+        .then(({ detail }) => {
+          if (!detail) return;
+          setSelected((current) => {
+            if (current?.computer !== computer || current.id !== session.id) return current;
+            if (current.session !== null || current.turns.length > 0) return current;
+            return {
+              ...current,
+              session: detail.session,
+              turns: detail.turns,
+              more: detail.more,
+              fetchedAt: detail.syncedAt,
+              stored: true,
+            };
+          });
+        })
+        .catch((error: unknown) => {
+          logger.debug("[ANet] stored session not read", { error: errorText(error) });
+        });
     },
-    [],
+    [service],
+  );
+
+  const openById = useCallback(
+    async (computer: string | null, id: string, current?: () => boolean): Promise<boolean> => {
+      const target = { ...(computer ? { computer } : {}), id };
+      try {
+        let summary = (await service.readStoredSession(target)).detail?.session ?? null;
+        if (!summary) {
+          const live = await service.getSession(target);
+          summary = live.state === "connected" ? (live.detail?.session ?? null) : null;
+        }
+        if (!summary) return false;
+        if (current && !current()) return true;
+        open(computer, summary, false);
+        return true;
+      } catch (error) {
+        logger.warn("[ANet] 打开会话失败", { error: errorText(error) });
+        return false;
+      }
+    },
+    [open, service],
   );
 
   const send = useCallback(
@@ -359,6 +449,7 @@ export function useANetSessions(
     sources,
     selected,
     open,
+    openById,
     close: () => setSelected(null),
     refresh,
     loadOlderTurns,

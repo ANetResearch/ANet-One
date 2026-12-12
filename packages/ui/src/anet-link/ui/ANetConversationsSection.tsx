@@ -16,6 +16,7 @@ import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
 import { useANetOneIntl, useRelativeTime, type IntlInstance } from "@/i18n/IntlProvider.js";
 import type { ANetInboxController } from "@/anet-link/app/useANetInbox.js";
+import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import {
   ANET_MESSAGE_MAX_CHARACTERS,
   buildConversations,
@@ -26,6 +27,7 @@ import {
   type ANetConversationEntry,
   type ANetRecipientOption,
 } from "@/anet-link/domain/conversations.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 
 /** 有专门标签的消息类型；文字、快捷回复与本人的提问不加标签。 */
 const LABELLED_KINDS = new Set(["notice", "result", "status", "ask", "task", "voice"]);
@@ -84,11 +86,11 @@ function EntryRow({ entry, nowMs }: { entry: ANetConversationEntry; nowMs: numbe
         <span className="ml-auto shrink-0">{relativeTime(entry.receivedMs, nowMs)}</span>
       </div>
       {entry.title ? (
-        <p className="text-ui-base font-medium text-foreground">{entry.title}</p>
+        <p className="text-ui-base font-medium text-foreground">
+          <ANetVisibleText text={entry.title} />
+        </p>
       ) : null}
-      {body ? (
-        <p className="text-ui-base break-words whitespace-pre-wrap text-foreground">{body}</p>
-      ) : null}
+      {body ? <ANetMarkdown className="text-foreground" text={body} /> : null}
       {entry.progress ? (
         <p className="text-ui-sm text-foreground-subtle">{progressText(entry.progress, intl)}</p>
       ) : null}
@@ -128,7 +130,7 @@ function ConversationList({
             onClick={() => onSelect(conversation.key)}
           >
             <span className="w-full truncate text-ui-base text-foreground">
-              {conversation.title}
+              <ANetVisibleText text={conversation.title} />
             </span>
             <span className="w-full truncate text-ui-sm text-foreground-subtle">
               {conversation.inbox === ""

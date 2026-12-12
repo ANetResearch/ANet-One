@@ -20,8 +20,6 @@ export const anetLinkSessionsMessagesIdID: Record<string, string> = {
   "anetLink.sessions.unsupported": "ANet Inbox pada {computer} tidak menyediakan detail sesi.",
   "anetLink.sessions.asOf": "Per {time}",
   "anetLink.sessions.turnCount": "Giliran: {count}",
-  "anetLink.sessions.tab.turns": "Giliran",
-  "anetLink.sessions.tab.conversation": "Percakapan",
   "anetLink.sessions.turn": "Giliran {n}",
   "anetLink.sessions.turn.system": "Dimulai oleh lingkungan agen",
   "anetLink.sessions.turn.prompt": "Prompt",
@@ -76,4 +74,45 @@ export const anetLinkSessionsMessagesIdID: Record<string, string> = {
     "Sesi sedang digunakan di terminal pada {computer}. Lanjutkan di sana.",
   "anetLink.sessions.resume.unknown": "ANet Inbox pada {computer} tidak lagi menyimpan sesi ini.",
   "anetLink.sessions.resume.refused": "ANet Inbox tidak menerima prompt ({reason}).",
+  "anetLink.tasks.nav": "Tugas",
+  "anetLink.tasksPage.description":
+    "Sesi, tugas, dan permintaan agen di komputer ini dan komputer lain milik pemilik, sebagaimana dilaporkan ANet Inbox. Memilih entri menampilkan percakapannya, tempat permintaan yang menunggu dapat dijawab.",
+  "anetLink.tasksPage.linkDescription":
+    "Sesi, tugas, dan permintaan setiap agen tercantum di Tugas pada navigasi, beserta percakapan sesi yang dipilih.",
+  "anetLink.tasksPage.open": "Buka Tugas",
+  "anetLink.tasksPage.waitingBadge": "Permintaan menunggu: {count}",
+  "anetLink.tasksPage.offline":
+    "ANet Inbox tidak tersedia. Log percakapan yang tersimpan ditampilkan.",
+  "anetLink.tasksPage.listLabel": "Sesi dan tugas",
+  "anetLink.tasksPage.group.waiting": "Menunggu Anda",
+  "anetLink.tasksPage.group.working": "Bekerja",
+  "anetLink.tasksPage.group.recent": "Terbaru",
+  "anetLink.tasksPage.back": "Semua tugas",
+  "anetLink.tasksPage.backToSession": "Kembali ke sesi",
+  "anetLink.tasksPage.noSelection": "Tidak ada sesi, tugas, atau permintaan yang dipilih.",
+  "anetLink.tasksPage.askClosed": "Permintaan ini sudah dijawab atau tidak lagi menunggu.",
+  "anetLink.logStore.title": "Penyimpanan log percakapan",
+  "anetLink.logStore.hint":
+    "ANet One menyimpan salinan lokal log percakapan komputer ini dan komputer lain milik pemilik: sesi, giliran, transkrip ringkas, dan detail alat yang sudah dilihat. Dengan demikian sesi langsung terbuka dan tetap dapat dibaca saat komputer tidak dapat dijangkau. Salinan disinkronkan di latar belakang, disimpan di direktori data ANet One, dan tidak pernah keluar dari komputer ini. Sakelar transkrip setiap ANet Inbox tetap berlaku: log komputer yang tidak membagikan transkrip tidak disimpan maupun dipertahankan. Saat batas tercapai, sesi yang paling lama tidak diperbarui dihapus lebih dahulu. Nonaktif menghentikan penyimpanan dan sinkronisasi serta menghapus log yang tersimpan.",
+  "anetLink.logStore.file": "Berkas: {path}",
+  "anetLink.logStore.limit": "Batas penyimpanan",
+  "anetLink.logStore.limitOff": "Nonaktif",
+  "anetLink.logStore.off": "Penyimpanan dan sinkronisasi latar belakang nonaktif.",
+  "anetLink.logStore.unavailable": "Penyimpanan log percakapan tidak tersedia pada koneksi ini.",
+  "anetLink.logStore.failed": "Penyimpanan log percakapan tidak dapat dibuka.",
+  "anetLink.logStore.usage": "Tersimpan: {used} dari {limit} · Sesi: {sessions}",
+  "anetLink.logStore.clear": "Hapus log tersimpan",
+  "anetLink.logStore.clearTitle": "Hapus log percakapan tersimpan",
+  "anetLink.logStore.clearDescription":
+    "Semua log percakapan yang tersimpan di komputer ini akan dihapus. Selama penyimpanan tetap aktif, log akan disinkronkan kembali dari ANet Inbox.",
+  "anetLink.logStore.clearConfirm": "Hapus",
+  "anetLink.logStore.cancel": "Batal",
+  "anetLink.logStore.cleared": "Log percakapan tersimpan telah dihapus.",
+  "anetLink.logStore.clearRefused":
+    "Log tersimpan hanya dapat dihapus di komputer yang menyimpannya.",
+  "anetLink.logStore.clearFailed": "Log tersimpan tidak dapat dihapus.",
+  "anetLink.logStore.readOnly":
+    "Batas penyimpanan hanya dapat diubah, dan log tersimpan hanya dapat dihapus, di komputer yang menyimpannya.",
+  "anetLink.approvals.invisibleCharacters":
+    "Perintah ini berisi karakter tak terlihat atau karakter yang mengubah arah teks, ditampilkan sebagai kode berbingkai. Periksa sebelum menjawab.",
 };

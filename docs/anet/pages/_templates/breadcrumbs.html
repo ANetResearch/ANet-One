@@ -1,0 +1,10 @@
+{%- extends "sphinx_rtd_theme/breadcrumbs.html" %}
+{%- block breadcrumbs_aside %}
+  <li class="wy-breadcrumbs-aside">
+    {%- if (language or "").replace("-", "_") == "zh_CN" %}
+    <a href="../en/guide.html" hreflang="en">English</a>
+    {%- else %}
+    <a href="../zh_CN/guide.html" hreflang="zh-CN">中文</a>
+    {%- endif %}
+  </li>
+{%- endblock %}

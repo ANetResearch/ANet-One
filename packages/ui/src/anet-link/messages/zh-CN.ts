@@ -23,7 +23,6 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "请回答每个问题。",
 
   "anetLink.tasks.title": "任务",
-  "anetLink.tasks.description": "ANet Inbox 报告的本机全部 Agent 任务。打开任务可查看会话与请求。",
   "anetLink.tasks.loading": "正在加载任务",
   "anetLink.tasks.empty": "目前没有任务。",
   "anetLink.tasks.unsupported":

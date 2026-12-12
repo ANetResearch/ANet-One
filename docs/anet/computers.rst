@@ -18,10 +18,12 @@ Two arrangements exist:
   adds the other computer by its AID.
 
 The ANet page offers both in its *Computers* and *Collaborators* tabs, and
-lists the tasks of other computers in the Tasks section of the Overview. ANet
-One stores none of this: ANet Inbox keeps the memberships, the grants and a
+the Tasks destination of the navigation lists the tasks and sessions of other
+computers (:doc:`tasks`). ANet Inbox keeps the memberships, the grants and a
 copy of the other computers' tasks, and ANet One reads them while the page is
-open.
+open. The only copy that ANet One keeps is the conversation log store of the
+owner's own computers, within its size limit (*Conversation log store* in
+:doc:`tasks`); removing a computer deletes its stored logs.
 
 Requirements
 ============
@@ -111,7 +113,8 @@ tab is visible.
 *Check*
     Contacts the computer and reports its ANet Inbox version and contract,
     and the contract it has recorded for this computer. It also declares this
-    computer there as a computer of contract 1.1.
+    computer there as a computer of contract 1.2, with the features
+    ``session``, ``transcript`` and ``resume``.
 
 *Refresh tasks*
     Reads the computer's task list into ANet Inbox's copy.
@@ -119,6 +122,7 @@ tab is visible.
 *Remove*
     After a confirmation, this computer leaves the other computer's device
     group: its copy of the other computer's tasks and conversations is
+    deleted, the conversation logs of that computer stored by ANet One are
     deleted, and answers and messages not yet delivered are withdrawn. The
     other computer keeps this computer in its group until it is removed there
     as well.
@@ -236,8 +240,15 @@ no other grant needs it.
 Mobile remote control
 =====================
 
-A phone in remote control shows the Computers and Collaborators tabs and the
-tasks of other computers, with these limits.
+The released build of ANet One does not offer mobile remote control: it
+configures no relay and has no pairing method for phones
+(:doc:`fork/services`). On the phone, ANet Hi receives and answers the
+requests that ANet Inbox routes to the owner's phones, including those of the
+computers joined here.
+
+A build that configures a relay would show the Computers and Collaborators
+tabs and the tasks of other computers to a phone, and the Host enforces the
+following limits for a phone's attachment in any build.
 
 .. list-table::
    :header-rows: 1

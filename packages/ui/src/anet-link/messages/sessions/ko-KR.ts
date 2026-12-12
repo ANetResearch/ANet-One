@@ -19,8 +19,6 @@ export const anetLinkSessionsMessagesKoKR: Record<string, string> = {
   "anetLink.sessions.unsupported": "{computer}의 ANet Inbox는 세션 세부 정보를 제공하지 않습니다.",
   "anetLink.sessions.asOf": "{time} 기준",
   "anetLink.sessions.turnCount": "턴 수: {count}",
-  "anetLink.sessions.tab.turns": "턴",
-  "anetLink.sessions.tab.conversation": "대화",
   "anetLink.sessions.turn": "턴 {n}",
   "anetLink.sessions.turn.system": "에이전트 실행 환경이 시작함",
   "anetLink.sessions.turn.prompt": "프롬프트",
@@ -73,4 +71,44 @@ export const anetLinkSessionsMessagesKoKR: Record<string, string> = {
     "이 세션은 {computer}의 터미널에서 사용 중입니다. 그곳에서 계속하십시오.",
   "anetLink.sessions.resume.unknown": "{computer}의 ANet Inbox에 이 세션이 더 이상 없습니다.",
   "anetLink.sessions.resume.refused": "ANet Inbox가 프롬프트를 수락하지 않았습니다({reason}).",
+  "anetLink.tasks.nav": "작업",
+  "anetLink.tasksPage.description":
+    "ANet Inbox가 보고하는 이 컴퓨터와 소유자의 다른 컴퓨터에 있는 각 에이전트의 세션, 작업, 요청입니다. 항목을 선택하면 대화가 표시되며, 대기 중인 요청에 그곳에서 응답할 수 있습니다.",
+  "anetLink.tasksPage.linkDescription":
+    "각 에이전트의 세션, 작업, 요청은 탐색 메뉴의 '작업'에 표시되며, 선택한 세션의 대화도 그곳에 표시됩니다.",
+  "anetLink.tasksPage.open": "작업 열기",
+  "anetLink.tasksPage.waitingBadge": "대기 중인 요청: {count}",
+  "anetLink.tasksPage.offline": "ANet Inbox를 사용할 수 없습니다. 저장된 대화 기록을 표시합니다.",
+  "anetLink.tasksPage.listLabel": "세션 및 작업",
+  "anetLink.tasksPage.group.waiting": "사용자 응답 대기 중",
+  "anetLink.tasksPage.group.working": "작업 중",
+  "anetLink.tasksPage.group.recent": "최근",
+  "anetLink.tasksPage.back": "모든 작업",
+  "anetLink.tasksPage.backToSession": "세션으로 돌아가기",
+  "anetLink.tasksPage.noSelection": "선택한 세션, 작업 또는 요청이 없습니다.",
+  "anetLink.tasksPage.askClosed": "이 요청은 이미 응답되었거나 더 이상 대기 중이 아닙니다.",
+  "anetLink.logStore.title": "대화 기록 저장",
+  "anetLink.logStore.hint":
+    "ANet One은 이 컴퓨터와 소유자의 다른 컴퓨터의 대화 기록(세션, 턴, 간략 기록, 이미 열어 본 도구 세부 정보)을 로컬에 사본으로 보관합니다. 따라서 세션을 즉시 열 수 있으며 컴퓨터에 연결할 수 없는 동안에도 읽을 수 있습니다. 사본은 백그라운드에서 동기화되고 ANet One 데이터 디렉터리에 보관되며 이 컴퓨터 밖으로 전송되지 않습니다. 각 ANet Inbox의 대화 기록 설정은 계속 적용되며, 대화 기록을 공유하지 않는 컴퓨터의 기록은 저장하거나 보관하지 않습니다. 한도에 도달하면 가장 오래전에 업데이트된 세션부터 삭제됩니다. '끄기'를 선택하면 저장과 동기화를 중지하고 저장된 기록을 삭제합니다.",
+  "anetLink.logStore.file": "파일: {path}",
+  "anetLink.logStore.limit": "저장 한도",
+  "anetLink.logStore.limitOff": "끄기",
+  "anetLink.logStore.off": "저장 및 백그라운드 동기화가 꺼져 있습니다.",
+  "anetLink.logStore.unavailable": "이 연결에서는 대화 기록 저장을 사용할 수 없습니다.",
+  "anetLink.logStore.failed": "대화 기록 저장소를 열 수 없습니다.",
+  "anetLink.logStore.usage": "저장됨: {used} / {limit} · 세션: {sessions}",
+  "anetLink.logStore.clear": "저장된 기록 지우기",
+  "anetLink.logStore.clearTitle": "저장된 대화 기록 지우기",
+  "anetLink.logStore.clearDescription":
+    "이 컴퓨터에 저장된 모든 대화 기록이 삭제됩니다. 저장이 켜져 있으면 ANet Inbox에서 다시 동기화됩니다.",
+  "anetLink.logStore.clearConfirm": "지우기",
+  "anetLink.logStore.cancel": "취소",
+  "anetLink.logStore.cleared": "저장된 대화 기록을 지웠습니다.",
+  "anetLink.logStore.clearRefused":
+    "저장된 기록은 해당 기록을 보관하는 컴퓨터에서만 지울 수 있습니다.",
+  "anetLink.logStore.clearFailed": "저장된 기록을 지울 수 없습니다.",
+  "anetLink.logStore.readOnly":
+    "저장 한도 변경과 저장된 기록 삭제는 해당 기록을 보관하는 컴퓨터에서만 할 수 있습니다.",
+  "anetLink.approvals.invisibleCharacters":
+    "이 명령에는 보이지 않거나 텍스트 방향을 바꾸는 문자가 포함되어 있으며, 테두리가 있는 코드로 표시됩니다. 응답하기 전에 확인하십시오.",
 };

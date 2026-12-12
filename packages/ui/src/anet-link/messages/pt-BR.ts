@@ -24,8 +24,6 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "É necessário responder a cada pergunta.",
 
   "anetLink.tasks.title": "Tarefas",
-  "anetLink.tasks.description":
-    "Tarefas dos agentes deste computador, conforme o ANet Inbox. Ao abrir uma tarefa, são exibidas sua conversa e suas solicitações.",
   "anetLink.tasks.loading": "Carregando tarefas",
   "anetLink.tasks.empty": "Não há tarefas no momento.",
   "anetLink.tasks.unsupported":

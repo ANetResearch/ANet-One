@@ -2,6 +2,31 @@
 Release notes
 =============
 
+4.9.0 (2026-12-12)
+==================
+
+* Tasks becomes its own destination in the navigation, with the number of
+  requests waiting for the owner. The list groups sessions, tasks and
+  requests as *Waiting for you*, *Working* and *Recent*, and the selected
+  entry opens beside it as one continuous conversation with its open
+  requests (:doc:`tasks`).
+* Text from agents and other computers is shown as formatted Markdown:
+  raw HTML is shown as text, remote images are never loaded, links open
+  only in the system browser, formulas and diagrams are shown as their
+  source, and the text cannot cover the risk label, the command or the
+  answer options of a request.
+* Invisible and direction-changing Unicode characters in commands, paths,
+  tool labels and texts from agents and other computers are shown as framed
+  codes such as U+202E, so that a command awaiting approval can no longer
+  appear reordered or partly hidden.
+* Conversation log storage: ANet One keeps a local copy of the conversation
+  logs of this computer and of the owner's other computers, synchronised in
+  the background, so that sessions open at once and remain readable while a
+  computer cannot be reached. The limit, 100 MB by default, applies to the
+  space on disk and is set in Settings > General; *Off* deletes the copy.
+  The copy is readable by the owner's account only, follows each ANet
+  Inbox's transcript switches, and deleted logs are removed from the files.
+
 4.8.2 (2026-12-12)
 ==================
 

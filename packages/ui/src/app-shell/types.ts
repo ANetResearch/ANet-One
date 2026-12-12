@@ -201,8 +201,11 @@ export interface GitChangeSummary {
   removed: number;
 }
 
-/** anet：主导航「ANet」页（specs/anet-inbox-link.md），只在本机 Host 提供 ANet Inbox 服务时可达。 */
-export type WorkspaceMainView = "chat" | "automations" | "plugin-store" | "anet";
+/**
+ * anet：主导航「ANet」页；anet-tasks：与之同级的任务目的地（specs/anet-inbox-link.md「Tasks
+ * destination」）。两者只在本机 Host 提供 ANet Inbox 服务时可达。
+ */
+export type WorkspaceMainView = "chat" | "automations" | "plugin-store" | "anet" | "anet-tasks";
 
 export interface WorkspaceShellLayoutProps extends AppProps {
   workspaceReadOnlyReason?: string;

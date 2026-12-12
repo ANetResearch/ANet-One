@@ -6,6 +6,7 @@ import {
   ANET_TRANSCRIPT_PAGE_LIMIT,
   applyTranscriptPage,
   EMPTY_TRANSCRIPT,
+  isUnreachableReason,
   sessionRowKey,
   transcriptPollIntervalOf,
   transcriptQueryOf,
@@ -28,6 +29,8 @@ export interface ANetTranscriptEntryView {
   readonly loading: boolean;
   readonly detail: ANetInboxTranscriptEntryDetail | null;
   readonly reason: string | null;
+  /** The tool's state when the detail was read; a detail read while it ran is read again. */
+  readonly toolState?: string | null;
 }
 
 export interface ANetTranscriptController {
@@ -41,7 +44,7 @@ export interface ANetTranscriptController {
   readonly readFailure: string | null;
   readonly details: ReadonlyMap<number, ANetTranscriptEntryView>;
   loadOlder(): Promise<void>;
-  /** Reads a tool entry in full, once. */
+  /** Reads a tool entry in full: once when it has finished, again after it was read while running. */
   expand(seq: number): void;
 }
 
@@ -74,11 +77,13 @@ function initialState(key: string | null, cache: ANetTranscriptCache): Transcrip
 }
 
 /**
- * The compact transcript of a session (specs/anet-inbox-link.md, "Sessions"; contract 1.2
- * "Device behaviour"): read only while the owner has the conversation view open and the window is
- * visible; the newest page first, older pages on scroll, and `after=last` at the foreground tick
- * while the session works. A computer whose Inbox reports the switch off has its fetched
- * transcripts removed from the page's memory.
+ * The compact transcript of a session (specs/anet-inbox-link.md, "Sessions" and "Conversation log
+ * store"): while the conversation is on screen, the stored copy is shown first, then the entries
+ * after its last one are read (`after=last`, up to five pages; the newest page when more remain);
+ * older pages come from the store, else from ANet Inbox, on scroll; `after=last` follows at the
+ * foreground tick while the session works. An expanded tool entry is read from the store when it
+ * is there. A computer whose Inbox reports the switch off has its fetched transcripts removed from
+ * the page's memory (the Host deletes its stored ones).
  */
 export function useANetTranscript(
   service: IANetInboxService,
@@ -105,14 +110,20 @@ export function useANetTranscript(
   const session = target?.session ?? null;
   const readable = options.open && options.visible && !options.blockedBySession;
 
+  // The latest state, also between an update and the render that shows it: the reads below decide
+  // what to ask from what was just applied (the stored copy, the page just read), not from the
+  // last render.
+  const stateRef = useRef(current);
+  stateRef.current = current;
+
   const update = useCallback(
     (forKey: string, next: (state: TranscriptViewState) => TranscriptViewState) => {
-      setState((previous) => {
-        const base = previous.key === forKey ? previous : initialState(forKey, cache);
-        const updated = next(base);
-        if (updated.transcript !== base.transcript) cache.set(forKey, updated.transcript);
-        return updated;
-      });
+      const previous = stateRef.current;
+      const base = previous.key === forKey ? previous : initialState(forKey, cache);
+      const updated = next(base);
+      if (updated.transcript !== base.transcript) cache.set(forKey, updated.transcript);
+      stateRef.current = updated;
+      setState(updated);
     },
     [cache],
   );
@@ -187,12 +198,10 @@ export function useANetTranscript(
     [cache, computer, key, service, session, update],
   );
 
-  const stateRef = useRef(current);
-  stateRef.current = current;
-
-  // The newest page when the owner opens the conversation (and again when the window returns).
+  // When the owner opens the conversation (and again when the window returns): the stored copy at
+  // once, then what is new since its last entry; the newest page when nothing is known.
   useEffect(() => {
-    if (!readable || key === null) return;
+    if (!readable || key === null || session === null) return;
     let cancelled = false;
     const run = async () => {
       while (busy.current) {
@@ -200,9 +209,48 @@ export function useANetTranscript(
         if (cancelled) return;
       }
       busy.current = true;
-      update(key, (s) => ({ ...s, loading: s.transcript.entries.length === 0 }));
       try {
-        await readPage("newest", stateRef.current.transcript);
+        if (stateRef.current.transcript.entries.length === 0) {
+          try {
+            const { transcript: stored } = await service.readStoredTranscript({
+              ...(computer ? { computer } : {}),
+              session,
+            });
+            if (stored && stored.page.entries.length > 0 && keyRef.current === key) {
+              const page = stored.page;
+              update(key, (s) =>
+                s.transcript.entries.length > 0
+                  ? s
+                  : {
+                      ...s,
+                      transcript: {
+                        entries: page.entries,
+                        first: page.first,
+                        last: page.last,
+                        olderMore: page.more,
+                        fetchedAt: stored.syncedAt,
+                      },
+                    },
+              );
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+          } catch (error) {
+            logger.debug("[ANet] stored transcript not read", { error: errorText(error) });
+          }
+        }
+        if (cancelled) return;
+        update(key, (s) => ({ ...s, loading: s.transcript.entries.length === 0 }));
+        if (stateRef.current.transcript.last === null) {
+          await readPage("newest", stateRef.current.transcript);
+          return;
+        }
+        let more = true;
+        for (let page = 0; more && page < ANET_TRANSCRIPT_CATCH_UP_PAGES && !cancelled; page += 1) {
+          more = await readPage("newer", stateRef.current.transcript);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        // Too far behind: the newest page replaces what is shown.
+        if (more && !cancelled) await readPage("newest", stateRef.current.transcript);
       } finally {
         busy.current = false;
       }
@@ -211,7 +259,7 @@ export function useANetTranscript(
     return () => {
       cancelled = true;
     };
-  }, [key, readable, readPage, update]);
+  }, [computer, key, readable, readPage, service, session, update]);
 
   const blocked = current.reason !== null && BLOCKING.has(current.reason);
   const interval = transcriptPollIntervalOf({
@@ -256,33 +304,82 @@ export function useANetTranscript(
     busy.current = true;
     update(key, (s) => ({ ...s, loadingOlder: true }));
     try {
+      // Older entries from the store when it holds them; else from ANet Inbox.
+      if (session !== null && from.first !== null) {
+        try {
+          const { transcript: stored } = await service.readStoredTranscript({
+            ...(computer ? { computer } : {}),
+            session,
+            before: from.first,
+          });
+          if (stored && stored.page.entries.length > 0 && keyRef.current === key) {
+            const page = stored.page;
+            update(key, (s) => ({
+              ...s,
+              loadingOlder: false,
+              transcript: applyTranscriptPage(
+                s.transcript,
+                page,
+                "older",
+                s.transcript.fetchedAt ?? stored.syncedAt ?? Math.floor(Date.now() / 1000),
+              ),
+            }));
+            return;
+          }
+        } catch (error) {
+          logger.debug("[ANet] stored transcript not read", { error: errorText(error) });
+        }
+      }
       await readPage("older", from);
     } finally {
       busy.current = false;
     }
-  }, [key, readPage, readable, update]);
+  }, [computer, key, readPage, readable, service, session, update]);
 
   const expand = useCallback(
     (seq: number) => {
       if (key === null || session === null) return;
       const forKey = key;
       const known = stateRef.current.details.get(seq);
-      if (known && (known.loading || known.detail)) return;
+      if (known?.loading) return;
+      if (known?.detail && known.toolState !== "running") return;
+      const toolState =
+        stateRef.current.transcript.entries.find((entry) => entry.seq === seq)?.tool?.state ?? null;
       const setDetail = (view: ANetTranscriptEntryView) =>
         update(forKey, (s) => {
           const details = new Map(s.details);
           details.set(seq, view);
           return { ...s, details };
         });
-      setDetail({ loading: true, detail: null, reason: null });
+      setDetail({ loading: true, detail: known?.detail ?? null, reason: null, toolState });
+      const target = { ...(computer ? { computer } : {}), session, seq };
+      const stored = () =>
+        service
+          .readStoredTranscriptEntry(target)
+          .then(({ entry }) => entry)
+          .catch(() => null);
+      // ANet Inbox first (the Host stores what it answers, so a finished tool's output replaces
+      // what was read while it ran, and output no longer shared is not shown); the store when the
+      // Inbox or the computer cannot be reached.
       void service
-        .getTranscriptEntry({ ...(computer ? { computer } : {}), session, seq })
-        .then((reply) => {
-          if (reply.state !== "connected") {
-            setDetail({ loading: false, detail: null, reason: "offline" });
-          } else {
-            setDetail({ loading: false, detail: reply.entry, reason: reply.reason });
+        .getTranscriptEntry(target)
+        .then(async (reply) => {
+          const live = reply.state === "connected" && !isUnreachableReason(reply.reason);
+          if (live) {
+            setDetail({ loading: false, detail: reply.entry, reason: reply.reason, toolState });
+            return;
           }
+          const kept = await stored();
+          setDetail(
+            kept
+              ? { loading: false, detail: kept, reason: null, toolState }
+              : {
+                  loading: false,
+                  detail: null,
+                  reason: reply.state === "connected" ? reply.reason : "offline",
+                  toolState,
+                },
+          );
         })
         .catch((error: unknown) => {
           logger.warn("[ANet] 读取会话记录条目失败", { error: errorText(error) });

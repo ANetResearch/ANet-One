@@ -4,12 +4,15 @@ import {
   ChevronRight,
   CircleCheck,
   CircleX,
+  CornerDownRight,
   ListTree,
   LoaderCircle,
+  SquareArrowOutUpRight,
   type LucideIcon,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type {
+  ANetInboxSessionTurn,
   ANetInboxTranscriptEntry,
   ANetInboxTranscriptToolState,
 } from "@/anet-link/contract.js";
@@ -25,8 +28,12 @@ import {
   transcriptItemsOf,
   type ANetTranscriptNotice,
 } from "@/anet-link/domain/sessions.js";
+import { codeFenceOf, toolInputLanguageOf } from "@/anet-link/domain/markdown.js";
 import { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
+import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { useClockTime } from "@/anet-link/ui/ANetSessionStatus.js";
+import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
+import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 
 const TOOL_ICON: Record<ANetInboxTranscriptToolState, LucideIcon> = {
   running: LoaderCircle,
@@ -83,7 +90,16 @@ export function ANetTranscriptNoticeLine({
   );
 }
 
-function EntryDetail({ controller, seq }: { controller: ANetTranscriptController; seq: number }) {
+function EntryDetail({
+  controller,
+  seq,
+  tool,
+}: {
+  controller: ANetTranscriptController;
+  seq: number;
+  /** The tool's name, for the language of its input. */
+  tool: string;
+}) {
   const { intl } = useANetOneIntl();
   const view = controller.details.get(seq);
   if (!view || view.loading) {
@@ -120,9 +136,11 @@ function EntryDetail({ controller, seq }: { controller: ANetTranscriptController
       ) : detail.input ? (
         <div className="flex min-w-0 flex-col gap-1">
           {heading("anetLink.sessions.transcript.entry.input")}
-          <pre className="max-h-60 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 font-mono text-ui-sm break-words whitespace-pre-wrap text-foreground">
-            {detail.input}
-          </pre>
+          <ANetMarkdown
+            className="max-h-72 overflow-auto"
+            text={codeFenceOf(detail.input, toolInputLanguageOf(tool, detail.input))}
+            testId="anet-transcript-input"
+          />
           {detail.inputCut ? (
             <p className="text-ui-xs text-foreground-subtle">
               {intl.formatMessage({ id: "anetLink.sessions.transcript.entry.inputCut" })}
@@ -133,9 +151,11 @@ function EntryDetail({ controller, seq }: { controller: ANetTranscriptController
       {detail.output ? (
         <div className="flex min-w-0 flex-col gap-1">
           {heading("anetLink.sessions.transcript.entry.output")}
-          <pre className="max-h-60 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 font-mono text-ui-sm break-words whitespace-pre-wrap text-foreground">
-            {detail.output}
-          </pre>
+          <ANetMarkdown
+            className="max-h-72 overflow-auto"
+            text={codeFenceOf(detail.output, "text")}
+            testId="anet-transcript-output"
+          />
         </div>
       ) : (
         <p className="flex items-center gap-1.5 text-ui-xs text-foreground-subtle">
@@ -222,12 +242,18 @@ function ToolEntry({
         <span className="sr-only">
           {intl.formatMessage({ id: `anetLink.sessions.transcript.tool.${tool.state}` })}
         </span>
-        <span className="shrink-0 font-medium text-foreground">{tool.name}</span>
-        {tool.label ? <span className="min-w-0 truncate font-mono">{tool.label}</span> : null}
+        <span className="shrink-0 font-medium text-foreground">
+          <ANetVisibleText text={tool.name} />
+        </span>
+        {tool.label ? (
+          <span className="min-w-0 truncate font-mono">
+            <ANetVisibleText text={tool.label} />
+          </span>
+        ) : null}
       </button>
       {open ? (
         <div className="ml-5 flex min-w-0 flex-col gap-2">
-          <EntryDetail controller={controller} seq={entry.seq} />
+          <EntryDetail controller={controller} seq={entry.seq} tool={tool.name} />
         </div>
       ) : null}
       {sub.length > 0 ? (
@@ -266,9 +292,11 @@ function EntryItem({
     case "user":
       return (
         <li className="flex min-w-0 flex-col items-end gap-1" data-role="user">
-          <span className="max-w-[85%] rounded-lg bg-surface px-3 py-2 text-ui-base break-words whitespace-pre-wrap text-foreground">
-            {entry.text}
-          </span>
+          <ANetMarkdown
+            className="max-w-[85%] rounded-lg bg-surface px-3 py-2 text-foreground"
+            compact={compact}
+            text={entry.text}
+          />
           {cut}
         </li>
       );
@@ -278,17 +306,15 @@ function EntryItem({
           className="flex min-w-0 justify-center text-ui-xs text-foreground-subtle"
           data-role="event"
         >
-          <span className="truncate">{entry.text}</span>
+          <span className="truncate">
+            <ANetVisibleText text={entry.text} />
+          </span>
         </li>
       );
     default:
       return (
         <li className="flex min-w-0 flex-col gap-1" data-role="agent">
-          <span
-            className={`min-w-0 break-words whitespace-pre-wrap text-foreground ${compact ? "text-ui-sm" : "text-ui-base"}`}
-          >
-            {entry.text}
-          </span>
+          <ANetMarkdown className="text-foreground" compact={compact} text={entry.text} />
           {cut}
         </li>
       );
@@ -296,22 +322,107 @@ function EntryItem({
 }
 
 /**
- * The compact transcript of a session (contract 1.2): the newest page first, older pages when the
- * owner scrolls to the top, newer entries appended while the session works. Tool calls are one
- * collapsed line each; expanding one reads its input or edit diff (and output where ANet Inbox
- * shares it). Subagent work is folded under its Task or Agent line.
+ * A turn's header in the conversation: its number, status and time, the milestones of its plan,
+ * and Details, which opens the turn as a task (its whole timeline and Cancel task).
+ */
+export function ANetTurnDivider({
+  n,
+  turn,
+  nowSeconds,
+  onOpen,
+}: {
+  n: number;
+  /** The turn as the session lists it; null while it is not read. */
+  turn: ANetInboxSessionTurn | null;
+  nowSeconds: number;
+  onOpen: (() => void) | null;
+}) {
+  const { intl } = useANetOneIntl();
+  const relative = useRelativeTime();
+  return (
+    <div
+      className="flex min-w-0 flex-col gap-1 pt-2"
+      data-testid="anet-transcript-turn"
+      data-turn={n}
+    >
+      <div className="flex min-w-0 items-center gap-2 text-ui-xs text-foreground-subtle">
+        <span className="h-px w-4 shrink-0 bg-border" aria-hidden="true" />
+        <span className="shrink-0 font-medium text-foreground">
+          {intl.formatMessage({ id: "anetLink.sessions.turn" }, { n })}
+        </span>
+        {turn ? <ANetTaskStatusLabel task={turn} /> : null}
+        {turn?.origin === "system" ? (
+          <span className="truncate" data-testid="anet-session-turn-system">
+            {intl.formatMessage({ id: "anetLink.sessions.turn.system" })}
+          </span>
+        ) : null}
+        <span className="h-px min-w-4 flex-1 bg-border" aria-hidden="true" />
+        {turn ? <span className="shrink-0">{relative(turn.started, nowSeconds)}</span> : null}
+        {onOpen ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 shrink-0 px-1.5 text-ui-xs"
+            onClick={onOpen}
+            data-testid="anet-session-turn-open"
+          >
+            <SquareArrowOutUpRight className="size-3" aria-hidden="true" />
+            {intl.formatMessage({ id: "anetLink.sessions.turn.details" })}
+          </Button>
+        ) : null}
+      </div>
+      {turn && turn.steps.length > 0 ? (
+        <ol
+          className="ml-6 flex min-w-0 flex-col gap-0.5 text-ui-xs text-foreground-subtle"
+          data-testid="anet-session-turn-steps"
+        >
+          {turn.steps.map((step, index) => (
+            <li key={`${index}:${step.text}`} className="flex min-w-0 items-start gap-1.5">
+              <CornerDownRight className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                <ANetVisibleText text={step.text} />
+              </span>
+              {step.n !== null && step.of !== null && step.of > 0 ? (
+                <span className="shrink-0 tabular-nums">
+                  {intl.formatMessage(
+                    { id: "anetLink.tasks.progress" },
+                    { n: Math.min(step.n, step.of), of: step.of },
+                  )}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The compact transcript of a session (contract 1.2): the stored and newest entries first, older
+ * pages when the owner scrolls to the top, newer entries appended while the session works. Each
+ * turn begins with its header (number, status, milestones). Prompts and replies are Markdown. Tool
+ * calls are one collapsed line each; expanding one reads its input or edit diff (and output where
+ * ANet Inbox shares it). Subagent work is folded under its Task or Agent line.
  */
 export function ANetTranscriptView({
   controller,
   notice,
   computer,
   nowSeconds,
+  turns,
+  onOpenTurn,
 }: {
   controller: ANetTranscriptController;
   notice: ANetTranscriptNotice | null;
   /** The computer's name, for the notices. */
   computer: string;
   nowSeconds: number;
+  /** The session's turns by number, for the turn headers. */
+  turns?: ReadonlyMap<number, ANetInboxSessionTurn>;
+  /** Opens a turn as a task; absent for none. */
+  onOpenTurn?: (turn: ANetInboxSessionTurn) => void;
 }) {
   const { intl } = useANetOneIntl();
   const clock = useClockTime();
@@ -393,15 +504,15 @@ export function ANetTranscriptView({
           <ul className="flex min-w-0 flex-col gap-2.5" data-testid="anet-transcript-entries">
             {items.map((item) => {
               if (item.kind === "turn") {
+                const turn = turns?.get(item.turn) ?? null;
                 return (
-                  <li
-                    key={item.key}
-                    className="flex items-center gap-2 pt-1 text-ui-xs text-foreground-subtle"
-                    data-testid="anet-transcript-turn"
-                  >
-                    <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                    {intl.formatMessage({ id: "anetLink.sessions.turn" }, { n: item.turn })}
-                    <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                  <li key={item.key} className="min-w-0">
+                    <ANetTurnDivider
+                      n={item.turn}
+                      turn={turn}
+                      nowSeconds={nowSeconds}
+                      onOpen={turn && onOpenTurn ? () => onOpenTurn(turn) : null}
+                    />
                   </li>
                 );
               }

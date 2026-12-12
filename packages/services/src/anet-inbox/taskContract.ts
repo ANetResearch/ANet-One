@@ -2,7 +2,7 @@ import type { ANetInboxAsk, ANetInboxMessage, ANetInboxReply } from "./types.js"
 
 /**
  * ANet Inbox 服务合同（contract.ts 的 IANetInboxService）中任务与路由策略的部分（Inbox 0.2.0 起，
- * 合同 1.1；specs/anet-inbox-link.md「Tasks section」「Routing tab」）。IANetInboxService 继承
+ * 合同 1.1；specs/anet-inbox-link.md「Tasks destination」「Routing tab」）。IANetInboxService 继承
  * IANetInboxTaskOperations，对外只经 contract.ts 导出。
  */
 

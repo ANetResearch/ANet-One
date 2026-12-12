@@ -3,7 +3,7 @@
 project = "ANet One"
 copyright = "2026, ANet Research"
 author = "ANet Research"
-release = "4.8.2"
+release = "4.9.0"
 version = "4.2"
 
 extensions = [
@@ -11,7 +11,7 @@ extensions = [
 ]
 autosectionlabel_prefix_document = True
 
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "pages", "locale"]
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]

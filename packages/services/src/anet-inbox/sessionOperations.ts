@@ -41,6 +41,7 @@ const TRANSCRIPT_LIMIT = 100;
  */
 const PASSED_THROUGH = new Set([
   "unknown_session",
+  "sessions_off",
   "transcript_off",
   "transcript_gone",
   "resume_off",
@@ -63,10 +64,10 @@ export function sessionRefusalOf(error: ANetInboxApiError): {
   }
   let reason = error.code;
   if (reason === "refused" && error.detail) {
-    const passed = error.detail
-      .match(/[a-z][a-z_]*[a-z]/g)
-      ?.find((token) => PASSED_THROUGH.has(token));
-    if (passed) reason = passed;
+    // 查询代理把对方的原因原样作为说明（internal/core/upstream.go 的 call）；只认开头的代码，说明文字
+    // 中出现的词（例如 sessions_off）不会被当作原因而删除那台电脑的记录。
+    const leading = /^\s*([a-z][a-z_]*[a-z])\b/.exec(error.detail)?.[1];
+    if (leading && PASSED_THROUGH.has(leading)) reason = leading;
   }
   if (reason === "bad_op") reason = "unsupported";
   return { reason, explanation: error.detail || null };
