@@ -80,8 +80,10 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. Show the pairing text on the other computer",
   "anetLink.computers.addDialog.pair.text":
     "Opens a three-minute pairing window and prints the pairing text; --minutes 10 keeps it open for ten minutes.",
-  "anetLink.computers.addDialog.paste.title": "3. Paste the pairing text",
   "anetLink.computers.addDialog.paste.label": "Pairing text",
+  "anetLink.computers.addDialog.paste.hint":
+    "Shown by anet-inbox pair on the other computer; valid while its pairing window is open.",
+  "anetLink.computers.addDialog.setup.toggle": "Prepare the other computer",
   "anetLink.computers.addDialog.problem.format": "This is not an ANet Inbox pairing text.",
   "anetLink.computers.addDialog.problem.expired":
     "The pairing window has closed. Run anet-inbox pair on the other computer again.",

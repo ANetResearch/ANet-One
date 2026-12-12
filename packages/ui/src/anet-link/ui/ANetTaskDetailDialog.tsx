@@ -130,7 +130,9 @@ function TimelineEntry({
           {outcomeSummary(entry.outcome, intl)}
           {entry.outcome?.scope === "task"
             ? ` · ${intl.formatMessage({ id: "anetLink.tasks.ask.forTask" })}`
-            : null}
+            : entry.outcome?.scope === "session"
+              ? ` · ${intl.formatMessage({ id: "anetLink.sessions.ask.forSession" })}`
+              : null}
         </span>
       </li>
     );

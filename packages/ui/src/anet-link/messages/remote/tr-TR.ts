@@ -78,8 +78,10 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. Eşleştirme metnini diğer bilgisayarda gösterin",
   "anetLink.computers.addDialog.pair.text":
     "Üç dakikalık bir eşleştirme penceresi açar ve eşleştirme metnini yazdırır; --minutes 10 ile pencere on dakika açık kalır.",
-  "anetLink.computers.addDialog.paste.title": "3. Eşleştirme metnini yapıştırın",
   "anetLink.computers.addDialog.paste.label": "Eşleştirme metni",
+  "anetLink.computers.addDialog.paste.hint":
+    "Diğer bilgisayarda anet-inbox pair tarafından gösterilir; eşleme penceresi açık olduğu sürece geçerlidir.",
+  "anetLink.computers.addDialog.setup.toggle": "Diğer bilgisayarı hazırlayın",
   "anetLink.computers.addDialog.problem.format": "Bu bir ANet Inbox eşleştirme metni değil.",
   "anetLink.computers.addDialog.problem.expired":
     "Eşleştirme penceresi kapandı. Diğer bilgisayarda anet-inbox pair komutunu yeniden çalıştırın.",

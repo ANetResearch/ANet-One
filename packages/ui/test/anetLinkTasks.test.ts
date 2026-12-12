@@ -42,6 +42,8 @@ import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
 import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { Group, NumberField, SwitchRow } from "@/anet-link/ui/ANetRoutingFields.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
+import type { ANetComputersController } from "@/anet-link/app/useANetComputers.js";
+import { OwnComputerForm } from "@/anet-link/ui/ANetAddComputerDialog.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 
 /* The ANet page's tasks, contract 1.1 answer forms and Routing tab (specs/anet-inbox-link.md).
@@ -507,6 +509,31 @@ describe("explanations", () => {
     for (const label of html.match(/<label[\s\S]*?<\/label>/g) ?? []) {
       expect(label).not.toContain("info-hint");
     }
+  });
+
+  it("asks for the pairing text in a labelled field, with the setup steps collapsed", () => {
+    const controller = {
+      ownAid: null,
+      join: async () => ({ kind: "failed" }),
+    } as unknown as ANetComputersController;
+    const html = render(
+      createElement(OwnComputerForm, {
+        controller,
+        computers: [],
+        nowSeconds: 0,
+        onDone: () => {},
+      }),
+    );
+    const label = html.match(/<label[^>]*for="([^"]+)"[^>]*>([\s\S]*?)<\/label>/);
+    expect(label?.[2]).toContain("Pairing text");
+    expect(label?.[0]).not.toContain("info-hint");
+    expect(html).toMatch(
+      new RegExp(`<input[^>]*id="${label?.[1]}"[^>]*data-testid="anet-join-text"`),
+    );
+    expect(html).not.toContain("<textarea");
+    expect(hints(html)).toBe(1);
+    expect(html).toContain("Prepare the other computer");
+    expect(html).not.toContain('data-testid="anet-install-commands"');
   });
 
   it("adds no (i) to a row without an explanation", () => {

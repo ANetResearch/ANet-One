@@ -1,0 +1,110 @@
+Subject: Version 4.8.2
+
+Version 4.8.2: package version, documentation release, release notes
+(sessions, the compact conversation, continuing a session, Allow for this
+session, the pairing text field), README news in English and Chinese. ANet
+One carries ANet Inbox 0.3.2; the installation steps for another computer
+download it. Third-party inventory: the hash of package.json.
+
+Files: 7 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index bb0c86ea..347afd11 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.8.2: Claude Code sessions on the ANet page: turns grouped by session, the prompt and result of each turn, the compact conversation on request (where the computer's ANet Inbox shares it), continuing an ended session, and Allow for this session. Carries ANet Inbox 0.3.2.
+ - **2026-12** ANet One 4.8.1: explanations behind information hints, a local core that runs without answering is restarted, quiet requests and spoken answers on cards with firmware 0.6.0. Carries ANet Inbox 0.3.1 and ANet Local 0.3.3.
+ - **2026-12** ANet One 4.8.0: tasks and decisions of every agent on the ANet page, routing switches, other computers and collaborators, Claude Code connected from Components, and export and import of edited prompts. Carries ANet Inbox 0.3.0 and ANet Local 0.3.2.
+ - **2026-12** ANet One 4.7.0: the owner's control. Every protection is a switch, nothing is recorded on the computer unless a switch is turned on, and developer mode shows and edits every prompt while the application runs. ANet Inbox 0.2.0 routes tasks, questions and decisions to the owner's devices.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 936e3aa1..0bf3b138 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.8.2：ANet 页面按会话显示 Claude Code 的工作：每一轮的提示与结果、按需查看的精简对话（需该电脑的 ANet Inbox 开启共享）、继续已结束的会话，以及“本会话内允许”。随附 ANet Inbox 0.3.2。
+ - **2026-12** ANet One 4.8.1：说明文字收入信息提示 (i)；本机核心无应答时自动重启；固件 0.6.0 的卡片支持静默请求与语音回答。随附 ANet Inbox 0.3.1 与 ANet Local 0.3.3。
+ - **2026-12** ANet One 4.8.0：ANet 页面集中显示各代理的任务与决策，提供路由开关、其他电脑与协作者，可在组件页连接 Claude Code，开发者模式支持导出与导入已修改的提示词。随附 ANet Inbox 0.3.0 与 ANet Local 0.3.2。
+ - **2026-12** ANet One 4.7.0：控制权交还用户。每项防护都是开关；本机记录默认关闭，开启后才记录；开发者模式可在应用运行时查看并修改全部提示词。ANet Inbox 0.2.0 将任务、提问与决策路由到本人的设备。
+diff --git a/package-lock.json b/package-lock.json
+index d55244a9..b1042e2d 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.8.1",
++  "version": "4.8.2",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.8.1",
++      "version": "4.8.2",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 8d08afff..06a49ea4 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.8.1",
++  "version": "4.8.2",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/packages/ui/src/anet-link/domain/computers.ts b/packages/ui/src/anet-link/domain/computers.ts
+index 4e917eab..3cc04656 100644
+--- a/packages/ui/src/anet-link/domain/computers.ts
++++ b/packages/ui/src/anet-link/domain/computers.ts
+@@ -14,7 +14,7 @@ export { cleanInboxName, isComputerNameValid, isInboxAid } from "@anet-one/servi
+  */
+ 
+ /** The ANet Inbox release whose installation the page describes: the first with other computers. */
+-export const ANET_INBOX_REMOTE_RELEASE = "0.3.1";
++export const ANET_INBOX_REMOTE_RELEASE = "0.3.2";
+ 
+ const RELEASE_URL = `https://github.com/ANetResearch/ANet-Inbox/releases/download/v${ANET_INBOX_REMOTE_RELEASE}`;
+ 
+diff --git a/packages/ui/test/anetLinkRemote.test.ts b/packages/ui/test/anetLinkRemote.test.ts
+index bf3f9122..8e672c26 100644
+--- a/packages/ui/test/anetLinkRemote.test.ts
++++ b/packages/ui/test/anetLinkRemote.test.ts
+@@ -80,10 +80,10 @@ const pairingText = (aid: string, exp: number) =>
+ 
+ describe("installing ANet Inbox on another computer", () => {
+   it("downloads the script with the release's checksums, checks and shows it before running it", () => {
+-    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.1");
++    expect(ANET_INBOX_REMOTE_RELEASE).toBe("0.3.2");
+     expect(ANET_INBOX_DOWNLOAD_COMMANDS).toEqual([
+-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/install.sh",
+-      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/SHA256SUMS",
++      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/install.sh",
++      "curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/SHA256SUMS",
+       "sha256sum --check --ignore-missing SHA256SUMS",
+       "less install.sh",
+       "sh install.sh",
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 922bdc59..782b5eac 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "aab41cb3fc330a5097a4c1b20c937510598c1a7ff5e8388101e20be26e0de411",
++    "package.json": "2f4f256b521fd5abd690dec7bc82951b400fd81ff1fc0123643b4a1bfd012888",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

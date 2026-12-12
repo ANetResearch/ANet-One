@@ -106,6 +106,8 @@ export function ANetPage({
           active={overviewActive && documentVisible && state.connection === "connected"}
           nowSeconds={nowSeconds}
           inbox={controller}
+          asks={state.panel?.asks ?? null}
+          localName={state.identity?.name ?? null}
           remoteControl={remoteControl}
           canAllowHighRisk={canAllowHighRisk}
           {...(onOpenSession ? { onOpenSession } : {})}

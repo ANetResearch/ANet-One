@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-KR.js";
 import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
 import { anetLinkRemoteMessagesKoKR } from "@/anet-link/messages/remote/ko-KR.js";
+import { anetLinkSessionsMessagesKoKR } from "@/anet-link/messages/sessions/ko-KR.js";
 import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
 import { securityControlMessagesKoKR } from "@/settings/security-control/messages/ko-KR.js";
 import { developerMessagesKoKR } from "@/settings/developer/messages/ko-KR.js";
@@ -7721,6 +7722,7 @@ const koKR: Record<string, string> = {
   ...anetServicesMessagesKoKR,
   ...anetLinkTasksMessagesKoKR,
   ...anetLinkRemoteMessagesKoKR,
+  ...anetLinkSessionsMessagesKoKR,
   ...anetAgentConnectionsMessagesKoKR,
   ...securityControlMessagesKoKR,
   ...developerMessagesKoKR,

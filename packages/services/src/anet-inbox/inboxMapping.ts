@@ -258,6 +258,26 @@ export function mapTask(task: WireTaskInfo, session: ANetInboxSessionRef | null)
     waiting: task.waiting ?? [],
     held: Math.max(0, task.held ?? 0),
     session,
+    ...sessionFieldsOf(task),
+  };
+}
+
+/**
+ * 合同 1.2 的任务对象字段（会话键、轮次、提示、来源）：只带 Inbox 给出的字段，较早的 Inbox 的任务与
+ * 合同 1.1 时完全相同。系统注入的一轮不带提示。
+ */
+export function sessionFieldsOf(task: {
+  readonly session?: string | null;
+  readonly turn?: number | null;
+  readonly prompt?: string | null;
+  readonly origin?: string | null;
+}): Pick<ANetInboxTask, "sessionKey" | "turn" | "prompt" | "origin"> {
+  const origin = task.origin === "owner" || task.origin === "system" ? task.origin : null;
+  return {
+    ...(task.session ? { sessionKey: task.session } : {}),
+    ...(typeof task.turn === "number" && task.turn > 0 ? { turn: task.turn } : {}),
+    ...(task.prompt && origin !== "system" ? { prompt: task.prompt } : {}),
+    ...(origin ? { origin } : {}),
   };
 }
 

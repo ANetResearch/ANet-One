@@ -85,8 +85,10 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
     "2. もう一方のコンピューターでペアリングテキストを表示",
   "anetLink.computers.addDialog.pair.text":
     "3 分間のペアリングウィンドウを開き、ペアリングテキストを出力します。--minutes 10 を付けると 10 分間開いたままになります。",
-  "anetLink.computers.addDialog.paste.title": "3. ペアリングテキストを貼り付け",
   "anetLink.computers.addDialog.paste.label": "ペアリングテキスト",
+  "anetLink.computers.addDialog.paste.hint":
+    "もう一方のコンピューターで anet-inbox pair を実行すると表示されます。ペアリング期間中のみ有効です。",
+  "anetLink.computers.addDialog.setup.toggle": "もう一方のコンピューターの準備",
   "anetLink.computers.addDialog.problem.format": "ANet Inbox のペアリングテキストではありません。",
   "anetLink.computers.addDialog.problem.expired":
     "ペアリングウィンドウは閉じています。もう一方のコンピューターで anet-inbox pair を再度実行してください。",

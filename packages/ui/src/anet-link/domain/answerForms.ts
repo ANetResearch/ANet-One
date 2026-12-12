@@ -168,6 +168,25 @@ export function offersTaskScope(
   );
 }
 
+/**
+ * Whether "Allow for this session" is offered (contract 1.2, scope `session`): an approval that
+ * names the scope, of medium risk at most, answered on this computer. ANet Inbox then allows the
+ * same tool (for Bash, the same command) for the rest of that session without asking.
+ */
+export function offersSessionScope(
+  ask: Pick<ANetInboxAsk, "scopes" | "highRisk" | "risk">,
+  kind: ANetAnswerFormKind,
+  surface: { readonly remoteControl: boolean },
+): boolean {
+  return (
+    !surface.remoteControl &&
+    (kind === "approval" || kind === "confirm") &&
+    !ask.highRisk &&
+    ask.risk <= 1 &&
+    ask.scopes.includes("session")
+  );
+}
+
 /** Whether a composed answer allows a high-risk request (it then needs the owner's confirmation). */
 export function composedAnswerAllows(ask: Pick<ANetInboxAsk, "highRisk">): boolean {
   return ask.highRisk;

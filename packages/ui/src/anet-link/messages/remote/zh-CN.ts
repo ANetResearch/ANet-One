@@ -73,8 +73,10 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. 在另一台电脑上显示配对文字",
   "anetLink.computers.addDialog.pair.text":
     "打开三分钟的配对窗口并输出配对文字；加上 --minutes 10 时保持十分钟。",
-  "anetLink.computers.addDialog.paste.title": "3. 粘贴配对文字",
   "anetLink.computers.addDialog.paste.label": "配对文字",
+  "anetLink.computers.addDialog.paste.hint":
+    "在另一台电脑上运行 anet-inbox pair 获取；仅在其配对窗口打开期间有效。",
+  "anetLink.computers.addDialog.setup.toggle": "准备另一台电脑",
   "anetLink.computers.addDialog.problem.format": "这不是 ANet Inbox 的配对文字。",
   "anetLink.computers.addDialog.problem.expired":
     "配对窗口已关闭。请在另一台电脑上重新运行 anet-inbox pair。",

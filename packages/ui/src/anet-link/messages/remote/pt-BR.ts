@@ -81,8 +81,10 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. Exibir o texto de pareamento no outro computador",
   "anetLink.computers.addDialog.pair.text":
     "Abre uma janela de pareamento de três minutos e imprime o texto de pareamento; com --minutes 10 ela fica aberta por dez minutos.",
-  "anetLink.computers.addDialog.paste.title": "3. Colar o texto de pareamento",
   "anetLink.computers.addDialog.paste.label": "Texto de pareamento",
+  "anetLink.computers.addDialog.paste.hint":
+    "Exibido por anet-inbox pair no outro computador; válido enquanto a janela de pareamento estiver aberta.",
+  "anetLink.computers.addDialog.setup.toggle": "Preparar o outro computador",
   "anetLink.computers.addDialog.problem.format": "Este não é um texto de pareamento do ANet Inbox.",
   "anetLink.computers.addDialog.problem.expired":
     "A janela de pareamento foi fechada. Execute anet-inbox pair novamente no outro computador.",

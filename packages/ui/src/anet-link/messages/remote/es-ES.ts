@@ -83,8 +83,10 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
     "2. Mostrar el texto de emparejamiento en el otro ordenador",
   "anetLink.computers.addDialog.pair.text":
     "Abre una ventana de emparejamiento de tres minutos e imprime el texto de emparejamiento; con --minutes 10 permanece abierta diez minutos.",
-  "anetLink.computers.addDialog.paste.title": "3. Pegar el texto de emparejamiento",
   "anetLink.computers.addDialog.paste.label": "Texto de emparejamiento",
+  "anetLink.computers.addDialog.paste.hint":
+    "Lo muestra anet-inbox pair en el otro equipo; es válido mientras su ventana de vinculación está abierta.",
+  "anetLink.computers.addDialog.setup.toggle": "Preparar el otro equipo",
   "anetLink.computers.addDialog.problem.format": "No es un texto de emparejamiento de ANet Inbox.",
   "anetLink.computers.addDialog.problem.expired":
     "La ventana de emparejamiento se ha cerrado. Ejecute de nuevo anet-inbox pair en el otro ordenador.",

@@ -2,6 +2,28 @@
 Release notes
 =============
 
+4.8.2 (2026-12-12)
+==================
+
+* Sessions on the ANet page (:doc:`tasks`): the turns of a Claude Code
+  session form one row with the session's state (Working, Waiting for you,
+  Idle, Ended) and the tool now running or the last reply. The session view
+  lists each turn's prompt, steps and result and answers open requests in
+  place.
+* The compact conversation of a session, read from the computer's ANet
+  Inbox only while the Conversation tab is open: prompts, replies and tool
+  calls, with the input and the changes of a tool call on request. It is
+  available where that Inbox has the switch ``transcripts`` on.
+* Continue on a computer: a prompt to an ended session runs its next turn on
+  that computer, where its ANet Inbox has the switch ``resume`` on.
+* Allow for this session: a request of medium risk or below can be allowed
+  for the rest of the session (for a shell command, the same command).
+* Add a computer, My computer: the pairing text is the first element, in a
+  labelled field; the steps that produce it on the other computer are
+  collapsed (:doc:`computers`).
+* ANet One carries ANet Inbox 0.3.2 (contract 1.2), and the installation
+  steps for another computer use it.
+
 4.8.1 (2026-12-12)
 ==================
 

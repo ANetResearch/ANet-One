@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-US.js";
 import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
 import { anetLinkRemoteMessagesEnUS } from "@/anet-link/messages/remote/en-US.js";
+import { anetLinkSessionsMessagesEnUS } from "@/anet-link/messages/sessions/en-US.js";
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
 import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 import { developerMessagesEnUS } from "@/settings/developer/messages/en-US.js";
@@ -8299,6 +8300,7 @@ const enUS: Record<string, string> = {
   ...anetServicesMessagesEnUS,
   ...anetLinkTasksMessagesEnUS,
   ...anetLinkRemoteMessagesEnUS,
+  ...anetLinkSessionsMessagesEnUS,
   ...anetAgentConnectionsMessagesEnUS,
   ...securityControlMessagesEnUS,
   ...developerMessagesEnUS,

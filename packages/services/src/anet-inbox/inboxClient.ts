@@ -32,6 +32,8 @@ import {
   type WireTaskInfo,
 } from "./inboxWire.js";
 import type { ANetInboxGrantBody } from "./grantContract.js";
+import { ANET_ONE_INBOX_CONTRACT, ANET_ONE_INBOX_FEATURES } from "./sessionContract.js";
+import { wireResumeSentSchema, type WireResumeSent } from "./sessionWire.js";
 import {
   wireGrantSchema,
   wireGrantsSchema,
@@ -165,6 +167,11 @@ export interface ANetInboxClient {
   task(id: string): Promise<WireTaskDetail>;
   /** POST /v1/tasks/{id}/message */
   taskMessage(id: string, body: { text: string }): Promise<{ id: string; task?: string }>;
+  /**
+   * POST /v1/tasks/{id}/message 带 resume: true（合同 1.2）：继续会话。最新一轮未结束时文字照常交给它；
+   * 应答带 resumed 与新一轮的 id。
+   */
+  resumeTask(id: string, body: { text: string }): Promise<WireResumeSent>;
   /** POST /v1/tasks/{id}/cancel */
   cancelTask(id: string): Promise<void>;
   /** POST /v1/tasks/{id}/followup */
@@ -194,8 +201,20 @@ export interface ANetInboxClient {
   addUpstream(body: { aid: string; name: string; peer: boolean }): Promise<void>;
   /** POST /v1/upstreams/remove */
   removeUpstream(body: { aid: string }): Promise<void>;
-  /** POST /v1/upstreams/{aid}/hello：向那台电脑声明本机为合同 1.1 的桌面设备。 */
+  /**
+   * POST /v1/upstreams/{aid}/hello：向那台电脑声明本机为桌面设备。请求体给出 ANet One 声明的合同版本与
+   * 特性（合同 1.2 的 session、transcript、resume）；较早的 Inbox 不读请求体，按合同 1.1 声明。
+   */
   helloUpstream(aid: string): Promise<WireHello>;
+  /**
+   * inbox.query/1（合同 1.2 的 sessions、session、transcript、entry）：computer 为 null 时问本机 Inbox
+   * （POST /v1/query），否则经查询代理问那台电脑（POST /v1/upstreams/{aid}/query，至多约 20 秒）。
+   */
+  query<S extends z.ZodType>(
+    computer: string | null,
+    body: Readonly<Record<string, unknown>>,
+    schema: S,
+  ): Promise<z.output<S>>;
   /** GET /v1/upstreams/tasks 或 /v1/upstreams/{aid}/tasks：镜像中的任务，新的在前。 */
   upstreamTasks(query: {
     computer?: string;
@@ -208,6 +227,8 @@ export interface ANetInboxClient {
   upstreamTask(aid: string, id: string, refresh: boolean): Promise<WireMirrorDetail>;
   /** POST /v1/upstreams/{aid}/tasks/{id}/message */
   upstreamTaskMessage(aid: string, id: string, body: { text: string }): Promise<{ id: string }>;
+  /** POST /v1/upstreams/{aid}/tasks/{id}/message 带 resume: true（合同 1.2）：继续那台电脑上的会话。 */
+  resumeUpstreamTask(aid: string, id: string, body: { text: string }): Promise<{ id: string }>;
   /** POST /v1/upstreams/{aid}/tasks/{id}/cancel */
   cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
   /** POST /v1/upstreams/{aid}/tasks：新任务。 */
@@ -413,6 +434,15 @@ export function createANetInboxClient(options: {
       call("GET", `/v1/tasks/${encodeURIComponent(id)}`, undefined, wireTaskDetailSchema),
     taskMessage: (id, body) =>
       call("POST", `/v1/tasks/${encodeURIComponent(id)}/message`, body, wireTaskMessageSchema),
+    resumeTask: (id, body) =>
+      call(
+        "POST",
+        `/v1/tasks/${encodeURIComponent(id)}/message`,
+        { text: body.text, resume: true },
+        wireResumeSentSchema,
+        // Inbox 至多等新一轮的 UserPromptSubmit 10 秒再应答。
+        { timeoutMs: remoteTimeoutMs },
+      ),
     cancelTask: async (id) => {
       await call("POST", `/v1/tasks/${encodeURIComponent(id)}/cancel`, {}, wireOkSchema);
     },
@@ -457,9 +487,19 @@ export function createANetInboxClient(options: {
       await call("POST", "/v1/upstreams/remove", body, wireOkSchema);
     },
     helloUpstream: (aid) =>
-      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/hello`, {}, wireHelloSchema, {
-        timeoutMs: remoteTimeoutMs,
-      }),
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/hello`,
+        { contract: ANET_ONE_INBOX_CONTRACT, features: ANET_ONE_INBOX_FEATURES },
+        wireHelloSchema,
+        { timeoutMs: remoteTimeoutMs },
+      ),
+    query: (computer, body, schema) =>
+      computer === null
+        ? call("POST", "/v1/query", body, schema)
+        : call("POST", `/v1/upstreams/${encodeURIComponent(computer)}/query`, body, schema, {
+            timeoutMs: remoteTimeoutMs,
+          }),
     upstreamTasks: async (query) => {
       const params = new URLSearchParams({ state: query.state });
       if (query.limit !== undefined) params.set("limit", String(Math.trunc(query.limit)));
@@ -492,6 +532,13 @@ export function createANetInboxClient(options: {
         "POST",
         `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/message`,
         body,
+        wireSentUpstreamSchema,
+      ),
+    resumeUpstreamTask: (aid, id, body) =>
+      call(
+        "POST",
+        `/v1/upstreams/${encodeURIComponent(aid)}/tasks/${encodeURIComponent(id)}/message`,
+        { text: body.text, resume: true },
         wireSentUpstreamSchema,
       ),
     cancelUpstreamTask: (aid, id) =>

@@ -80,8 +80,10 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. Tampilkan teks pemasangan di komputer lain",
   "anetLink.computers.addDialog.pair.text":
     "Membuka jendela pemasangan selama tiga menit dan mencetak teks pemasangan; dengan --minutes 10 jendela tetap terbuka sepuluh menit.",
-  "anetLink.computers.addDialog.paste.title": "3. Tempel teks pemasangan",
   "anetLink.computers.addDialog.paste.label": "Teks pemasangan",
+  "anetLink.computers.addDialog.paste.hint":
+    "Ditampilkan oleh anet-inbox pair di komputer lain; berlaku selama jendela pemasangan terbuka.",
+  "anetLink.computers.addDialog.setup.toggle": "Siapkan komputer lain",
   "anetLink.computers.addDialog.problem.format": "Ini bukan teks pemasangan ANet Inbox.",
   "anetLink.computers.addDialog.problem.expired":
     "Jendela pemasangan telah ditutup. Jalankan anet-inbox pair lagi di komputer lain.",

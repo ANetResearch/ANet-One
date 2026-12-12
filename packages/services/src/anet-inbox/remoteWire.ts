@@ -53,6 +53,11 @@ export const wireMirrorTaskSchema = z.object({
   inbox_name: optionalText,
   peer: z.boolean().optional(),
   waiting: z.array(z.string()).nullish(),
+  // 合同 1.2：那台电脑的任务对象中的会话键、轮次、提示与提示的来源（镜像保存时给出）。
+  session: z.string().nullish(),
+  turn: z.number().int().nullish(),
+  prompt: z.string().nullish(),
+  origin: z.string().nullish(),
 });
 export type WireMirrorTask = z.output<typeof wireMirrorTaskSchema>;
 

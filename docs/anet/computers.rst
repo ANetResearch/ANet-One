@@ -36,7 +36,10 @@ Adding one of the owner's computers
 ===================================
 
 *Add a computer* in the Computers tab, with *My computer* selected, shows the
-three steps.
+*Pairing text* field first. The text is pasted there; *Join* is available
+once the text has been read. The section *Prepare the other computer*,
+collapsed by default, holds the two steps that produce the text on a
+computer that is not yet set up.
 
 1. **Install ANet Inbox on the other computer.** On a computer with ANet One,
    ANet Inbox is installed from the Components section of the ANet page. On a
@@ -46,8 +49,8 @@ three steps.
 
    .. code-block:: sh
 
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/install.sh
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/SHA256SUMS
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/install.sh
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/SHA256SUMS
       sha256sum --check --ignore-missing SHA256SUMS
       less install.sh
       sh install.sh
@@ -72,13 +75,14 @@ three steps.
    pairing text, which begins with ``anet-inbox:1;``. With ``--minutes 10``
    the window stays open for ten minutes.
 
-3. **Paste the pairing text.** ANet One reads the text before anything is
-   sent: a text in another format, a text whose pairing window has closed,
-   and this computer's own text are named as such. Otherwise the other
-   computer's name and AID are shown with the time left in its pairing
-   window, to be compared with what the other computer printed. *Join* sends
-   the text to ANet Inbox, which contacts the other computer and waits for it
-   at most 20 seconds.
+**Pasting the pairing text.** ANet One reads the text before anything is
+sent: a text in another format, a text whose pairing window has closed, and
+this computer's own text are named as such. Otherwise the other computer's
+name and AID are shown with the time left in its pairing window, to be
+compared with what the other computer printed. *Join* sends the text to ANet
+Inbox, which contacts the other computer and waits for it at most 20 seconds.
+A pairing window closes once one device has paired; each further device
+needs a new text.
 
 The pairing code in the text is never shown and never leaves it.
 
@@ -148,6 +152,14 @@ from* the computer repeats the reading. The detail shows:
 * what this computer sent, with its delivery: queued, delivered, refused with
   the reason, or not delivered;
 * a message box and *Cancel task*, after a confirmation.
+
+Claude Code sessions of the owner's other computers are grouped and opened as
+on this computer (:doc:`tasks`, "Claude Code sessions"). Every reading goes to
+that computer through ANet Inbox, which waits for it at most 20 seconds; a
+computer that does not answer is shown as not reachable since the last
+successful reading, with the sessions read then. *Continue on <computer>* is
+queued like a message, and the new turn appears once that computer starts it.
+Sessions of another person's computer are not read.
 
 *New task* gives a joined computer a new task: the computer, a thread and the
 text. An empty thread uses the default thread of that computer; otherwise the

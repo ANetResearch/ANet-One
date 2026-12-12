@@ -1,5 +1,5 @@
 import type { ANetInboxMessage } from "./contract.js";
-import { mapAskMessage, mapMessageBody, mapTaskProgress } from "./inboxMapping.js";
+import { mapAskMessage, mapMessageBody, mapTaskProgress, sessionFieldsOf } from "./inboxMapping.js";
 import type {
   ANetInboxComputer,
   ANetInboxComputerCheck,
@@ -93,6 +93,7 @@ export function mapRemoteTask(
     waiting: task.waiting ?? [],
     held: 0,
     session: null,
+    ...sessionFieldsOf(task),
     computer,
     host: textOrNull(task.host),
   };

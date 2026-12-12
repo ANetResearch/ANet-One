@@ -1,6 +1,7 @@
 import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-CN.js";
 import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { anetLinkRemoteMessagesZhCN } from "@/anet-link/messages/remote/zh-CN.js";
+import { anetLinkSessionsMessagesZhCN } from "@/anet-link/messages/sessions/zh-CN.js";
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
 import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
 import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
@@ -7866,6 +7867,7 @@ const zhCN: Record<string, string> = {
   ...anetServicesMessagesZhCN,
   ...anetLinkTasksMessagesZhCN,
   ...anetLinkRemoteMessagesZhCN,
+  ...anetLinkSessionsMessagesZhCN,
   ...anetAgentConnectionsMessagesZhCN,
   ...securityControlMessagesZhCN,
   ...developerMessagesZhCN,

@@ -9,8 +9,9 @@ task, and the owner decides through a routing policy which devices learn of
 it. This page describes how ANet One takes part in that arrangement:
 
 * ANet One's own sessions become tasks of ANet Inbox (`Sessions as tasks`_);
-* the ANet page shows the tasks of every agent, answers their requests and
-  edits the routing policy (`The Tasks section`_, `Answering requests`_,
+* the ANet page shows the tasks of every agent, groups the turns of Claude
+  Code sessions, answers their requests and edits the routing policy
+  (`The Tasks section`_, `Claude Code sessions`_, `Answering requests`_,
   `The Routing tab`_);
 * the Components section connects Claude Code to ANet Inbox
   (`Agent connections`_);
@@ -123,6 +124,73 @@ Opening a task shows:
 The tasks of other computers that this computer has joined are listed in the
 same section, with a filter by computer; :doc:`computers` describes them.
 
+Claude Code sessions
+====================
+
+With an ANet Inbox that implements contract 1.2, every turn of a Claude Code
+session is a task of one *session*, and the Tasks section groups the turns of
+each session into one row. ANet One reads the sessions of this computer every
+five seconds and those of each of the owner's other computers every 30
+seconds, and again when ANet Inbox signals a change, while the page is open.
+Sessions of the last seven days are listed, including turns too short to have
+alerted a device. Tasks of other applications, and every task of an ANet Inbox
+without sessions, are listed as before.
+
+A session row states:
+
+* the title: the first line of the first prompt the owner typed;
+* the computer and the directory the session works in;
+* the status: *Working*, *Waiting for you*, *Idle* (the last turn has ended
+  and the session is still open), *Ended*, or *<computer> not reachable since
+  <time>* when the computer did not answer the last reading;
+* the tool now running while the session works (for example ``Bash: go test
+  ./...``), otherwise a preview of the last reply;
+* the time of the last change.
+
+Opening a session shows two views.
+
+Turns
+    Each turn, newest first: its number, its status, the owner's prompt (or
+    the title of a turn that the agent's environment started, such as a
+    finished background task), its milestones, the tool now running and its
+    result. Open requests of the turn appear with their answer forms.
+    *Details* opens the turn as a task, with its whole conversation and
+    *Cancel task*. *Show earlier turns* reads older turns.
+
+Conversation
+    The compact transcript: the owner's prompts, Claude's replies, one line
+    per tool call with its status, and short notes for events such as a
+    finished background task. Expanding a tool line reads its input, or for
+    edits the change as a diff, and its output where ANet Inbox shares it.
+    Work of subagents is folded under the line of the task that started it.
+    The view reads the newest entries when it is opened, earlier entries when
+    the owner scrolls to the top, and new entries every three seconds (six for
+    another computer) while the session works and the window is visible.
+    Nothing is read in the background.
+
+ANet Inbox reads the transcript from Claude Code's own transcript file at the
+time of the request, masks it with its redaction rules and keeps no copy. The
+switch ``transcripts`` is off by default; while it is off, the view states so
+in one line, with the command that turns it on, to be run on the computer of
+the session::
+
+    anet-inbox policy set transcripts compact
+
+Tool output is shared only while the switch ``transcripts_tool_output`` is
+also on. ANet One keeps what it has read in memory while the page is open and
+never writes it to disk; when a computer cannot be reached, the view shows
+what was read before, with its time.
+
+The message box of a session sends a message to the running turn while the
+session works or waits. When the last turn has ended, a message waits for the
+session's next turn at the terminal. If the session's computer allows it (the
+switch ``resume`` of its ANet Inbox, off by default) and no terminal holds the
+session, the box offers *Continue on <computer>* instead: ANet Inbox then runs
+the next turn of the same session in the background with the owner's prompt,
+and the turn's requests reach the owner's devices like any other. ANet Inbox
+refuses when the switch is off, when a terminal still holds the session, or
+when it no longer knows the session; the reason is stated in one line.
+
 Answering requests
 ==================
 
@@ -137,7 +205,11 @@ task's detail.
      - Answer
    * - Approval or confirmation
      - One button per option. *Allow for this task* appears where the
-       request offers it, below high risk, on the computer only.
+       request offers it, below high risk, on the computer only. *Allow for
+       this session* appears where the request of a Claude Code session
+       offers it, at medium risk at most, on the computer only: ANet Inbox
+       then allows the same tool, or for a shell command the same command,
+       for the rest of that session without asking.
    * - Question
      - One option, free text, or both, as the request allows.
    * - Multiple choice
@@ -278,7 +350,10 @@ these limits.
    * - Read tasks, send messages, cancel tasks
      - Allowed.
    * - Answer a request below high risk
-     - Allowed, once; *Allow for this task* is not offered.
+     - Allowed, once; *Allow for this task* and *Allow for this session* are
+       not offered.
+   * - Read sessions and their transcripts, continue a session
+     - Allowed.
    * - Answer a high-risk request
      - Deny only, unless *Phone approval of high-risk requests* is turned
        off in Settings > Security and control (:doc:`control`).

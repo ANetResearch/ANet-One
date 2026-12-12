@@ -279,6 +279,11 @@ export const wireTaskInfoSchema = z.object({
   result: optionalText,
   waiting: z.array(z.string()).nullish(),
   held: z.number().int().optional(),
+  // 合同 1.2（接收方声明 session）：会话键、轮次、遮盖后的提示与提示的来源。
+  session: z.string().nullish(),
+  turn: z.number().int().nullish(),
+  prompt: z.string().nullish(),
+  origin: z.string().nullish(),
 });
 export type WireTaskInfo = z.output<typeof wireTaskInfoSchema>;
 

@@ -51,6 +51,17 @@ export interface ANetInboxTask {
   readonly held: number;
   /** 本机 ANet One 会话的任务：所属会话；其他任务为 null。 */
   readonly session: ANetInboxSessionRef | null;
+  /**
+   * 合同 1.2：所属 Agent 会话（Claude Code 等）的不透明键（s-…），界面据此把各轮归入会话；没有会话的
+   * 应用与较早的 Inbox 为 null 或缺省。与 session（本机 ANet One 会话）无关。
+   */
+  readonly sessionKey?: string | null;
+  /** 合同 1.2：本轮在会话中的轮次，从 1 起。 */
+  readonly turn?: number | null;
+  /** 合同 1.2：本轮的提示（按 redact 规则遮盖，至多 1000 字节）；策略 prompts 关闭时没有。 */
+  readonly prompt?: string | null;
+  /** 合同 1.2：owner（本人输入）或 system（运行环境注入）。 */
+  readonly origin?: "owner" | "system" | null;
 }
 
 /** 本人发给任务的一条消息（来自任一设备或本机）。 */

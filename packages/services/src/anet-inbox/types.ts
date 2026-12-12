@@ -101,7 +101,7 @@ export interface ANetInboxAsk {
   readonly detail: string | null;
   readonly preview: string | null;
   readonly verdict: ANetInboxVerdict | null;
-  /** 允许时可取的范围（once、task、timed）；未给出时只有 once。 */
+  /** 允许时可取的范围（once、task、timed，合同 1.2 起还有 session）；未给出时只有 once。 */
   readonly scopes: readonly string[];
   /**
    * 合同 1.1 的表单：confirm、plan、question、multi、questions、elicitation；1.0 的请求为 null，
@@ -179,8 +179,11 @@ export interface ANetInboxAnswerRequest {
   readonly values?: readonly (readonly string[])[];
   /** 自由文本（question、multi、elicitation），不超过请求的 free 字节。 */
   readonly text?: string;
-  /** 允许的范围：once（缺省）或 task（本任务中同类操作）。 */
-  readonly scope?: "once" | "task";
+  /**
+   * 允许的范围：once（缺省）、task（本任务中同类操作）或 session（合同 1.2：本会话中同一工具，Bash 为同一
+   * 命令；风险至多为中）。
+   */
+  readonly scope?: "once" | "task" | "session";
   /**
    * 回答的表面：panel（本机窗口，缺省）或 remote-control（手机远控）。手机远控的受限实例
    * 总是自行设定，不采用调用方给出的值。
