@@ -1,5 +1,6 @@
 import { anetAgentConnectionsMessagesRuRU } from "@/anet-components/messages/ru-RU.js";
 import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
+import { anetLinkRemoteMessagesRuRU } from "@/anet-link/messages/remote/ru-RU.js";
 import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
 import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
 import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
@@ -7874,6 +7875,7 @@ const ruRU: Record<string, string> = {
     "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
   ...anetServicesMessagesRuRU,
   ...anetLinkTasksMessagesRuRU,
+  ...anetLinkRemoteMessagesRuRU,
   ...anetAgentConnectionsMessagesRuRU,
   ...securityControlMessagesRuRU,
   ...developerMessagesRuRU,

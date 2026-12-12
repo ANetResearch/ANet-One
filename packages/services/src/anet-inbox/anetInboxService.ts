@@ -41,15 +41,22 @@ import {
 } from "./inboxMapping.js";
 import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
 import type { WirePanel, WirePanelItem } from "./inboxWire.js";
+import { createComputerOperations } from "./remoteOperations.js";
 import { delayUnlessAborted } from "./routerSupport.js";
+import {
+  checkId,
+  checkText,
+  invalidRequest,
+  isUnsupported,
+  MAX_ID_LENGTH,
+  MAX_INBOX_LENGTH,
+  utf8Length,
+} from "./serviceSupport.js";
 
 /** 面板附带的本机最近消息条数（Inbox 上限 200）。 */
 export const ANET_INBOX_PANEL_MESSAGE_LIMIT = 100;
-/** 与 Inbox 的 contract.MaxTextRunes、MaxOptions 一致。 */
-const MAX_TEXT_CHARACTERS = 4000;
+/** 与 Inbox 的 contract.MaxOptions 一致。 */
 const MAX_CHOICE = 7;
-const MAX_ID_LENGTH = 64;
-const MAX_INBOX_LENGTH = 128;
 /** contract.MaxFree、MaxQuestions、MaxOptions：回答中自由文本与每题取值的上限。 */
 const MAX_FREE_BYTES = 2000;
 const MAX_QUESTIONS = 4;
@@ -92,30 +99,6 @@ async function defaultSocketExists(socketPath: string): Promise<boolean> {
     // 目录不可读等其他错误交给连接去报告具体原因，不当作未安装。
     return !(code === "ENOENT" || code === "ENOTDIR");
   }
-}
-
-function invalidRequest(field: string): Error {
-  return Object.assign(new Error(`anet-inbox.invalid-request: ${field}`), {
-    code: "anet-inbox.invalid-request",
-  });
-}
-
-function checkId(value: unknown, field: string, maxLength: number, allowEmpty: boolean): string {
-  if (typeof value !== "string" || value.length > maxLength || (!allowEmpty && value === "")) {
-    throw invalidRequest(field);
-  }
-  return value;
-}
-
-function checkText(value: unknown): string {
-  if (typeof value !== "string") throw invalidRequest("text");
-  const text = value.trim();
-  if (text === "" || [...text].length > MAX_TEXT_CHARACTERS) throw invalidRequest("text");
-  return text;
-}
-
-function utf8Length(value: string): number {
-  return Buffer.byteLength(value, "utf8");
 }
 
 function checkChoice(value: unknown, field: string): number {
@@ -207,13 +190,6 @@ function checkRoutingChange(change: unknown): ANetInboxRoutingChange {
     }
   }
   return value;
-}
-
-/** Inbox 不认识这个请求：0.1.0 没有任务与路由的本机接口。 */
-function isUnsupported(error: unknown): boolean {
-  return (
-    error instanceof ANetInboxApiError && (error.httpStatus === 404 || error.httpStatus === 405)
-  );
 }
 
 function refusalReasonOf(error: ANetInboxApiError): string {
@@ -620,6 +596,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
         ),
       }));
     },
+    ...createComputerOperations(withInbox),
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
     onDidRequestAttention: attention.event,

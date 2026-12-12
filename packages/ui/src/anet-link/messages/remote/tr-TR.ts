@@ -1,0 +1,111 @@
+/** Turkish copy of the ANet page's other computers. Keys match en-US.ts. */
+export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
+  "anetLink.section.computers": "Bilgisayarlar",
+
+  "anetLink.computers.title": "Diğer bilgisayarlar",
+  "anetLink.computers.description":
+    "Bu bilgisayarın ANet Inbox'ına katıldığı bilgisayarlar. Ajanlarının görevleri Görevler bölümünde, istekleri Bekleyen onaylar bölümünde görünür; her bilgisayarın ANet Inbox'ı kendi isteklerine karar verir.",
+  "anetLink.computers.loading": "Diğer bilgisayarlar yükleniyor",
+  "anetLink.computers.offline": "ANet Inbox kullanılamıyor. Diğer bilgisayarlar okunamıyor.",
+  "anetLink.computers.unsupported":
+    "Diğer bilgisayarlar için ANet Inbox 0.3.0 veya sonrası gerekir. Yüklü sürüm bu özelliği sunmuyor.",
+  "anetLink.computers.empty": "Bu bilgisayar başka bir bilgisayara katılmadı.",
+  "anetLink.computers.readOnly":
+    "Bilgisayarlar bilgisayarın kendisinde eklenir, denetlenir ve kaldırılır. Liste bilgi amacıyla gösterilir.",
+  "anetLink.computers.add": "Bilgisayar ekle",
+  "anetLink.computers.kind.own": "Bilgisayarım",
+  "anetLink.computers.kind.peer": "Başka bir kişinin bilgisayarı",
+  "anetLink.computers.openTasks": "Açık görevler: {count}",
+  "anetLink.computers.waiting": "Karar bekleyenler: {count}",
+  "anetLink.computers.joinedAt": "Katılma: {time}",
+  "anetLink.computers.ownAid": "Bu bilgisayarın AID'si",
+  "anetLink.computers.copyAid": "AID'yi kopyala",
+  "anetLink.computers.aidCopied": "AID kopyalandı",
+  "anetLink.computers.copyCommands": "Komutları kopyala",
+  "anetLink.computers.commandsCopied": "Komutlar kopyalandı",
+  "anetLink.computers.check": "Denetle",
+  "anetLink.computers.checkHint":
+    "Bilgisayara bağlanır ve bu bilgisayarı ona sözleşme 1.1 bilgisayarı olarak bildirir.",
+  "anetLink.computers.checking": "Bilgisayara bağlanılıyor. Bu işlem 20 saniye kadar sürebilir.",
+  "anetLink.computers.checked": "Erişilebilir: ANet Inbox {version}, sözleşme {contract}.",
+  "anetLink.computers.registered": "Bu bilgisayar orada sözleşme {contract} ile kayıtlı.",
+  "anetLink.computers.unknownValue": "belirtilmemiş",
+  "anetLink.computers.refresh": "Görevleri yenile",
+  "anetLink.computers.refreshing":
+    "Bilgisayarın görevleri okunuyor. Bu işlem 20 saniye kadar sürebilir.",
+  "anetLink.computers.refreshed": "Okunan görevler: {count}.",
+  "anetLink.computers.remove": "Kaldır",
+  "anetLink.computers.removeConfirm.title": "{name} kaldırılsın mı?",
+  "anetLink.computers.removeConfirm.description":
+    "Bu bilgisayar {name} cihaz grubundan ayrılır. {name} görevlerinin ve konuşmalarının buradaki kopyası silinir, henüz teslim edilmemiş yanıtlar ve iletiler geri çekilir. {name}, orada da kaldırılana kadar bu bilgisayarı grubunda tutar.",
+  "anetLink.computers.removeConfirm.keep": "Tut",
+  "anetLink.computers.removeConfirm.action": "Bilgisayarı kaldır",
+  "anetLink.computers.removed": "{name} kaldırıldı.",
+  "anetLink.computers.actionFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
+
+  "anetLink.computers.refusal.bad_pair":
+    "ANet Inbox eşleştirme metnini kabul etmedi. Metin hatalı biçimde ya da bu bilgisayara ait.",
+  "anetLink.computers.refusal.bad_aid":
+    "ANet Inbox AID'yi kabul etmedi. AID hatalı biçimde ya da bu bilgisayara ait.",
+  "anetLink.computers.refusal.no_window":
+    "Eşleştirme penceresi kapandı. Diğer bilgisayarda anet-inbox pair komutunu yeniden çalıştırın.",
+  "anetLink.computers.refusal.node_unavailable": "Bu bilgisayardaki anet düğümü çalışmıyor.",
+  "anetLink.computers.refusal.node_refused":
+    "Bu bilgisayardaki anet düğümü diğer bilgisayarı kabul etmedi.",
+  "anetLink.computers.refusal.timeout":
+    "Diğer bilgisayar 20 saniye içinde yanıt vermedi. anet düğümünün ve ANet Inbox'ının çalıştığını denetleyin.",
+  "anetLink.computers.refusal.unreachable":
+    "Diğer bilgisayara ulaşılamıyor. anet düğümünün ve ANet Inbox'ının çalıştığını denetleyin.",
+  "anetLink.computers.refusal.refused":
+    "Diğer bilgisayar reddetti. Eşleştirme metni yalnızca eşleştirme penceresi açıkken kabul edilir.",
+  "anetLink.computers.refusal.unknown_request": "Bu bilgisayar artık o bilgisayara ait değil.",
+  "anetLink.computers.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
+  "anetLink.computers.refusal.remote_read_only": "Bu, bilgisayarın kendisinde değiştirilebilir.",
+  "anetLink.computers.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
+
+  "anetLink.computers.addDialog.description":
+    "Bu bilgisayar başka bir bilgisayarın ANet Inbox'ına katılır ve ardından onun ajanlarının görevlerini ve isteklerini gösterir.",
+  "anetLink.computers.addDialog.own": "Bilgisayarım",
+  "anetLink.computers.addDialog.peer": "Başka bir kişinin bilgisayarı",
+  "anetLink.computers.addDialog.install.title": "1. Diğer bilgisayara ANet Inbox kurun",
+  "anetLink.computers.addDialog.install.text":
+    "ANet One bulunmayan bir Linux bilgisayarda bu komutlar kurulum betiğini ve sürümün sağlama toplamı dosyasını indirir, betiği sağlama toplamlarıyla denetler, okunmak üzere gösterir ve çalıştırır. Yalnızca denetim OK bildirdiğinde devam edin. Betik indirdiği programı aynı şekilde doğrular ve bir şey kurmadan önce onay ister. Bilgisayarda başlatılmış ve çalışan, 0.3.9 veya sonraki sürümde bir anet düğümü gerekir.",
+  "anetLink.computers.addDialog.install.setup":
+    "Ardından ANet Inbox'ı düğümde bildirin ve oturum açılışında başlatın:",
+  "anetLink.computers.addDialog.install.withANetOne":
+    "ANet One bulunan bir bilgisayarda ANet Inbox, ANet sayfasının Bileşenler bölümünden kurulur.",
+  "anetLink.computers.addDialog.pair.title": "2. Eşleştirme metnini diğer bilgisayarda gösterin",
+  "anetLink.computers.addDialog.pair.text":
+    "Komut üç dakikalık bir eşleştirme penceresi açar ve eşleştirme metnini yazdırır. --minutes 10 ile pencere on dakika açık kalır.",
+  "anetLink.computers.addDialog.paste.title": "3. Eşleştirme metnini yapıştırın",
+  "anetLink.computers.addDialog.paste.label": "Eşleştirme metni",
+  "anetLink.computers.addDialog.problem.format": "Bu bir ANet Inbox eşleştirme metni değil.",
+  "anetLink.computers.addDialog.problem.expired":
+    "Eşleştirme penceresi kapandı. Diğer bilgisayarda anet-inbox pair komutunu yeniden çalıştırın.",
+  "anetLink.computers.addDialog.problem.own": "Bu, bu bilgisayarın eşleştirme metni.",
+  "anetLink.computers.addDialog.confirm.title": "Katılınacak bilgisayar",
+  "anetLink.computers.addDialog.confirm.name": "Ad",
+  "anetLink.computers.addDialog.confirm.aid": "AID",
+  "anetLink.computers.addDialog.confirm.unnamed": "Ad belirtilmemiş",
+  "anetLink.computers.addDialog.confirm.remaining": "Eşleştirme penceresi kapanışı: {time}.",
+  "anetLink.computers.addDialog.confirm.compare":
+    "Katılmadan önce adı ve AID'yi diğer bilgisayarda gösterilenlerle karşılaştırın.",
+  "anetLink.computers.addDialog.confirm.already":
+    "Bu bilgisayar zaten {name} grubuna ait. Yeniden katılmak üyeliği yeniler.",
+  "anetLink.computers.addDialog.join": "Katıl",
+  "anetLink.computers.addDialog.joining": "Katılınıyor",
+  "anetLink.computers.joined": "Bu bilgisayar {name} grubuna katıldı.",
+  "anetLink.computers.addDialog.peer.text":
+    "Başka bir kişi, bir ortak çalışan yetkisiyle bu bilgisayarın kendi bilgisayarındaki seçili konuların ajanlarıyla çalışmasına izin verebilir. Bu bilgisayarın AID'sini o kişiye iletin. Yetki verildikten sonra onun bilgisayarının AID'sini ve bir ad girin.",
+  "anetLink.computers.addDialog.peer.aid": "Diğer bilgisayarın AID'si",
+  "anetLink.computers.addDialog.peer.aidInvalid": "AID 59 karakterdir ve bafy ile başlar.",
+  "anetLink.computers.addDialog.peer.aidOwn": "Bu, bu bilgisayarın AID'si.",
+  "anetLink.computers.addDialog.peer.aidAlready":
+    "Bu bilgisayar {name} kaydını bu AID ile zaten listeliyor.",
+  "anetLink.computers.addDialog.peer.name": "Ad",
+  "anetLink.computers.addDialog.peer.nameInvalid": "Ad 1 ile 32 bayt arasındadır.",
+  "anetLink.computers.addDialog.peer.limits":
+    "Başka bir kişinin bilgisayarından gelen isteklere burada yalnızca düşük riskli olduklarında ve yalnızca bir kez izin verilebilir. Bu bilgisayarın neyi görebileceğine ve yapabileceğine o kişinin ANet Inbox'ı karar verir.",
+  "anetLink.computers.addDialog.peer.add": "Bilgisayarı ekle",
+  "anetLink.computers.addDialog.peer.added": "{name} eklendi.",
+};

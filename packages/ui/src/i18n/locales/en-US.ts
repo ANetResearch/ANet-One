@@ -1,5 +1,6 @@
 import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-US.js";
 import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
+import { anetLinkRemoteMessagesEnUS } from "@/anet-link/messages/remote/en-US.js";
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
 import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 import { developerMessagesEnUS } from "@/settings/developer/messages/en-US.js";
@@ -8294,6 +8295,7 @@ const enUS: Record<string, string> = {
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...anetServicesMessagesEnUS,
   ...anetLinkTasksMessagesEnUS,
+  ...anetLinkRemoteMessagesEnUS,
   ...anetAgentConnectionsMessagesEnUS,
   ...securityControlMessagesEnUS,
   ...developerMessagesEnUS,

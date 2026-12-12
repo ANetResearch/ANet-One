@@ -3,11 +3,22 @@ export {
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
   ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
   ANET_ROUTING_CLASSES,
+  cleanInboxName,
+  clipUtf8,
   IANetInboxService,
   inboxSupportsTasks,
+  isComputerNameValid,
+  isInboxAid,
+  readInboxJoinText,
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
 export type {
+  ANetInboxComputer,
+  ANetInboxComputerActionResult,
+  ANetInboxComputerCheck,
+  ANetInboxComputerRef,
+  ANetInboxJoinText,
+  ANetInboxJoinTextProblem,
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxAsk,

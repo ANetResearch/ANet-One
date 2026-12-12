@@ -1,0 +1,113 @@
+/**
+ * English copy (source language) of the ANet page's other computers (specs/anet-inbox-link.md,
+ * "Other computers"). The keys of every locale file must match these.
+ */
+export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
+  "anetLink.section.computers": "Computers",
+
+  "anetLink.computers.title": "Other computers",
+  "anetLink.computers.description":
+    "Computers whose ANet Inbox this computer has joined. Their agents' tasks appear in the Tasks section and their requests in Pending approvals; the ANet Inbox of each computer decides its own requests.",
+  "anetLink.computers.loading": "Loading the other computers",
+  "anetLink.computers.offline": "ANet Inbox is not available. The other computers cannot be read.",
+  "anetLink.computers.unsupported":
+    "Other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
+  "anetLink.computers.empty": "This computer has not joined another computer.",
+  "anetLink.computers.readOnly":
+    "Computers are added, checked and removed on the computer itself. The list is shown for reference.",
+  "anetLink.computers.add": "Add a computer",
+  "anetLink.computers.kind.own": "My computer",
+  "anetLink.computers.kind.peer": "Another person's computer",
+  "anetLink.computers.openTasks": "Open tasks: {count}",
+  "anetLink.computers.waiting": "Waiting for a decision: {count}",
+  "anetLink.computers.joinedAt": "Joined {time}",
+  "anetLink.computers.ownAid": "AID of this computer",
+  "anetLink.computers.copyAid": "Copy AID",
+  "anetLink.computers.aidCopied": "AID copied",
+  "anetLink.computers.copyCommands": "Copy commands",
+  "anetLink.computers.commandsCopied": "Commands copied",
+  "anetLink.computers.check": "Check",
+  "anetLink.computers.checkHint":
+    "Contacts the computer and declares this computer to it as a computer of contract 1.1.",
+  "anetLink.computers.checking": "Contacting the computer. This can take up to 20 seconds.",
+  "anetLink.computers.checked": "Reachable: ANet Inbox {version}, contract {contract}.",
+  "anetLink.computers.registered": "This computer is registered there with contract {contract}.",
+  "anetLink.computers.unknownValue": "not stated",
+  "anetLink.computers.refresh": "Refresh tasks",
+  "anetLink.computers.refreshing": "Reading the computer's tasks. This can take up to 20 seconds.",
+  "anetLink.computers.refreshed": "Tasks read: {count}.",
+  "anetLink.computers.remove": "Remove",
+  "anetLink.computers.removeConfirm.title": "Remove {name}?",
+  "anetLink.computers.removeConfirm.description":
+    "This computer leaves the device group of {name}. Its copy of the tasks and conversations of {name} is deleted, and answers and messages not yet delivered are withdrawn. {name} keeps this computer in its group until it is removed there as well.",
+  "anetLink.computers.removeConfirm.keep": "Keep",
+  "anetLink.computers.removeConfirm.action": "Remove computer",
+  "anetLink.computers.removed": "{name} is removed.",
+  "anetLink.computers.actionFailed": "The action could not be completed. Try again.",
+
+  "anetLink.computers.refusal.bad_pair":
+    "ANet Inbox did not accept the pairing text. It is malformed or belongs to this computer.",
+  "anetLink.computers.refusal.bad_aid":
+    "ANet Inbox did not accept the AID. It is malformed or belongs to this computer.",
+  "anetLink.computers.refusal.no_window":
+    "The pairing window has closed. Run anet-inbox pair on the other computer again.",
+  "anetLink.computers.refusal.node_unavailable": "The anet node on this computer is not running.",
+  "anetLink.computers.refusal.node_refused":
+    "The anet node on this computer did not accept the other computer.",
+  "anetLink.computers.refusal.timeout":
+    "The other computer did not answer within 20 seconds. Check that its anet node and ANet Inbox are running.",
+  "anetLink.computers.refusal.unreachable":
+    "The other computer cannot be reached. Check that its anet node and ANet Inbox are running.",
+  "anetLink.computers.refusal.refused":
+    "The other computer refused. A pairing text is accepted only while its pairing window is open.",
+  "anetLink.computers.refusal.unknown_request": "This computer no longer belongs to that computer.",
+  "anetLink.computers.refusal.unsupported": "The installed ANet Inbox does not offer this.",
+  "anetLink.computers.refusal.remote_read_only": "This can be changed on the computer itself.",
+  "anetLink.computers.refusal.other": "ANet Inbox refused the request ({reason}).",
+
+  "anetLink.computers.addDialog.description":
+    "This computer joins the ANet Inbox of another computer and then shows the tasks and requests of its agents.",
+  "anetLink.computers.addDialog.own": "My computer",
+  "anetLink.computers.addDialog.peer": "Another person's computer",
+  "anetLink.computers.addDialog.install.title": "1. Install ANet Inbox on the other computer",
+  "anetLink.computers.addDialog.install.text":
+    "On a Linux computer without ANet One, these commands download the installation script and the checksum file of the release, check the script against the checksums, show it for reading and run it. Continue only when the check reports OK. The script verifies the program it downloads in the same way and asks before it installs anything. The computer needs an anet node, version 0.3.9 or later, that is initialised and running.",
+  "anetLink.computers.addDialog.install.setup":
+    "Then declare ANet Inbox on the node and start it at login:",
+  "anetLink.computers.addDialog.install.withANetOne":
+    "On a computer with ANet One, ANet Inbox is installed from the Components section of the ANet page.",
+  "anetLink.computers.addDialog.pair.title": "2. Show the pairing text on the other computer",
+  "anetLink.computers.addDialog.pair.text":
+    "The command opens a pairing window for three minutes and prints the pairing text. With --minutes 10 the window stays open for ten minutes.",
+  "anetLink.computers.addDialog.paste.title": "3. Paste the pairing text",
+  "anetLink.computers.addDialog.paste.label": "Pairing text",
+  "anetLink.computers.addDialog.problem.format": "This is not an ANet Inbox pairing text.",
+  "anetLink.computers.addDialog.problem.expired":
+    "The pairing window has closed. Run anet-inbox pair on the other computer again.",
+  "anetLink.computers.addDialog.problem.own": "This is the pairing text of this computer.",
+  "anetLink.computers.addDialog.confirm.title": "Computer to join",
+  "anetLink.computers.addDialog.confirm.name": "Name",
+  "anetLink.computers.addDialog.confirm.aid": "AID",
+  "anetLink.computers.addDialog.confirm.unnamed": "No name given",
+  "anetLink.computers.addDialog.confirm.remaining": "The pairing window closes {time}.",
+  "anetLink.computers.addDialog.confirm.compare":
+    "Compare the name and the AID with those shown on the other computer before joining.",
+  "anetLink.computers.addDialog.confirm.already":
+    "This computer already belongs to {name}. Joining again renews the membership.",
+  "anetLink.computers.addDialog.join": "Join",
+  "anetLink.computers.addDialog.joining": "Joining",
+  "anetLink.computers.joined": "This computer joined {name}.",
+  "anetLink.computers.addDialog.peer.text":
+    "Another person can let this computer work with the agents of chosen threads on their computer through a collaborator grant. Give that person the AID of this computer. Once the grant is made, enter the AID of their computer and a name for it.",
+  "anetLink.computers.addDialog.peer.aid": "AID of the other computer",
+  "anetLink.computers.addDialog.peer.aidInvalid": "An AID has 59 characters and starts with bafy.",
+  "anetLink.computers.addDialog.peer.aidOwn": "This is the AID of this computer.",
+  "anetLink.computers.addDialog.peer.aidAlready":
+    "This computer already lists {name} with this AID.",
+  "anetLink.computers.addDialog.peer.name": "Name",
+  "anetLink.computers.addDialog.peer.nameInvalid": "A name has 1 to 32 bytes.",
+  "anetLink.computers.addDialog.peer.limits":
+    "Requests of another person's computer can be allowed here only at low risk and only once. The ANet Inbox of that person decides what this computer sees and may do.",
+  "anetLink.computers.addDialog.peer.add": "Add computer",
+  "anetLink.computers.addDialog.peer.added": "{name} is added.",
+};

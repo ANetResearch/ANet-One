@@ -3,6 +3,9 @@ import type { ANetInboxSessionRef, IANetInboxService } from "@anet-one/services"
 
 /** 界面层经本合同取得 Inbox 服务的数据类型，不直接依赖服务包。 */
 export type {
+  ANetInboxComputer,
+  ANetInboxComputerCheck,
+  ANetInboxComputerRef,
   ANetInboxAsk,
   ANetInboxAskOutcome,
   ANetInboxAttention,

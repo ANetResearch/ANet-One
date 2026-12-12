@@ -31,6 +31,16 @@ import {
   type WireTaskDetail,
   type WireTaskInfo,
 } from "./inboxWire.js";
+import {
+  wireHelloSchema,
+  wireMirrorTasksSchema,
+  wireRefreshedSchema,
+  wireUpstreamEntrySchema,
+  wireUpstreamsSchema,
+  type WireHello,
+  type WireMirrorTask,
+  type WireUpstreamEntry,
+} from "./remoteWire.js";
 
 /** POST /v1/panel/answer 的回答（合同 1.1 的字段只在需要时出现）。 */
 export interface WirePanelAnswer {
@@ -169,6 +179,24 @@ export interface ANetInboxClient {
   ): Promise<WireInbound>;
   /** POST /v1/turns（绑定任务的 plan 与 attention）。 */
   turn(body: WireTurnRequest): Promise<void>;
+  /** GET /v1/upstreams：本机加入的电脑。 */
+  upstreams(): Promise<WireUpstreamEntry[]>;
+  /** POST /v1/upstreams/join：以加入文字加入另一台电脑（Inbox 至多等对方 20 秒）。 */
+  joinUpstream(body: { text: string }): Promise<WireUpstreamEntry>;
+  /** POST /v1/upstreams：记录一台电脑（peer：另一个人的电脑）。 */
+  addUpstream(body: { aid: string; name: string; peer: boolean }): Promise<void>;
+  /** POST /v1/upstreams/remove */
+  removeUpstream(body: { aid: string }): Promise<void>;
+  /** POST /v1/upstreams/{aid}/hello：向那台电脑声明本机为合同 1.1 的桌面设备。 */
+  helloUpstream(aid: string): Promise<WireHello>;
+  /** GET /v1/upstreams/tasks 或 /v1/upstreams/{aid}/tasks：镜像中的任务，新的在前。 */
+  upstreamTasks(query: {
+    computer?: string;
+    state: string;
+    limit?: number;
+  }): Promise<WireMirrorTask[]>;
+  /** POST /v1/upstreams/{aid}/tasks/refresh：经查询代理读入任务列表，返回读到的个数。 */
+  refreshUpstreamTasks(aid: string): Promise<number>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -179,6 +207,11 @@ interface CallOptions {
 
 export const ANET_INBOX_REQUEST_TIMEOUT_MS = 5_000;
 export const ANET_INBOX_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+/**
+ * 经另一台电脑应答的请求（加入、检查、经查询代理读取）的截止时间：Inbox 至多等对方 20 秒，
+ * 再加本机的余量。
+ */
+export const ANET_INBOX_REMOTE_TIMEOUT_MS = 25_000;
 
 const SOCKET_MISSING_CODES = new Set(["ENOENT", "ENOTDIR"]);
 
@@ -200,9 +233,12 @@ function transportErrorOf(error: unknown): ANetInboxTransportError {
 export function createANetInboxClient(options: {
   socketPath: string;
   timeoutMs?: number;
+  /** 经另一台电脑应答的请求的截止时间；缺省 ANET_INBOX_REMOTE_TIMEOUT_MS。 */
+  remoteTimeoutMs?: number;
   maxResponseBytes?: number;
 }): ANetInboxClient {
   const timeoutMs = options.timeoutMs ?? ANET_INBOX_REQUEST_TIMEOUT_MS;
+  const remoteTimeoutMs = options.remoteTimeoutMs ?? ANET_INBOX_REMOTE_TIMEOUT_MS;
   const maxResponseBytes = options.maxResponseBytes ?? ANET_INBOX_MAX_RESPONSE_BYTES;
 
   function call<S extends z.ZodType>(
@@ -387,5 +423,40 @@ export function createANetInboxClient(options: {
     turn: async (body) => {
       await call("POST", "/v1/turns", body, wireTurnSchema);
     },
+    upstreams: async () =>
+      (await call("GET", "/v1/upstreams", undefined, wireUpstreamsSchema)).inboxes,
+    joinUpstream: (body) =>
+      call("POST", "/v1/upstreams/join", body, wireUpstreamEntrySchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
+    addUpstream: async (body) => {
+      await call("POST", "/v1/upstreams", body, wireOkSchema);
+    },
+    removeUpstream: async (body) => {
+      await call("POST", "/v1/upstreams/remove", body, wireOkSchema);
+    },
+    helloUpstream: (aid) =>
+      call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/hello`, {}, wireHelloSchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
+    upstreamTasks: async (query) => {
+      const params = new URLSearchParams({ state: query.state });
+      if (query.limit !== undefined) params.set("limit", String(Math.trunc(query.limit)));
+      const base = query.computer
+        ? `/v1/upstreams/${encodeURIComponent(query.computer)}/tasks`
+        : "/v1/upstreams/tasks";
+      return (await call("GET", `${base}?${params.toString()}`, undefined, wireMirrorTasksSchema))
+        .tasks;
+    },
+    refreshUpstreamTasks: async (aid) =>
+      (
+        await call(
+          "POST",
+          `/v1/upstreams/${encodeURIComponent(aid)}/tasks/refresh`,
+          {},
+          wireRefreshedSchema,
+          { timeoutMs: remoteTimeoutMs },
+        )
+      ).tasks,
   };
 }

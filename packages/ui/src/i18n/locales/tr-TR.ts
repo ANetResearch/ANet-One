@@ -1,5 +1,6 @@
 import { anetAgentConnectionsMessagesTrTR } from "@/anet-components/messages/tr-TR.js";
 import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
+import { anetLinkRemoteMessagesTrTR } from "@/anet-link/messages/remote/tr-TR.js";
 import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
 import { securityControlMessagesTrTR } from "@/settings/security-control/messages/tr-TR.js";
 import { developerMessagesTrTR } from "@/settings/developer/messages/tr-TR.js";
@@ -8301,6 +8302,7 @@ const trTR: Record<string, string> = {
     "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
   ...anetServicesMessagesTrTR,
   ...anetLinkTasksMessagesTrTR,
+  ...anetLinkRemoteMessagesTrTR,
   ...anetAgentConnectionsMessagesTrTR,
   ...securityControlMessagesTrTR,
   ...developerMessagesTrTR,

@@ -1,5 +1,6 @@
 import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-KR.js";
 import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
+import { anetLinkRemoteMessagesKoKR } from "@/anet-link/messages/remote/ko-KR.js";
 import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
 import { securityControlMessagesKoKR } from "@/settings/security-control/messages/ko-KR.js";
 import { developerMessagesKoKR } from "@/settings/developer/messages/ko-KR.js";
@@ -7716,6 +7717,7 @@ const koKR: Record<string, string> = {
     "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 거부되었습니다.",
   ...anetServicesMessagesKoKR,
   ...anetLinkTasksMessagesKoKR,
+  ...anetLinkRemoteMessagesKoKR,
   ...anetAgentConnectionsMessagesKoKR,
   ...securityControlMessagesKoKR,
   ...developerMessagesKoKR,

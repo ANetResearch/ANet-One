@@ -20,6 +20,8 @@ import {
  * - 转交的回答一律不带 hold、只取 once 范围，并标明表面 remote-control：面板中找不到该请求（或风险
  *   与面板不一致）时，Inbox 自己也会以 needs_hold 或 remote_surface 拒绝未经本人确认的高风险允许；
  * - 路由策略只读：修改与恢复缺省由 Host 拒绝，结果为 refused / remote_read_only；
+ * - 其他电脑只读：列表与刷新任务照常转交；加入、添加、检查（向对方声明本机）与移除改变本机与
+ *   另一台电脑的关系，由 Host 拒绝（remote_read_only），不送达 Inbox；
  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
  *
  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
@@ -66,6 +68,17 @@ export function scopeANetInboxServiceForRemoteControl(
       state: "connected",
       update: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, routing: null },
     }) as const;
+  const computerReadOnly = async () =>
+    ({
+      state: "connected",
+      action: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+        computer: null,
+        tasks: null,
+      },
+    }) as const;
   return {
     getStatus: () => service.getStatus(),
     listDevices: () => service.listDevices(),
@@ -80,6 +93,24 @@ export function scopeANetInboxServiceForRemoteControl(
     getRouting: () => service.getRouting(),
     updateRouting: readOnly,
     resetRouting: readOnly,
+    listComputers: () => service.listComputers(),
+    refreshComputer: (request) => service.refreshComputer(request),
+    joinComputer: computerReadOnly,
+    addPeerComputer: computerReadOnly,
+    removeComputer: computerReadOnly,
+    checkComputer: async () => ({
+      state: "connected",
+      check: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+        name: null,
+        version: null,
+        contract: null,
+        features: [],
+        registeredContract: null,
+      },
+    }),
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。

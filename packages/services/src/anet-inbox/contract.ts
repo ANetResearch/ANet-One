@@ -10,6 +10,7 @@ import { createServiceDescriptor } from "../descriptors.js";
  * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
  */
 
+import type { IANetInboxComputerOperations } from "./remoteContract.js";
 import type { IANetInboxTaskOperations } from "./taskContract.js";
 import type {
   ANetInboxAnswerRequest,
@@ -47,6 +48,20 @@ export type {
   ANetInboxVerdict,
 } from "./types.js";
 export {
+  cleanInboxName,
+  clipUtf8,
+  isComputerNameValid,
+  isInboxAid,
+  readInboxJoinText,
+  type ANetInboxComputer,
+  type ANetInboxComputerActionResult,
+  type ANetInboxComputerCheck,
+  type ANetInboxComputerRef,
+  type ANetInboxJoinText,
+  type ANetInboxJoinTextProblem,
+  type IANetInboxComputerOperations,
+} from "./remoteContract.js";
+export {
   ANET_ROUTING_CLASSES,
   type ANetInboxAskOutcome,
   type ANetInboxRouting,
@@ -71,8 +86,11 @@ export {
   type IANetInboxTaskOperations,
 } from "./taskContract.js";
 
-/** 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts）。 */
-export interface IANetInboxService extends IANetInboxTaskOperations {
+/**
+ * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
+ * 其他电脑见 IANetInboxComputerOperations（remoteContract.ts）。
+ */
+export interface IANetInboxService extends IANetInboxTaskOperations, IANetInboxComputerOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
@@ -96,7 +114,10 @@ export interface IANetInboxService extends IANetInboxTaskOperations {
 /** 手机远控经 Host 回答时 Host 给出的拒绝原因：高风险请求只能在电脑或本人设备上允许。 */
 export const ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL = "remote_high_risk";
 
-/** 手机远控修改路由策略时 Host 给出的拒绝原因：路由策略只能在电脑上修改。 */
+/**
+ * 手机远控修改路由策略、加入或移除电脑、修改协作授权时 Host 给出的拒绝原因：这些只能在电脑上
+ * 修改。
+ */
 export const ANET_INBOX_REMOTE_READ_ONLY_REFUSAL = "remote_read_only";
 
 /** Inbox 是否提供合同 1.1 的任务与路由（Inbox 0.2.0 起）。 */

@@ -420,3 +420,6 @@ Current patches
    * - ``0095-tasks-docs.patch``
      - Specifications and user documentation for tasks, routing, agent
        connections and notifications.
+   * - ``0096-inbox-computers.patch``
+     - Computers tab on the ANet page: add another computer's ANet Inbox with
+       its pairing text or by AID, check, refresh and remove (:doc:`../computers`).

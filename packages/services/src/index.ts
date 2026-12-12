@@ -261,8 +261,13 @@ export {
   ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
   ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
   ANET_ROUTING_CLASSES,
+  cleanInboxName,
+  clipUtf8,
   IANetInboxService,
   inboxSupportsTasks,
+  isComputerNameValid,
+  isInboxAid,
+  readInboxJoinText,
   scopeANetInboxServiceForRemoteControl,
 } from "./anet-inbox/index.js";
 // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
@@ -330,6 +335,12 @@ export type {
   ANetLocalTryRequest,
 } from "./anet-local/index.js";
 export type {
+  ANetInboxComputer,
+  ANetInboxComputerActionResult,
+  ANetInboxComputerCheck,
+  ANetInboxComputerRef,
+  ANetInboxJoinText,
+  ANetInboxJoinTextProblem,
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxAsk,
