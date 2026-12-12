@@ -539,7 +539,7 @@
     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
-    "package.json": "1a091093623071d324f3dddff9636024cd37aa63ceb0e079bd8c84fbdf7c4092",
+    "package.json": "aab41cb3fc330a5097a4c1b20c937510598c1a7ff5e8388101e20be26e0de411",
     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

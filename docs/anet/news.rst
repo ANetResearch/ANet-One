@@ -2,6 +2,26 @@
 Release notes
 =============
 
+4.8.1 (2026-12-12)
+==================
+
+* Explanations move into information hints: an (i) after a title or label
+  shows the explanation on hover or keyboard focus. Titles, states, values,
+  warnings that bear on a decision, errors and actions stay visible. The
+  copy is condensed in every language.
+* The local core no longer stays *Starting* when its process runs without
+  answering: ANet One restarts that process once, and a core that still
+  does not answer is reported as failed with the process that holds the
+  core's lock.
+* ANet One carries ANet Inbox 0.3.1 and the local core ANet Local 0.3.3.
+  Cards with firmware 0.6.0 receive requests during quiet hours without a
+  sound or the screen, and answer free-text questions by voice; cards with
+  older firmware receive such requests when quiet hours end (:doc:`tasks`).
+  ANet Local 0.3.3 registers each card with the features its firmware
+  declares. An ANet Inbox installed outside its default directory no longer
+  replaces the default Inbox's login service.
+* The installation steps for another computer use ANet Inbox 0.3.1.
+
 4.8.0 (2026-12-12)
 ==================
 

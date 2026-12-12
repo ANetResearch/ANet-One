@@ -3,7 +3,7 @@
 project = "ANet One"
 copyright = "2026, ANet Research"
 author = "ANet Research"
-release = "4.8.0"
+release = "4.8.1"
 version = "4.2"
 
 extensions = [

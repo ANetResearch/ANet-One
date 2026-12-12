@@ -78,7 +78,7 @@ Input layout (one directory per target):
 .. code-block:: text
 
    $ANET_ONE_COMPONENTS_DIR/
-     versions.json              {"anet": "0.3.9", "anet-inbox": "0.3.0"} (optional)
+     versions.json              {"anet": "0.3.9", "anet-inbox": "0.3.1"} (optional)
      darwin-arm64/
        anet
        anet-inbox

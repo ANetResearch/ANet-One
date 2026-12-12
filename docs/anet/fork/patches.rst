@@ -444,3 +444,6 @@ Current patches
    * - ``0103-info-hints.patch``
      - Explanations move into information hints (i) beside titles and labels;
        copy condensed in every locale.
+   * - ``0104-release-4.8.1.patch``
+     - Version 4.8.1 (carries ANet Inbox 0.3.1 and ANet Local 0.3.3), release
+       notes, third-party inventory.
