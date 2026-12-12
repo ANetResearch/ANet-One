@@ -465,3 +465,5 @@ Current patches
        untrusted rendering and visible invisible characters; conversation log
        storage with background synchronisation and a disk limit
        (:doc:`../tasks`).
+   * - ``0109-release-4.9.0.patch``
+     - Version 4.9.0, release notes, third-party inventory.
