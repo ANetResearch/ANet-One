@@ -178,4 +178,87 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported":
     "インストールされている ANet Inbox はこの機能を提供していません。",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
+
+  "anetLink.section.collaborators": "協力者",
+  "anetLink.collaborators.title": "協力者",
+  "anetLink.collaborators.description":
+    "協力者の許可により、他の人のコンピューターがこのコンピューター上の指定したスレッドのエージェントと協力できます。タスクの閲覧、低リスクのリクエストへの 1 回限りの回答、タスクへのメッセージ送信、新しいタスクの送信が可能です。許可は最長 30 日で終了し、いつでも取り消せます。",
+  "anetLink.collaborators.unsupported":
+    "協力者には ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
+  "anetLink.collaborators.offline": "ANet Inbox を利用できません。協力者を読み取れません。",
+  "anetLink.collaborators.loading": "協力者を読み込んでいます",
+  "anetLink.collaborators.readOnly":
+    "許可の作成と取り消しはコンピューター本体で行います。一覧は参照用に表示しています。",
+  "anetLink.collaborators.theirSide.title": "協力者のコンピューターで",
+  "anetLink.collaborators.theirSide.text":
+    "協力者はこのコンピューターを他の人のコンピューターとして追加します。ANet One では ANet > コンピューター > コンピューターを追加 でこのコンピューターの AID を入力し、ANet Inbox のみの場合は次のコマンドを実行します。",
+  "anetLink.collaborators.add": "協力者を追加",
+  "anetLink.collaborators.showAll": "すべて表示",
+  "anetLink.collaborators.empty": "有効な協力者の許可はありません。",
+  "anetLink.collaborators.emptyAll": "このコンピューターは協力者の許可を作成していません。",
+  "anetLink.collaborators.threads": "スレッド",
+  "anetLink.collaborators.mayList": "許可: {may}",
+  "anetLink.collaborators.may.view": "タスクの閲覧",
+  "anetLink.collaborators.may.answer": "リクエストへの回答",
+  "anetLink.collaborators.may.message": "メッセージの送信",
+  "anetLink.collaborators.may.submit": "新しいタスクの送信",
+  "anetLink.collaborators.may.other": "その他",
+  "anetLink.collaborators.mayHint.view":
+    "これらのスレッドのタスク、保留中のリクエスト、メッセージ。",
+  "anetLink.collaborators.mayHint.answer": "低リスクのリクエストのみ、各 1 回限り。",
+  "anetLink.collaborators.mayHint.message":
+    "タスクへのメッセージ。エージェントは協力者の発言として受け取ります。",
+  "anetLink.collaborators.mayHint.submit":
+    "これらのスレッドの新しいタスク。協力者はそのタスクを取り消すこともできます。",
+  "anetLink.collaborators.state.active": "{time}まで有効",
+  "anetLink.collaborators.state.expired": "{time}に期限切れ",
+  "anetLink.collaborators.state.revoked": "{time}に取り消し",
+  "anetLink.collaborators.revoke": "取り消す",
+  "anetLink.collaborators.revokeConfirm.title": "{name} の許可を取り消しますか",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} はこれらのスレッドを閲覧、操作できなくなります。{name} 宛てに待機中の配信は取り下げられ、他の許可が必要としない場合、{name} のコンピューターは anet ノードの許可リストから外れます。",
+  "anetLink.collaborators.revokeConfirm.keep": "残す",
+  "anetLink.collaborators.revokeConfirm.action": "許可を取り消す",
+  "anetLink.collaborators.revoked": "{name} の許可を取り消しました。",
+  "anetLink.collaborators.created": "{name} の許可が有効になりました。",
+  "anetLink.collaborators.actionFailed": "操作を完了できませんでした。もう一度お試しください。",
+  "anetLink.collaborators.form.title": "協力者を追加",
+  "anetLink.collaborators.form.description":
+    "許可は指定したスレッドにのみ適用されます。許可が有効な間、協力者のコンピューターはこのコンピューターの anet ノードの許可リストに含まれます。",
+  "anetLink.collaborators.form.aid": "協力者のコンピューターの AID",
+  "anetLink.collaborators.form.label": "協力者の名前",
+  "anetLink.collaborators.form.threads": "スレッド",
+  "anetLink.collaborators.form.threadsHint":
+    "1 から 16 個のスレッド名をコンマまたは空白で区切って入力します（例: claude:anet-card）。各名前は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
+  "anetLink.collaborators.form.may": "権限",
+  "anetLink.collaborators.form.days": "期間",
+  "anetLink.collaborators.form.duration.1": "1 日",
+  "anetLink.collaborators.form.duration.7": "7 日",
+  "anetLink.collaborators.form.duration.14": "14 日",
+  "anetLink.collaborators.form.duration.30": "30 日",
+  "anetLink.collaborators.form.limits":
+    "協力者が許可できるのは低リスクのリクエストのみで、1 回限りです。それ以上のリスクのリクエストは所有者が決定します。",
+  "anetLink.collaborators.form.create": "許可を作成",
+  "anetLink.collaborators.form.creating": "作成しています",
+  "anetLink.collaborators.problem.aid": "AID は 59 文字で、bafy で始まります。",
+  "anetLink.collaborators.problem.aid_own": "このコンピューターの AID です。",
+  "anetLink.collaborators.problem.aid_device":
+    "この AID は所有者のデバイスグループのデバイスのもので、許可は不要です。",
+  "anetLink.collaborators.problem.label": "名前は必須です。",
+  "anetLink.collaborators.problem.thread":
+    "{thread} はスレッド名ではありません。スレッド名は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
+  "anetLink.collaborators.problem.threads": "許可には 1 から 16 個のスレッドを指定します。",
+  "anetLink.collaborators.problem.may": "少なくとも 1 つの権限が必要です。",
+  "anetLink.collaborators.problem.duration": "許可の期間は 1 から 30 日です。",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox は許可を受け付けませんでした。",
+  "anetLink.collaborators.refusal.node_unavailable":
+    "このコンピューターの anet ノードが動作していません。",
+  "anetLink.collaborators.refusal.node_refused":
+    "このコンピューターの anet ノードが協力者のコンピューターを受け付けませんでした。",
+  "anetLink.collaborators.refusal.unknown_request": "この許可はすでに有効ではありません。",
+  "anetLink.collaborators.refusal.unsupported":
+    "インストールされている ANet Inbox は協力者の機能を提供していません。",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "許可の作成と取り消しはコンピューター本体で行います。",
+  "anetLink.collaborators.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
 };

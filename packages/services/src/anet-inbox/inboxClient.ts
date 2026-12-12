@@ -31,7 +31,10 @@ import {
   type WireTaskDetail,
   type WireTaskInfo,
 } from "./inboxWire.js";
+import type { ANetInboxGrantBody } from "./grantContract.js";
 import {
+  wireGrantSchema,
+  wireGrantsSchema,
   wireHelloSchema,
   wireMirrorDetailSchema,
   wireMirrorTasksSchema,
@@ -39,6 +42,7 @@ import {
   wireRefreshedSchema,
   wireUpstreamEntrySchema,
   wireUpstreamsSchema,
+  type WireGrant,
   type WireHello,
   type WireMirrorDetail,
   type WireMirrorTask,
@@ -208,6 +212,12 @@ export interface ANetInboxClient {
   cancelUpstreamTask(aid: string, id: string): Promise<{ id: string }>;
   /** POST /v1/upstreams/{aid}/tasks：新任务。 */
   submitUpstreamTask(aid: string, body: { thread: string; text: string }): Promise<{ id: string }>;
+  /** GET /v1/grants[?all=1]：授权，新的在前（至多 200 个）。 */
+  grants(all: boolean): Promise<WireGrant[]>;
+  /** POST /v1/grants：协作授权；返回创建的授权。 */
+  createGrant(body: ANetInboxGrantBody): Promise<WireGrant>;
+  /** POST /v1/grants/revoke */
+  revokeGrant(body: { id: string }): Promise<void>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -493,5 +503,12 @@ export function createANetInboxClient(options: {
       ),
     submitUpstreamTask: (aid, body) =>
       call("POST", `/v1/upstreams/${encodeURIComponent(aid)}/tasks`, body, wireSentUpstreamSchema),
+    grants: async (all) =>
+      (await call("GET", all ? "/v1/grants?all=1" : "/v1/grants", undefined, wireGrantsSchema))
+        .grants,
+    createGrant: (body) => call("POST", "/v1/grants", body, wireGrantSchema),
+    revokeGrant: async (body) => {
+      await call("POST", "/v1/grants/revoke", body, wireOkSchema);
+    },
   };
 }

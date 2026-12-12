@@ -108,3 +108,22 @@ export type WireMirrorDetail = z.output<typeof wireMirrorDetailSchema>;
 
 /** 发往那台电脑的消息、取消与新任务：{id, state: "sent"}。 */
 export const wireSentUpstreamSchema = z.object({ id: z.string().min(1), state: optionalText });
+
+/** store.Grant：协作授权（kind peer）与回答创建的范围授权（kind scope）。 */
+export const wireGrantSchema = z.object({
+  id: z.string().min(1),
+  kind: z.string(),
+  aid: optionalText,
+  label: optionalText,
+  threads: z.array(z.string()).nullish(),
+  may: z.array(z.string()).nullish(),
+  max_risk: z.number().int().optional(),
+  until: z.number().optional(),
+  created: z.number(),
+  revoked: z.number().optional(),
+  allowed_by_us: z.boolean().optional(),
+});
+export type WireGrant = z.output<typeof wireGrantSchema>;
+
+/** GET /v1/grants[?all=1]。 */
+export const wireGrantsSchema = z.object({ grants: listOf(wireGrantSchema) });

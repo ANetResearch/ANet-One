@@ -42,6 +42,7 @@ import {
 } from "./inboxMapping.js";
 import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
 import type { WirePanel, WirePanelItem } from "./inboxWire.js";
+import { createGrantOperations } from "./grantOperations.js";
 import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
 import { delayUnlessAborted } from "./routerSupport.js";
 import {
@@ -636,6 +637,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     },
     ...createComputerOperations(withInbox),
     ...createRemoteTaskOperations(withInbox),
+    ...createGrantOperations(withInbox),
     onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,

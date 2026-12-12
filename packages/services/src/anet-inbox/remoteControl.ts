@@ -22,6 +22,8 @@ import {
  * - 路由策略只读：修改与恢复缺省由 Host 拒绝，结果为 refused / remote_read_only；
  * - 其他电脑只读：列表与刷新任务照常转交；加入、添加、检查（向对方声明本机）与移除改变本机与
  *   另一台电脑的关系，由 Host 拒绝（remote_read_only），不送达 Inbox；
+ * - 协作授权只读：列表照常转交；创建与撤销改变谁能使用本机的 Agent，由 Host 拒绝
+ *   （remote_read_only），不送达 Inbox；
  * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
  *   照常转交；面板的变化信号照常转交，供手机即时重读；
  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
@@ -119,6 +121,21 @@ export function scopeANetInboxServiceForRemoteControl(
     cancelRemoteTask: (request) => service.cancelRemoteTask(request),
     submitRemoteTask: (request) => service.submitRemoteTask(request),
     onDidChangePanel: service.onDidChangePanel,
+    listGrants: (request) => service.listGrants(request),
+    createGrant: async () => ({
+      state: "connected",
+      result: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+        problems: [],
+        grant: null,
+      },
+    }),
+    revokeGrant: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL },
+    }),
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。

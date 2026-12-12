@@ -12,6 +12,7 @@ import { useANetInbox } from "@/anet-link/app/useANetInbox.js";
 import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import { ANetApprovalsSection } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetCollaboratorsSection } from "@/anet-link/ui/ANetCollaboratorsSection.js";
 import { ANetComputersSection } from "@/anet-link/ui/ANetComputersSection.js";
 import { ANetConnectionSection } from "@/anet-link/ui/ANetConnectionSection.js";
 import { ANetConversationsSection } from "@/anet-link/ui/ANetConversationsSection.js";
@@ -20,9 +21,10 @@ import { ANetOfflineNotice } from "@/anet-link/ui/ANetOfflineNotice.js";
 import { ANetRoutingSection } from "@/anet-link/ui/ANetRoutingSection.js";
 import { ANetTasksSection } from "@/anet-link/ui/ANetTasksSection.js";
 
-/** The Routing and Computers tabs follow the overview; other sections come after them. */
+/** The Routing, Computers and Collaborators tabs follow the overview; other sections come after. */
 const ANET_ROUTING_SECTION = "routing";
 const ANET_COMPUTERS_SECTION = "computers";
+const ANET_COLLABORATORS_SECTION = "collaborators";
 
 /** 有待决请求时每秒更新到期时间，否则每 15 秒更新「最近联系」。 */
 const NOW_TICK_WITH_ASKS_MS = 1_000;
@@ -30,7 +32,7 @@ const NOW_TICK_MS = 15_000;
 
 /**
  * 主导航「ANet」页（specs/anet-inbox-link.md）：概览为连接状态、本人设备、待决请求、任务、会话；
- * 「路由」分区为本人的路由开关；「电脑」分区为本机加入的其他电脑与「添加电脑」；sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
+ * 「路由」分区为本人的路由开关；「电脑」分区为本机加入的其他电脑与「添加电脑」；「协作者」分区为协作授权；sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
  * 只有可见的分区读取数据：切到其他分区时概览停止轮询。所选分区由本窗口的分区导航保存，离开本页再回来
  * 时保持；深链与提示可打开指定分区。手机远控同样显示本页，窄屏下各区块纵向排列。
  */
@@ -47,6 +49,7 @@ export function ANetPage({
   const current = currentANetPageSection(chosen, [
     ANET_ROUTING_SECTION,
     ANET_COMPUTERS_SECTION,
+    ANET_COLLABORATORS_SECTION,
     ...sections.map((section) => section.id),
   ]);
   const overviewActive = active && current === ANET_OVERVIEW_SECTION;
@@ -137,6 +140,9 @@ export function ANetPage({
           <TabsTrigger value={ANET_COMPUTERS_SECTION} data-testid="anet-section-computers">
             {intl.formatMessage({ id: "anetLink.section.computers" })}
           </TabsTrigger>
+          <TabsTrigger value={ANET_COLLABORATORS_SECTION} data-testid="anet-section-collaborators">
+            {intl.formatMessage({ id: "anetLink.section.collaborators" })}
+          </TabsTrigger>
           {sections.map((section) => (
             <TabsTrigger
               key={section.id}
@@ -161,6 +167,13 @@ export function ANetPage({
           <ANetComputersSection
             service={service}
             active={active && documentVisible && current === ANET_COMPUTERS_SECTION}
+            remoteControl={remoteControl}
+          />
+        </TabsContent>
+        <TabsContent value={ANET_COLLABORATORS_SECTION}>
+          <ANetCollaboratorsSection
+            service={service}
+            active={active && documentVisible && current === ANET_COLLABORATORS_SECTION}
             remoteControl={remoteControl}
           />
         </TabsContent>

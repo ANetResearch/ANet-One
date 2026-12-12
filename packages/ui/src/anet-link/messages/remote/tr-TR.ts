@@ -168,4 +168,85 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.remoteTasks.refusal.bad_text": "Metin boş.",
   "anetLink.remoteTasks.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
+
+  "anetLink.section.collaborators": "Ortak çalışanlar",
+  "anetLink.collaborators.title": "Ortak çalışanlar",
+  "anetLink.collaborators.description":
+    "Ortak çalışan izni, başka bir kişinin bilgisayarının bu bilgisayardaki belirli iş parçacıklarının ajanlarıyla çalışmasını sağlar: görevlerini görme, düşük riskli isteklerini bir kez yanıtlama, görevlerine ileti gönderme veya onlara yeni görevler verme. Bir izin en fazla 30 gün sonra sona erer ve istendiğinde iptal edilebilir.",
+  "anetLink.collaborators.unsupported":
+    "Ortak çalışanlar için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
+  "anetLink.collaborators.offline": "ANet Inbox kullanılamıyor. Ortak çalışanlar okunamıyor.",
+  "anetLink.collaborators.loading": "Ortak çalışanlar yükleniyor",
+  "anetLink.collaborators.readOnly":
+    "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir. Liste bilgi amacıyla gösterilir.",
+  "anetLink.collaborators.theirSide.title": "Ortak çalışanın bilgisayarında",
+  "anetLink.collaborators.theirSide.text":
+    "Ortak çalışan bu bilgisayarı başka bir kişinin bilgisayarı olarak ekler: ANet One'da ANet > Bilgisayarlar > Bilgisayar ekle bölümünde bu bilgisayarın AID'si ile veya yalnızca ANet Inbox varsa bu komutu çalıştırarak.",
+  "anetLink.collaborators.add": "Ortak çalışan ekle",
+  "anetLink.collaborators.showAll": "Tümünü göster",
+  "anetLink.collaborators.empty": "Geçerli bir ortak çalışan izni yok.",
+  "anetLink.collaborators.emptyAll": "Bu bilgisayar hiç ortak çalışan izni oluşturmadı.",
+  "anetLink.collaborators.threads": "İş parçacıkları",
+  "anetLink.collaborators.mayList": "İzin verilenler: {may}",
+  "anetLink.collaborators.may.view": "Görevleri görme",
+  "anetLink.collaborators.may.answer": "İstekleri yanıtlama",
+  "anetLink.collaborators.may.message": "İleti gönderme",
+  "anetLink.collaborators.may.submit": "Yeni görev verme",
+  "anetLink.collaborators.may.other": "Diğer",
+  "anetLink.collaborators.mayHint.view":
+    "Bu iş parçacıklarının görevleri, bekleyen istekleri ve iletileri.",
+  "anetLink.collaborators.mayHint.answer": "Yalnızca düşük riskli istekler, her biri bir kez.",
+  "anetLink.collaborators.mayHint.message":
+    "Görevlerine iletiler; ajan bunları ortak çalışanın sözleri olarak işaretlenmiş şekilde alır.",
+  "anetLink.collaborators.mayHint.submit":
+    "Bu iş parçacıklarında yeni görevler; ortak çalışan bunları iptal de edebilir.",
+  "anetLink.collaborators.state.active": "{time} tarihine kadar geçerli",
+  "anetLink.collaborators.state.expired": "{time} tarihinde süresi doldu",
+  "anetLink.collaborators.state.revoked": "{time} tarihinde iptal edildi",
+  "anetLink.collaborators.revoke": "İptal et",
+  "anetLink.collaborators.revokeConfirm.title": "{name} için izin iptal edilsin mi?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} artık bu iş parçacıklarını göremez ve bunlarda işlem yapamaz. {name} için bekleyen teslimatlar geri çekilir ve başka bir izin gerektirmiyorsa {name} bilgisayarı anet düğümünün izin listesinden çıkarılır.",
+  "anetLink.collaborators.revokeConfirm.keep": "Koru",
+  "anetLink.collaborators.revokeConfirm.action": "İzni iptal et",
+  "anetLink.collaborators.revoked": "{name} için izin iptal edildi.",
+  "anetLink.collaborators.created": "{name} için izin geçerli.",
+  "anetLink.collaborators.actionFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
+  "anetLink.collaborators.form.title": "Ortak çalışan ekle",
+  "anetLink.collaborators.form.description":
+    "İzin yalnızca belirtilen iş parçacıkları için geçerlidir. İzin geçerli olduğu sürece ortak çalışanın bilgisayarı bu bilgisayarın anet düğümünün izin listesinde yer alır.",
+  "anetLink.collaborators.form.aid": "Ortak çalışanın bilgisayarının AID'si",
+  "anetLink.collaborators.form.label": "Ortak çalışanın adı",
+  "anetLink.collaborators.form.threads": "İş parçacıkları",
+  "anetLink.collaborators.form.threadsHint":
+    "Virgül veya boşlukla ayrılmış 1 ile 16 iş parçacığı adı, örneğin claude:anet-card. Her ad 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
+  "anetLink.collaborators.form.may": "İzinler",
+  "anetLink.collaborators.form.days": "Süre",
+  "anetLink.collaborators.form.duration.1": "1 gün",
+  "anetLink.collaborators.form.duration.7": "7 gün",
+  "anetLink.collaborators.form.duration.14": "14 gün",
+  "anetLink.collaborators.form.duration.30": "30 gün",
+  "anetLink.collaborators.form.limits":
+    "Bir ortak çalışan yalnızca düşük riskli isteklere ve yalnızca bir kez izin verebilir. Daha yüksek riskli istekler sahibin kararına kalır.",
+  "anetLink.collaborators.form.create": "İzni oluştur",
+  "anetLink.collaborators.form.creating": "Oluşturuluyor",
+  "anetLink.collaborators.problem.aid": "Bir AID 59 karakterdir ve bafy ile başlar.",
+  "anetLink.collaborators.problem.aid_own": "Bu, bu bilgisayarın AID'sidir.",
+  "anetLink.collaborators.problem.aid_device":
+    "Bu AID, sahibin cihaz grubundaki bir cihaza aittir ve izin gerektirmez.",
+  "anetLink.collaborators.problem.label": "Ad zorunludur.",
+  "anetLink.collaborators.problem.thread":
+    "{thread} bir iş parçacığı adı değil. Bir iş parçacığı adı 1 ile 32 karakterdir: harfler, rakamlar ve . _ : -",
+  "anetLink.collaborators.problem.threads": "Bir izin 1 ile 16 iş parçacığı belirtir.",
+  "anetLink.collaborators.problem.may": "En az bir izin gereklidir.",
+  "anetLink.collaborators.problem.duration": "Bir izin 1 ile 30 gün sürer.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox izni kabul etmedi.",
+  "anetLink.collaborators.refusal.node_unavailable": "Bu bilgisayarın anet düğümü çalışmıyor.",
+  "anetLink.collaborators.refusal.node_refused":
+    "Bu bilgisayarın anet düğümü ortak çalışanın bilgisayarını kabul etmedi.",
+  "anetLink.collaborators.refusal.unknown_request": "İzin artık geçerli değil.",
+  "anetLink.collaborators.refusal.unsupported": "Yüklü ANet Inbox ortak çalışanları sunmuyor.",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
 };

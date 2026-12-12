@@ -30,6 +30,7 @@ const aidOf = (seed: string) => `bafy${seed}${"q".repeat(55)}`.slice(0, 59);
 const SELF_AID = aidOf("desk");
 const SERVER_AID = aidOf("buildserver");
 const ALICE_AID = aidOf("alice");
+const PHONE_AID = aidOf("phone");
 
 const NOW = Math.floor(Date.now() / 1000);
 
@@ -257,6 +258,35 @@ function panelAsk(inbox: string, inboxName: string, id: string, risk: number) {
   };
 }
 
+const WEEK = 7 * 86_400;
+/** store.Grant rows as GET /v1/grants returns them, newest first. */
+const GRANT_ACTIVE = {
+  id: "g-1",
+  kind: "peer",
+  max_risk: 0,
+  until: NOW + WEEK,
+  by_aid: SELF_AID,
+  by_name: "Desk",
+  aid: ALICE_AID,
+  label: "Alice",
+  threads: ["claude:docs"],
+  may: ["view", "answer"],
+  created: NOW - 3_600,
+  allowed_by_us: true,
+};
+const GRANT_SCOPE = {
+  id: "g-scope",
+  kind: "scope",
+  scope: "task",
+  task_id: "t-1",
+  thread: THREAD,
+  category: "send",
+  max_risk: 1,
+  created: NOW - 4_000,
+};
+const GRANT_EXPIRED = { ...GRANT_ACTIVE, id: "g-0", until: NOW - 10, created: NOW - WEEK - 10 };
+const GRANT_REVOKED = { ...GRANT_ACTIVE, id: "g-r", revoked: NOW - 100, created: NOW - 9_000 };
+
 type Scripted = { readonly status: number; readonly body: unknown } | "hang";
 
 class FakeInbox {
@@ -267,6 +297,7 @@ class FakeInbox {
   mirror: Record<string, unknown>[] = [MIRROR_TASK, MIRROR_TASK_RUNNING];
   /** Scripted answers by "METHOD path"; the default handlers answer otherwise. */
   readonly scripted = new Map<string, Scripted>();
+  grants: Record<string, unknown>[] = [GRANT_ACTIVE];
   panelSeq = 7;
   panelAsks: Record<string, unknown>[] = [
     panelAsk(SERVER_AID, "Build server", "a-remote-1", 1),
@@ -336,7 +367,9 @@ class FakeInbox {
         contract: "1.1",
         features: ["ask", "result", "status", "read", "voice", "task", "question", "multi", "pull"],
         config_writer: false,
-        devices: [],
+        devices: [
+          { aid: PHONE_AID, kind: "phone", name: "Phone", max_risk: 2, added: NOW - 9_000 },
+        ],
         pending: [],
         outbox: {},
         node_up: true,
@@ -400,6 +433,22 @@ class FakeInbox {
     if (method === "POST" && path === "/v1/panel/answer") {
       // An answer to an upstream's request is queued for that Inbox (core.AnswerPanel).
       sendJson(res, 200, { id: "p-2", state: "queued" });
+      return;
+    }
+    if (method === "GET" && path === "/v1/grants") {
+      // 0.2.0 lists the scope grants of answers too.
+      const all = query.get("all") === "1";
+      sendJson(res, 200, {
+        grants: all
+          ? [...this.grants, GRANT_SCOPE, GRANT_EXPIRED, GRANT_REVOKED]
+          : [...this.grants.filter((grant) => !grant.revoked), GRANT_SCOPE],
+      });
+      return;
+    }
+    if (this.version === "0.2.0" && path === "/v1/grants") {
+      // Go's ServeMux: a known path with another method is 405.
+      res.writeHead(405, { "content-type": "text/plain; charset=utf-8", allow: "GET, HEAD" });
+      res.end("Method Not Allowed\n");
       return;
     }
     if (this.version === "0.2.0") {
@@ -471,6 +520,40 @@ class FakeInbox {
     const refresh = /^\/v1\/upstreams\/([^/]+)\/tasks\/refresh$/.exec(path);
     if (method === "POST" && refresh) {
       sendJson(res, 200, { tasks: 2 });
+      return;
+    }
+    if (method === "POST" && path === "/v1/grants") {
+      const grant = {
+        id: "g-2",
+        kind: "peer",
+        max_risk: body.max_risk,
+        until: NOW + Number(body.days ?? 7) * 86_400,
+        by_aid: SELF_AID,
+        by_name: "Desk",
+        aid: body.aid,
+        label: body.label,
+        threads: body.threads,
+        may: body.may,
+        created: NOW,
+        allowed_by_us: true,
+      };
+      this.grants = [grant, ...this.grants];
+      sendJson(res, 200, grant);
+      return;
+    }
+    if (method === "POST" && path === "/v1/grants/revoke") {
+      const grant = this.grants.find((entry) => entry.id === body.id && !entry.revoked);
+      if (!grant) {
+        sendJson(res, 422, {
+          error: "unknown_request",
+          message: `no grant ${String(body.id)} in force`,
+        });
+        return;
+      }
+      this.grants = this.grants.map((entry) =>
+        entry === grant ? { ...entry, revoked: NOW } : entry,
+      );
+      sendJson(res, 200, { ok: true });
       return;
     }
     const detail = /^\/v1\/upstreams\/([^/]+)\/tasks\/([^/]+)$/.exec(path);
@@ -1054,6 +1137,152 @@ describe("tasks of other computers", () => {
   });
 });
 
+describe("collaborators", () => {
+  const REQUEST = {
+    aid: ` ${aidOf("bob")} `,
+    label: "  Bob\tfrom\u0007 the lab ",
+    threads: ["claude:docs", " claude:docs ", "anet-one:firmware"],
+    may: ["view", "message", "view"],
+  };
+
+  it("lists collaborator grants with their state, and every one under all", async () => {
+    await inbox.start();
+    const inboxService = service();
+    const active = connected(await inboxService.listGrants({ all: false }));
+    expect(active).toEqual({
+      state: "connected",
+      supported: true,
+      grants: [
+        {
+          id: "g-1",
+          aid: ALICE_AID,
+          label: "Alice",
+          threads: ["claude:docs"],
+          may: ["view", "answer"],
+          until: NOW + WEEK,
+          created: NOW - 3_600,
+          revoked: null,
+          state: "active",
+        },
+      ],
+    });
+    const all = connected(await inboxService.listGrants({ all: true }));
+    // The scope grants of answers are not collaborators.
+    expect(all.grants.map((grant) => [grant.id, grant.state])).toEqual([
+      ["g-1", "active"],
+      ["g-0", "expired"],
+      ["g-r", "revoked"],
+    ]);
+    expect(inbox.calls("GET", "/v1/grants").map((call) => call.query.get("all"))).toEqual([
+      null,
+      "1",
+    ]);
+  });
+
+  it("creates a grant with the request cleaned as ANet Inbox cleans it", async () => {
+    await inbox.start();
+    const reply = connected(await service().createGrant({ ...REQUEST, days: 14 }));
+    expect(inbox.calls("POST", "/v1/grants")[0]?.body).toEqual({
+      aid: aidOf("bob"),
+      label: "Bob from the lab",
+      threads: ["claude:docs", "anet-one:firmware"],
+      may: ["view", "message"],
+      max_risk: 0,
+      days: 14,
+    });
+    expect(reply.result).toMatchObject({
+      outcome: "created",
+      reason: null,
+      problems: [],
+      grant: { id: "g-2", label: "Bob from the lab", state: "active", until: NOW + 14 * 86_400 },
+    });
+    // Seven days when no duration is given.
+    await service().createGrant(REQUEST);
+    expect(inbox.calls("POST", "/v1/grants")[1]?.body).toMatchObject({ days: 7 });
+  });
+
+  it("refuses a grant that breaks the Inbox's rules before sending it", async () => {
+    await inbox.start();
+    const cases: [Record<string, unknown>, unknown[]][] = [
+      [{ aid: "bafy-short" }, [{ kind: "aid" }]],
+      [{ aid: SELF_AID }, [{ kind: "aid_own" }]],
+      [{ aid: PHONE_AID }, [{ kind: "aid_device" }]],
+      [{ label: " \u0007 " }, [{ kind: "label" }]],
+      [{ threads: [] }, [{ kind: "threads" }]],
+      [{ threads: ["claude:*"] }, [{ kind: "thread", thread: "claude:*" }]],
+      [{ threads: Array.from({ length: 17 }, (_, index) => `t${index}`) }, [{ kind: "threads" }]],
+      [{ may: [] }, [{ kind: "may" }]],
+      [{ may: ["view", "admin"] }, [{ kind: "may" }]],
+      [{ days: 31 }, [{ kind: "duration" }]],
+      [{ days: 0 }, [{ kind: "duration" }]],
+      [{ days: 3, until: NOW + 60 }, [{ kind: "duration" }]],
+      [{ until: NOW + 31 * 86_400 }, [{ kind: "duration" }]],
+      [{ until: NOW - 1 }, [{ kind: "duration" }]],
+    ];
+    for (const [change, problems] of cases) {
+      const reply = connected(await service().createGrant({ ...REQUEST, ...change } as never));
+      expect(reply.result, JSON.stringify(change)).toEqual({
+        outcome: "refused",
+        reason: "bad_grant",
+        detail: null,
+        problems,
+        grant: null,
+      });
+    }
+    expect(inbox.calls("POST", "/v1/grants")).toEqual([]);
+    // A date within the next 30 days is accepted.
+    await service().createGrant({ ...REQUEST, until: NOW + 29 * 86_400 });
+    expect(inbox.calls("POST", "/v1/grants")[0]?.body).toMatchObject({ until: NOW + 29 * 86_400 });
+  });
+
+  it("reports the Inbox's refusals of a grant by reason", async () => {
+    await inbox.start();
+    for (const [error, message] of [
+      ["bad_grant", "the AID is a device of the owner's group, which needs no grant"],
+      ["node_unavailable", "dial unix api.sock: connect: no such file"],
+      ["node_refused", "allow: permission denied"],
+    ]) {
+      inbox.scripted.set("POST /v1/grants", { status: 422, body: { error, message } });
+      expect(connected(await service().createGrant(REQUEST)).result).toEqual({
+        outcome: "refused",
+        reason: error,
+        detail: message,
+        problems: [],
+        grant: null,
+      });
+    }
+  });
+
+  it("revokes a grant in force and reports one that is not", async () => {
+    await inbox.start();
+    const inboxService = service();
+    expect(connected(await inboxService.revokeGrant({ id: "g-1" })).result).toEqual({
+      outcome: "revoked",
+      reason: null,
+    });
+    expect(inbox.calls("POST", "/v1/grants/revoke")[0]?.body).toEqual({ id: "g-1" });
+    expect(connected(await inboxService.revokeGrant({ id: "g-1" })).result).toEqual({
+      outcome: "refused",
+      reason: "unknown_request",
+    });
+    expect(connected(await inboxService.listGrants({ all: false })).grants).toEqual([]);
+  });
+
+  it("states that ANet Inbox 0.2.0 does not offer collaborators", async () => {
+    inbox.version = "0.2.0";
+    await inbox.start();
+    expect(connected(await service().listGrants({ all: true }))).toEqual({
+      state: "connected",
+      supported: false,
+      grants: [],
+    });
+    expect(connected(await service().createGrant(REQUEST)).result).toMatchObject({
+      outcome: "refused",
+      reason: "unsupported",
+    });
+  });
+});
+
 describe("mobile remote control", () => {
   it("keeps other computers read-only: list and refresh pass, membership changes are refused", async () => {
     await inbox.start();
@@ -1127,6 +1356,30 @@ describe("mobile remote control", () => {
       id: "a-high",
       choice: 1,
     });
+    // Collaborator grants are read-only on the phone.
+    expect(connected(await scoped.listGrants({ all: false })).grants).toHaveLength(1);
+    expect(
+      connected(
+        await scoped.createGrant({
+          aid: aidOf("bob"),
+          label: "Bob",
+          threads: ["claude:docs"],
+          may: ["view"],
+        }),
+      ).result,
+    ).toEqual({
+      outcome: "refused",
+      reason: "remote_read_only",
+      detail: null,
+      problems: [],
+      grant: null,
+    });
+    expect(connected(await scoped.revokeGrant({ id: "g-1" })).result).toEqual({
+      outcome: "refused",
+      reason: "remote_read_only",
+    });
+    expect(inbox.calls("POST", "/v1/grants")).toEqual([]);
+    expect(inbox.calls("POST", "/v1/grants/revoke")).toEqual([]);
     // The change signal is the Host's, followed on the phone too.
     expect(scoped.onDidChangePanel).toBeTypeOf("function");
   });

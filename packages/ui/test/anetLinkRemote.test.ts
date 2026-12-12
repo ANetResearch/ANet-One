@@ -2,11 +2,26 @@ import { describe, expect, it } from "vitest";
 import type {
   ANetInboxAsk,
   ANetInboxComputer,
+  ANetInboxGrant,
   ANetInboxRemoteTask,
   ANetInboxRemoteTaskDetail,
   ANetInboxTask,
 } from "@anet-one/services";
 import { describeAsk } from "@/anet-link/domain/asks.js";
+import {
+  ANET_GRANT_DURATIONS,
+  ANET_INBOX_PEER_MAYS,
+  EMPTY_GRANT_FORM,
+  collaboratorCommandOf,
+  grantFormProblemsOf,
+  grantProblemFieldOf,
+  grantProblemMessageId,
+  grantRefusalMessageId,
+  grantRequestOf,
+  mayMessageId,
+  sortGrantsForDisplay,
+  threadListOf,
+} from "@/anet-link/domain/collaborators.js";
 import {
   ANET_TASKS_ALL_COMPUTERS,
   ANET_TASKS_THIS_COMPUTER,
@@ -383,6 +398,107 @@ describe("requests of another person's computer", () => {
       peer: true,
     });
     expect(phone).toMatchObject({ allowElsewhere: true, lowRiskOnly: false });
+  });
+});
+
+describe("collaborators", () => {
+  const context = { nowSeconds: NOW, ownAid: SELF_AID, deviceAids: [aidOf("phone")] };
+  const form = {
+    ...EMPTY_GRANT_FORM,
+    aid: ` ${aidOf("bob")} `,
+    label: "Bob",
+    threads: "claude:docs, anet-one:firmware\nclaude:docs",
+    may: ["submit", "view"] as const,
+  };
+
+  it("reads the threads as typed and sends the permissions in a fixed order", () => {
+    expect(threadListOf(" a, b  c\n,d ")).toEqual(["a", "b", "c", "d"]);
+    expect(grantRequestOf({ ...form, may: ["submit", "view"] })).toEqual({
+      aid: aidOf("bob"),
+      label: "Bob",
+      threads: ["claude:docs", "anet-one:firmware", "claude:docs"],
+      may: ["view", "submit"],
+      days: 7,
+    });
+    expect(grantFormProblemsOf({ ...form, may: ["submit", "view"] }, context)).toEqual([]);
+  });
+
+  it("applies ANet Inbox's rules as the owner fills in the form", () => {
+    const problems = (change: Partial<typeof form>) =>
+      grantFormProblemsOf({ ...form, may: ["view"], ...change }, context).map((problem) => [
+        problem.kind,
+        grantProblemFieldOf(problem),
+      ]);
+    expect(problems({ aid: "bafy" })).toEqual([["aid", "aid"]]);
+    expect(problems({ aid: SELF_AID })).toEqual([["aid_own", "aid"]]);
+    expect(problems({ aid: aidOf("phone") })).toEqual([["aid_device", "aid"]]);
+    expect(problems({ label: "  " })).toEqual([["label", "label"]]);
+    expect(problems({ threads: "" })).toEqual([["threads", "threads"]]);
+    expect(problems({ threads: "claude:docs claude:*" })).toEqual([["thread", "threads"]]);
+    expect(
+      problems({ threads: Array.from({ length: 17 }, (_, index) => `t${index}`).join(" ") }),
+    ).toEqual([["threads", "threads"]]);
+    expect(problems({ may: [] })).toEqual([["may", "may"]]);
+    expect(problems({ days: 31 })).toEqual([["duration", "days"]]);
+    for (const days of ANET_GRANT_DURATIONS) expect(problems({ days })).toEqual([]);
+  });
+
+  it("gives the collaborator a command that names this computer safely", () => {
+    expect(collaboratorCommandOf(SELF_AID, "Desk")).toBe(
+      `anet-inbox upstreams add ${SELF_AID} --name 'Desk' --peer`,
+    );
+    expect(collaboratorCommandOf(SELF_AID, "Ink's $HOME `desk`")).toBe(
+      `anet-inbox upstreams add ${SELF_AID} --name 'Ink'\\''s $HOME \`desk\`' --peer`,
+    );
+  });
+
+  it("lists grants in force first, newest first", () => {
+    const grant = (
+      id: string,
+      state: ANetInboxGrant["state"],
+      created: number,
+    ): ANetInboxGrant => ({
+      id,
+      aid: aidOf("bob"),
+      label: "Bob",
+      threads: ["claude:docs"],
+      may: ["view"],
+      until: NOW + 86_400,
+      created,
+      revoked: state === "revoked" ? NOW - 1 : null,
+      state,
+    });
+    expect(
+      sortGrantsForDisplay([
+        grant("g-r", "revoked", NOW - 10),
+        grant("g-old", "active", NOW - 100),
+        grant("g-x", "expired", NOW - 5),
+        grant("g-new", "active", NOW - 1),
+      ]).map((entry) => entry.id),
+    ).toEqual(["g-new", "g-old", "g-x", "g-r"]);
+  });
+
+  it("has words for every problem, permission, duration and refusal", () => {
+    const ids = [
+      ...["aid", "aid_own", "aid_device", "label", "threads", "may", "duration"].map((kind) =>
+        grantProblemMessageId({ kind } as never),
+      ),
+      grantProblemMessageId({ kind: "thread", thread: "x" }),
+      ...ANET_INBOX_PEER_MAYS.map(mayMessageId),
+      ...ANET_INBOX_PEER_MAYS.map((may) => `anetLink.collaborators.mayHint.${may}`),
+      ...ANET_GRANT_DURATIONS.map((days) => `anetLink.collaborators.form.duration.${days}`),
+      ...[
+        "bad_grant",
+        "node_unavailable",
+        "node_refused",
+        "unknown_request",
+        "unsupported",
+        "remote_read_only",
+      ].map(grantRefusalMessageId),
+    ];
+    for (const id of ids) expect(anetLinkRemoteMessagesEnUS[id], id).toBeTruthy();
+    expect(grantRefusalMessageId("bad_request")).toBe("anetLink.collaborators.refusal.other");
+    expect(mayMessageId("admin")).toBe("anetLink.collaborators.may.other");
   });
 });
 

@@ -10,6 +10,7 @@ export type {
   ANetInboxAskOutcome,
   ANetInboxAttention,
   ANetInboxDevice,
+  ANetInboxGrant,
   ANetInboxIdentity,
   ANetInboxOffline,
   ANetInboxPanel,

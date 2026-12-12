@@ -161,4 +161,83 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.remoteTasks.refusal.bad_text": "टेक्स्ट खाली है।",
   "anetLink.remoteTasks.refusal.unsupported": "इंस्टॉल किया गया ANet Inbox यह सुविधा उपलब्ध नहीं कराता।",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
+
+  "anetLink.section.collaborators": "सहयोगी",
+  "anetLink.collaborators.title": "सहयोगी",
+  "anetLink.collaborators.description":
+    "सहयोगी अनुमति किसी अन्य व्यक्ति के कंप्यूटर को इस कंप्यूटर पर निर्दिष्ट थ्रेड के एजेंटों के साथ काम करने देती है: उनके कार्य देखना, उनके कम जोखिम वाले अनुरोधों का एक बार उत्तर देना, उनके कार्यों को संदेश भेजना या उन्हें नए कार्य देना। अनुमति अधिकतम 30 दिनों के बाद समाप्त हो जाती है और कभी भी वापस ली जा सकती है।",
+  "anetLink.collaborators.unsupported":
+    "सहयोगियों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण इन्हें उपलब्ध नहीं कराता।",
+  "anetLink.collaborators.offline": "ANet Inbox उपलब्ध नहीं है। सहयोगियों को पढ़ा नहीं जा सकता।",
+  "anetLink.collaborators.loading": "सहयोगी लोड हो रहे हैं",
+  "anetLink.collaborators.readOnly":
+    "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं। सूची संदर्भ के लिए दिखाई गई है।",
+  "anetLink.collaborators.theirSide.title": "सहयोगी के कंप्यूटर पर",
+  "anetLink.collaborators.theirSide.text":
+    "सहयोगी इस कंप्यूटर को किसी अन्य व्यक्ति के कंप्यूटर के रूप में जोड़ता है: ANet One में ANet > कंप्यूटर > कंप्यूटर जोड़ें में इस कंप्यूटर के AID के साथ, या केवल ANet Inbox होने पर यह कमांड चलाकर।",
+  "anetLink.collaborators.add": "सहयोगी जोड़ें",
+  "anetLink.collaborators.showAll": "सभी दिखाएँ",
+  "anetLink.collaborators.empty": "कोई सहयोगी अनुमति लागू नहीं है।",
+  "anetLink.collaborators.emptyAll": "इस कंप्यूटर ने कोई सहयोगी अनुमति नहीं बनाई है।",
+  "anetLink.collaborators.threads": "थ्रेड",
+  "anetLink.collaborators.mayList": "अनुमत: {may}",
+  "anetLink.collaborators.may.view": "कार्य देखना",
+  "anetLink.collaborators.may.answer": "अनुरोधों का उत्तर देना",
+  "anetLink.collaborators.may.message": "संदेश भेजना",
+  "anetLink.collaborators.may.submit": "नए कार्य देना",
+  "anetLink.collaborators.may.other": "अन्य",
+  "anetLink.collaborators.mayHint.view": "इन थ्रेड के कार्य, लंबित अनुरोध और संदेश।",
+  "anetLink.collaborators.mayHint.answer": "केवल कम जोखिम वाले अनुरोध, प्रत्येक एक बार।",
+  "anetLink.collaborators.mayHint.message":
+    "उनके कार्यों को संदेश; एजेंट उन्हें सहयोगी के शब्दों के रूप में चिह्नित प्राप्त करता है।",
+  "anetLink.collaborators.mayHint.submit": "इन थ्रेड में नए कार्य, जिन्हें सहयोगी रद्द भी कर सकता है।",
+  "anetLink.collaborators.state.active": "{time} तक लागू",
+  "anetLink.collaborators.state.expired": "{time} को समाप्त",
+  "anetLink.collaborators.state.revoked": "{time} को वापस ली गई",
+  "anetLink.collaborators.revoke": "वापस लें",
+  "anetLink.collaborators.revokeConfirm.title": "{name} की अनुमति वापस लें?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} अब इन थ्रेड को देख या उन पर कार्य नहीं कर सकेगा। {name} के लिए प्रतीक्षारत वितरण वापस ले लिए जाते हैं, और यदि किसी अन्य अनुमति को आवश्यकता नहीं है तो {name} का कंप्यूटर anet नोड की अनुमति सूची से हट जाता है।",
+  "anetLink.collaborators.revokeConfirm.keep": "रखें",
+  "anetLink.collaborators.revokeConfirm.action": "अनुमति वापस लें",
+  "anetLink.collaborators.revoked": "{name} की अनुमति वापस ले ली गई है।",
+  "anetLink.collaborators.created": "{name} की अनुमति लागू है।",
+  "anetLink.collaborators.actionFailed": "कार्रवाई पूरी नहीं हो सकी। फिर से प्रयास करें।",
+  "anetLink.collaborators.form.title": "सहयोगी जोड़ें",
+  "anetLink.collaborators.form.description":
+    "अनुमति केवल निर्दिष्ट थ्रेड पर लागू होती है। अनुमति लागू रहने तक सहयोगी का कंप्यूटर इस कंप्यूटर के anet नोड की अनुमति सूची में रहता है।",
+  "anetLink.collaborators.form.aid": "सहयोगी के कंप्यूटर का AID",
+  "anetLink.collaborators.form.label": "सहयोगी का नाम",
+  "anetLink.collaborators.form.threads": "थ्रेड",
+  "anetLink.collaborators.form.threadsHint":
+    "अल्पविराम या रिक्त स्थान से अलग 1 से 16 थ्रेड नाम, जैसे claude:anet-card। प्रत्येक नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
+  "anetLink.collaborators.form.may": "अनुमतियाँ",
+  "anetLink.collaborators.form.days": "अवधि",
+  "anetLink.collaborators.form.duration.1": "1 दिन",
+  "anetLink.collaborators.form.duration.7": "7 दिन",
+  "anetLink.collaborators.form.duration.14": "14 दिन",
+  "anetLink.collaborators.form.duration.30": "30 दिन",
+  "anetLink.collaborators.form.limits":
+    "सहयोगी केवल कम जोखिम वाले अनुरोधों की अनुमति दे सकता है, और केवल एक बार। अधिक जोखिम वाले अनुरोधों का निर्णय स्वामी ही करता है।",
+  "anetLink.collaborators.form.create": "अनुमति बनाएँ",
+  "anetLink.collaborators.form.creating": "बनाई जा रही है",
+  "anetLink.collaborators.problem.aid": "AID में 59 वर्ण होते हैं और यह bafy से शुरू होता है।",
+  "anetLink.collaborators.problem.aid_own": "यह इस कंप्यूटर का AID है।",
+  "anetLink.collaborators.problem.aid_device":
+    "यह AID स्वामी के डिवाइस समूह के किसी डिवाइस का है, जिसे अनुमति की आवश्यकता नहीं है।",
+  "anetLink.collaborators.problem.label": "नाम आवश्यक है।",
+  "anetLink.collaborators.problem.thread":
+    "{thread} थ्रेड नाम नहीं है। थ्रेड नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
+  "anetLink.collaborators.problem.threads": "एक अनुमति 1 से 16 थ्रेड निर्दिष्ट करती है।",
+  "anetLink.collaborators.problem.may": "कम से कम एक अनुमति आवश्यक है।",
+  "anetLink.collaborators.problem.duration": "एक अनुमति 1 से 30 दिनों तक चलती है।",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox ने अनुमति स्वीकार नहीं की।",
+  "anetLink.collaborators.refusal.node_unavailable": "इस कंप्यूटर का anet नोड नहीं चल रहा है।",
+  "anetLink.collaborators.refusal.node_refused":
+    "इस कंप्यूटर के anet नोड ने सहयोगी के कंप्यूटर को स्वीकार नहीं किया।",
+  "anetLink.collaborators.refusal.unknown_request": "अनुमति अब लागू नहीं है।",
+  "anetLink.collaborators.refusal.unsupported":
+    "इंस्टॉल किया गया ANet Inbox सहयोगी सुविधा उपलब्ध नहीं कराता।",
+  "anetLink.collaborators.refusal.remote_read_only": "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं।",
+  "anetLink.collaborators.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
 };

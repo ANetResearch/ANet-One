@@ -174,4 +174,86 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported":
     "ANet Inbox yang terpasang tidak menyediakan fitur ini.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
+
+  "anetLink.section.collaborators": "Kolaborator",
+  "anetLink.collaborators.title": "Kolaborator",
+  "anetLink.collaborators.description":
+    "Izin kolaborator memungkinkan komputer orang lain bekerja dengan agen untuk utas tertentu di komputer ini: melihat tugasnya, menjawab permintaan berisiko rendah sekali, mengirim pesan ke tugasnya, atau memberinya tugas baru. Izin berakhir paling lama setelah 30 hari dan dapat dicabut kapan saja.",
+  "anetLink.collaborators.unsupported":
+    "Kolaborator memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
+  "anetLink.collaborators.offline": "ANet Inbox tidak tersedia. Kolaborator tidak dapat dibaca.",
+  "anetLink.collaborators.loading": "Memuat kolaborator",
+  "anetLink.collaborators.readOnly":
+    "Izin dibuat dan dicabut di komputer itu sendiri. Daftar ditampilkan sebagai referensi.",
+  "anetLink.collaborators.theirSide.title": "Di komputer kolaborator",
+  "anetLink.collaborators.theirSide.text":
+    "Kolaborator menambahkan komputer ini sebagai komputer orang lain: di ANet One melalui ANet > Komputer > Tambahkan komputer dengan AID komputer ini, atau hanya dengan ANet Inbox dengan menjalankan perintah ini.",
+  "anetLink.collaborators.add": "Tambahkan kolaborator",
+  "anetLink.collaborators.showAll": "Tampilkan semua",
+  "anetLink.collaborators.empty": "Tidak ada izin kolaborator yang berlaku.",
+  "anetLink.collaborators.emptyAll": "Komputer ini belum membuat izin kolaborator.",
+  "anetLink.collaborators.threads": "Utas",
+  "anetLink.collaborators.mayList": "Diizinkan: {may}",
+  "anetLink.collaborators.may.view": "Melihat tugas",
+  "anetLink.collaborators.may.answer": "Menjawab permintaan",
+  "anetLink.collaborators.may.message": "Mengirim pesan",
+  "anetLink.collaborators.may.submit": "Memberi tugas baru",
+  "anetLink.collaborators.may.other": "Lainnya",
+  "anetLink.collaborators.mayHint.view": "Tugas, permintaan tertunda, dan pesan dari utas ini.",
+  "anetLink.collaborators.mayHint.answer":
+    "Hanya permintaan berisiko rendah, masing-masing sekali.",
+  "anetLink.collaborators.mayHint.message":
+    "Pesan ke tugasnya; agen menerimanya dengan tanda sebagai kata-kata kolaborator.",
+  "anetLink.collaborators.mayHint.submit":
+    "Tugas baru di utas ini, yang juga dapat dibatalkan oleh kolaborator.",
+  "anetLink.collaborators.state.active": "Berlaku hingga {time}",
+  "anetLink.collaborators.state.expired": "Kedaluwarsa pada {time}",
+  "anetLink.collaborators.state.revoked": "Dicabut pada {time}",
+  "anetLink.collaborators.revoke": "Cabut",
+  "anetLink.collaborators.revokeConfirm.title": "Cabut izin untuk {name}?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} tidak dapat lagi melihat atau bertindak di utas ini. Pengiriman yang masih menunggu untuk {name} ditarik, dan komputer {name} dikeluarkan dari daftar izin node anet jika tidak ada izin lain yang memerlukannya.",
+  "anetLink.collaborators.revokeConfirm.keep": "Pertahankan",
+  "anetLink.collaborators.revokeConfirm.action": "Cabut izin",
+  "anetLink.collaborators.revoked": "Izin untuk {name} telah dicabut.",
+  "anetLink.collaborators.created": "Izin untuk {name} berlaku.",
+  "anetLink.collaborators.actionFailed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
+  "anetLink.collaborators.form.title": "Tambahkan kolaborator",
+  "anetLink.collaborators.form.description":
+    "Izin hanya berlaku untuk utas yang disebutkan. Selama berlaku, komputer kolaborator berada dalam daftar izin node anet komputer ini.",
+  "anetLink.collaborators.form.aid": "AID komputer kolaborator",
+  "anetLink.collaborators.form.label": "Nama kolaborator",
+  "anetLink.collaborators.form.threads": "Utas",
+  "anetLink.collaborators.form.threadsHint":
+    "1 sampai 16 nama utas, dipisahkan koma atau spasi, misalnya claude:anet-card. Setiap nama terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
+  "anetLink.collaborators.form.may": "Izin",
+  "anetLink.collaborators.form.days": "Durasi",
+  "anetLink.collaborators.form.duration.1": "1 hari",
+  "anetLink.collaborators.form.duration.7": "7 hari",
+  "anetLink.collaborators.form.duration.14": "14 hari",
+  "anetLink.collaborators.form.duration.30": "30 hari",
+  "anetLink.collaborators.form.limits":
+    "Kolaborator hanya dapat mengizinkan permintaan berisiko rendah, dan hanya sekali. Permintaan dengan risiko lebih tinggi tetap diputuskan oleh pemilik.",
+  "anetLink.collaborators.form.create": "Buat izin",
+  "anetLink.collaborators.form.creating": "Sedang membuat",
+  "anetLink.collaborators.problem.aid": "AID terdiri atas 59 karakter dan diawali bafy.",
+  "anetLink.collaborators.problem.aid_own": "Ini adalah AID komputer ini.",
+  "anetLink.collaborators.problem.aid_device":
+    "AID ini milik perangkat dalam grup pemilik, yang tidak memerlukan izin.",
+  "anetLink.collaborators.problem.label": "Nama wajib diisi.",
+  "anetLink.collaborators.problem.thread":
+    "{thread} bukan nama utas. Nama utas terdiri atas 1 sampai 32 karakter: huruf, angka, dan . _ : -",
+  "anetLink.collaborators.problem.threads": "Izin menyebutkan 1 sampai 16 utas.",
+  "anetLink.collaborators.problem.may": "Setidaknya satu izin diperlukan.",
+  "anetLink.collaborators.problem.duration": "Izin berlaku 1 sampai 30 hari.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox tidak menerima izin tersebut.",
+  "anetLink.collaborators.refusal.node_unavailable": "Node anet di komputer ini tidak berjalan.",
+  "anetLink.collaborators.refusal.node_refused":
+    "Node anet di komputer ini tidak menerima komputer kolaborator.",
+  "anetLink.collaborators.refusal.unknown_request": "Izin tidak lagi berlaku.",
+  "anetLink.collaborators.refusal.unsupported":
+    "ANet Inbox yang terpasang tidak menyediakan kolaborator.",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "Izin dibuat dan dicabut di komputer itu sendiri.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
 };

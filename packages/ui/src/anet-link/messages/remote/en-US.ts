@@ -169,4 +169,88 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.refusal.bad_text": "The text is empty.",
   "anetLink.remoteTasks.refusal.unsupported": "The installed ANet Inbox does not offer this.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox refused the request ({reason}).",
+
+  "anetLink.section.collaborators": "Collaborators",
+  "anetLink.collaborators.title": "Collaborators",
+  "anetLink.collaborators.description":
+    "A collaborator grant lets another person's computer work with the agents of named threads on this computer: view their tasks, answer their low-risk requests once, send messages to their tasks or give them new tasks. A grant ends after at most 30 days and can be revoked at any time.",
+  "anetLink.collaborators.unsupported":
+    "Collaborators require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
+  "anetLink.collaborators.offline":
+    "ANet Inbox is not available. The collaborators cannot be read.",
+  "anetLink.collaborators.loading": "Loading the collaborators",
+  "anetLink.collaborators.readOnly":
+    "Grants are made and revoked on the computer itself. The list is shown for reference.",
+  "anetLink.collaborators.theirSide.title": "On the collaborator's computer",
+  "anetLink.collaborators.theirSide.text":
+    "The collaborator adds this computer as another person's computer: in ANet One under ANet > Computers > Add a computer, with this computer's AID, or with ANet Inbox alone by running this command.",
+  "anetLink.collaborators.add": "Add a collaborator",
+  "anetLink.collaborators.showAll": "Show all",
+  "anetLink.collaborators.empty": "No collaborator grant is in force.",
+  "anetLink.collaborators.emptyAll": "This computer has made no collaborator grant.",
+  "anetLink.collaborators.threads": "Threads",
+  "anetLink.collaborators.mayList": "Permitted: {may}",
+  "anetLink.collaborators.may.view": "View tasks",
+  "anetLink.collaborators.may.answer": "Answer requests",
+  "anetLink.collaborators.may.message": "Send messages",
+  "anetLink.collaborators.may.submit": "Give new tasks",
+  "anetLink.collaborators.may.other": "Other",
+  "anetLink.collaborators.mayHint.view":
+    "The tasks, pending requests and messages of these threads.",
+  "anetLink.collaborators.mayHint.answer": "Low-risk requests only, once each.",
+  "anetLink.collaborators.mayHint.message":
+    "Messages to their tasks; the agent receives them marked as a collaborator's words.",
+  "anetLink.collaborators.mayHint.submit":
+    "New tasks in these threads, which the collaborator can also cancel.",
+  "anetLink.collaborators.state.active": "In force until {time}",
+  "anetLink.collaborators.state.expired": "Expired on {time}",
+  "anetLink.collaborators.state.revoked": "Revoked on {time}",
+  "anetLink.collaborators.revoke": "Revoke",
+  "anetLink.collaborators.revokeConfirm.title": "Revoke the grant for {name}?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} can no longer view or act on these threads. Deliveries still waiting for {name} are withdrawn, and the computer of {name} leaves the anet node's allow list when no other grant needs it.",
+  "anetLink.collaborators.revokeConfirm.keep": "Keep",
+  "anetLink.collaborators.revokeConfirm.action": "Revoke grant",
+  "anetLink.collaborators.revoked": "The grant for {name} has been revoked.",
+  "anetLink.collaborators.created": "The grant for {name} is in force.",
+  "anetLink.collaborators.actionFailed": "The action could not be completed. Try again.",
+  "anetLink.collaborators.form.title": "Add a collaborator",
+  "anetLink.collaborators.form.description":
+    "The grant applies to the named threads only. While it is in force, the collaborator's computer is on the allow list of this computer's anet node.",
+  "anetLink.collaborators.form.aid": "AID of the collaborator's computer",
+  "anetLink.collaborators.form.label": "Name of the collaborator",
+  "anetLink.collaborators.form.threads": "Threads",
+  "anetLink.collaborators.form.threadsHint":
+    "1 to 16 thread names, separated by commas or spaces, such as claude:anet-card. Each name has 1 to 32 characters: letters, digits and . _ : -",
+  "anetLink.collaborators.form.may": "Permissions",
+  "anetLink.collaborators.form.days": "Duration",
+  "anetLink.collaborators.form.duration.1": "1 day",
+  "anetLink.collaborators.form.duration.7": "7 days",
+  "anetLink.collaborators.form.duration.14": "14 days",
+  "anetLink.collaborators.form.duration.30": "30 days",
+  "anetLink.collaborators.form.limits":
+    "A collaborator can allow low-risk requests only, and only once. Requests of higher risk remain the owner's to decide.",
+  "anetLink.collaborators.form.create": "Create grant",
+  "anetLink.collaborators.form.creating": "Creating",
+  "anetLink.collaborators.problem.aid": "An AID has 59 characters and starts with bafy.",
+  "anetLink.collaborators.problem.aid_own": "This is the AID of this computer.",
+  "anetLink.collaborators.problem.aid_device":
+    "This AID belongs to a device of the owner's group, which needs no grant.",
+  "anetLink.collaborators.problem.label": "A name is required.",
+  "anetLink.collaborators.problem.thread":
+    "{thread} is not a thread name. A thread name has 1 to 32 characters: letters, digits and . _ : -",
+  "anetLink.collaborators.problem.threads": "A grant names 1 to 16 threads.",
+  "anetLink.collaborators.problem.may": "At least one permission is required.",
+  "anetLink.collaborators.problem.duration": "A grant lasts 1 to 30 days.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox did not accept the grant.",
+  "anetLink.collaborators.refusal.node_unavailable":
+    "The anet node of this computer is not running.",
+  "anetLink.collaborators.refusal.node_refused":
+    "The anet node of this computer did not accept the collaborator's computer.",
+  "anetLink.collaborators.refusal.unknown_request": "The grant is no longer in force.",
+  "anetLink.collaborators.refusal.unsupported":
+    "The installed ANet Inbox does not offer collaborators.",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "Grants are made and revoked on the computer itself.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox refused the request ({reason}).",
 };

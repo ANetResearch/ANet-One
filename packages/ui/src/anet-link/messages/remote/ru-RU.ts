@@ -169,4 +169,86 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported":
     "Установленный ANet Inbox не поддерживает эту функцию.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
+
+  "anetLink.section.collaborators": "Соисполнители",
+  "anetLink.collaborators.title": "Соисполнители",
+  "anetLink.collaborators.description":
+    "Разрешение для соисполнителя позволяет компьютеру другого человека работать с агентами указанных веток на этом компьютере: просматривать их задачи, однократно отвечать на их запросы с низким риском, отправлять сообщения в их задачи или давать им новые задачи. Разрешение действует не более 30 дней и может быть отозвано в любой момент.",
+  "anetLink.collaborators.unsupported":
+    "Для соисполнителей требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
+  "anetLink.collaborators.offline":
+    "ANet Inbox недоступен. Не удаётся прочитать список соисполнителей.",
+  "anetLink.collaborators.loading": "Загрузка соисполнителей",
+  "anetLink.collaborators.readOnly":
+    "Разрешения создаются и отзываются на самом компьютере. Список показан для справки.",
+  "anetLink.collaborators.theirSide.title": "На компьютере соисполнителя",
+  "anetLink.collaborators.theirSide.text":
+    "Соисполнитель добавляет этот компьютер как компьютер другого человека: в ANet One в разделе ANet > Компьютеры > Добавить компьютер, указав AID этого компьютера, либо, если есть только ANet Inbox, выполнив эту команду.",
+  "anetLink.collaborators.add": "Добавить соисполнителя",
+  "anetLink.collaborators.showAll": "Показать все",
+  "anetLink.collaborators.empty": "Действующих разрешений для соисполнителей нет.",
+  "anetLink.collaborators.emptyAll": "Этот компьютер не создавал разрешений для соисполнителей.",
+  "anetLink.collaborators.threads": "Ветки",
+  "anetLink.collaborators.mayList": "Разрешено: {may}",
+  "anetLink.collaborators.may.view": "Просмотр задач",
+  "anetLink.collaborators.may.answer": "Ответы на запросы",
+  "anetLink.collaborators.may.message": "Отправка сообщений",
+  "anetLink.collaborators.may.submit": "Новые задачи",
+  "anetLink.collaborators.may.other": "Другое",
+  "anetLink.collaborators.mayHint.view": "Задачи, ожидающие запросы и сообщения этих веток.",
+  "anetLink.collaborators.mayHint.answer": "Только запросы с низким риском, каждый однократно.",
+  "anetLink.collaborators.mayHint.message":
+    "Сообщения в их задачи; агент получает их с пометкой, что это слова соисполнителя.",
+  "anetLink.collaborators.mayHint.submit":
+    "Новые задачи в этих ветках, которые соисполнитель также может отменить.",
+  "anetLink.collaborators.state.active": "Действует до {time}",
+  "anetLink.collaborators.state.expired": "Истекло {time}",
+  "anetLink.collaborators.state.revoked": "Отозвано {time}",
+  "anetLink.collaborators.revoke": "Отозвать",
+  "anetLink.collaborators.revokeConfirm.title": "Отозвать разрешение для {name}?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} больше не сможет просматривать эти ветки и действовать в них. Ожидающие доставки для {name} отзываются, а компьютер {name} удаляется из списка разрешённых узла anet, если он не нужен другим разрешениям.",
+  "anetLink.collaborators.revokeConfirm.keep": "Оставить",
+  "anetLink.collaborators.revokeConfirm.action": "Отозвать разрешение",
+  "anetLink.collaborators.revoked": "Разрешение для {name} отозвано.",
+  "anetLink.collaborators.created": "Разрешение для {name} действует.",
+  "anetLink.collaborators.actionFailed": "Не удалось выполнить действие. Повторите попытку.",
+  "anetLink.collaborators.form.title": "Добавить соисполнителя",
+  "anetLink.collaborators.form.description":
+    "Разрешение действует только для указанных веток. Пока оно действует, компьютер соисполнителя находится в списке разрешённых узла anet этого компьютера.",
+  "anetLink.collaborators.form.aid": "AID компьютера соисполнителя",
+  "anetLink.collaborators.form.label": "Имя соисполнителя",
+  "anetLink.collaborators.form.threads": "Ветки",
+  "anetLink.collaborators.form.threadsHint":
+    "От 1 до 16 имён веток через запятую или пробел, например claude:anet-card. Каждое имя содержит от 1 до 32 символов: буквы, цифры и . _ : -",
+  "anetLink.collaborators.form.may": "Права",
+  "anetLink.collaborators.form.days": "Срок",
+  "anetLink.collaborators.form.duration.1": "1 день",
+  "anetLink.collaborators.form.duration.7": "7 дней",
+  "anetLink.collaborators.form.duration.14": "14 дней",
+  "anetLink.collaborators.form.duration.30": "30 дней",
+  "anetLink.collaborators.form.limits":
+    "Соисполнитель может разрешать только запросы с низким риском и только однократно. Запросы с более высоким риском по-прежнему решает владелец.",
+  "anetLink.collaborators.form.create": "Создать разрешение",
+  "anetLink.collaborators.form.creating": "Создание",
+  "anetLink.collaborators.problem.aid": "AID содержит 59 символов и начинается с bafy.",
+  "anetLink.collaborators.problem.aid_own": "Это AID этого компьютера.",
+  "anetLink.collaborators.problem.aid_device":
+    "Этот AID принадлежит устройству из группы владельца, которому разрешение не требуется.",
+  "anetLink.collaborators.problem.label": "Имя обязательно.",
+  "anetLink.collaborators.problem.thread":
+    "{thread} не является именем ветки. Имя ветки содержит от 1 до 32 символов: буквы, цифры и . _ : -",
+  "anetLink.collaborators.problem.threads": "Разрешение указывает от 1 до 16 веток.",
+  "anetLink.collaborators.problem.may": "Требуется хотя бы одно право.",
+  "anetLink.collaborators.problem.duration": "Срок разрешения — от 1 до 30 дней.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox не принял разрешение.",
+  "anetLink.collaborators.refusal.node_unavailable": "Узел anet этого компьютера не запущен.",
+  "anetLink.collaborators.refusal.node_refused":
+    "Узел anet этого компьютера не принял компьютер соисполнителя.",
+  "anetLink.collaborators.refusal.unknown_request": "Разрешение больше не действует.",
+  "anetLink.collaborators.refusal.unsupported":
+    "Установленный ANet Inbox не поддерживает соисполнителей.",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "Разрешения создаются и отзываются на самом компьютере.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
 };

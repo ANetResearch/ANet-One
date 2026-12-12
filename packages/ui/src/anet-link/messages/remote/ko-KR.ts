@@ -164,4 +164,84 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
   "anetLink.remoteTasks.refusal.bad_text": "텍스트가 비어 있습니다.",
   "anetLink.remoteTasks.refusal.unsupported": "설치된 ANet Inbox는 이 기능을 제공하지 않습니다.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
+
+  "anetLink.section.collaborators": "협업자",
+  "anetLink.collaborators.title": "협업자",
+  "anetLink.collaborators.description":
+    "협업자 권한은 다른 사람의 컴퓨터가 이 컴퓨터에서 지정한 스레드의 에이전트와 협업할 수 있게 합니다. 작업 보기, 저위험 요청에 1회 답변, 작업에 메시지 보내기, 새 작업 제출이 가능합니다. 권한은 최대 30일 후 종료되며 언제든지 취소할 수 있습니다.",
+  "anetLink.collaborators.unsupported":
+    "협업자 기능에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이를 제공하지 않습니다.",
+  "anetLink.collaborators.offline": "ANet Inbox를 사용할 수 없습니다. 협업자를 읽을 수 없습니다.",
+  "anetLink.collaborators.loading": "협업자를 불러오는 중",
+  "anetLink.collaborators.readOnly":
+    "권한은 컴퓨터 자체에서 만들고 취소합니다. 목록은 참고용으로 표시됩니다.",
+  "anetLink.collaborators.theirSide.title": "협업자의 컴퓨터에서",
+  "anetLink.collaborators.theirSide.text":
+    "협업자는 이 컴퓨터를 다른 사람의 컴퓨터로 추가합니다. ANet One에서는 ANet > 컴퓨터 > 컴퓨터 추가에서 이 컴퓨터의 AID를 입력하고, ANet Inbox만 있는 경우 다음 명령을 실행합니다.",
+  "anetLink.collaborators.add": "협업자 추가",
+  "anetLink.collaborators.showAll": "모두 표시",
+  "anetLink.collaborators.empty": "유효한 협업자 권한이 없습니다.",
+  "anetLink.collaborators.emptyAll": "이 컴퓨터는 협업자 권한을 만든 적이 없습니다.",
+  "anetLink.collaborators.threads": "스레드",
+  "anetLink.collaborators.mayList": "허용: {may}",
+  "anetLink.collaborators.may.view": "작업 보기",
+  "anetLink.collaborators.may.answer": "요청에 답변",
+  "anetLink.collaborators.may.message": "메시지 보내기",
+  "anetLink.collaborators.may.submit": "새 작업 제출",
+  "anetLink.collaborators.may.other": "기타",
+  "anetLink.collaborators.mayHint.view": "이 스레드의 작업, 대기 중인 요청 및 메시지.",
+  "anetLink.collaborators.mayHint.answer": "저위험 요청만, 각 1회.",
+  "anetLink.collaborators.mayHint.message":
+    "작업에 보내는 메시지. 에이전트는 협업자의 말로 표시된 메시지를 받습니다.",
+  "anetLink.collaborators.mayHint.submit":
+    "이 스레드의 새 작업. 협업자는 해당 작업을 취소할 수도 있습니다.",
+  "anetLink.collaborators.state.active": "{time}까지 유효",
+  "anetLink.collaborators.state.expired": "{time}에 만료됨",
+  "anetLink.collaborators.state.revoked": "{time}에 취소됨",
+  "anetLink.collaborators.revoke": "취소",
+  "anetLink.collaborators.revokeConfirm.title": "{name}의 권한을 취소하시겠습니까?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name}은(는) 더 이상 이 스레드를 보거나 작업할 수 없습니다. {name}에게 보낼 대기 중인 전달은 철회되며, 다른 권한이 필요로 하지 않으면 {name}의 컴퓨터는 anet 노드의 허용 목록에서 제외됩니다.",
+  "anetLink.collaborators.revokeConfirm.keep": "유지",
+  "anetLink.collaborators.revokeConfirm.action": "권한 취소",
+  "anetLink.collaborators.revoked": "{name}의 권한을 취소했습니다.",
+  "anetLink.collaborators.created": "{name}의 권한이 적용되었습니다.",
+  "anetLink.collaborators.actionFailed": "작업을 완료할 수 없습니다. 다시 시도하십시오.",
+  "anetLink.collaborators.form.title": "협업자 추가",
+  "anetLink.collaborators.form.description":
+    "권한은 지정한 스레드에만 적용됩니다. 권한이 유효한 동안 협업자의 컴퓨터는 이 컴퓨터 anet 노드의 허용 목록에 포함됩니다.",
+  "anetLink.collaborators.form.aid": "협업자 컴퓨터의 AID",
+  "anetLink.collaborators.form.label": "협업자 이름",
+  "anetLink.collaborators.form.threads": "스레드",
+  "anetLink.collaborators.form.threadsHint":
+    "쉼표나 공백으로 구분한 스레드 이름 1~16개(예: claude:anet-card). 각 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
+  "anetLink.collaborators.form.may": "권한",
+  "anetLink.collaborators.form.days": "기간",
+  "anetLink.collaborators.form.duration.1": "1일",
+  "anetLink.collaborators.form.duration.7": "7일",
+  "anetLink.collaborators.form.duration.14": "14일",
+  "anetLink.collaborators.form.duration.30": "30일",
+  "anetLink.collaborators.form.limits":
+    "협업자는 저위험 요청만 1회에 한해 허용할 수 있습니다. 더 높은 위험의 요청은 소유자가 결정합니다.",
+  "anetLink.collaborators.form.create": "권한 만들기",
+  "anetLink.collaborators.form.creating": "만드는 중",
+  "anetLink.collaborators.problem.aid": "AID는 59자이며 bafy로 시작합니다.",
+  "anetLink.collaborators.problem.aid_own": "이 컴퓨터의 AID입니다.",
+  "anetLink.collaborators.problem.aid_device":
+    "이 AID는 소유자 기기 그룹의 기기이므로 권한이 필요하지 않습니다.",
+  "anetLink.collaborators.problem.label": "이름은 필수입니다.",
+  "anetLink.collaborators.problem.thread":
+    "{thread}은(는) 스레드 이름이 아닙니다. 스레드 이름은 1~32자이며 영문자, 숫자 및 . _ : - 를 사용할 수 있습니다",
+  "anetLink.collaborators.problem.threads": "권한에는 1~16개의 스레드를 지정합니다.",
+  "anetLink.collaborators.problem.may": "권한을 하나 이상 선택해야 합니다.",
+  "anetLink.collaborators.problem.duration": "권한 기간은 1~30일입니다.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox가 권한을 받아들이지 않았습니다.",
+  "anetLink.collaborators.refusal.node_unavailable": "이 컴퓨터의 anet 노드가 실행 중이 아닙니다.",
+  "anetLink.collaborators.refusal.node_refused":
+    "이 컴퓨터의 anet 노드가 협업자의 컴퓨터를 받아들이지 않았습니다.",
+  "anetLink.collaborators.refusal.unknown_request": "권한이 더 이상 유효하지 않습니다.",
+  "anetLink.collaborators.refusal.unsupported":
+    "설치된 ANet Inbox는 협업자 기능을 제공하지 않습니다.",
+  "anetLink.collaborators.refusal.remote_read_only": "권한은 컴퓨터 자체에서 만들고 취소합니다.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
 };

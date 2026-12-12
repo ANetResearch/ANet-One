@@ -426,3 +426,6 @@ Current patches
    * - ``0097-inbox-remote-tasks.patch``
      - Tasks of other computers in the Tasks section, answered, messaged and
        cancelled through the local ANet Inbox.
+   * - ``0098-inbox-collaborators.patch``
+     - Collaborators tab: grants for another person's computer, at most low
+       risk, per thread, for up to 30 days.

@@ -11,6 +11,11 @@ export {
   isInboxAid,
   isThreadName,
   readInboxJoinText,
+  ANET_INBOX_GRANT_DEFAULT_DAYS,
+  ANET_INBOX_GRANT_MAX_DAYS,
+  ANET_INBOX_GRANT_MAX_THREADS,
+  ANET_INBOX_PEER_MAYS,
+  grantRequestProblems,
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
 export type {
@@ -20,6 +25,12 @@ export type {
   ANetInboxComputerRef,
   ANetInboxJoinText,
   ANetInboxJoinTextProblem,
+  ANetInboxGrant,
+  ANetInboxGrantProblem,
+  ANetInboxGrantRequest,
+  ANetInboxGrantResult,
+  ANetInboxGrantRevokeResult,
+  ANetInboxPeerMay,
   ANetInboxPanelChange,
   ANetInboxRemoteAsk,
   ANetInboxRemoteSendResult,

@@ -175,4 +175,88 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
   "anetLink.remoteTasks.refusal.bad_text": "El texto está vacío.",
   "anetLink.remoteTasks.refusal.unsupported": "El ANet Inbox instalado no ofrece esta función.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
+
+  "anetLink.section.collaborators": "Colaboradores",
+  "anetLink.collaborators.title": "Colaboradores",
+  "anetLink.collaborators.description":
+    "Una autorización de colaborador permite que el ordenador de otra persona trabaje con los agentes de determinados hilos de este ordenador: ver sus tareas, responder una vez a sus solicitudes de riesgo bajo, enviar mensajes a sus tareas o encargarles tareas nuevas. Una autorización finaliza como máximo a los 30 días y puede revocarse en cualquier momento.",
+  "anetLink.collaborators.unsupported":
+    "Los colaboradores requieren ANet Inbox 0.3.0 o posterior. La versión instalada no los ofrece.",
+  "anetLink.collaborators.offline":
+    "ANet Inbox no está disponible. No se pueden leer los colaboradores.",
+  "anetLink.collaborators.loading": "Cargando los colaboradores",
+  "anetLink.collaborators.readOnly":
+    "Las autorizaciones se crean y revocan en el propio ordenador. La lista se muestra como referencia.",
+  "anetLink.collaborators.theirSide.title": "En el ordenador del colaborador",
+  "anetLink.collaborators.theirSide.text":
+    "El colaborador añade este ordenador como ordenador de otra persona: en ANet One, en ANet > Ordenadores > Añadir un ordenador, con el AID de este ordenador, o bien, solo con ANet Inbox, ejecutando este comando.",
+  "anetLink.collaborators.add": "Añadir un colaborador",
+  "anetLink.collaborators.showAll": "Mostrar todo",
+  "anetLink.collaborators.empty": "No hay ninguna autorización de colaborador en vigor.",
+  "anetLink.collaborators.emptyAll":
+    "Este ordenador no ha creado ninguna autorización de colaborador.",
+  "anetLink.collaborators.threads": "Hilos",
+  "anetLink.collaborators.mayList": "Permitido: {may}",
+  "anetLink.collaborators.may.view": "Ver tareas",
+  "anetLink.collaborators.may.answer": "Responder solicitudes",
+  "anetLink.collaborators.may.message": "Enviar mensajes",
+  "anetLink.collaborators.may.submit": "Encargar tareas nuevas",
+  "anetLink.collaborators.may.other": "Otro",
+  "anetLink.collaborators.mayHint.view":
+    "Las tareas, solicitudes pendientes y mensajes de estos hilos.",
+  "anetLink.collaborators.mayHint.answer": "Solo solicitudes de riesgo bajo, una vez cada una.",
+  "anetLink.collaborators.mayHint.message":
+    "Mensajes a sus tareas; el agente los recibe marcados como palabras de un colaborador.",
+  "anetLink.collaborators.mayHint.submit":
+    "Tareas nuevas en estos hilos, que el colaborador también puede cancelar.",
+  "anetLink.collaborators.state.active": "En vigor hasta {time}",
+  "anetLink.collaborators.state.expired": "Caducó el {time}",
+  "anetLink.collaborators.state.revoked": "Revocada el {time}",
+  "anetLink.collaborators.revoke": "Revocar",
+  "anetLink.collaborators.revokeConfirm.title": "¿Revocar la autorización de {name}?",
+  "anetLink.collaborators.revokeConfirm.description":
+    "{name} ya no podrá ver ni actuar en estos hilos. Se retiran las entregas pendientes para {name} y el ordenador de {name} sale de la lista de permitidos del nodo anet si ninguna otra autorización lo necesita.",
+  "anetLink.collaborators.revokeConfirm.keep": "Conservar",
+  "anetLink.collaborators.revokeConfirm.action": "Revocar autorización",
+  "anetLink.collaborators.revoked": "Se ha revocado la autorización de {name}.",
+  "anetLink.collaborators.created": "La autorización de {name} está en vigor.",
+  "anetLink.collaborators.actionFailed": "No se ha podido completar la acción. Inténtelo de nuevo.",
+  "anetLink.collaborators.form.title": "Añadir un colaborador",
+  "anetLink.collaborators.form.description":
+    "La autorización se aplica solo a los hilos indicados. Mientras está en vigor, el ordenador del colaborador figura en la lista de permitidos del nodo anet de este ordenador.",
+  "anetLink.collaborators.form.aid": "AID del ordenador del colaborador",
+  "anetLink.collaborators.form.label": "Nombre del colaborador",
+  "anetLink.collaborators.form.threads": "Hilos",
+  "anetLink.collaborators.form.threadsHint":
+    "De 1 a 16 nombres de hilo, separados por comas o espacios, como claude:anet-card. Cada nombre tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
+  "anetLink.collaborators.form.may": "Permisos",
+  "anetLink.collaborators.form.days": "Duración",
+  "anetLink.collaborators.form.duration.1": "1 día",
+  "anetLink.collaborators.form.duration.7": "7 días",
+  "anetLink.collaborators.form.duration.14": "14 días",
+  "anetLink.collaborators.form.duration.30": "30 días",
+  "anetLink.collaborators.form.limits":
+    "Un colaborador solo puede permitir solicitudes de riesgo bajo, y solo una vez. Las solicitudes de mayor riesgo siguen correspondiendo al propietario.",
+  "anetLink.collaborators.form.create": "Crear autorización",
+  "anetLink.collaborators.form.creating": "Creando",
+  "anetLink.collaborators.problem.aid": "Un AID tiene 59 caracteres y empieza por bafy.",
+  "anetLink.collaborators.problem.aid_own": "Es el AID de este ordenador.",
+  "anetLink.collaborators.problem.aid_device":
+    "Este AID pertenece a un dispositivo del grupo del propietario, que no necesita autorización.",
+  "anetLink.collaborators.problem.label": "El nombre es obligatorio.",
+  "anetLink.collaborators.problem.thread":
+    "{thread} no es un nombre de hilo. Un nombre de hilo tiene de 1 a 32 caracteres: letras, dígitos y . _ : -",
+  "anetLink.collaborators.problem.threads": "Una autorización indica de 1 a 16 hilos.",
+  "anetLink.collaborators.problem.may": "Se requiere al menos un permiso.",
+  "anetLink.collaborators.problem.duration": "Una autorización dura de 1 a 30 días.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox no ha aceptado la autorización.",
+  "anetLink.collaborators.refusal.node_unavailable":
+    "El nodo anet de este ordenador no está en ejecución.",
+  "anetLink.collaborators.refusal.node_refused":
+    "El nodo anet de este ordenador no ha aceptado el ordenador del colaborador.",
+  "anetLink.collaborators.refusal.unknown_request": "La autorización ya no está en vigor.",
+  "anetLink.collaborators.refusal.unsupported": "El ANet Inbox instalado no ofrece colaboradores.",
+  "anetLink.collaborators.refusal.remote_read_only":
+    "Las autorizaciones se crean y revocan en el propio ordenador.",
+  "anetLink.collaborators.refusal.other": "ANet Inbox ha rechazado la solicitud ({reason}).",
 };

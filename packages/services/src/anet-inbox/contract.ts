@@ -10,6 +10,7 @@ import { createServiceDescriptor } from "../descriptors.js";
  * Inbox：本服务不缓存、不持久化，每次调用都重新检查套接字。
  */
 
+import type { IANetInboxGrantOperations } from "./grantContract.js";
 import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
@@ -73,6 +74,21 @@ export {
   type IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
 export {
+  ANET_INBOX_GRANT_DEFAULT_DAYS,
+  ANET_INBOX_GRANT_MAX_DAYS,
+  ANET_INBOX_GRANT_MAX_THREADS,
+  ANET_INBOX_PEER_MAYS,
+  grantRequestProblems,
+  type ANetInboxGrant,
+  type ANetInboxGrantBody,
+  type ANetInboxGrantProblem,
+  type ANetInboxGrantRequest,
+  type ANetInboxGrantResult,
+  type ANetInboxGrantRevokeResult,
+  type ANetInboxPeerMay,
+  type IANetInboxGrantOperations,
+} from "./grantContract.js";
+export {
   ANET_ROUTING_CLASSES,
   type ANetInboxAskOutcome,
   type ANetInboxRouting,
@@ -100,10 +116,14 @@ export {
 /**
  * 连接、设备、面板、回答与消息；任务与路由策略见 IANetInboxTaskOperations（taskContract.ts），
  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
- * （remoteContract.ts）。
+ * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）。
  */
 export interface IANetInboxService
-  extends IANetInboxTaskOperations, IANetInboxComputerOperations, IANetInboxRemoteTaskOperations {
+  extends
+    IANetInboxTaskOperations,
+    IANetInboxComputerOperations,
+    IANetInboxRemoteTaskOperations,
+    IANetInboxGrantOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
