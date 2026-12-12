@@ -1,0 +1,439 @@
+Subject: Add a computer: the pairing text in a labelled field
+
+Add a computer, My computer: the pairing text is the first element, a
+single-line field with a visible label as on the Another person's computer
+tab, with where the text comes from in an (i) hint beside the label. Below
+it, the confirmation of the computer to join and Join. The steps that
+produce the text on the other computer (installing ANet Inbox, anet-inbox
+pair) move into a section, Prepare the other computer, collapsed by
+default. Messages: paste.hint and setup.toggle in ten locales; paste.title
+removed. Test: the field is labelled, single-line, its (i) outside the
+label, the setup steps collapsed.
+
+Files: 12 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/anet-link/messages/remote/en-US.ts b/packages/ui/src/anet-link/messages/remote/en-US.ts
+index 7a1994f2..ec512542 100644
+--- a/packages/ui/src/anet-link/messages/remote/en-US.ts
++++ b/packages/ui/src/anet-link/messages/remote/en-US.ts
+@@ -80,8 +80,10 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. Show the pairing text on the other computer",
+   "anetLink.computers.addDialog.pair.text":
+     "Opens a three-minute pairing window and prints the pairing text; --minutes 10 keeps it open for ten minutes.",
+-  "anetLink.computers.addDialog.paste.title": "3. Paste the pairing text",
+   "anetLink.computers.addDialog.paste.label": "Pairing text",
++  "anetLink.computers.addDialog.paste.hint":
++    "Shown by anet-inbox pair on the other computer; valid while its pairing window is open.",
++  "anetLink.computers.addDialog.setup.toggle": "Prepare the other computer",
+   "anetLink.computers.addDialog.problem.format": "This is not an ANet Inbox pairing text.",
+   "anetLink.computers.addDialog.problem.expired":
+     "The pairing window has closed. Run anet-inbox pair on the other computer again.",
+diff --git a/packages/ui/src/anet-link/messages/remote/es-ES.ts b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+index 2b6c8226..55b143dc 100644
+--- a/packages/ui/src/anet-link/messages/remote/es-ES.ts
++++ b/packages/ui/src/anet-link/messages/remote/es-ES.ts
+@@ -83,8 +83,10 @@ export const anetLinkRemoteMessagesEsES: Record<string, string> = {
+     "2. Mostrar el texto de emparejamiento en el otro ordenador",
+   "anetLink.computers.addDialog.pair.text":
+     "Abre una ventana de emparejamiento de tres minutos e imprime el texto de emparejamiento; con --minutes 10 permanece abierta diez minutos.",
+-  "anetLink.computers.addDialog.paste.title": "3. Pegar el texto de emparejamiento",
+   "anetLink.computers.addDialog.paste.label": "Texto de emparejamiento",
++  "anetLink.computers.addDialog.paste.hint":
++    "Lo muestra anet-inbox pair en el otro equipo; es válido mientras su ventana de vinculación está abierta.",
++  "anetLink.computers.addDialog.setup.toggle": "Preparar el otro equipo",
+   "anetLink.computers.addDialog.problem.format": "No es un texto de emparejamiento de ANet Inbox.",
+   "anetLink.computers.addDialog.problem.expired":
+     "La ventana de emparejamiento se ha cerrado. Ejecute de nuevo anet-inbox pair en el otro ordenador.",
+diff --git a/packages/ui/src/anet-link/messages/remote/hi-IN.ts b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+index 8f632bf2..284db755 100644
+--- a/packages/ui/src/anet-link/messages/remote/hi-IN.ts
++++ b/packages/ui/src/anet-link/messages/remote/hi-IN.ts
+@@ -76,8 +76,10 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. दूसरे कंप्यूटर पर पेयरिंग टेक्स्ट दिखाएँ",
+   "anetLink.computers.addDialog.pair.text":
+     "तीन मिनट के लिए पेयरिंग विंडो खोलता है और पेयरिंग टेक्स्ट प्रिंट करता है; --minutes 10 के साथ विंडो दस मिनट खुली रहती है।",
+-  "anetLink.computers.addDialog.paste.title": "3. पेयरिंग टेक्स्ट चिपकाएँ",
+   "anetLink.computers.addDialog.paste.label": "पेयरिंग टेक्स्ट",
++  "anetLink.computers.addDialog.paste.hint":
++    "दूसरे कंप्यूटर पर anet-inbox pair चलाने पर दिखता है; केवल उसकी पेयरिंग विंडो खुली रहने तक मान्य।",
++  "anetLink.computers.addDialog.setup.toggle": "दूसरे कंप्यूटर की तैयारी",
+   "anetLink.computers.addDialog.problem.format": "यह ANet Inbox का पेयरिंग टेक्स्ट नहीं है।",
+   "anetLink.computers.addDialog.problem.expired":
+     "पेयरिंग विंडो बंद हो चुकी है। दूसरे कंप्यूटर पर anet-inbox pair फिर से चलाएँ।",
+diff --git a/packages/ui/src/anet-link/messages/remote/id-ID.ts b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+index 0b517666..550c7da0 100644
+--- a/packages/ui/src/anet-link/messages/remote/id-ID.ts
++++ b/packages/ui/src/anet-link/messages/remote/id-ID.ts
+@@ -80,8 +80,10 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. Tampilkan teks pemasangan di komputer lain",
+   "anetLink.computers.addDialog.pair.text":
+     "Membuka jendela pemasangan selama tiga menit dan mencetak teks pemasangan; dengan --minutes 10 jendela tetap terbuka sepuluh menit.",
+-  "anetLink.computers.addDialog.paste.title": "3. Tempel teks pemasangan",
+   "anetLink.computers.addDialog.paste.label": "Teks pemasangan",
++  "anetLink.computers.addDialog.paste.hint":
++    "Ditampilkan oleh anet-inbox pair di komputer lain; berlaku selama jendela pemasangan terbuka.",
++  "anetLink.computers.addDialog.setup.toggle": "Siapkan komputer lain",
+   "anetLink.computers.addDialog.problem.format": "Ini bukan teks pemasangan ANet Inbox.",
+   "anetLink.computers.addDialog.problem.expired":
+     "Jendela pemasangan telah ditutup. Jalankan anet-inbox pair lagi di komputer lain.",
+diff --git a/packages/ui/src/anet-link/messages/remote/ja-JP.ts b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+index f5b28797..753d8b89 100644
+--- a/packages/ui/src/anet-link/messages/remote/ja-JP.ts
++++ b/packages/ui/src/anet-link/messages/remote/ja-JP.ts
+@@ -85,8 +85,10 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
+     "2. もう一方のコンピューターでペアリングテキストを表示",
+   "anetLink.computers.addDialog.pair.text":
+     "3 分間のペアリングウィンドウを開き、ペアリングテキストを出力します。--minutes 10 を付けると 10 分間開いたままになります。",
+-  "anetLink.computers.addDialog.paste.title": "3. ペアリングテキストを貼り付け",
+   "anetLink.computers.addDialog.paste.label": "ペアリングテキスト",
++  "anetLink.computers.addDialog.paste.hint":
++    "もう一方のコンピューターで anet-inbox pair を実行すると表示されます。ペアリング期間中のみ有効です。",
++  "anetLink.computers.addDialog.setup.toggle": "もう一方のコンピューターの準備",
+   "anetLink.computers.addDialog.problem.format": "ANet Inbox のペアリングテキストではありません。",
+   "anetLink.computers.addDialog.problem.expired":
+     "ペアリングウィンドウは閉じています。もう一方のコンピューターで anet-inbox pair を再度実行してください。",
+diff --git a/packages/ui/src/anet-link/messages/remote/ko-KR.ts b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+index 13185a1e..ca8f372f 100644
+--- a/packages/ui/src/anet-link/messages/remote/ko-KR.ts
++++ b/packages/ui/src/anet-link/messages/remote/ko-KR.ts
+@@ -76,8 +76,10 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. 다른 컴퓨터에서 페어링 텍스트 표시",
+   "anetLink.computers.addDialog.pair.text":
+     "3분 동안 페어링 창을 열고 페어링 텍스트를 출력합니다. --minutes 10을 사용하면 10분 동안 열려 있습니다.",
+-  "anetLink.computers.addDialog.paste.title": "3. 페어링 텍스트 붙여 넣기",
+   "anetLink.computers.addDialog.paste.label": "페어링 텍스트",
++  "anetLink.computers.addDialog.paste.hint":
++    "다른 컴퓨터에서 anet-inbox pair를 실행하면 표시됩니다. 페어링 창이 열려 있는 동안만 유효합니다.",
++  "anetLink.computers.addDialog.setup.toggle": "다른 컴퓨터 준비",
+   "anetLink.computers.addDialog.problem.format": "ANet Inbox 페어링 텍스트가 아닙니다.",
+   "anetLink.computers.addDialog.problem.expired":
+     "페어링 창이 닫혔습니다. 다른 컴퓨터에서 anet-inbox pair를 다시 실행하십시오.",
+diff --git a/packages/ui/src/anet-link/messages/remote/pt-BR.ts b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+index a3bff490..bc5669cc 100644
+--- a/packages/ui/src/anet-link/messages/remote/pt-BR.ts
++++ b/packages/ui/src/anet-link/messages/remote/pt-BR.ts
+@@ -81,8 +81,10 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. Exibir o texto de pareamento no outro computador",
+   "anetLink.computers.addDialog.pair.text":
+     "Abre uma janela de pareamento de três minutos e imprime o texto de pareamento; com --minutes 10 ela fica aberta por dez minutos.",
+-  "anetLink.computers.addDialog.paste.title": "3. Colar o texto de pareamento",
+   "anetLink.computers.addDialog.paste.label": "Texto de pareamento",
++  "anetLink.computers.addDialog.paste.hint":
++    "Exibido por anet-inbox pair no outro computador; válido enquanto a janela de pareamento estiver aberta.",
++  "anetLink.computers.addDialog.setup.toggle": "Preparar o outro computador",
+   "anetLink.computers.addDialog.problem.format": "Este não é um texto de pareamento do ANet Inbox.",
+   "anetLink.computers.addDialog.problem.expired":
+     "A janela de pareamento foi fechada. Execute anet-inbox pair novamente no outro computador.",
+diff --git a/packages/ui/src/anet-link/messages/remote/ru-RU.ts b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+index 366ac58c..010ae49e 100644
+--- a/packages/ui/src/anet-link/messages/remote/ru-RU.ts
++++ b/packages/ui/src/anet-link/messages/remote/ru-RU.ts
+@@ -79,8 +79,10 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. Покажите текст сопряжения на другом компьютере",
+   "anetLink.computers.addDialog.pair.text":
+     "Открывает окно сопряжения на три минуты и выводит текст сопряжения; с параметром --minutes 10 окно остаётся открытым десять минут.",
+-  "anetLink.computers.addDialog.paste.title": "3. Вставьте текст сопряжения",
+   "anetLink.computers.addDialog.paste.label": "Текст сопряжения",
++  "anetLink.computers.addDialog.paste.hint":
++    "Выводится командой anet-inbox pair на другом компьютере; действует, пока открыто окно сопряжения.",
++  "anetLink.computers.addDialog.setup.toggle": "Подготовка другого компьютера",
+   "anetLink.computers.addDialog.problem.format": "Это не текст сопряжения ANet Inbox.",
+   "anetLink.computers.addDialog.problem.expired":
+     "Окно сопряжения закрыто. Снова выполните anet-inbox pair на другом компьютере.",
+diff --git a/packages/ui/src/anet-link/messages/remote/tr-TR.ts b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+index d792a510..f3d22bf9 100644
+--- a/packages/ui/src/anet-link/messages/remote/tr-TR.ts
++++ b/packages/ui/src/anet-link/messages/remote/tr-TR.ts
+@@ -78,8 +78,10 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. Eşleştirme metnini diğer bilgisayarda gösterin",
+   "anetLink.computers.addDialog.pair.text":
+     "Üç dakikalık bir eşleştirme penceresi açar ve eşleştirme metnini yazdırır; --minutes 10 ile pencere on dakika açık kalır.",
+-  "anetLink.computers.addDialog.paste.title": "3. Eşleştirme metnini yapıştırın",
+   "anetLink.computers.addDialog.paste.label": "Eşleştirme metni",
++  "anetLink.computers.addDialog.paste.hint":
++    "Diğer bilgisayarda anet-inbox pair tarafından gösterilir; eşleme penceresi açık olduğu sürece geçerlidir.",
++  "anetLink.computers.addDialog.setup.toggle": "Diğer bilgisayarı hazırlayın",
+   "anetLink.computers.addDialog.problem.format": "Bu bir ANet Inbox eşleştirme metni değil.",
+   "anetLink.computers.addDialog.problem.expired":
+     "Eşleştirme penceresi kapandı. Diğer bilgisayarda anet-inbox pair komutunu yeniden çalıştırın.",
+diff --git a/packages/ui/src/anet-link/messages/remote/zh-CN.ts b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+index 8f6935e9..817df498 100644
+--- a/packages/ui/src/anet-link/messages/remote/zh-CN.ts
++++ b/packages/ui/src/anet-link/messages/remote/zh-CN.ts
+@@ -73,8 +73,10 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
+   "anetLink.computers.addDialog.pair.title": "2. 在另一台电脑上显示配对文字",
+   "anetLink.computers.addDialog.pair.text":
+     "打开三分钟的配对窗口并输出配对文字；加上 --minutes 10 时保持十分钟。",
+-  "anetLink.computers.addDialog.paste.title": "3. 粘贴配对文字",
+   "anetLink.computers.addDialog.paste.label": "配对文字",
++  "anetLink.computers.addDialog.paste.hint":
++    "在另一台电脑上运行 anet-inbox pair 获取；仅在其配对窗口打开期间有效。",
++  "anetLink.computers.addDialog.setup.toggle": "准备另一台电脑",
+   "anetLink.computers.addDialog.problem.format": "这不是 ANet Inbox 的配对文字。",
+   "anetLink.computers.addDialog.problem.expired":
+     "配对窗口已关闭。请在另一台电脑上重新运行 anet-inbox pair。",
+diff --git a/packages/ui/src/anet-link/ui/ANetAddComputerDialog.tsx b/packages/ui/src/anet-link/ui/ANetAddComputerDialog.tsx
+index 28688c18..6b0b73c7 100644
+--- a/packages/ui/src/anet-link/ui/ANetAddComputerDialog.tsx
++++ b/packages/ui/src/anet-link/ui/ANetAddComputerDialog.tsx
+@@ -1,8 +1,13 @@
+-import { Monitor, Users } from "lucide-react";
++import { ChevronRight, Monitor, Users } from "lucide-react";
+ import { useEffect, useId, useState } from "react";
+ import type { ANetInboxComputer } from "@/anet-link/contract.js";
+ import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
+ import { Button } from "@/components/ui/button.js";
++import {
++  Collapsible,
++  CollapsibleContent,
++  CollapsibleTrigger,
++} from "@/components/ui/collapsible.js";
+ import {
+   Dialog,
+   DialogContent,
+@@ -14,7 +19,6 @@ import { Input } from "@/components/ui/input.js";
+ import { Label } from "@/components/ui/label.js";
+ import { Spinner } from "@/components/ui/spinner.js";
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
+-import { Textarea } from "@/components/ui/textarea.js";
+ import { toast } from "@/components/ui/toast.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import type { ANetComputersController } from "@/anet-link/app/useANetComputers.js";
+@@ -77,8 +81,11 @@ function Step({
+   );
+ }
+ 
+-/** The pairing text of the owner's other computer: instructions, the text, its confirmation, Join. */
+-function OwnComputerForm({
++/**
++ * The owner's other computer: the pairing text in a labelled field, its confirmation, Join; the
++ * steps that produce the text on the other computer are collapsed below.
++ */
++export function OwnComputerForm({
+   controller,
+   computers,
+   nowSeconds,
+@@ -138,40 +145,22 @@ function OwnComputerForm({
+   };
+ 
+   return (
+-    <div className="flex min-w-0 flex-col gap-5">
+-      <Step
+-        title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}
+-        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.install.hint" })}
+-      >
+-        <p className="text-ui-sm text-foreground-subtle">
+-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.text" })}
+-        </p>
+-        <ANetCommandBlock commands={ANET_INBOX_DOWNLOAD_COMMANDS} testId="anet-install-commands" />
+-        <p className="text-ui-sm text-foreground-subtle">
+-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.setup" })}
+-        </p>
+-        <ANetCommandBlock commands={ANET_INBOX_SETUP_COMMANDS} testId="anet-setup-commands" />
+-        <p className="text-ui-sm text-foreground-subtle">
+-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.withANetOne" })}
+-        </p>
+-      </Step>
+-      <Step
+-        title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}
+-        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
+-      >
+-        <ANetCommandBlock commands={[ANET_INBOX_PAIR_COMMAND]} testId="anet-pair-command" />
+-      </Step>
+-      <Step title={intl.formatMessage({ id: "anetLink.computers.addDialog.paste.title" })}>
+-        <Label htmlFor={textId} className="sr-only">
+-          {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.label" })}
+-        </Label>
+-        <Textarea
++    <div className="flex min-w-0 flex-col gap-4">
++      <div className="flex min-w-0 flex-col gap-1.5">
++        <div className="flex items-center gap-1.5">
++          <Label htmlFor={textId}>
++            {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.label" })}
++          </Label>
++          <InfoHint>
++            {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.hint" })}
++          </InfoHint>
++        </div>
++        <Input
+           id={textId}
+           value={text}
+-          rows={2}
+-          className="min-h-16 resize-y font-mono text-ui-sm"
+           spellCheck={false}
+           autoComplete="off"
++          className="font-mono"
+           placeholder="anet-inbox:1;aid=…;code=…;name=…;exp=…"
+           onChange={(event) => {
+             setText(event.target.value);
+@@ -184,47 +173,86 @@ function OwnComputerForm({
+             {intl.formatMessage({ id: `anetLink.computers.addDialog.problem.${view.problem}` })}
+           </p>
+         ) : null}
+-        {view.kind === "ready" ? (
+-          <div
+-            className="flex min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-3"
+-            data-testid="anet-join-confirm"
+-          >
+-            <span className="text-ui-sm text-foreground-subtle">
+-              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.title" })}
+-            </span>
+-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ui-base">
+-              <dt className="text-foreground-subtle">
+-                {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.name" })}
+-              </dt>
+-              <dd className="min-w-0 break-words text-foreground">
+-                {view.name ??
+-                  intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.unnamed" })}
+-              </dd>
+-              <dt className="text-foreground-subtle">
+-                {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.aid" })}
+-              </dt>
+-              <dd className="min-w-0 font-mono text-ui-sm break-all text-foreground">{view.aid}</dd>
+-            </dl>
+-            {remaining ? (
+-              <span className="text-ui-sm text-foreground-subtle">
+-                {intl.formatMessage(
+-                  { id: "anetLink.computers.addDialog.confirm.remaining" },
+-                  { time: remaining },
+-                )}
+-              </span>
+-            ) : null}
++      </div>
++      {view.kind === "ready" ? (
++        <div
++          className="flex min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-3"
++          data-testid="anet-join-confirm"
++        >
++          <span className="text-ui-sm text-foreground-subtle">
++            {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.title" })}
++          </span>
++          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ui-base">
++            <dt className="text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.name" })}
++            </dt>
++            <dd className="min-w-0 break-words text-foreground">
++              {view.name ??
++                intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.unnamed" })}
++            </dd>
++            <dt className="text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.aid" })}
++            </dt>
++            <dd className="min-w-0 font-mono text-ui-sm break-all text-foreground">{view.aid}</dd>
++          </dl>
++          {remaining ? (
+             <span className="text-ui-sm text-foreground-subtle">
+-              {view.already
+-                ? intl.formatMessage(
+-                    { id: "anetLink.computers.addDialog.confirm.already" },
+-                    { name: view.already.name },
+-                  )
+-                : intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.compare" })}
++              {intl.formatMessage(
++                { id: "anetLink.computers.addDialog.confirm.remaining" },
++                { time: remaining },
++              )}
+             </span>
+-          </div>
+-        ) : null}
+-        {refusal ? <RefusalText refusal={refusal} /> : null}
+-      </Step>
++          ) : null}
++          <span className="text-ui-sm text-foreground-subtle">
++            {view.already
++              ? intl.formatMessage(
++                  { id: "anetLink.computers.addDialog.confirm.already" },
++                  { name: view.already.name },
++                )
++              : intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.compare" })}
++          </span>
++        </div>
++      ) : null}
++      {refusal ? <RefusalText refusal={refusal} /> : null}
++      <Collapsible className="flex min-w-0 flex-col gap-3 rounded-lg border border-border px-3 py-2">
++        <CollapsibleTrigger
++          className="group flex w-full items-center gap-1.5 text-left text-ui-sm font-medium text-foreground"
++          data-testid="anet-join-setup-toggle"
++        >
++          <ChevronRight
++            className="size-3.5 shrink-0 text-foreground-subtle transition-transform group-data-[state=open]:rotate-90"
++            aria-hidden="true"
++          />
++          {intl.formatMessage({ id: "anetLink.computers.addDialog.setup.toggle" })}
++        </CollapsibleTrigger>
++        <CollapsibleContent className="flex min-w-0 flex-col gap-5 pb-2">
++          <Step
++            title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}
++            hint={intl.formatMessage({ id: "anetLink.computers.addDialog.install.hint" })}
++          >
++            <p className="text-ui-sm text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.text" })}
++            </p>
++            <ANetCommandBlock
++              commands={ANET_INBOX_DOWNLOAD_COMMANDS}
++              testId="anet-install-commands"
++            />
++            <p className="text-ui-sm text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.setup" })}
++            </p>
++            <ANetCommandBlock commands={ANET_INBOX_SETUP_COMMANDS} testId="anet-setup-commands" />
++            <p className="text-ui-sm text-foreground-subtle">
++              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.withANetOne" })}
++            </p>
++          </Step>
++          <Step
++            title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}
++            hint={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
++          >
++            <ANetCommandBlock commands={[ANET_INBOX_PAIR_COMMAND]} testId="anet-pair-command" />
++          </Step>
++        </CollapsibleContent>
++      </Collapsible>
+       <DialogFooter>
+         <Button
+           type="button"
+diff --git a/packages/ui/test/anetLinkTasks.test.ts b/packages/ui/test/anetLinkTasks.test.ts
+index 3c5c83c8..95df4076 100644
+--- a/packages/ui/test/anetLinkTasks.test.ts
++++ b/packages/ui/test/anetLinkTasks.test.ts
+@@ -42,6 +42,8 @@ import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
+ import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
+ import { Group, NumberField, SwitchRow } from "@/anet-link/ui/ANetRoutingFields.js";
+ import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
++import type { ANetComputersController } from "@/anet-link/app/useANetComputers.js";
++import { OwnComputerForm } from "@/anet-link/ui/ANetAddComputerDialog.js";
+ import { TooltipProvider } from "@/components/ui/tooltip.js";
+ 
+ /* The ANet page's tasks, contract 1.1 answer forms and Routing tab (specs/anet-inbox-link.md).
+@@ -509,6 +511,31 @@ describe("explanations", () => {
+     }
+   });
+ 
++  it("asks for the pairing text in a labelled field, with the setup steps collapsed", () => {
++    const controller = {
++      ownAid: null,
++      join: async () => ({ kind: "failed" }),
++    } as unknown as ANetComputersController;
++    const html = render(
++      createElement(OwnComputerForm, {
++        controller,
++        computers: [],
++        nowSeconds: 0,
++        onDone: () => {},
++      }),
++    );
++    const label = html.match(/<label[^>]*for="([^"]+)"[^>]*>([\s\S]*?)<\/label>/);
++    expect(label?.[2]).toContain("Pairing text");
++    expect(label?.[0]).not.toContain("info-hint");
++    expect(html).toMatch(
++      new RegExp(`<input[^>]*id="${label?.[1]}"[^>]*data-testid="anet-join-text"`),
++    );
++    expect(html).not.toContain("<textarea");
++    expect(hints(html)).toBe(1);
++    expect(html).toContain("Prepare the other computer");
++    expect(html).not.toContain('data-testid="anet-install-commands"');
++  });
++
+   it("adds no (i) to a row without an explanation", () => {
+     const html = render(
+       createElement(SwitchRow, {

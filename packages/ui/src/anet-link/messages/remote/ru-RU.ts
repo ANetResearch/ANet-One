@@ -79,8 +79,10 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. Покажите текст сопряжения на другом компьютере",
   "anetLink.computers.addDialog.pair.text":
     "Открывает окно сопряжения на три минуты и выводит текст сопряжения; с параметром --minutes 10 окно остаётся открытым десять минут.",
-  "anetLink.computers.addDialog.paste.title": "3. Вставьте текст сопряжения",
   "anetLink.computers.addDialog.paste.label": "Текст сопряжения",
+  "anetLink.computers.addDialog.paste.hint":
+    "Выводится командой anet-inbox pair на другом компьютере; действует, пока открыто окно сопряжения.",
+  "anetLink.computers.addDialog.setup.toggle": "Подготовка другого компьютера",
   "anetLink.computers.addDialog.problem.format": "Это не текст сопряжения ANet Inbox.",
   "anetLink.computers.addDialog.problem.expired":
     "Окно сопряжения закрыто. Снова выполните anet-inbox pair на другом компьютере.",

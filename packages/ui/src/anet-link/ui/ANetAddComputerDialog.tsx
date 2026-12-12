@@ -1,8 +1,13 @@
-import { Monitor, Users } from "lucide-react";
+import { ChevronRight, Monitor, Users } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { ANetInboxComputer } from "@/anet-link/contract.js";
 import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible.js";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +19,6 @@ import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
-import { Textarea } from "@/components/ui/textarea.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ANetComputersController } from "@/anet-link/app/useANetComputers.js";
@@ -77,8 +81,11 @@ function Step({
   );
 }
 
-/** The pairing text of the owner's other computer: instructions, the text, its confirmation, Join. */
-function OwnComputerForm({
+/**
+ * The owner's other computer: the pairing text in a labelled field, its confirmation, Join; the
+ * steps that produce the text on the other computer are collapsed below.
+ */
+export function OwnComputerForm({
   controller,
   computers,
   nowSeconds,
@@ -138,40 +145,22 @@ function OwnComputerForm({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <Step
-        title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}
-        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.install.hint" })}
-      >
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.text" })}
-        </p>
-        <ANetCommandBlock commands={ANET_INBOX_DOWNLOAD_COMMANDS} testId="anet-install-commands" />
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.setup" })}
-        </p>
-        <ANetCommandBlock commands={ANET_INBOX_SETUP_COMMANDS} testId="anet-setup-commands" />
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.computers.addDialog.install.withANetOne" })}
-        </p>
-      </Step>
-      <Step
-        title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}
-        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
-      >
-        <ANetCommandBlock commands={[ANET_INBOX_PAIR_COMMAND]} testId="anet-pair-command" />
-      </Step>
-      <Step title={intl.formatMessage({ id: "anetLink.computers.addDialog.paste.title" })}>
-        <Label htmlFor={textId} className="sr-only">
-          {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.label" })}
-        </Label>
-        <Textarea
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor={textId}>
+            {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.label" })}
+          </Label>
+          <InfoHint>
+            {intl.formatMessage({ id: "anetLink.computers.addDialog.paste.hint" })}
+          </InfoHint>
+        </div>
+        <Input
           id={textId}
           value={text}
-          rows={2}
-          className="min-h-16 resize-y font-mono text-ui-sm"
           spellCheck={false}
           autoComplete="off"
+          className="font-mono"
           placeholder="anet-inbox:1;aid=…;code=…;name=…;exp=…"
           onChange={(event) => {
             setText(event.target.value);
@@ -184,47 +173,86 @@ function OwnComputerForm({
             {intl.formatMessage({ id: `anetLink.computers.addDialog.problem.${view.problem}` })}
           </p>
         ) : null}
-        {view.kind === "ready" ? (
-          <div
-            className="flex min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-3"
-            data-testid="anet-join-confirm"
+      </div>
+      {view.kind === "ready" ? (
+        <div
+          className="flex min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-3"
+          data-testid="anet-join-confirm"
+        >
+          <span className="text-ui-sm text-foreground-subtle">
+            {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.title" })}
+          </span>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ui-base">
+            <dt className="text-foreground-subtle">
+              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.name" })}
+            </dt>
+            <dd className="min-w-0 break-words text-foreground">
+              {view.name ??
+                intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.unnamed" })}
+            </dd>
+            <dt className="text-foreground-subtle">
+              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.aid" })}
+            </dt>
+            <dd className="min-w-0 font-mono text-ui-sm break-all text-foreground">{view.aid}</dd>
+          </dl>
+          {remaining ? (
+            <span className="text-ui-sm text-foreground-subtle">
+              {intl.formatMessage(
+                { id: "anetLink.computers.addDialog.confirm.remaining" },
+                { time: remaining },
+              )}
+            </span>
+          ) : null}
+          <span className="text-ui-sm text-foreground-subtle">
+            {view.already
+              ? intl.formatMessage(
+                  { id: "anetLink.computers.addDialog.confirm.already" },
+                  { name: view.already.name },
+                )
+              : intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.compare" })}
+          </span>
+        </div>
+      ) : null}
+      {refusal ? <RefusalText refusal={refusal} /> : null}
+      <Collapsible className="flex min-w-0 flex-col gap-3 rounded-lg border border-border px-3 py-2">
+        <CollapsibleTrigger
+          className="group flex w-full items-center gap-1.5 text-left text-ui-sm font-medium text-foreground"
+          data-testid="anet-join-setup-toggle"
+        >
+          <ChevronRight
+            className="size-3.5 shrink-0 text-foreground-subtle transition-transform group-data-[state=open]:rotate-90"
+            aria-hidden="true"
+          />
+          {intl.formatMessage({ id: "anetLink.computers.addDialog.setup.toggle" })}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="flex min-w-0 flex-col gap-5 pb-2">
+          <Step
+            title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}
+            hint={intl.formatMessage({ id: "anetLink.computers.addDialog.install.hint" })}
           >
-            <span className="text-ui-sm text-foreground-subtle">
-              {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.title" })}
-            </span>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ui-base">
-              <dt className="text-foreground-subtle">
-                {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.name" })}
-              </dt>
-              <dd className="min-w-0 break-words text-foreground">
-                {view.name ??
-                  intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.unnamed" })}
-              </dd>
-              <dt className="text-foreground-subtle">
-                {intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.aid" })}
-              </dt>
-              <dd className="min-w-0 font-mono text-ui-sm break-all text-foreground">{view.aid}</dd>
-            </dl>
-            {remaining ? (
-              <span className="text-ui-sm text-foreground-subtle">
-                {intl.formatMessage(
-                  { id: "anetLink.computers.addDialog.confirm.remaining" },
-                  { time: remaining },
-                )}
-              </span>
-            ) : null}
-            <span className="text-ui-sm text-foreground-subtle">
-              {view.already
-                ? intl.formatMessage(
-                    { id: "anetLink.computers.addDialog.confirm.already" },
-                    { name: view.already.name },
-                  )
-                : intl.formatMessage({ id: "anetLink.computers.addDialog.confirm.compare" })}
-            </span>
-          </div>
-        ) : null}
-        {refusal ? <RefusalText refusal={refusal} /> : null}
-      </Step>
+            <p className="text-ui-sm text-foreground-subtle">
+              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.text" })}
+            </p>
+            <ANetCommandBlock
+              commands={ANET_INBOX_DOWNLOAD_COMMANDS}
+              testId="anet-install-commands"
+            />
+            <p className="text-ui-sm text-foreground-subtle">
+              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.setup" })}
+            </p>
+            <ANetCommandBlock commands={ANET_INBOX_SETUP_COMMANDS} testId="anet-setup-commands" />
+            <p className="text-ui-sm text-foreground-subtle">
+              {intl.formatMessage({ id: "anetLink.computers.addDialog.install.withANetOne" })}
+            </p>
+          </Step>
+          <Step
+            title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}
+            hint={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
+          >
+            <ANetCommandBlock commands={[ANET_INBOX_PAIR_COMMAND]} testId="anet-pair-command" />
+          </Step>
+        </CollapsibleContent>
+      </Collapsible>
       <DialogFooter>
         <Button
           type="button"

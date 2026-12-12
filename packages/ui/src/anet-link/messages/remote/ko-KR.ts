@@ -76,8 +76,10 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. 다른 컴퓨터에서 페어링 텍스트 표시",
   "anetLink.computers.addDialog.pair.text":
     "3분 동안 페어링 창을 열고 페어링 텍스트를 출력합니다. --minutes 10을 사용하면 10분 동안 열려 있습니다.",
-  "anetLink.computers.addDialog.paste.title": "3. 페어링 텍스트 붙여 넣기",
   "anetLink.computers.addDialog.paste.label": "페어링 텍스트",
+  "anetLink.computers.addDialog.paste.hint":
+    "다른 컴퓨터에서 anet-inbox pair를 실행하면 표시됩니다. 페어링 창이 열려 있는 동안만 유효합니다.",
+  "anetLink.computers.addDialog.setup.toggle": "다른 컴퓨터 준비",
   "anetLink.computers.addDialog.problem.format": "ANet Inbox 페어링 텍스트가 아닙니다.",
   "anetLink.computers.addDialog.problem.expired":
     "페어링 창이 닫혔습니다. 다른 컴퓨터에서 anet-inbox pair를 다시 실행하십시오.",

@@ -76,8 +76,10 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title": "2. दूसरे कंप्यूटर पर पेयरिंग टेक्स्ट दिखाएँ",
   "anetLink.computers.addDialog.pair.text":
     "तीन मिनट के लिए पेयरिंग विंडो खोलता है और पेयरिंग टेक्स्ट प्रिंट करता है; --minutes 10 के साथ विंडो दस मिनट खुली रहती है।",
-  "anetLink.computers.addDialog.paste.title": "3. पेयरिंग टेक्स्ट चिपकाएँ",
   "anetLink.computers.addDialog.paste.label": "पेयरिंग टेक्स्ट",
+  "anetLink.computers.addDialog.paste.hint":
+    "दूसरे कंप्यूटर पर anet-inbox pair चलाने पर दिखता है; केवल उसकी पेयरिंग विंडो खुली रहने तक मान्य।",
+  "anetLink.computers.addDialog.setup.toggle": "दूसरे कंप्यूटर की तैयारी",
   "anetLink.computers.addDialog.problem.format": "यह ANet Inbox का पेयरिंग टेक्स्ट नहीं है।",
   "anetLink.computers.addDialog.problem.expired":
     "पेयरिंग विंडो बंद हो चुकी है। दूसरे कंप्यूटर पर anet-inbox pair फिर से चलाएँ।",

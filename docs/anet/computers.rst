@@ -36,7 +36,10 @@ Adding one of the owner's computers
 ===================================
 
 *Add a computer* in the Computers tab, with *My computer* selected, shows the
-three steps.
+*Pairing text* field first. The text is pasted there; *Join* is available
+once the text has been read. The section *Prepare the other computer*,
+collapsed by default, holds the two steps that produce the text on a
+computer that is not yet set up.
 
 1. **Install ANet Inbox on the other computer.** On a computer with ANet One,
    ANet Inbox is installed from the Components section of the ANet page. On a
@@ -72,13 +75,14 @@ three steps.
    pairing text, which begins with ``anet-inbox:1;``. With ``--minutes 10``
    the window stays open for ten minutes.
 
-3. **Paste the pairing text.** ANet One reads the text before anything is
-   sent: a text in another format, a text whose pairing window has closed,
-   and this computer's own text are named as such. Otherwise the other
-   computer's name and AID are shown with the time left in its pairing
-   window, to be compared with what the other computer printed. *Join* sends
-   the text to ANet Inbox, which contacts the other computer and waits for it
-   at most 20 seconds.
+**Pasting the pairing text.** ANet One reads the text before anything is
+sent: a text in another format, a text whose pairing window has closed, and
+this computer's own text are named as such. Otherwise the other computer's
+name and AID are shown with the time left in its pairing window, to be
+compared with what the other computer printed. *Join* sends the text to ANet
+Inbox, which contacts the other computer and waits for it at most 20 seconds.
+A pairing window closes once one device has paired; each further device
+needs a new text.
 
 The pairing code in the text is never shown and never leaves it.
 
