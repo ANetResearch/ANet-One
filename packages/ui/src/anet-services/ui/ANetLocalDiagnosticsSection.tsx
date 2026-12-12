@@ -6,8 +6,9 @@ import type {
   ANetLocalSectionProps,
   ANetLocalUsageReport,
 } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import {
   Select,
   SelectContent,
@@ -63,10 +64,13 @@ function RunStateCard({
   return (
     <Card data-testid="anet-local-run-state">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.diagnostics.run.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.diagnostics.run.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetServices.diagnostics.run.description" })}
+          >
+            {intl.formatMessage({ id: "anetServices.diagnostics.run.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {attention.length > 0 ? (
@@ -214,15 +218,14 @@ function UsageCard({
   const relativeTime = useRelativeTime();
   return (
     <Card data-testid="anet-local-usage-report">
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardTitle className="min-w-0">
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetServices.diagnostics.usage.description" })}
+          >
             {intl.formatMessage({ id: "anetServices.diagnostics.usage.title" })}
-          </CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: "anetServices.diagnostics.usage.description" })}
-          </CardDescription>
-        </div>
+          </TitleWithHint>
+        </CardTitle>
         <Select value={String(hours)} onValueChange={(value) => onHours(Number(value))}>
           <SelectTrigger
             className="w-40"
@@ -359,10 +362,13 @@ function PolicyCard({ diagnostics }: { diagnostics: ANetLocalDiagnostics }) {
   return (
     <Card data-testid="anet-local-policy">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.diagnostics.policy.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.diagnostics.policy.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetServices.diagnostics.policy.description" })}
+          >
+            {intl.formatMessage({ id: "anetServices.diagnostics.policy.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -448,11 +454,12 @@ function PermissionsCard({ diagnostics }: { diagnostics: ANetLocalDiagnostics })
     <Card data-testid="anet-local-permissions">
       <CardHeader>
         <CardTitle>
-          {intl.formatMessage({ id: "anetServices.diagnostics.permissions.title" })}
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetServices.diagnostics.permissions.description" })}
+          >
+            {intl.formatMessage({ id: "anetServices.diagnostics.permissions.title" })}
+          </TitleWithHint>
         </CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.diagnostics.permissions.description" })}
-        </CardDescription>
       </CardHeader>
       <CardContent>
         {diagnostics.permissions.length === 0 ? (

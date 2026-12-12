@@ -5,8 +5,9 @@ import type {
   ANetLocalSectionProps,
   ANetLocalStorage,
 } from "@/anet-services/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -31,10 +32,11 @@ function StorageCard({ storage }: { storage: ANetLocalStorage | null }) {
   return (
     <Card data-testid="anet-local-storage">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.data.storage.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.data.storage.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.data.storage.description" })}>
+            {intl.formatMessage({ id: "anetServices.data.storage.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {storage === null ? (
@@ -122,10 +124,11 @@ function MemoryCard({
   return (
     <Card data-testid="anet-local-memory">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.data.memory.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.data.memory.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.data.memory.description" })}>
+            {intl.formatMessage({ id: "anetServices.data.memory.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {controller.readOnly ? null : (
@@ -163,9 +166,17 @@ function MemoryCard({
         )}
         {controller.readOnly ? null : (
           <div className="flex flex-col gap-1.5 border-t border-border pt-3">
-            <Label htmlFor="anet-local-memory-search" className="text-ui-sm text-foreground-subtle">
-              {intl.formatMessage({ id: "anetServices.data.memory.search" })}
-            </Label>
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <Label
+                htmlFor="anet-local-memory-search"
+                className="text-ui-sm text-foreground-subtle"
+              >
+                {intl.formatMessage({ id: "anetServices.data.memory.search" })}
+              </Label>
+              <InfoHint>
+                {intl.formatMessage({ id: "anetServices.data.memory.searchHint" })}
+              </InfoHint>
+            </span>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 id="anet-local-memory-search"
@@ -191,9 +202,6 @@ function MemoryCard({
                 {intl.formatMessage({ id: "anetServices.data.memory.searchAction" })}
               </Button>
             </div>
-            <p className="text-ui-sm text-foreground-subtle">
-              {intl.formatMessage({ id: "anetServices.data.memory.searchHint" })}
-            </p>
             {searchNote ? <p className="text-ui-sm text-foreground-subtle">{searchNote}</p> : null}
             {matches !== null ? (
               matches.length === 0 ? (
@@ -268,10 +276,13 @@ function RecordingsCard({
   return (
     <Card data-testid="anet-local-recordings">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.data.recordings.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.data.recordings.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint
+            hint={intl.formatMessage({ id: "anetServices.data.recordings.description" })}
+          >
+            {intl.formatMessage({ id: "anetServices.data.recordings.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {storage === null ? (

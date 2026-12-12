@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -121,14 +122,11 @@ export function ANetPage({
 
   return (
     <div className="flex flex-col gap-6" data-testid="anet-page" data-connection={state.connection}>
-      <div className="space-y-2">
-        <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
+      <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
+        <TitleWithHint hint={intl.formatMessage({ id: "anetLink.description" })}>
           {intl.formatMessage({ id: "anetLink.title" })}
-        </h2>
-        <p className="text-ui-base text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.description" })}
-        </p>
-      </div>
+        </TitleWithHint>
+      </h2>
       <Tabs value={current} onValueChange={choose} className="gap-6">
         <TabsList className="max-w-full overflow-x-auto" data-testid="anet-sections">
           <TabsTrigger value={ANET_OVERVIEW_SECTION} data-testid="anet-section-overview">

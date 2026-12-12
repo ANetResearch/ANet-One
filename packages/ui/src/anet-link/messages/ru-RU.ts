@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
 
   "anetLink.tasks.title": "Задачи",
   "anetLink.tasks.description":
-    "Задачи всех агентов на этом компьютере по данным ANet Inbox. В открытой задаче можно просмотреть беседу и ответить на запросы.",
+    "Задачи агентов на этом компьютере по данным ANet Inbox. В открытой задаче доступны беседа и запросы.",
   "anetLink.tasks.loading": "Загрузка задач",
   "anetLink.tasks.empty": "В настоящее время задач нет.",
   "anetLink.tasks.unsupported":
@@ -88,17 +88,16 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.tasks.action.failed": "Не удалось выполнить действие. Повторите попытку.",
   "anetLink.tasks.action.refused": "ANet Inbox не принял действие ({reason}).",
 
-  "anetLink.routing.title": "Маршрутизация",
+  "anetLink.routing.title": "Политика маршрутизации",
   "anetLink.routing.description":
-    "Эти переключатели определяют, какие устройства и когда получают те или иные сообщения от агентов. Они хранятся в ANet Inbox и одинаково применяются ко всем агентам.",
+    "Определяет, какие устройства и когда получают сообщения агентов. Хранится в ANet Inbox и применяется ко всем агентам.",
   "anetLink.routing.loading": "Загрузка политики маршрутизации",
   "anetLink.routing.unsupported":
     "Для переключателей маршрутизации требуется ANet Inbox 0.2.0 или новее. Установленная версия использует фиксированные правила маршрутизации.",
   "anetLink.routing.offline": "ANet Inbox недоступен. Не удаётся прочитать политику маршрутизации.",
   "anetLink.routing.failed": "Не удалось прочитать политику маршрутизации.",
   "anetLink.routing.retry": "Прочитать снова",
-  "anetLink.routing.readOnly":
-    "Политика маршрутизации показана для справки. Изменить её можно на самом компьютере.",
+  "anetLink.routing.readOnly": "Только чтение. Изменения вносятся на самом компьютере.",
   "anetLink.routing.class.card": "Карты",
   "anetLink.routing.class.phone": "Телефоны",
   "anetLink.routing.class.desktop": "Компьютеры",
@@ -136,7 +135,7 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.routing.apps.description": "Отключённое приложение ничего не отправляет на устройства.",
   "anetLink.routing.quiet.title": "Тихие часы",
   "anetLink.routing.quiet.description":
-    "В тихие часы (по часовому поясу этого компьютера) сообщения поступают без оповещения.",
+    "Сообщения поступают без оповещения (по часовому поясу этого компьютера). Карты с прошивкой ниже 0.6.0 получают запросы «Доставлять без оповещения» после окончания тихих часов.",
   "anetLink.routing.quiet.from": "С",
   "anetLink.routing.quiet.to": "До",
   "anetLink.routing.quiet.asks": "Запросы",
@@ -145,7 +144,7 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "Доставлять как обычно",
   "anetLink.routing.rate.title": "Частота",
   "anetLink.routing.rate.description":
-    "Как часто устройство получает сведения о ходе выполнения и сколько сообщений карта получает в час. Запросы никогда не задерживаются.",
+    "Интервал сообщений о ходе выполнения по классам устройств и часовой лимит сообщений на карту. Запросы никогда не задерживаются.",
   "anetLink.routing.budget.alerting": "Сообщений с оповещением на карту в час",
   "anetLink.routing.budget.silent": "Всего сообщений на карту в час",
   "anetLink.routing.progressEvery": "Интервал между сообщениями о ходе выполнения (с): {device}",
@@ -159,11 +158,15 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.routing.redact": "Маскировать секреты",
   "anetLink.routing.redact.description":
     "Токены, ключи и пароли в данных от агентов маскируются перед сохранением или доставкой.",
-  "anetLink.routing.visibleAfter": "Задержка показа короткого сеанса на устройствах (с)",
-  "anetLink.routing.longTask":
-    "Длительность задачи (с), после которой о её завершении оповещается карта",
-  "anetLink.routing.awayAfter":
-    "Время без ввода (с), после которого владелец считается отсутствующим",
+  "anetLink.routing.visibleAfter": "Задержка показа сеанса (с)",
+  "anetLink.routing.visibleAfter.description":
+    "Сеанс появляется на устройствах только после того, как проработает указанное число секунд.",
+  "anetLink.routing.longTask": "Порог длительной задачи (с)",
+  "anetLink.routing.longTask.description":
+    "О завершении задачи оповещается карта, если задача выполнялась дольше указанного числа секунд.",
+  "anetLink.routing.awayAfter": "Порог отсутствия (с)",
+  "anetLink.routing.awayAfter.description":
+    "Время без ввода в секундах, после которого владелец считается отсутствующим.",
   "anetLink.routing.retention.title": "Хранение",
   "anetLink.routing.retention.description":
     "Как долго ANet Inbox хранит данные на этом компьютере. Значение 0 означает хранение до удаления.",
@@ -185,10 +188,10 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "Маршрутизировать сеансы этого компьютера через ANet Inbox",
   "anetLink.taskRouting.settingDescription":
-    "Сеансы длительностью от минуты отображаются на сопряжённых устройствах с ключевыми этапами и результатом. На устройствах можно отвечать на вопросы и подтверждать планы, а сообщения с устройства передаются в сеанс.",
+    "Сеансы длительностью от минуты отображаются на сопряжённых устройствах, где можно отвечать на вопросы, подтверждать планы и отправлять сообщения.",
   "anetLink.notifications.setting": "Уведомлять о запросах других агентов",
   "anetLink.notifications.settingDescription":
-    "Когда ни одно окно ANet One не находится на переднем плане, системное уведомление сообщает имя агента и краткое описание каждого нового запроса или задачи, завершившейся с ошибкой.",
+    "Системное уведомление о каждом новом запросе или задаче с ошибкой, когда ни одно окно ANet One не находится на переднем плане.",
 
   "anetLink.notification.agentUnknown": "Агент",
   "anetLink.notification.decision.title": "{agent} ожидает решения",

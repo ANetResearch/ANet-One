@@ -7,14 +7,13 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
 
   "anetLink.computers.title": "Other computers",
   "anetLink.computers.description":
-    "Computers whose ANet Inbox this computer has joined. Their agents' tasks appear in the Tasks section and their requests in Pending approvals; the ANet Inbox of each computer decides its own requests.",
+    "Computers whose ANet Inbox this computer has joined. Their tasks and requests appear under Tasks and Pending approvals.",
   "anetLink.computers.loading": "Loading the other computers",
   "anetLink.computers.offline": "ANet Inbox is not available. The other computers cannot be read.",
   "anetLink.computers.unsupported":
     "Other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
   "anetLink.computers.empty": "This computer has not joined another computer.",
-  "anetLink.computers.readOnly":
-    "Computers are added, checked and removed on the computer itself. The list is shown for reference.",
+  "anetLink.computers.readOnly": "Read-only. Computers are managed on the computer itself.",
   "anetLink.computers.add": "Add a computer",
   "anetLink.computers.kind.own": "My computer",
   "anetLink.computers.kind.peer": "Another person's computer",
@@ -39,7 +38,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.remove": "Remove",
   "anetLink.computers.removeConfirm.title": "Remove {name}?",
   "anetLink.computers.removeConfirm.description":
-    "This computer leaves the device group of {name}. Its copy of the tasks and conversations of {name} is deleted, and answers and messages not yet delivered are withdrawn. {name} keeps this computer in its group until it is removed there as well.",
+    "Local copies of the tasks and conversations of {name} are deleted, and undelivered answers and messages are withdrawn. {name} keeps this computer in its group until it is removed there.",
   "anetLink.computers.removeConfirm.keep": "Keep",
   "anetLink.computers.removeConfirm.action": "Remove computer",
   "anetLink.computers.removed": "{name} is removed.",
@@ -71,14 +70,16 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "Another person's computer",
   "anetLink.computers.addDialog.install.title": "1. Install ANet Inbox on the other computer",
   "anetLink.computers.addDialog.install.text":
-    "On a Linux computer without ANet One, these commands download the installation script and the checksum file of the release, check the script against the checksums, show it for reading and run it. Continue only when the check reports OK. The script verifies the program it downloads in the same way and asks before it installs anything. The computer needs an anet node, version 0.3.9 or later, that is initialised and running.",
+    "For Linux without ANet One. Requires an initialised, running anet node 0.3.9 or later. Continue only if the check reports OK.",
+  "anetLink.computers.addDialog.install.hint":
+    "Verifies the release script against its checksums and displays it before running; the script confirms before installing.",
   "anetLink.computers.addDialog.install.setup":
     "Then declare ANet Inbox on the node and start it at login:",
   "anetLink.computers.addDialog.install.withANetOne":
     "On a computer with ANet One, ANet Inbox is installed from the Components section of the ANet page.",
   "anetLink.computers.addDialog.pair.title": "2. Show the pairing text on the other computer",
   "anetLink.computers.addDialog.pair.text":
-    "The command opens a pairing window for three minutes and prints the pairing text. With --minutes 10 the window stays open for ten minutes.",
+    "Opens a three-minute pairing window and prints the pairing text; --minutes 10 keeps it open for ten minutes.",
   "anetLink.computers.addDialog.paste.title": "3. Paste the pairing text",
   "anetLink.computers.addDialog.paste.label": "Pairing text",
   "anetLink.computers.addDialog.problem.format": "This is not an ANet Inbox pairing text.",
@@ -98,7 +99,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "Joining",
   "anetLink.computers.joined": "This computer joined {name}.",
   "anetLink.computers.addDialog.peer.text":
-    "Another person can let this computer work with the agents of chosen threads on their computer through a collaborator grant. Give that person the AID of this computer. Once the grant is made, enter the AID of their computer and a name for it.",
+    "Requires a collaborator grant from the other person. Share this computer's AID; once the grant is in force, enter their computer's AID and a name.",
   "anetLink.computers.addDialog.peer.aid": "AID of the other computer",
   "anetLink.computers.addDialog.peer.aidInvalid": "An AID has 59 characters and starts with bafy.",
   "anetLink.computers.addDialog.peer.aidOwn": "This is the AID of this computer.",
@@ -107,12 +108,12 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Name",
   "anetLink.computers.addDialog.peer.nameInvalid": "A name has 1 to 32 bytes.",
   "anetLink.computers.addDialog.peer.limits":
-    "Requests of another person's computer can be allowed here only at low risk and only once. The ANet Inbox of that person decides what this computer sees and may do.",
+    "Requests from that computer can be allowed only at low risk, once each; its owner's ANet Inbox controls access.",
   "anetLink.computers.addDialog.peer.add": "Add computer",
   "anetLink.computers.addDialog.peer.added": "{name} is added.",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "This request comes from another person's computer. Only low-risk requests from it can be allowed, and only once.",
+    "From another person's computer: only low-risk requests can be allowed, once each.",
   "anetLink.remoteTasks.filter.label": "Computer",
   "anetLink.remoteTasks.filter.all": "All computers",
   "anetLink.remoteTasks.filter.this": "This computer",
@@ -121,10 +122,10 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "New task",
   "anetLink.remoteTasks.newTask.title": "New task on another computer",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox delivers the task to the chosen computer, whose agents for the thread take it up. The task appears in this list once that computer reports it.",
+    "ANet Inbox delivers the task to the chosen computer; it appears in this list once that computer reports it.",
   "anetLink.remoteTasks.newTask.computer": "Computer",
   "anetLink.remoteTasks.newTask.peerNote":
-    "Another person's computer accepts a new task only in the threads for which its owner allows this computer to submit tasks.",
+    "Accepted only in threads where the owner permits this computer to submit tasks.",
   "anetLink.remoteTasks.newTask.thread": "Thread",
   "anetLink.remoteTasks.newTask.threadHint":
     "Leave empty to use the default thread of that computer.",
@@ -173,17 +174,17 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.section.collaborators": "Collaborators",
   "anetLink.collaborators.title": "Collaborators",
   "anetLink.collaborators.description":
-    "A collaborator grant lets another person's computer work with the agents of named threads on this computer: view their tasks, answer their low-risk requests once, send messages to their tasks or give them new tasks. A grant ends after at most 30 days and can be revoked at any time.",
+    "Gives another person's computer access to the agents of named threads, for up to 30 days; revocable at any time.",
   "anetLink.collaborators.unsupported":
     "Collaborators require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
   "anetLink.collaborators.offline":
     "ANet Inbox is not available. The collaborators cannot be read.",
   "anetLink.collaborators.loading": "Loading the collaborators",
   "anetLink.collaborators.readOnly":
-    "Grants are made and revoked on the computer itself. The list is shown for reference.",
+    "Read-only. Grants are made and revoked on the computer itself.",
   "anetLink.collaborators.theirSide.title": "On the collaborator's computer",
   "anetLink.collaborators.theirSide.text":
-    "The collaborator adds this computer as another person's computer: in ANet One under ANet > Computers > Add a computer, with this computer's AID, or with ANet Inbox alone by running this command.",
+    "In ANet One: ANet > Computers > Add a computer, with this computer's AID. With ANet Inbox only: run this command.",
   "anetLink.collaborators.add": "Add a collaborator",
   "anetLink.collaborators.showAll": "Show all",
   "anetLink.collaborators.empty": "No collaborator grant is in force.",
@@ -208,7 +209,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.revoke": "Revoke",
   "anetLink.collaborators.revokeConfirm.title": "Revoke the grant for {name}?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} can no longer view or act on these threads. Deliveries still waiting for {name} are withdrawn, and the computer of {name} leaves the anet node's allow list when no other grant needs it.",
+    "{name} loses access to these threads. Pending deliveries are withdrawn; the computer leaves the anet node's allow list unless another grant requires it.",
   "anetLink.collaborators.revokeConfirm.keep": "Keep",
   "anetLink.collaborators.revokeConfirm.action": "Revoke grant",
   "anetLink.collaborators.revoked": "The grant for {name} has been revoked.",
@@ -216,12 +217,12 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "The action could not be completed. Try again.",
   "anetLink.collaborators.form.title": "Add a collaborator",
   "anetLink.collaborators.form.description":
-    "The grant applies to the named threads only. While it is in force, the collaborator's computer is on the allow list of this computer's anet node.",
+    "Applies to the named threads only; while in force, the collaborator's computer is on this anet node's allow list.",
   "anetLink.collaborators.form.aid": "AID of the collaborator's computer",
   "anetLink.collaborators.form.label": "Name of the collaborator",
   "anetLink.collaborators.form.threads": "Threads",
   "anetLink.collaborators.form.threadsHint":
-    "1 to 16 thread names, separated by commas or spaces, such as claude:anet-card. Each name has 1 to 32 characters: letters, digits and . _ : -",
+    "1 to 16 names, separated by commas or spaces; each 1 to 32 characters: letters, digits and . _ : -",
   "anetLink.collaborators.form.may": "Permissions",
   "anetLink.collaborators.form.days": "Duration",
   "anetLink.collaborators.form.duration.1": "1 day",
@@ -229,7 +230,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 days",
   "anetLink.collaborators.form.duration.30": "30 days",
   "anetLink.collaborators.form.limits":
-    "A collaborator can allow low-risk requests only, and only once. Requests of higher risk remain the owner's to decide.",
+    "Collaborators can allow only low-risk requests, once each; higher-risk requests remain with the owner.",
   "anetLink.collaborators.form.create": "Create grant",
   "anetLink.collaborators.form.creating": "Creating",
   "anetLink.collaborators.problem.aid": "An AID has 59 characters and starts with bafy.",

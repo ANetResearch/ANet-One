@@ -5,6 +5,7 @@ import type {
   ANetLocalLimits,
   ANetLocalServiceChange,
 } from "@/anet-services/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
@@ -139,11 +140,13 @@ function GrantRow({
       {editingLimits && peerLimits && !readOnly ? (
         <div className="flex flex-col gap-2 rounded-lg border border-border p-3 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-quick motion-safe:ease-smooth-out">
           <p className="text-ui-sm text-foreground-subtle">
-            {format(
-              grant.limits
-                ? "anetServices.grants.ownLimits.on"
-                : "anetServices.grants.ownLimits.off",
-            )}
+            <TitleWithHint hint={format("anetServices.limits.hint")}>
+              {format(
+                grant.limits
+                  ? "anetServices.grants.ownLimits.on"
+                  : "anetServices.grants.ownLimits.off",
+              )}
+            </TitleWithHint>
           </p>
           <ANetLocalLimitsEditor
             key={JSON.stringify(grant.limits ?? peerLimits)}

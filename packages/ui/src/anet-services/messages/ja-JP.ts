@@ -15,13 +15,13 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "ローカルサービスが実行されていません",
   "anetServices.offline.notInstalled.description":
-    "このコンピューターで ANet One のローカルコアが実行されていません。その状態と起動するための操作は「コンポーネント」にあります。",
+    "ローカルコアはこのコンピューターで実行されていません。状態と起動操作は「コンポーネント」にあります。",
   "anetServices.offline.unsupported.title": "このシステムではローカルサービスを利用できません",
   "anetServices.offline.unsupported.description":
-    "ANet One のローカルサービスは macOS で動作します。このシステムの ANet One にはローカルコアが含まれていないため、デバイス、ローカルモデル、データ、診断は Mac で管理します。",
+    "ローカルサービスは macOS でのみ動作し、デバイス、ローカルモデル、データ、診断は Mac で管理します。",
   "anetServices.offline.unavailable.title": "ローカルコアが応答しません",
   "anetServices.offline.unavailable.description":
-    "ローカルコアは存在しますが、応答がありませんでした。起動中または再起動中の可能性があります。",
+    "ローカルコアは存在しますが応答がなく、起動中または再起動中の可能性があります。",
   "anetServices.offline.reason": "理由：{reason}（{detail}）",
   "anetServices.offline.failure.connection-failed": "接続に失敗しました",
   "anetServices.offline.failure.timeout": "時間内に応答がありません",
@@ -31,7 +31,9 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.offline.openComponents": "「コンポーネント」を開く",
 
   "anetServices.older.notice":
-    "使用中のローカルコア（{version}）はローカルコアインターフェース 1.0 より前のものです。指定ユーザー、制限、呼び出し元別の使用量、ノードのセットアップは、ANet One とともにローカルコアが更新された後に利用できます。",
+    "使用中のローカルコア（{version}）はインターフェース 1.0 より前のもので、一部の機能は利用できません。",
+  "anetServices.older.features":
+    "指定ユーザー、制限、呼び出し元別の使用量、ノードのセットアップは、ANet One とともにローカルコアが更新された後に利用できます。",
   "anetServices.older.unknownVersion": "バージョン不明",
 
   "anetServices.readOnly": "ローカルサービスの設定はコンピューター本体でのみ変更できます。",
@@ -54,7 +56,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.confirm.select.action": "モデルを切り替える",
   "anetServices.confirm.revokeDevice.title": "{name} を削除",
   "anetServices.confirm.revokeDevice.consequence":
-    "このデバイスは、このコンピューターのローカルサービスを使用できなくなります。再び使用するには、もう一度ペアリングしてください。",
+    "このデバイスは、再度ペアリングするまでこのコンピューターのローカルサービスを使用できません。",
   "anetServices.confirm.revokeDevice.action": "デバイスを削除",
   "anetServices.confirm.clearKey.title": "{name} のキーを削除",
   "anetServices.confirm.clearKey.consequence":
@@ -74,7 +76,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.inference.title": "ローカル推論",
   "anetServices.inference.description":
-    "ローカルコアがこのコンピューターで実行する大規模言語モデルです。モデルの選択とダウンロードは「モデル」で行います。",
+    "ローカルコアがこのコンピューターで実行する大規模言語モデルです。選択とダウンロードは「モデル」で行います。",
   "anetServices.inference.state.absent": "未インストール",
   "anetServices.inference.state.installing": "インストール中",
   "anetServices.inference.state.installed": "停止中",
@@ -96,13 +98,13 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
     "ログイン時を含め、ローカルコアが起動するたびに選択したモデルを読み込みます。",
   "anetServices.inference.chatUsesLocal": "チャットサービスにローカルモデルを使用",
   "anetServices.inference.chatUsesLocal.description":
-    "チャットサービスのエンジンを設定します。オフにすると、準備ができている最初の別のエンジンが選択されます。",
+    "チャットサービスのエンジンを設定します。オフにすると、準備ができている最初の別のエンジンを使用します。",
   "anetServices.inference.chatUsesLocal.unavailable":
     "このローカルコアのチャットサービスはローカルモデルを提供していません。",
 
   "anetServices.node.title": "ANet で提供",
   "anetServices.node.description":
-    "このコンピューターの anet ノードです。指定ユーザーまたはすべてのユーザーと共有するサービスは、このノードを通じて提供されます。",
+    "指定ユーザーまたはすべてのユーザーと共有するサービスは、このコンピューターの anet ノードを通じて ANet で提供されます。",
   "anetServices.node.state": "ノード",
   "anetServices.node.state.online": "実行中、登録済み",
   "anetServices.node.state.connecting": "実行中、hub に接続中",
@@ -121,7 +123,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.node.setupAgain": "再度セットアップ",
   "anetServices.node.setupComplete": "すべての手順が完了し、ノードは ANet でオンラインです。",
   "anetServices.node.setupIncomplete":
-    "完了していない手順があります。各手順に必要な対応を以下に示します。",
+    "セットアップは完了していません。必要な対応を以下の各手順に示します。",
   "anetServices.node.copyCommand": "コマンドをコピー",
   "anetServices.node.commandCopied": "コマンドをコピーしました",
   "anetServices.node.setupOlder":
@@ -150,10 +152,9 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
     "この hub は AID でノードを承認します。以下の行を hub の運営者に送付してください。承認されると自動的に完了します。",
   "anetServices.node.reason.node_not_running": "anet ノードを起動できませんでした。",
   "anetServices.node.hubForm.description":
-    "hub に参加すると、このノードに ANet からアクセスできるようになります。ノード名と hub のアドレスを入力してください。",
+    "hub に参加すると、このノードに ANet からアクセスできます。ノード名は 1～64 文字、hub のアドレスは https です。",
   "anetServices.node.hubForm.name": "ノード名",
   "anetServices.node.hubForm.hub": "hub のアドレス",
-  "anetServices.node.hubForm.hint": "名前は 1～64 文字、hub のアドレスは https アドレスです。",
   "anetServices.node.hubForm.nameInvalid":
     "ノード名は制御文字を含まない 1～64 文字である必要があります。",
   "anetServices.node.hubForm.hubInvalid": "hub のアドレスは https アドレスである必要があります。",
@@ -161,7 +162,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.list.title": "サービス",
   "anetServices.list.description":
-    "各サービスはローカルコアで実行されます。変更はローカルコアに送信され、表示される値はローカルコアから読み直したものです。",
+    "各サービスはローカルコアで実行され、表示される値は変更のたびにローカルコアから読み直されます。",
   "anetServices.list.empty": "ローカルコアはサービスを報告していません。",
 
   "anetServices.service.off": "オフ",
@@ -220,7 +221,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.scope.public.description":
     "すべての ANet ユーザー。他の ANet ユーザー向けの制限が適用されます。",
   "anetServices.scope.personalData":
-    "このサービスは個人データを扱います。ローカルコアはこのサービスをすべてのユーザーには提供しません。",
+    "個人データを扱うため、ローカルコアはこのサービスをすべてのユーザーには提供しません。",
 
   "anetServices.grants.title": "指定ユーザー",
   "anetServices.grants.older": "指定ユーザーの管理には新しいローカルコアが必要です。",
@@ -241,7 +242,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.grants.revoke": "取り消す",
   "anetServices.grants.ownLimits.on": "このユーザーには個別の制限があります。",
   "anetServices.grants.ownLimits.off":
-    "このユーザーには他の ANet ユーザー向けの制限が適用されています。保存すると個別の制限になります。",
+    "他の ANet ユーザー向けの制限が適用されています。保存するとこのユーザー個別の制限になります。",
   "anetServices.grants.ownLimits.save": "個別の制限を保存",
   "anetServices.grants.ownLimits.clear": "他の ANet ユーザー向けの制限を使用",
   "anetServices.grants.aid": "AID",
@@ -265,7 +266,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "全呼び出し元の合計・直近 60 秒",
   "anetServices.limits.concurrent": "同時呼び出し・全呼び出し元の合計",
   "anetServices.limits.hint":
-    "0 は制限なしを表します。各期間は移動ウィンドウで、直近 60 秒または直近 24 時間の呼び出しを数えます。",
+    "0 は制限なしを表します。各期間は移動ウィンドウで、直近 60 秒または 24 時間の呼び出しを数えます。",
   "anetServices.limits.invalid": "各制限は 0 から 1,000,000 までの整数です。",
   "anetServices.limits.save": "保存",
   "anetServices.limits.reset": "既定値に戻す",
@@ -355,7 +356,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face ミラー",
   "anetServices.models.verify":
-    "ダウンロード元が SHA-256 チェックサムを公開している場合、各ファイルはそれで検証されます。ModelScope はチェックサムを提供しています。",
+    "ダウンロード元が SHA-256 チェックサムを公開している場合（ModelScope など）、ダウンロードしたファイルはそれで検証されます。",
   "anetServices.models.empty": "ローカルコアにモデルはありません。",
   "anetServices.models.selected": "選択中",
   "anetServices.models.meta": "ダウンロード {size} · メモリ約 {memory} GB",
@@ -367,7 +368,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.providers.title": "モデルプロバイダー",
   "anetServices.providers.description":
-    "キーはローカルコアに一度だけ送信され、ローカルコアがこのコンピューターに保存します。キーが読み戻されたり表示されたりすることはなく、表示されるのはプロバイダーが設定済みかどうかだけです。",
+    "キーはローカルコアがこのコンピューターに保存し、読み戻しや表示は行われません。",
   "anetServices.providers.configured": "設定済み",
   "anetServices.providers.notConfigured": "未設定",
   "anetServices.providers.key": "キー",
@@ -377,8 +378,6 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.providers.keySet": "キーを保存",
   "anetServices.providers.keyReplace": "キーを置き換える",
   "anetServices.providers.keyClear": "キーを削除",
-  "anetServices.providers.keyHint":
-    "キーは保存時にローカルコアへ送信され、再び表示されることはありません。",
   "anetServices.providers.keyInvalid.empty": "キーを入力してください。",
   "anetServices.providers.keyInvalid.tooLong": "キーが 512 文字を超えています。",
   "anetServices.providers.keyInvalid.invalid": "キーに空白や制御文字を含めることはできません。",
@@ -441,7 +440,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.pairing.title": "カードをペアリング",
   "anetServices.pairing.description":
-    "ペアリングの受付を開始してから、カードでペアリングを開始してください。カードに表示されたコードがここに表示されたコードと一致する場合にのみ、確認してください。",
+    "受付を開始してからカードでペアリングを開始し、両方のコードが一致する場合にのみ確認してください。",
   "anetServices.pairing.open": "ペアリング受付中",
   "anetServices.pairing.openFor": "ペアリング受付中、残り {time}",
   "anetServices.pairing.closed": "ペアリング受付は終了しています",
@@ -455,7 +454,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
 
   "anetServices.offer.title": "スマートフォンをペアリング",
   "anetServices.offer.description":
-    "スマートフォン用のペアリングコードを作成します。コードは {minutes} 分間有効で、1 回だけ使用できます。",
+    "スマートフォン用の 1 回限りのペアリングコードで、{minutes} 分間有効です。",
   "anetServices.offer.qrAlt": "スマートフォン用のペアリングコード",
   "anetServices.offer.state.open": "スマートフォンを待機中",
   "anetServices.offer.state.openFor": "スマートフォンを待機中、残り {time}",
@@ -559,7 +558,7 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "最終呼び出し",
   "anetServices.diagnostics.policy.title": "アクセスポリシー",
   "anetServices.diagnostics.policy.description":
-    "ローカルコアが呼び出し元を受け入れる方式です。参考として表示しています。共有は「サービス」でサービスごとに設定します。",
+    "ローカルコアが呼び出し元を受け入れる方式です（参考表示）。共有は「サービス」でサービスごとに設定します。",
   "anetServices.diagnostics.policy.none": "なし",
   "anetServices.diagnostics.policy.mode": "モード",
   "anetServices.diagnostics.policy.public": "公開機能",

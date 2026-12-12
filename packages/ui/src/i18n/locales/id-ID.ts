@@ -9,21 +9,21 @@ const idID: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "Komponen",
   "anetComponents.description":
-    "Program yang disertakan dalam ANet One untuk menghubungkan komputer ini ke jaringan ANet. Program ini dipasang untuk pengguna saat ini dan tidak memerlukan hak administrator.",
+    "Program yang disertakan untuk menghubungkan komputer ini ke jaringan ANet; dipasang per pengguna, tanpa hak administrator.",
   "anetComponents.loading": "Membaca komponen yang terpasang",
   "anetComponents.loadFailed": "Status komponen tidak dapat dibaca ({reason}).",
   "anetComponents.retry": "Periksa lagi",
   "anetComponents.availability.notIncluded":
-    "Build ANet One ini tidak menyertakan komponen ANet. Komponen yang dipasang sebelumnya tercantum di bawah.",
+    "Build ini tidak menyertakan komponen ANet; komponen yang dipasang sebelumnya tercantum di bawah.",
   "anetComponents.availability.unsupported": "Komponen ANet tidak tersedia di sistem ini.",
   "anetComponents.availability.invalid": "Daftar komponen build ini tidak dapat dibaca ({detail}).",
   "anetComponents.automatic.label": "Pasang dan perbarui komponen ANet secara otomatis",
   "anetComponents.automatic.description":
-    "Komponen yang disertakan dipasang di latar belakang saat ANet One pertama kali dijalankan dan setelah pembaruan yang menyertakan versi lebih baru. Komponen yang dicopot di sini tidak dipasang lagi secara otomatis.",
+    "Dipasang saat pertama kali dijalankan dan setelah pembaruan dengan versi lebih baru. Komponen yang dicopot di sini tidak dipasang ulang.",
   "anetComponents.about.anet":
-    "Daemon anet memberikan identitas komputer ini di jaringan ANet dan membawa pesan bertanda tangan antara agen dan perangkat.",
+    "Daemon yang menyediakan identitas komputer ini di jaringan ANet dan pengiriman pesan bertanda tangan antara agen dan perangkat.",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox menghubungkan agen di komputer ini dengan perangkat Anda: pemberitahuan, permintaan keputusan, dan tugas.",
+    "Menghubungkan agen di komputer ini dengan perangkat yang dipasangkan untuk pemberitahuan, permintaan keputusan, dan tugas.",
   "anetComponents.state.unsupported": "Tidak tersedia di sistem ini",
   "anetComponents.state.not-carried": "Tidak terpasang; tidak disertakan dalam build ini",
   "anetComponents.state.not-installed": "Tidak terpasang; versi {carried} disertakan",
@@ -46,7 +46,7 @@ const idID: Record<string, string> = {
   "anetComponents.action.uninstall": "Copot",
   "anetComponents.uninstall.title": "Copot {name}?",
   "anetComponents.uninstall.anet":
-    "Program dipindahkan ke {path}. Data node di ~/.anet tetap disimpan, dan daemon yang sedang berjalan terus berjalan sampai dihentikan. ANet Inbox dan inti lokal menggunakan daemon anet.",
+    "Program dipindahkan ke {path}. Data node di ~/.anet tetap disimpan, dan daemon yang sedang berjalan terus berjalan sampai dihentikan. ANet Inbox dan inti lokal bergantung padanya.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox menarik kapabilitasnya dan tidak lagi dijalankan saat masuk. Program dipindahkan ke {path}; datanya di ~/.anet-inbox tetap disimpan.",
   "anetComponents.uninstall.noReinstall": "Komponen ini tidak dipasang lagi secara otomatis.",
@@ -176,7 +176,7 @@ const idID: Record<string, string> = {
   "anetComponents.notice.dismiss": "Tutup",
   "anetComponents.core.name": "Inti lokal",
   "anetComponents.core.description":
-    "Layanan lokal ANet One: perangkat, model lokal, data, dan node anet komputer ini. Layanan ini berjalan di latar belakang sebagai bagian dari ANet One, juga saat tidak ada jendela yang terbuka.",
+    "Layanan latar belakang untuk perangkat, model lokal, data, dan node anet; tetap berjalan saat tidak ada jendela yang terbuka.",
   "anetComponents.core.state.unsupported": "Tidak tersedia di sistem ini",
   "anetComponents.core.state.not-included": "Tidak disertakan dalam build ini",
   "anetComponents.core.state.stopped": "Berhenti",
@@ -194,16 +194,16 @@ const idID: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "Akses jaringan lokal tidak diizinkan. Kartu di jaringan ini tidak dapat menjangkau komputer ini.",
   "anetComponents.core.permission.keychain":
-    "Rantai kunci terkunci. Kunci yang tersimpan tersedia setelah Anda masuk ke Mac ini.",
+    "Rantai kunci terkunci; kunci yang tersimpan tersedia setelah masuk ke Mac ini.",
   "anetComponents.core.permission.other": "Izin {id} diperlukan.",
   "anetComponents.core.openSettings": "Buka Pengaturan Sistem",
   "anetComponents.core.standaloneNote":
-    "Versi sebelumnya dari layanan lokal ada di folder Aplikasi ({path}). ANet One menggunakan inti lokal yang disertakan dan tidak menjalankan versi sebelumnya.",
+    "Versi sebelumnya ada di {path}. ANet One menggunakan inti lokal yang disertakan dan tidak menjalankannya.",
   "anetComponents.core.restoredNote":
-    "Versi sebelumnya di folder Aplikasi ({path}) sedang digunakan. Untuk kembali ke inti lokal yang disertakan dalam ANet One, pilih Gunakan inti lokal lagi.",
-  "anetComponents.core.keepRunning": "Biarkan layanan lokal tetap berjalan saat ANet One ditutup",
+    "Versi sebelumnya di {path} sedang digunakan. Pilih Gunakan inti lokal lagi untuk kembali.",
+  "anetComponents.core.keepRunning": "Tetap berjalan saat ANet One ditutup",
   "anetComponents.core.keepRunning.description":
-    "Kartu dan ponsel dapat menggunakan komputer ini saat ANet One ditutup, dan layanan lokal dimulai saat masuk. Jika dinonaktifkan, layanan lokal berhenti saat ANet One keluar dan dimulai lagi bersama ANet One.",
+    "Dimulai saat masuk dan melayani kartu serta ponsel saat ANet One ditutup. Jika dinonaktifkan, berhenti dan dimulai bersama ANet One.",
   "anetComponents.core.lastSetup": "Langkah penyiapan terakhir",
   "anetComponents.core.backup.until": "Versi sebelumnya {version} disimpan hingga {date}.",
   "anetComponents.core.backup.kept": "Versi sebelumnya {version} disimpan.",
@@ -212,9 +212,9 @@ const idID: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "Inti lokal dihentikan, lalu versi sebelumnya {version} dikembalikan ke folder Aplikasi dan dibuka.",
   "anetComponents.core.restore.secrets":
-    "Berkas berisi kunci yang tersimpan dikembalikan seperti sebelum pemindahan. Kartu yang dipasangkan dan kunci yang dimasukkan sejak saat itu tidak dikenal oleh versi sebelumnya.",
+    "Berkas kunci tersimpan kembali ke keadaan sebelum pemindahan; kartu yang dipasangkan dan kunci yang dimasukkan sejak itu tidak dikenal oleh versi sebelumnya.",
   "anetComponents.core.restore.noSecrets":
-    "Tidak ada salinan kunci tersimpan yang dipertahankan. Karena kunci telah dipindahkan ke rantai kunci, versi sebelumnya memerlukan kartu dipasangkan lagi dan kunci penyedia dimasukkan lagi.",
+    "Tidak ada salinan kunci tersimpan yang dipertahankan karena kunci telah dipindahkan ke rantai kunci; versi sebelumnya memerlukan kartu dipasangkan lagi dan kunci penyedia dimasukkan lagi.",
   "anetComponents.core.restore.confirm": "Pulihkan",
   "anetComponents.core.result.start": "Inti lokal telah dijalankan.",
   "anetComponents.core.result.stop": "Inti lokal telah dihentikan.",
@@ -1195,6 +1195,7 @@ const idID: Record<string, string> = {
   "chat.plan.removeMarker": "Hapus mode perencanaan dari pengiriman berikutnya",
   "common.confirm": "Konfirmasi",
   "common.more": "Lainnya",
+  "common.moreInfo": "Informasi lebih lanjut",
   "common.refresh": "Segarkan",
   "common.open": "Buka",
   "common.save": "Simpan",
@@ -8184,7 +8185,7 @@ const idID: Record<string, string> = {
   "anetLink.connection.nodeStopped": "Tidak berjalan",
   "anetLink.offline.notInstalled.title": "ANet Inbox belum terpasang",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox menghubungkan komputer ini dengan perangkat ANet dan Agent Anda. Pasang dengan perintah berikut, yang juga menjalankannya saat masuk.",
+    "Menghubungkan komputer ini dengan perangkat dan agen ANet. Perintah berikut memasang ANet Inbox dan menjalankannya saat masuk.",
   "anetLink.offline.notInstalled.running":
     "Jika ANet Inbox sudah terpasang, jalankan dengan {command}.",
   "anetLink.offline.copyCommand": "Salin perintah",
@@ -8248,7 +8249,7 @@ const idID: Record<string, string> = {
   "anetLink.answer.unknown": "Permintaan ini tidak ada lagi.",
   "anetLink.answer.needsConfirmation": "Permintaan ini harus dikonfirmasi sebelum dapat diizinkan.",
   "anetLink.answer.remoteHighRisk":
-    "Permintaan berisiko tinggi tidak dapat diizinkan melalui kendali jarak jauh. Izinkan permintaan ini di komputer itu sendiri atau di ponsel atau komputer yang dipasangkan dengan ANet Inbox.",
+    "Permintaan berisiko tinggi tidak dapat diizinkan melalui kontrol jarak jauh. Izinkan permintaan di komputer atau perangkat yang dipasangkan.",
   "anetLink.answer.refused": "ANet Inbox tidak menerima jawaban ({reason}).",
   "anetLink.answer.failed": "Jawaban tidak dapat dikirim. Coba lagi.",
   "anetLink.conversations.title": "Percakapan",
@@ -8285,7 +8286,7 @@ const idID: Record<string, string> = {
   "anetLink.permissionBridge.setting":
     "Tawarkan permintaan izin ke perangkat saya melalui ANet Inbox",
   "anetLink.permissionBridge.settingDescription":
-    "Saat Agent meminta izin, permintaan juga dikirim ke perangkat yang dipasangkan dengan ANet Inbox, dan jawaban pertama yang berlaku. Perangkat dapat mengizinkan sekali atau menolak. Tanpa ANet Inbox, pengaturan ini tidak berpengaruh.",
+    "Permintaan izin juga dikirim ke perangkat yang dipasangkan dengan ANet Inbox; jawaban pertama yang berlaku. Perangkat hanya dapat mengizinkan sekali atau menolak. Memerlukan ANet Inbox.",
   "anetLink.permissionBridge.saveError": "Pengaturan tidak dapat disimpan.",
   "anetLink.permissionBridge.allowed":
     "Izin untuk {tool} diberikan sekali di {device} melalui ANet Inbox.",

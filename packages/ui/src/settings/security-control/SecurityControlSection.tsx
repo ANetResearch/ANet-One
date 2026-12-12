@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
 import { Switch } from "@/components/ui/switch.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
@@ -98,10 +99,6 @@ export function SecurityControlSection({
 
   return (
     <div className="space-y-6" data-testid="settings-security-control">
-      <div className="space-y-2 text-ui-base leading-6 text-foreground-subtle">
-        <p>{intl.formatMessage({ id: "settings.securityControl.intro" })}</p>
-        <p>{intl.formatMessage({ id: "settings.securityControl.remoteNote" })}</p>
-      </div>
       {readOnly ? (
         <Alert role="status" data-testid="settings-security-control-read-only">
           <Lock aria-hidden="true" />
@@ -141,11 +138,23 @@ export function SecurityControlSection({
         </Alert>
       ) : null}
       <section className="space-y-3" aria-labelledby="settings-security-control-protections">
-        <h3
-          id="settings-security-control-protections"
-          className="text-ui-base font-medium text-foreground"
-        >
-          {intl.formatMessage({ id: "settings.securityControl.protections" })}
+        <h3 className="text-ui-base font-medium text-foreground">
+          <TitleWithHint
+            hint={
+              <>
+                <span className="block">
+                  {intl.formatMessage({ id: "settings.securityControl.intro" })}
+                </span>
+                <span className="mt-1 block">
+                  {intl.formatMessage({ id: "settings.securityControl.remoteNote" })}
+                </span>
+              </>
+            }
+          >
+            <span id="settings-security-control-protections">
+              {intl.formatMessage({ id: "settings.securityControl.protections" })}
+            </span>
+          </TitleWithHint>
         </h3>
         <SettingsGroupCard>
           {PROTECTION_CATALOG.map((entry) => {

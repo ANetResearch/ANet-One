@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesPtBR: Record<string, string> = {
   "anetComponents.agents.title": "Conexões de agentes",
   "anetComponents.agents.description":
-    "Conecta o Claude Code deste computador ao ANet Inbox. Nada é instalado automaticamente: cada alteração é exibida por completo e só é feita após confirmação.",
+    "Conecta o Claude Code deste computador ao ANet Inbox. Cada alteração é exibida por completo e só é aplicada após confirmação.",
   "anetComponents.agents.loading": "Lendo as conexões de agentes",
   "anetComponents.agents.planning": "Preparando a alteração",
   "anetComponents.agents.availability.inbox-missing":
@@ -23,13 +23,13 @@ export const anetAgentConnectionsMessagesPtBR: Record<string, string> = {
     "O ANet Inbox não está em execução. Até que ele seja iniciado, o Claude Code pergunta no terminal.",
   "anetComponents.agents.switch.decisions": "Decisões nos dispositivos pareados",
   "anetComponents.agents.switch.decisions.description":
-    "Solicitações de permissão, perguntas e aprovações de plano do Claude Code são enviadas aos dispositivos pareados. Sem resposta, o Claude Code pergunta no terminal.",
+    "Solicitações de permissão, perguntas e aprovações de plano vão para os dispositivos pareados; sem resposta, o Claude Code pergunta no terminal.",
   "anetComponents.agents.switch.progress": "Progresso e mensagens",
   "anetComponents.agents.switch.progress.description":
-    "Cada turno de uma sessão do Claude Code se torna uma tarefa com seus marcos e resultado, e as mensagens do proprietário chegam à sessão.",
+    "Cada turno do Claude Code se torna uma tarefa com marcos e resultado; as mensagens do proprietário chegam à sessão.",
   "anetComponents.agents.switch.tools": "Ferramentas para o agente",
   "anetComponents.agents.switch.tools.description":
-    "Registra o servidor MCP do ANet Inbox para o Claude Code, para que o próprio agente possa enviar avisos, fazer perguntas e relatar suas tarefas.",
+    "Registra o servidor MCP do ANet Inbox para que o agente possa enviar avisos, fazer perguntas e relatar suas tarefas.",
   "anetComponents.agents.partial": "Parcialmente instalado",
   "anetComponents.agents.update.description":
     "As conexões instaladas diferem das desta versão do ANet Inbox.",

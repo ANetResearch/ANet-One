@@ -17,6 +17,7 @@ import {
  * 一组限频的编辑：四个非负整数，0 表示不限。草稿只在编辑期间存在；调用方以核心的值作 key，
  * 核心的值变化（本页保存后读回，或在别处改过）时草稿重置为核心的值。
  * 给出缺省值与 onReset 时，与缺省值不同的限频可以恢复为缺省值。
+ * 计数方式的说明（anetServices.limits.hint）由调用方放在小标题旁的 (i) 中；这里只在输入不合规时显示错误。
  */
 export function ANetLocalLimitsEditor({
   idPrefix,
@@ -68,9 +69,7 @@ export function ANetLocalLimitsEditor({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-ui-xs text-foreground-subtle">
-          {intl.formatMessage({
-            id: invalid ? "anetServices.limits.invalid" : "anetServices.limits.hint",
-          })}
+          {invalid ? intl.formatMessage({ id: "anetServices.limits.invalid" }) : null}
         </p>
         {readOnly ? null : (
           <div className="flex items-center gap-1">

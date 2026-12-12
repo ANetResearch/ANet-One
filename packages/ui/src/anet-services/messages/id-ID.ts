@@ -14,13 +14,13 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "Layanan lokal tidak berjalan",
   "anetServices.offline.notInstalled.description":
-    "Inti lokal ANet One tidak berjalan di komputer ini. Statusnya dan tindakan untuk memulainya ada di Komponen.",
+    "Inti lokal tidak berjalan di komputer ini; statusnya dan tindakan untuk memulainya ada di Komponen.",
   "anetServices.offline.unsupported.title": "Layanan lokal tidak tersedia di sistem ini",
   "anetServices.offline.unsupported.description":
-    "Layanan lokal ANet One berjalan di macOS. Di sistem ini ANet One tidak menyertakan inti lokal, sehingga perangkat, model lokal, data, dan diagnostik dikelola di Mac.",
+    "Layanan lokal hanya berjalan di macOS; perangkat, model lokal, data, dan diagnostik dikelola di Mac.",
   "anetServices.offline.unavailable.title": "Inti lokal tidak menjawab",
   "anetServices.offline.unavailable.description":
-    "Inti lokal ada, tetapi tidak menjawab. Inti lokal mungkin sedang dimulai atau dimulai ulang.",
+    "Inti lokal ada, tetapi tidak menjawab; inti lokal mungkin sedang dimulai atau dimulai ulang.",
   "anetServices.offline.reason": "Penyebab: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "koneksi gagal",
   "anetServices.offline.failure.timeout": "tidak ada jawaban tepat waktu",
@@ -30,7 +30,9 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.offline.openComponents": "Buka Komponen",
 
   "anetServices.older.notice":
-    "Inti lokal yang digunakan ({version}) lebih lama daripada antarmuka inti lokal 1.0. Pengguna yang ditunjuk, batas, penggunaan per pemanggil, dan penyiapan node tersedia setelah inti lokal diperbarui bersama ANet One.",
+    "Inti lokal yang digunakan ({version}) lebih lama daripada antarmuka 1.0; beberapa fungsi tidak tersedia.",
+  "anetServices.older.features":
+    "Pengguna yang ditunjuk, batas, penggunaan per pemanggil, dan penyiapan node tersedia setelah inti lokal diperbarui bersama ANet One.",
   "anetServices.older.unknownVersion": "versi tidak diketahui",
 
   "anetServices.readOnly": "Pengaturan layanan lokal hanya dapat diubah di komputer itu sendiri.",
@@ -53,7 +55,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.confirm.select.action": "Ganti model",
   "anetServices.confirm.revokeDevice.title": "Hapus {name}",
   "anetServices.confirm.revokeDevice.consequence":
-    "Perangkat ini tidak dapat lagi menggunakan layanan lokal komputer ini. Untuk menggunakannya lagi, pasangkan kembali.",
+    "Perangkat kehilangan akses ke layanan lokal komputer ini hingga dipasangkan kembali.",
   "anetServices.confirm.revokeDevice.action": "Hapus perangkat",
   "anetServices.confirm.clearKey.title": "Hapus kunci untuk {name}",
   "anetServices.confirm.clearKey.consequence":
@@ -73,7 +75,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.inference.title": "Inferensi lokal",
   "anetServices.inference.description":
-    "Model bahasa besar yang dijalankan inti lokal di komputer ini. Pemilihan dan pengunduhan model ada di Model.",
+    "Model bahasa besar yang dijalankan inti lokal di komputer ini; pemilihan dan pengunduhan model ada di Model.",
   "anetServices.inference.state.absent": "Belum terpasang",
   "anetServices.inference.state.installing": "Memasang",
   "anetServices.inference.state.installed": "Berhenti",
@@ -95,13 +97,13 @@ export const anetServicesMessagesIdID: Record<string, string> = {
     "Memuat model yang dipilih setiap kali inti lokal dimulai, termasuk saat masuk.",
   "anetServices.inference.chatUsesLocal": "Gunakan model lokal untuk layanan obrolan",
   "anetServices.inference.chatUsesLocal.description":
-    "Menetapkan mesin layanan obrolan. Jika dinonaktifkan, mesin lain pertama yang siap akan dipilih.",
+    "Menetapkan mesin layanan obrolan; jika dinonaktifkan, mesin lain pertama yang siap akan digunakan.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "Layanan obrolan inti lokal ini tidak menawarkan model lokal.",
 
   "anetServices.node.title": "Tawarkan di ANet",
   "anetServices.node.description":
-    "Node anet di komputer ini. Layanan yang dibagikan kepada pengguna yang ditunjuk atau kepada semua orang ditawarkan melaluinya.",
+    "Layanan yang dibagikan kepada pengguna yang ditunjuk atau kepada semua orang ditawarkan di ANet melalui node anet komputer ini.",
   "anetServices.node.state": "Node",
   "anetServices.node.state.online": "Berjalan, terdaftar",
   "anetServices.node.state.connecting": "Berjalan, menghubungkan ke hub",
@@ -120,7 +122,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.node.setupAgain": "Siapkan lagi",
   "anetServices.node.setupComplete": "Semua langkah telah selesai. Node daring di ANet.",
   "anetServices.node.setupIncomplete":
-    "Beberapa langkah belum selesai. Setiap langkah di bawah menyebutkan hal yang diperlukan.",
+    "Penyiapan belum selesai; tindakan yang diperlukan disebutkan pada setiap langkah di bawah.",
   "anetServices.node.copyCommand": "Salin perintah",
   "anetServices.node.commandCopied": "Perintah disalin",
   "anetServices.node.setupOlder":
@@ -148,11 +150,9 @@ export const anetServicesMessagesIdID: Record<string, string> = {
     "Hub ini menerima node berdasarkan AID. Kirim baris di bawah ini kepada operator hub; penggabungan kemudian selesai dengan sendirinya.",
   "anetServices.node.reason.node_not_running": "Node anet tidak dapat dijalankan.",
   "anetServices.node.hubForm.description":
-    "Dengan bergabung dengan hub, node ini dapat dijangkau di ANet. Masukkan nama node ini dan alamat hub.",
+    "Dengan bergabung dengan hub, node ini dapat dijangkau di ANet; nama node 1 hingga 64 karakter, alamat hub https.",
   "anetServices.node.hubForm.name": "Nama node",
   "anetServices.node.hubForm.hub": "Alamat hub",
-  "anetServices.node.hubForm.hint":
-    "Nama terdiri atas 1 hingga 64 karakter; alamat hub berupa alamat https.",
   "anetServices.node.hubForm.nameInvalid":
     "Nama node harus terdiri atas 1 hingga 64 karakter tanpa karakter kontrol.",
   "anetServices.node.hubForm.hubInvalid": "Alamat hub harus berupa alamat https.",
@@ -160,7 +160,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.list.title": "Layanan",
   "anetServices.list.description":
-    "Setiap layanan berjalan di inti lokal. Perubahan dikirim ke inti lokal, dan nilai yang ditampilkan dibaca ulang darinya.",
+    "Layanan berjalan di inti lokal; nilai yang ditampilkan dibaca ulang darinya setelah setiap perubahan.",
   "anetServices.list.empty": "Inti lokal tidak melaporkan layanan apa pun.",
 
   "anetServices.service.off": "Nonaktif",
@@ -187,10 +187,10 @@ export const anetServicesMessagesIdID: Record<string, string> = {
     "Model multimodal menjelaskan gambar dan menjawab pertanyaan tentangnya.",
   "anetServices.service.asr.title": "Pengenalan ucapan",
   "anetServices.service.asr.summary":
-    "Mengubah audio menjadi teks. Pengenalan di komputer ini tidak menggunakan jaringan.",
+    "Mengubah audio menjadi teks; pengenalan di komputer ini tidak menggunakan jaringan.",
   "anetServices.service.tts.title": "Sintesis ucapan",
   "anetServices.service.tts.summary":
-    "Mengubah teks menjadi ucapan 16 kHz. Sintesis di komputer ini tidak menggunakan jaringan.",
+    "Mengubah teks menjadi ucapan 16 kHz; sintesis di komputer ini tidak menggunakan jaringan.",
   "anetServices.service.intent.title": "Pengenalan maksud",
   "anetServices.service.intent.summary":
     "Menggolongkan kalimat sebagai catatan, pengingat, ingatan, obrolan, tugas, balasan, atau perintah.",
@@ -199,10 +199,10 @@ export const anetServicesMessagesIdID: Record<string, string> = {
     "Vektor kalimat yang dihitung di komputer ini, untuk pencarian dan pengelompokan.",
   "anetServices.service.memory.title": "Memori pribadi",
   "anetServices.service.memory.summary":
-    "Menyimpan catatan dan peristiwa serta menemukannya kembali melalui pertanyaan. Data tetap di komputer ini.",
+    "Menyimpan catatan dan peristiwa serta menemukannya kembali melalui pertanyaan; data tetap di komputer ini.",
   "anetServices.service.recordings.title": "Penyimpanan rekaman",
   "anetServices.service.recordings.summary":
-    "Menyimpan rekaman dan lampiran kartu berdasarkan alamat konten. Data tetap di komputer ini.",
+    "Menyimpan rekaman dan lampiran kartu berdasarkan alamat konten; data tetap di komputer ini.",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Model lokal (MLX)",
@@ -222,7 +222,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.scope.public.description":
     "Setiap pengguna ANet, dalam batas untuk pengguna ANet lain.",
   "anetServices.scope.personalData":
-    "Layanan ini berisi data pribadi. Inti lokal tidak menawarkannya kepada semua orang.",
+    "Berisi data pribadi; inti lokal tidak menawarkannya kepada semua orang.",
 
   "anetServices.grants.title": "Pengguna yang ditunjuk",
   "anetServices.grants.older":
@@ -244,7 +244,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.grants.revoke": "Cabut",
   "anetServices.grants.ownLimits.on": "Pengguna ini memiliki batas sendiri.",
   "anetServices.grants.ownLimits.off":
-    "Pengguna ini mengikuti batas untuk pengguna ANet lain. Menyimpan akan menetapkan batas sendiri.",
+    "Mengikuti batas untuk pengguna ANet lain; menyimpan akan menetapkan batas sendiri untuk pengguna ini.",
   "anetServices.grants.ownLimits.save": "Simpan batas sendiri",
   "anetServices.grants.ownLimits.clear": "Gunakan batas untuk pengguna ANet lain",
   "anetServices.grants.aid": "AID",
@@ -269,7 +269,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "Semua pemanggil bersama, 60 detik terakhir",
   "anetServices.limits.concurrent": "Panggilan bersamaan, semua pemanggil bersama",
   "anetServices.limits.hint":
-    "0 berarti tanpa batas. Setiap periode bergulir: menghitung panggilan dalam 60 detik terakhir atau 24 jam terakhir.",
+    "0 berarti tanpa batas; periode bergulir dan menghitung panggilan dalam 60 detik atau 24 jam terakhir.",
   "anetServices.limits.invalid": "Setiap batas adalah bilangan bulat dari 0 hingga 1.000.000.",
   "anetServices.limits.save": "Simpan",
   "anetServices.limits.reset": "Pulihkan bawaan",
@@ -294,7 +294,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.try.input": "Teks yang akan dikirim",
   "anetServices.try.placeholder": "Masukkan teks",
   "anetServices.try.run": "Jalankan",
-  "anetServices.try.hint": "Dijalankan sekali sebagai komputer ini. Hasilnya tidak disimpan.",
+  "anetServices.try.hint": "Dijalankan sekali sebagai komputer ini; hasilnya tidak disimpan.",
   "anetServices.try.tooLong": "Teks lebih dari {max} karakter.",
   "anetServices.try.duration": "{ms} ms",
   "anetServices.try.intent": "Maksud: {mode} (keyakinan {confidence})",
@@ -354,13 +354,13 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.models.title": "Model lokal",
   "anetServices.models.description":
-    "Model yang dapat dijalankan inti lokal di komputer ini. Pengunduhan dan pemilihan dilakukan oleh inti lokal.",
+    "Model yang dapat dijalankan inti lokal di komputer ini; pengunduhan dan pemilihan dilakukan oleh inti lokal.",
   "anetServices.models.source": "Sumber unduhan",
   "anetServices.models.sourceUnknown": "Belum diatur",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Cermin Hugging Face",
   "anetServices.models.verify":
-    "Setiap berkas yang diunduh diperiksa dengan checksum SHA-256 yang diterbitkan sumber, jika sumber menyediakannya. ModelScope menyediakan checksum.",
+    "Berkas yang diunduh diverifikasi dengan checksum SHA-256 jika sumber menerbitkannya, seperti ModelScope.",
   "anetServices.models.empty": "Inti lokal tidak mencantumkan model apa pun.",
   "anetServices.models.selected": "Dipilih",
   "anetServices.models.meta": "Unduhan {size} · sekitar {memory} GB memori",
@@ -372,7 +372,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.providers.title": "Penyedia model",
   "anetServices.providers.description":
-    "Kunci dikirim satu kali ke inti lokal, yang menyimpannya di komputer ini. Kunci tidak pernah dibaca kembali atau ditampilkan; yang ditampilkan hanya apakah penyedia telah dikonfigurasi.",
+    "Kunci disimpan oleh inti lokal di komputer ini dan tidak pernah dibaca kembali atau ditampilkan.",
   "anetServices.providers.configured": "Dikonfigurasi",
   "anetServices.providers.notConfigured": "Belum dikonfigurasi",
   "anetServices.providers.key": "Kunci",
@@ -382,8 +382,6 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.providers.keySet": "Simpan kunci",
   "anetServices.providers.keyReplace": "Ganti kunci",
   "anetServices.providers.keyClear": "Hapus kunci",
-  "anetServices.providers.keyHint":
-    "Kunci dikirim ke inti lokal saat disimpan dan tidak ditampilkan lagi.",
   "anetServices.providers.keyInvalid.empty": "Masukkan kunci.",
   "anetServices.providers.keyInvalid.tooLong": "Kunci lebih dari 512 karakter.",
   "anetServices.providers.keyInvalid.invalid":
@@ -448,7 +446,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.pairing.title": "Pasangkan kartu",
   "anetServices.pairing.description":
-    "Buka jendela pemasangan, lalu mulai pemasangan di kartu. Konfirmasi hanya jika kode di kartu sama dengan kode yang ditampilkan di sini.",
+    "Buka jendela, lalu mulai pemasangan di kartu; konfirmasi hanya jika kedua kode sama.",
   "anetServices.pairing.open": "Jendela pemasangan terbuka",
   "anetServices.pairing.openFor": "Jendela pemasangan terbuka, sisa {time}",
   "anetServices.pairing.closed": "Jendela pemasangan tertutup",
@@ -462,7 +460,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
 
   "anetServices.offer.title": "Pasangkan ponsel",
   "anetServices.offer.description":
-    "Membuat kode pemasangan untuk ponsel. Kode berlaku selama {minutes} menit dan dapat digunakan satu kali.",
+    "Kode pemasangan sekali pakai untuk ponsel, berlaku selama {minutes} menit.",
   "anetServices.offer.qrAlt": "Kode pemasangan untuk ponsel",
   "anetServices.offer.state.open": "Menunggu ponsel",
   "anetServices.offer.state.openFor": "Menunggu ponsel, sisa {time}",
@@ -513,14 +511,14 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.data.path": "Lokasi",
   "anetServices.data.memory.title": "Memori pribadi",
   "anetServices.data.memory.description":
-    "Catatan dan peristiwa yang disimpan untuk diingat kembali. Entri tetap di komputer ini.",
+    "Catatan dan peristiwa yang disimpan untuk diingat kembali; entri tetap di komputer ini.",
   "anetServices.data.memory.add": "Entri baru",
   "anetServices.data.memory.addAction": "Tambah",
   "anetServices.data.memory.search": "Pencarian",
   "anetServices.data.memory.searchPlaceholder": "Masukkan pertanyaan atau kata kunci",
   "anetServices.data.memory.searchAction": "Cari",
   "anetServices.data.memory.searchHint":
-    "Menjalankan satu pencarian di komputer ini. Hasil yang cocok tidak disimpan.",
+    "Menjalankan satu pencarian di komputer ini; hasil yang cocok tidak disimpan.",
   "anetServices.data.memory.noMatches": "Tidak ada entri yang cocok.",
   "anetServices.data.memory.empty": "Tidak ada entri.",
   "anetServices.data.delete": "Hapus",
@@ -564,7 +562,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "Panggilan terakhir",
   "anetServices.diagnostics.policy.title": "Kebijakan akses",
   "anetServices.diagnostics.policy.description":
-    "Cara inti lokal menerima pemanggil. Ditampilkan sebagai referensi; berbagi diatur untuk setiap layanan di Layanan.",
+    "Kebijakan penerimaan pemanggil inti lokal, sebagai referensi; berbagi diatur per layanan di Layanan.",
   "anetServices.diagnostics.policy.none": "Tidak ada",
   "anetServices.diagnostics.policy.mode": "Mode",
   "anetServices.diagnostics.policy.public": "Kemampuan publik",
@@ -583,7 +581,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "Berkas di folder data",
   "anetServices.diagnostics.permissions.title": "Izin sistem",
   "anetServices.diagnostics.permissions.description":
-    "Izin inti lokal di Mac ini. Tindakan hanya diperlukan untuk izin yang dibutuhkan dan belum diberikan.",
+    "Izin inti lokal di Mac ini; tindakan hanya diperlukan untuk izin yang dibutuhkan dan belum diberikan.",
   "anetServices.diagnostics.permissions.unknown": "Inti lokal tidak melaporkan izinnya.",
 
   "anetServices.permission.local-network": "Jaringan lokal",
@@ -594,7 +592,7 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "Aktifkan ANet One Core di Pengaturan Sistem > Privasi & Keamanan > Pengenalan Ucapan.",
   "anetServices.permission.keychain.action":
-    "Rantai kunci terkunci. Inti lokal dapat membaca kunci yang tersimpan setelah Anda masuk ke Mac ini.",
+    "Rantai kunci terkunci; inti lokal dapat membaca kunci yang tersimpan setelah login ke Mac ini.",
   "anetServices.permission.state.granted": "Diizinkan",
   "anetServices.permission.state.denied": "Tidak diizinkan",
   "anetServices.permission.state.not-determined": "Belum diminta",

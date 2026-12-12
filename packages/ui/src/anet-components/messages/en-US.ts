@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesEnUS: Record<string, string> = {
   "anetComponents.agents.title": "Agent connections",
   "anetComponents.agents.description":
-    "Connects Claude Code on this computer to ANet Inbox. Nothing is installed automatically: each change is shown in full and made only after confirmation.",
+    "Connects Claude Code on this computer to ANet Inbox. Every change is shown in full and applied only after confirmation.",
   "anetComponents.agents.loading": "Reading the agent connections",
   "anetComponents.agents.planning": "Preparing the change",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesEnUS: Record<string, string> = {
     "ANet Inbox is not running. Until it runs, Claude Code asks at the terminal.",
   "anetComponents.agents.switch.decisions": "Decisions on the paired devices",
   "anetComponents.agents.switch.decisions.description":
-    "Permission requests, questions and plan approvals of Claude Code go to the paired devices. Without an answer, Claude Code asks at the terminal.",
+    "Permission requests, questions and plan approvals go to paired devices; without an answer, Claude Code asks at the terminal.",
   "anetComponents.agents.switch.progress": "Progress and messages",
   "anetComponents.agents.switch.progress.description":
-    "Each turn of a Claude Code session becomes a task with its milestones and result, and the owner's messages reach the session.",
+    "Each Claude Code turn becomes a task with milestones and a result; the owner's messages reach the session.",
   "anetComponents.agents.switch.tools": "Tools for the agent",
   "anetComponents.agents.switch.tools.description":
-    "Registers the ANet Inbox MCP server for Claude Code, so that the agent can send notices, ask questions and report its tasks itself.",
+    "Registers the ANet Inbox MCP server so the agent can send notices, ask questions and report its tasks.",
   "anetComponents.agents.partial": "Partly installed",
   "anetComponents.agents.update.description":
     "The installed connections differ from those of this ANet Inbox version.",

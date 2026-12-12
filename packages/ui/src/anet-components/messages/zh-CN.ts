@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesZhCN: Record<string, string> = {
   "anetComponents.agents.title": "Agent 连接",
   "anetComponents.agents.description":
-    "将这台电脑上的 Claude Code 连接到 ANet Inbox。不会自动安装任何内容：每项更改均完整显示，仅在确认后执行。",
+    "将本机 Claude Code 接入 ANet Inbox；每项更改均完整列出，仅在确认后执行。",
   "anetComponents.agents.loading": "正在读取 Agent 连接",
   "anetComponents.agents.planning": "正在准备更改",
   "anetComponents.agents.availability.inbox-missing":
@@ -19,13 +19,13 @@ export const anetAgentConnectionsMessagesZhCN: Record<string, string> = {
     "ANet Inbox 未运行。在其运行之前，Claude Code 将在终端中询问。",
   "anetComponents.agents.switch.decisions": "在已配对的设备上决定",
   "anetComponents.agents.switch.decisions.description":
-    "Claude Code 的权限请求、问题与计划审批将发送到已配对的设备。如未获回答，Claude Code 将在终端中询问。",
+    "权限请求、问题与计划审批发送至已配对的设备；未获回答时，Claude Code 在终端中询问。",
   "anetComponents.agents.switch.progress": "进度与消息",
   "anetComponents.agents.switch.progress.description":
-    "Claude Code 会话的每一轮都将成为一个任务，并附带其里程碑与结果；本人发送的消息也会送达该会话。",
+    "Claude Code 的每一轮成为带有里程碑与结果的任务；本人的消息送达该会话。",
   "anetComponents.agents.switch.tools": "供 Agent 使用的工具",
   "anetComponents.agents.switch.tools.description":
-    "为 Claude Code 注册 ANet Inbox MCP 服务器，使 Agent 能够自行发送通知、提出问题并报告其任务。",
+    "为 Claude Code 注册 ANet Inbox MCP 服务器，供 Agent 自行发送通知、提问并报告任务。",
   "anetComponents.agents.partial": "已部分安装",
   "anetComponents.agents.update.description": "已安装的连接与此版本 ANet Inbox 提供的连接不一致。",
   "anetComponents.agents.update.hooks": "更新 Hook",

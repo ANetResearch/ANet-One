@@ -14,13 +14,13 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "स्थानीय सेवाएँ नहीं चल रही हैं",
   "anetServices.offline.notInstalled.description":
-    'ANet One का स्थानीय कोर इस कंप्यूटर पर नहीं चल रहा है। इसकी स्थिति और इसे शुरू करने की क्रियाएँ "घटक" में हैं।',
+    'स्थानीय कोर इस कंप्यूटर पर नहीं चल रहा है; इसकी स्थिति और इसे शुरू करने की क्रियाएँ "घटक" में हैं।',
   "anetServices.offline.unsupported.title": "इस सिस्टम पर स्थानीय सेवाएँ उपलब्ध नहीं हैं",
   "anetServices.offline.unsupported.description":
-    "ANet One की स्थानीय सेवाएँ macOS पर चलती हैं। इस सिस्टम पर ANet One में स्थानीय कोर शामिल नहीं है, इसलिए डिवाइस, स्थानीय मॉडल, डेटा और निदान का प्रबंधन किसी Mac पर किया जाता है।",
+    "स्थानीय सेवाएँ केवल macOS पर चलती हैं; डिवाइस, स्थानीय मॉडल, डेटा और निदान का प्रबंधन किसी Mac पर किया जाता है।",
   "anetServices.offline.unavailable.title": "स्थानीय कोर उत्तर नहीं दे रहा है",
   "anetServices.offline.unavailable.description":
-    "स्थानीय कोर मौजूद है, पर उसने उत्तर नहीं दिया। हो सकता है वह शुरू या पुनः शुरू हो रहा हो।",
+    "स्थानीय कोर मौजूद है, पर उत्तर नहीं दे रहा; हो सकता है वह शुरू या पुनः शुरू हो रहा हो।",
   "anetServices.offline.reason": "कारण: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "कनेक्शन विफल",
   "anetServices.offline.failure.timeout": "समय पर कोई उत्तर नहीं",
@@ -30,7 +30,9 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.offline.openComponents": '"घटक" खोलें',
 
   "anetServices.older.notice":
-    "वर्तमान स्थानीय कोर ({version}) स्थानीय कोर इंटरफ़ेस 1.0 से पुराना है। नामित उपयोगकर्ता, सीमाएँ, कॉलर के अनुसार उपयोग और नोड सेटअप, ANet One के साथ स्थानीय कोर के अपडेट होने के बाद उपलब्ध होंगे।",
+    "वर्तमान स्थानीय कोर ({version}) इंटरफ़ेस 1.0 से पुराना है; कुछ फ़ंक्शन उपलब्ध नहीं हैं।",
+  "anetServices.older.features":
+    "नामित उपयोगकर्ता, सीमाएँ, कॉलर के अनुसार उपयोग और नोड सेटअप, ANet One के साथ स्थानीय कोर के अपडेट होने के बाद उपलब्ध होंगे।",
   "anetServices.older.unknownVersion": "संस्करण अज्ञात",
 
   "anetServices.readOnly": "स्थानीय सेवाओं की सेटिंग्स केवल उसी कंप्यूटर पर बदली जा सकती हैं।",
@@ -52,7 +54,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.confirm.select.action": "मॉडल बदलें",
   "anetServices.confirm.revokeDevice.title": "{name} हटाएँ",
   "anetServices.confirm.revokeDevice.consequence":
-    "यह डिवाइस अब इस कंप्यूटर की स्थानीय सेवाओं का उपयोग नहीं कर सकेगा। इसका फिर से उपयोग करने के लिए इसे फिर से युग्मित करें।",
+    "यह डिवाइस फिर से युग्मित होने तक इस कंप्यूटर की स्थानीय सेवाओं का उपयोग नहीं कर सकेगा।",
   "anetServices.confirm.revokeDevice.action": "डिवाइस हटाएँ",
   "anetServices.confirm.clearKey.title": "{name} की कुंजी हटाएँ",
   "anetServices.confirm.clearKey.consequence":
@@ -72,7 +74,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.inference.title": "स्थानीय इन्फ़रेंस",
   "anetServices.inference.description":
-    'वह बड़ा भाषा मॉडल जिसे स्थानीय कोर इस कंप्यूटर पर चलाता है। मॉडल का चयन और डाउनलोड "मॉडल" में है।',
+    'वह बड़ा भाषा मॉडल जिसे स्थानीय कोर इस कंप्यूटर पर चलाता है; चयन और डाउनलोड "मॉडल" में है।',
   "anetServices.inference.state.absent": "इंस्टॉल नहीं है",
   "anetServices.inference.state.installing": "इंस्टॉल हो रहा है",
   "anetServices.inference.state.installed": "रुका हुआ",
@@ -94,13 +96,13 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
     "हर बार स्थानीय कोर शुरू होने पर चयनित मॉडल लोड करता है, लॉग इन के समय भी।",
   "anetServices.inference.chatUsesLocal": "चैट सेवा के लिए स्थानीय मॉडल का उपयोग करें",
   "anetServices.inference.chatUsesLocal.description":
-    "चैट सेवा का इंजन सेट करता है। बंद करने पर तैयार पहला अन्य इंजन चुना जाता है।",
+    "चैट सेवा का इंजन सेट करता है; बंद करने पर तैयार पहला अन्य इंजन उपयोग होता है।",
   "anetServices.inference.chatUsesLocal.unavailable":
     "इस स्थानीय कोर की चैट सेवा स्थानीय मॉडल प्रदान नहीं करती।",
 
   "anetServices.node.title": "ANet पर उपलब्ध कराएँ",
   "anetServices.node.description":
-    "इस कंप्यूटर का anet नोड। नामित उपयोगकर्ताओं या सभी के साथ साझा की गई सेवाएँ इसके माध्यम से उपलब्ध कराई जाती हैं।",
+    "नामित उपयोगकर्ताओं या सभी के साथ साझा की गई सेवाएँ इस कंप्यूटर के anet नोड के माध्यम से ANet पर उपलब्ध कराई जाती हैं।",
   "anetServices.node.state": "नोड",
   "anetServices.node.state.online": "चल रहा है, पंजीकृत",
   "anetServices.node.state.connecting": "चल रहा है, hub से कनेक्ट हो रहा है",
@@ -118,7 +120,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.node.setupRunning": "सेट अप हो रहा है",
   "anetServices.node.setupAgain": "फिर से सेट अप करें",
   "anetServices.node.setupComplete": "सभी चरण पूर्ण हो गए हैं। नोड ANet पर ऑनलाइन है।",
-  "anetServices.node.setupIncomplete": "कुछ चरण पूर्ण नहीं हुए हैं। नीचे हर चरण बताता है कि क्या आवश्यक है।",
+  "anetServices.node.setupIncomplete": "सेटअप पूर्ण नहीं है; नीचे हर चरण के लिए आवश्यक कार्रवाई बताई गई है।",
   "anetServices.node.copyCommand": "कमांड कॉपी करें",
   "anetServices.node.commandCopied": "कमांड कॉपी किया गया",
   "anetServices.node.setupOlder": "ANet One से नोड सेट अप करने के लिए नए स्थानीय कोर की आवश्यकता है।",
@@ -144,10 +146,9 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
     "यह hub AID के आधार पर नोड को प्रवेश देता है। कृपया नीचे की पंक्ति hub के संचालक को भेजें; इसके बाद जुड़ना अपने आप पूर्ण हो जाएगा।",
   "anetServices.node.reason.node_not_running": "anet नोड शुरू नहीं किया जा सका।",
   "anetServices.node.hubForm.description":
-    "hub से जुड़ने पर यह नोड ANet पर उपलब्ध हो जाता है। कृपया इस नोड का नाम और hub का पता दर्ज करें।",
+    "hub से जुड़ने पर यह नोड ANet पर उपलब्ध हो जाता है; नोड का नाम 1 से 64 वर्ण, hub का पता https।",
   "anetServices.node.hubForm.name": "नोड का नाम",
   "anetServices.node.hubForm.hub": "hub का पता",
-  "anetServices.node.hubForm.hint": "नाम में 1 से 64 वर्ण होते हैं; hub का पता https पता होता है।",
   "anetServices.node.hubForm.nameInvalid":
     "नोड के नाम में 1 से 64 वर्ण होने चाहिए और कोई नियंत्रण वर्ण नहीं होना चाहिए।",
   "anetServices.node.hubForm.hubInvalid": "hub का पता https पता होना चाहिए।",
@@ -155,7 +156,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.list.title": "सेवाएँ",
   "anetServices.list.description":
-    "हर सेवा स्थानीय कोर में चलती है। परिवर्तन स्थानीय कोर को भेजे जाते हैं, और दिखाए गए मान उसी से फिर से पढ़े जाते हैं।",
+    "सेवाएँ स्थानीय कोर में चलती हैं; हर परिवर्तन के बाद दिखाए गए मान उसी से फिर से पढ़े जाते हैं।",
   "anetServices.list.empty": "स्थानीय कोर कोई सेवा नहीं बताता।",
 
   "anetServices.service.off": "बंद",
@@ -181,10 +182,10 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
     "एक मल्टीमॉडल मॉडल छवियों का वर्णन करता है और उनके बारे में प्रश्नों के उत्तर देता है।",
   "anetServices.service.asr.title": "वाक् पहचान",
   "anetServices.service.asr.summary":
-    "ऑडियो को पाठ में बदलता है। इस कंप्यूटर पर पहचान नेटवर्क का उपयोग नहीं करती।",
+    "ऑडियो को पाठ में बदलता है; इस कंप्यूटर पर पहचान नेटवर्क का उपयोग नहीं करती।",
   "anetServices.service.tts.title": "वाक् संश्लेषण",
   "anetServices.service.tts.summary":
-    "पाठ को 16 kHz वाक् में बदलता है। इस कंप्यूटर पर संश्लेषण नेटवर्क का उपयोग नहीं करता।",
+    "पाठ को 16 kHz वाक् में बदलता है; इस कंप्यूटर पर संश्लेषण नेटवर्क का उपयोग नहीं करता।",
   "anetServices.service.intent.title": "आशय पहचान",
   "anetServices.service.intent.summary":
     "किसी वाक्य को नोट, रिमाइंडर, स्मरण, चैट, कार्य, उत्तर या आदेश के रूप में वर्गीकृत करता है।",
@@ -192,10 +193,10 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.service.embed.summary": "खोज और क्लस्टरिंग के लिए इस कंप्यूटर पर गणना किए गए वाक्य वेक्टर।",
   "anetServices.service.memory.title": "व्यक्तिगत स्मृति",
   "anetServices.service.memory.summary":
-    "नोट और घटनाएँ सहेजता है और प्रश्न से उन्हें ढूँढता है। डेटा इसी कंप्यूटर पर रहता है।",
+    "नोट और घटनाएँ सहेजता है और प्रश्न से उन्हें ढूँढता है; डेटा इसी कंप्यूटर पर रहता है।",
   "anetServices.service.recordings.title": "रिकॉर्डिंग संग्रहण",
   "anetServices.service.recordings.summary":
-    "कार्ड की रिकॉर्डिंग और अनुलग्नक सामग्री पते के अनुसार सहेजता है। डेटा इसी कंप्यूटर पर रहता है।",
+    "कार्ड की रिकॉर्डिंग और अनुलग्नक सामग्री पते के अनुसार सहेजता है; डेटा इसी कंप्यूटर पर रहता है।",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "स्थानीय मॉडल (MLX)",
@@ -213,8 +214,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.scope.public": "सभी",
   "anetServices.scope.public.description":
     "कोई भी ANet उपयोगकर्ता, अन्य ANet उपयोगकर्ताओं की सीमाओं के भीतर।",
-  "anetServices.scope.personalData":
-    "इस सेवा में व्यक्तिगत डेटा है। स्थानीय कोर इसे सभी को उपलब्ध नहीं कराता।",
+  "anetServices.scope.personalData": "इसमें व्यक्तिगत डेटा है; स्थानीय कोर इसे सभी को उपलब्ध नहीं कराता।",
 
   "anetServices.grants.title": "नामित उपयोगकर्ता",
   "anetServices.grants.older": "नामित उपयोगकर्ताओं के प्रबंधन के लिए नए स्थानीय कोर की आवश्यकता है।",
@@ -235,7 +235,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.grants.revoke": "रद्द करें",
   "anetServices.grants.ownLimits.on": "इस उपयोगकर्ता की अपनी सीमाएँ हैं।",
   "anetServices.grants.ownLimits.off":
-    "यह उपयोगकर्ता अन्य ANet उपयोगकर्ताओं की सीमाओं का पालन करता है। सहेजने पर इसकी अपनी सीमाएँ सेट हो जाती हैं।",
+    "अन्य ANet उपयोगकर्ताओं की सीमाओं का पालन करता है; सहेजने पर इस उपयोगकर्ता की अपनी सीमाएँ सेट हो जाती हैं।",
   "anetServices.grants.ownLimits.save": "अपनी सीमाएँ सहेजें",
   "anetServices.grants.ownLimits.clear": "अन्य ANet उपयोगकर्ताओं की सीमाएँ उपयोग करें",
   "anetServices.grants.aid": "AID",
@@ -259,7 +259,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "सभी कॉलर मिलाकर, पिछले 60 सेकंड",
   "anetServices.limits.concurrent": "एक साथ कॉल, सभी कॉलर मिलाकर",
   "anetServices.limits.hint":
-    "0 का अर्थ है कोई सीमा नहीं। हर अवधि चलती रहती है: पिछले 60 सेकंड या पिछले 24 घंटों की कॉल गिनी जाती हैं।",
+    "0 का अर्थ है कोई सीमा नहीं; अवधियाँ चलती रहती हैं और पिछले 60 सेकंड या 24 घंटों की कॉल गिनती हैं।",
   "anetServices.limits.invalid": "प्रत्येक सीमा 0 से 1,000,000 तक की पूर्ण संख्या है।",
   "anetServices.limits.save": "सहेजें",
   "anetServices.limits.reset": "डिफ़ॉल्ट पुनर्स्थापित करें",
@@ -284,7 +284,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.try.input": "भेजा जाने वाला पाठ",
   "anetServices.try.placeholder": "पाठ दर्ज करें",
   "anetServices.try.run": "चलाएँ",
-  "anetServices.try.hint": "इस कंप्यूटर के रूप में एक बार चलता है। परिणाम सहेजा नहीं जाता।",
+  "anetServices.try.hint": "इस कंप्यूटर के रूप में एक बार चलता है; परिणाम सहेजा नहीं जाता।",
   "anetServices.try.tooLong": "पाठ {max} वर्णों से लंबा है।",
   "anetServices.try.duration": "{ms} ms",
   "anetServices.try.intent": "आशय: {mode} (विश्वास {confidence})",
@@ -339,13 +339,13 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.models.title": "स्थानीय मॉडल",
   "anetServices.models.description":
-    "वे मॉडल जिन्हें स्थानीय कोर इस कंप्यूटर पर चला सकता है। डाउनलोड और चयन स्थानीय कोर करता है।",
+    "वे मॉडल जिन्हें स्थानीय कोर इस कंप्यूटर पर चला सकता है; डाउनलोड और चयन स्थानीय कोर करता है।",
   "anetServices.models.source": "डाउनलोड स्रोत",
   "anetServices.models.sourceUnknown": "सेट नहीं",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face मिरर",
   "anetServices.models.verify":
-    "जब स्रोत SHA-256 चेकसम प्रकाशित करता है, तो हर डाउनलोड की गई फ़ाइल उससे जाँची जाती है। ModelScope चेकसम प्रदान करता है।",
+    "जब स्रोत SHA-256 चेकसम प्रकाशित करता है, जैसे ModelScope, तो डाउनलोड की गई फ़ाइलें उनसे जाँची जाती हैं।",
   "anetServices.models.empty": "स्थानीय कोर कोई मॉडल सूचीबद्ध नहीं करता।",
   "anetServices.models.selected": "चयनित",
   "anetServices.models.meta": "डाउनलोड {size} · लगभग {memory} GB मेमोरी",
@@ -357,7 +357,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.providers.title": "मॉडल प्रदाता",
   "anetServices.providers.description":
-    "कुंजियाँ एक बार स्थानीय कोर को भेजी जाती हैं, जो उन्हें इस कंप्यूटर पर संग्रहीत करता है। कुंजियाँ कभी वापस पढ़ी या दिखाई नहीं जातीं; केवल यह दिखाया जाता है कि प्रदाता कॉन्फ़िगर है या नहीं।",
+    "कुंजियाँ स्थानीय कोर इस कंप्यूटर पर संग्रहीत करता है; वे कभी वापस पढ़ी या दिखाई नहीं जातीं।",
   "anetServices.providers.configured": "कॉन्फ़िगर है",
   "anetServices.providers.notConfigured": "कॉन्फ़िगर नहीं है",
   "anetServices.providers.key": "कुंजी",
@@ -366,7 +366,6 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.providers.keySet": "कुंजी सहेजें",
   "anetServices.providers.keyReplace": "कुंजी बदलें",
   "anetServices.providers.keyClear": "कुंजी हटाएँ",
-  "anetServices.providers.keyHint": "सहेजने पर कुंजी स्थानीय कोर को भेजी जाती है और फिर से नहीं दिखाई जाती।",
   "anetServices.providers.keyInvalid.empty": "कुंजी दर्ज करें।",
   "anetServices.providers.keyInvalid.tooLong": "कुंजी 512 वर्णों से लंबी है।",
   "anetServices.providers.keyInvalid.invalid": "कुंजी में रिक्त स्थान या नियंत्रण वर्ण नहीं होने चाहिए।",
@@ -428,7 +427,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.pairing.title": "कार्ड युग्मित करें",
   "anetServices.pairing.description":
-    "युग्मन विंडो खोलें, फिर कार्ड पर युग्मन शुरू करें। पुष्टि केवल तभी करें जब कार्ड पर दिखाया गया कोड यहाँ दिखाए गए कोड से मेल खाता हो।",
+    "विंडो खोलें, फिर कार्ड पर युग्मन शुरू करें; पुष्टि केवल तभी करें जब दोनों कोड मेल खाते हों।",
   "anetServices.pairing.open": "युग्मन विंडो खुली है",
   "anetServices.pairing.openFor": "युग्मन विंडो खुली है, {time} शेष",
   "anetServices.pairing.closed": "युग्मन विंडो बंद है",
@@ -442,7 +441,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
 
   "anetServices.offer.title": "फ़ोन युग्मित करें",
   "anetServices.offer.description":
-    "फ़ोन के लिए युग्मन कोड बनाता है। यह कोड {minutes} मिनट तक मान्य है और इसका उपयोग एक बार किया जा सकता है।",
+    "फ़ोन के लिए एक बार उपयोग होने वाला युग्मन कोड, {minutes} मिनट तक मान्य।",
   "anetServices.offer.qrAlt": "फ़ोन के लिए युग्मन कोड",
   "anetServices.offer.state.open": "फ़ोन की प्रतीक्षा की जा रही है",
   "anetServices.offer.state.openFor": "फ़ोन की प्रतीक्षा की जा रही है, {time} शेष",
@@ -492,13 +491,13 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.data.path": "स्थान",
   "anetServices.data.memory.title": "व्यक्तिगत स्मृति",
   "anetServices.data.memory.description":
-    "स्मरण के लिए रखे गए नोट और घटनाएँ। प्रविष्टियाँ इसी कंप्यूटर पर रहती हैं।",
+    "स्मरण के लिए रखे गए नोट और घटनाएँ; प्रविष्टियाँ इसी कंप्यूटर पर रहती हैं।",
   "anetServices.data.memory.add": "नई प्रविष्टि",
   "anetServices.data.memory.addAction": "जोड़ें",
   "anetServices.data.memory.search": "खोज",
   "anetServices.data.memory.searchPlaceholder": "कोई प्रश्न या कीवर्ड दर्ज करें",
   "anetServices.data.memory.searchAction": "खोजें",
-  "anetServices.data.memory.searchHint": "इस कंप्यूटर पर एक बार खोज चलाता है। मिलान सहेजे नहीं जाते।",
+  "anetServices.data.memory.searchHint": "इस कंप्यूटर पर एक बार खोज चलाता है; मिलान सहेजे नहीं जाते।",
   "anetServices.data.memory.noMatches": "कोई मेल खाती प्रविष्टि नहीं।",
   "anetServices.data.memory.empty": "कोई प्रविष्टि नहीं।",
   "anetServices.data.delete": "मिटाएँ",
@@ -541,7 +540,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "अंतिम कॉल",
   "anetServices.diagnostics.policy.title": "पहुँच नीति",
   "anetServices.diagnostics.policy.description":
-    'स्थानीय कोर कॉलरों को कैसे प्रवेश देता है। केवल संदर्भ के लिए दिखाया गया है; साझाकरण हर सेवा के लिए "सेवाएँ" में सेट किया जाता है।',
+    'स्थानीय कोर की कॉलर प्रवेश नीति, केवल संदर्भ के लिए; साझाकरण हर सेवा के लिए "सेवाएँ" में सेट किया जाता है।',
   "anetServices.diagnostics.policy.none": "कोई नहीं",
   "anetServices.diagnostics.policy.mode": "मोड",
   "anetServices.diagnostics.policy.public": "सार्वजनिक क्षमताएँ",
@@ -560,7 +559,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "डेटा फ़ोल्डर में फ़ाइल",
   "anetServices.diagnostics.permissions.title": "सिस्टम अनुमतियाँ",
   "anetServices.diagnostics.permissions.description":
-    "इस Mac पर स्थानीय कोर की अनुमतियाँ। कार्रवाई केवल उस अनुमति के लिए आवश्यक है जो आवश्यक हो और दी न गई हो।",
+    "इस Mac पर स्थानीय कोर की अनुमतियाँ; कार्रवाई केवल उस अनुमति के लिए आवश्यक है जो आवश्यक हो और दी न गई हो।",
   "anetServices.diagnostics.permissions.unknown": "स्थानीय कोर ने अपनी अनुमतियाँ नहीं बताईं।",
 
   "anetServices.permission.local-network": "स्थानीय नेटवर्क",
@@ -571,7 +570,7 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "सिस्टम सेटिंग्ज़ > गोपनीयता और सुरक्षा > बोली की पहचान में ANet One Core चालू करें।",
   "anetServices.permission.keychain.action":
-    "कीचेन लॉक है। इस Mac पर लॉग इन करने के बाद स्थानीय कोर संग्रहीत कुंजियाँ पढ़ सकता है।",
+    "कीचेन लॉक है; इस Mac पर लॉग इन करने के बाद स्थानीय कोर संग्रहीत कुंजियाँ पढ़ सकता है।",
   "anetServices.permission.state.granted": "अनुमत",
   "anetServices.permission.state.denied": "अनुमत नहीं",
   "anetServices.permission.state.not-determined": "अभी तक अनुरोध नहीं किया गया",

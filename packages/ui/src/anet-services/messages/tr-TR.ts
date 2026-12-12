@@ -14,13 +14,13 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "Yerel hizmetler çalışmıyor",
   "anetServices.offline.notInstalled.description":
-    "ANet One'ın yerel çekirdeği bu bilgisayarda çalışmıyor. Çekirdeğin durumu ve başlatma işlemleri Bileşenler bölümündedir.",
+    "Yerel çekirdek bu bilgisayarda çalışmıyor; durumu ve başlatma işlemleri Bileşenler bölümündedir.",
   "anetServices.offline.unsupported.title": "Yerel hizmetler bu sistemde kullanılamıyor",
   "anetServices.offline.unsupported.description":
-    "ANet One'ın yerel hizmetleri macOS üzerinde çalışır. Bu sistemde ANet One yerel çekirdeği içermez; bu nedenle cihazlar, yerel modeller, veriler ve tanılama bir Mac'te yönetilir.",
+    "Yerel hizmetler yalnızca macOS üzerinde çalışır; cihazlar, yerel modeller, veriler ve tanılama bir Mac'te yönetilir.",
   "anetServices.offline.unavailable.title": "Yerel çekirdek yanıt vermiyor",
   "anetServices.offline.unavailable.description":
-    "Yerel çekirdek mevcut, ancak yanıt vermedi. Başlatılıyor veya yeniden başlatılıyor olabilir.",
+    "Yerel çekirdek mevcut, ancak yanıt vermiyor; başlatılıyor veya yeniden başlatılıyor olabilir.",
   "anetServices.offline.reason": "Neden: {reason} ({detail})",
   "anetServices.offline.failure.connection-failed": "bağlantı kurulamadı",
   "anetServices.offline.failure.timeout": "zamanında yanıt yok",
@@ -30,7 +30,9 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.offline.openComponents": "Bileşenler'i aç",
 
   "anetServices.older.notice":
-    "Kullanılan yerel çekirdek ({version}), yerel çekirdek arayüzü 1.0'dan eskidir. Yetkili kullanıcılar, sınırlar, çağırana göre kullanım ve düğüm kurulumu, yerel çekirdek ANet One ile güncellendikten sonra kullanılabilir.",
+    "Kullanılan yerel çekirdek ({version}), arayüz 1.0'dan eskidir; bazı işlevler kullanılamaz.",
+  "anetServices.older.features":
+    "Yetkili kullanıcılar, sınırlar, çağırana göre kullanım ve düğüm kurulumu, yerel çekirdek ANet One ile güncellendikten sonra kullanılabilir.",
   "anetServices.older.unknownVersion": "sürüm bilinmiyor",
 
   "anetServices.readOnly":
@@ -54,7 +56,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.confirm.select.action": "Modeli değiştir",
   "anetServices.confirm.revokeDevice.title": "{name} cihazını kaldır",
   "anetServices.confirm.revokeDevice.consequence":
-    "Cihaz artık bu bilgisayarın yerel hizmetlerini kullanamaz. Yeniden kullanmak için cihazı yeniden eşleştirin.",
+    "Cihaz yeniden eşleştirilene kadar bu bilgisayarın yerel hizmetlerine erişemez.",
   "anetServices.confirm.revokeDevice.action": "Cihazı kaldır",
   "anetServices.confirm.clearKey.title": "{name} için anahtarı kaldır",
   "anetServices.confirm.clearKey.consequence":
@@ -74,7 +76,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.inference.title": "Yerel çıkarım",
   "anetServices.inference.description":
-    "Yerel çekirdeğin bu bilgisayarda çalıştırdığı büyük dil modeli. Model seçimi ve indirme Modeller bölümündedir.",
+    "Yerel çekirdeğin bu bilgisayarda çalıştırdığı büyük dil modeli; seçim ve indirme Modeller bölümündedir.",
   "anetServices.inference.state.absent": "Yüklü değil",
   "anetServices.inference.state.installing": "Yükleniyor",
   "anetServices.inference.state.installed": "Durduruldu",
@@ -96,13 +98,13 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
     "Oturum açılışı dahil olmak üzere, yerel çekirdek her başladığında seçili modeli yükler.",
   "anetServices.inference.chatUsesLocal": "Sohbet hizmeti için yerel modeli kullan",
   "anetServices.inference.chatUsesLocal.description":
-    "Sohbet hizmetinin motorunu ayarlar. Kapatıldığında hazır olan ilk diğer motor seçilir.",
+    "Sohbet hizmetinin motorunu ayarlar; kapatıldığında hazır olan ilk diğer motor kullanılır.",
   "anetServices.inference.chatUsesLocal.unavailable":
     "Bu yerel çekirdeğin sohbet hizmeti yerel modeli sunmuyor.",
 
   "anetServices.node.title": "ANet'te sun",
   "anetServices.node.description":
-    "Bu bilgisayarın anet düğümü. Yetkili kullanıcılarla veya herkesle paylaşılan hizmetler onun üzerinden sunulur.",
+    "Yetkili kullanıcılarla veya herkesle paylaşılan hizmetler, bu bilgisayarın anet düğümü üzerinden ANet'te sunulur.",
   "anetServices.node.state": "Düğüm",
   "anetServices.node.state.online": "Çalışıyor, kayıtlı",
   "anetServices.node.state.connecting": "Çalışıyor, hub'a bağlanıyor",
@@ -121,7 +123,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.node.setupAgain": "Yeniden kur",
   "anetServices.node.setupComplete": "Tüm adımlar tamamlandı. Düğüm ANet'te çevrimiçi.",
   "anetServices.node.setupIncomplete":
-    "Bazı adımlar tamamlanmadı. Aşağıdaki her adım gerekenleri belirtir.",
+    "Kurulum tamamlanmadı; gereken işlem aşağıda her adım için belirtilir.",
   "anetServices.node.copyCommand": "Komutu kopyala",
   "anetServices.node.commandCopied": "Komut kopyalandı",
   "anetServices.node.setupOlder":
@@ -149,11 +151,9 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
     "Bu hub düğümleri AID'ye göre kabul eder. Aşağıdaki satırı hub operatörüne gönderin; katılım ardından kendiliğinden tamamlanır.",
   "anetServices.node.reason.node_not_running": "anet düğümü başlatılamadı.",
   "anetServices.node.hubForm.description":
-    "Bir hub'a katılan bu düğüme ANet üzerinden erişilebilir. Lütfen bu düğümün adını ve hub adresini girin.",
+    "Bir hub'a katılan bu düğüme ANet üzerinden erişilebilir; düğüm adı 1 ile 64 karakter, hub adresi https olmalıdır.",
   "anetServices.node.hubForm.name": "Düğüm adı",
   "anetServices.node.hubForm.hub": "Hub adresi",
-  "anetServices.node.hubForm.hint":
-    "Ad 1 ile 64 karakter arasındadır; hub adresi bir https adresidir.",
   "anetServices.node.hubForm.nameInvalid":
     "Düğüm adı, denetim karakteri içermeden 1 ile 64 karakter arasında olmalıdır.",
   "anetServices.node.hubForm.hubInvalid": "Hub adresi bir https adresi olmalıdır.",
@@ -161,7 +161,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.list.title": "Hizmetler",
   "anetServices.list.description":
-    "Her hizmet yerel çekirdek içinde çalışır. Değişiklikler yerel çekirdeğe gönderilir ve gösterilen değerler ondan yeniden okunur.",
+    "Hizmetler yerel çekirdek içinde çalışır; gösterilen değerler her değişiklikten sonra ondan yeniden okunur.",
   "anetServices.list.empty": "Yerel çekirdek hiçbir hizmet bildirmiyor.",
 
   "anetServices.service.off": "Kapalı",
@@ -188,10 +188,10 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
     "Çok kipli bir model görüntüleri açıklar ve onlarla ilgili soruları yanıtlar.",
   "anetServices.service.asr.title": "Konuşma tanıma",
   "anetServices.service.asr.summary":
-    "Sesi metne dönüştürür. Bu bilgisayardaki tanıma ağı kullanmaz.",
+    "Sesi metne dönüştürür; bu bilgisayardaki tanıma ağı kullanmaz.",
   "anetServices.service.tts.title": "Konuşma sentezi",
   "anetServices.service.tts.summary":
-    "Metni 16 kHz konuşmaya dönüştürür. Bu bilgisayardaki sentez ağı kullanmaz.",
+    "Metni 16 kHz konuşmaya dönüştürür; bu bilgisayardaki sentez ağı kullanmaz.",
   "anetServices.service.intent.title": "Niyet tanıma",
   "anetServices.service.intent.summary":
     "Bir cümleyi not, hatırlatıcı, anımsama, sohbet, görev, yanıt veya komut olarak sınıflandırır.",
@@ -200,10 +200,10 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
     "Arama ve kümeleme için bu bilgisayarda hesaplanan cümle vektörleri.",
   "anetServices.service.memory.title": "Kişisel bellek",
   "anetServices.service.memory.summary":
-    "Notları ve olayları saklar ve soruyla geri getirir. Veriler bu bilgisayarda kalır.",
+    "Notları ve olayları saklar ve soruyla geri getirir; veriler bu bilgisayarda kalır.",
   "anetServices.service.recordings.title": "Kayıt depolama",
   "anetServices.service.recordings.summary":
-    "Kart kayıtlarını ve ekleri içerik adresine göre saklar. Veriler bu bilgisayarda kalır.",
+    "Kart kayıtlarını ve ekleri içerik adresine göre saklar; veriler bu bilgisayarda kalır.",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "Yerel model (MLX)",
@@ -223,7 +223,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.scope.public.description":
     "Diğer ANet kullanıcılarına yönelik sınırlar içinde her ANet kullanıcısı.",
   "anetServices.scope.personalData":
-    "Bu hizmet kişisel veri içerir. Yerel çekirdek onu herkese sunmaz.",
+    "Kişisel veri içerir; yerel çekirdek bu hizmeti herkese sunmaz.",
 
   "anetServices.grants.title": "Yetkili kullanıcılar",
   "anetServices.grants.older":
@@ -245,7 +245,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.grants.revoke": "Kaldır",
   "anetServices.grants.ownLimits.on": "Bu kullanıcının kendi sınırları var.",
   "anetServices.grants.ownLimits.off":
-    "Bu kullanıcı diğer ANet kullanıcılarına yönelik sınırları izler. Kaydetmek kendi sınırlarını belirler.",
+    "Diğer ANet kullanıcılarına yönelik sınırları izler; kaydetmek bu kullanıcı için kendi sınırlarını belirler.",
   "anetServices.grants.ownLimits.save": "Kendi sınırlarını kaydet",
   "anetServices.grants.ownLimits.clear": "Diğer ANet kullanıcılarına yönelik sınırları kullan",
   "anetServices.grants.aid": "AID",
@@ -270,7 +270,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.limits.totalPerMinute": "Tüm çağıranlar birlikte, son 60 saniye",
   "anetServices.limits.concurrent": "Eş zamanlı çağrılar, tüm çağıranlar birlikte",
   "anetServices.limits.hint":
-    "0, sınır olmadığı anlamına gelir. Her süre kayar pencere olarak işler: son 60 saniyedeki veya son 24 saatteki çağrıları sayar.",
+    "0, sınır olmadığı anlamına gelir; süreler kayar pencere olarak son 60 saniyedeki veya son 24 saatteki çağrıları sayar.",
   "anetServices.limits.invalid": "Her sınır 0 ile 1.000.000 arasında bir tam sayıdır.",
   "anetServices.limits.save": "Kaydet",
   "anetServices.limits.reset": "Varsayılanları geri yükle",
@@ -295,7 +295,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.try.input": "Gönderilecek metin",
   "anetServices.try.placeholder": "Metin girin",
   "anetServices.try.run": "Çalıştır",
-  "anetServices.try.hint": "Bu bilgisayar olarak bir kez çalışır. Sonuç kaydedilmez.",
+  "anetServices.try.hint": "Bu bilgisayar olarak bir kez çalışır; sonuç kaydedilmez.",
   "anetServices.try.tooLong": "Metin {max} karakterden uzun.",
   "anetServices.try.duration": "{ms} ms",
   "anetServices.try.intent": "Niyet: {mode} (güven {confidence})",
@@ -352,13 +352,13 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.models.title": "Yerel model",
   "anetServices.models.description":
-    "Yerel çekirdeğin bu bilgisayarda çalıştırabileceği modeller. İndirme ve seçimi yerel çekirdek gerçekleştirir.",
+    "Yerel çekirdeğin bu bilgisayarda çalıştırabileceği modeller; indirme ve seçimi yerel çekirdek gerçekleştirir.",
   "anetServices.models.source": "İndirme kaynağı",
   "anetServices.models.sourceUnknown": "Ayarlanmadı",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face yansısı",
   "anetServices.models.verify":
-    "Kaynak bir SHA-256 sağlama toplamı yayımlıyorsa indirilen her dosya bununla doğrulanır. ModelScope sağlama toplamı sağlar.",
+    "İndirilen dosyalar, kaynak SHA-256 sağlama toplamlarını yayımladığında (ModelScope gibi) bunlarla doğrulanır.",
   "anetServices.models.empty": "Yerel çekirdek hiçbir model listelemiyor.",
   "anetServices.models.selected": "Seçili",
   "anetServices.models.meta": "İndirme {size} · yaklaşık {memory} GB bellek",
@@ -370,7 +370,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.providers.title": "Model sağlayıcıları",
   "anetServices.providers.description":
-    "Anahtarlar yerel çekirdeğe bir kez gönderilir ve yerel çekirdek bunları bu bilgisayarda saklar. Anahtarlar hiçbir zaman geri okunmaz veya gösterilmez; yalnızca bir sağlayıcının yapılandırılıp yapılandırılmadığı gösterilir.",
+    "Anahtarlar yerel çekirdek tarafından bu bilgisayarda saklanır ve hiçbir zaman geri okunmaz veya gösterilmez.",
   "anetServices.providers.configured": "Yapılandırıldı",
   "anetServices.providers.notConfigured": "Yapılandırılmadı",
   "anetServices.providers.key": "Anahtar",
@@ -380,8 +380,6 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.providers.keySet": "Anahtarı kaydet",
   "anetServices.providers.keyReplace": "Anahtarı değiştir",
   "anetServices.providers.keyClear": "Anahtarı kaldır",
-  "anetServices.providers.keyHint":
-    "Anahtar kaydedildiğinde yerel çekirdeğe gönderilir ve bir daha gösterilmez.",
   "anetServices.providers.keyInvalid.empty": "Anahtarı girin.",
   "anetServices.providers.keyInvalid.tooLong": "Anahtar 512 karakterden uzun.",
   "anetServices.providers.keyInvalid.invalid":
@@ -445,7 +443,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.pairing.title": "Kart eşleştir",
   "anetServices.pairing.description":
-    "Eşleştirme penceresini açın, ardından kartta eşleştirmeyi başlatın. Yalnızca karttaki kod burada gösterilen kodla eşleştiğinde onaylayın.",
+    "Pencereyi açın, ardından kartta eşleştirmeyi başlatın; yalnızca iki kod eşleştiğinde onaylayın.",
   "anetServices.pairing.open": "Eşleştirme penceresi açık",
   "anetServices.pairing.openFor": "Eşleştirme penceresi açık, kalan süre: {time}",
   "anetServices.pairing.closed": "Eşleştirme penceresi kapalı",
@@ -459,7 +457,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
 
   "anetServices.offer.title": "Telefon eşleştir",
   "anetServices.offer.description":
-    "Bir telefon için eşleştirme kodu oluşturur. Kod {minutes} dakika boyunca geçerlidir ve bir kez kullanılabilir.",
+    "Bir telefon için tek kullanımlık eşleştirme kodu; {minutes} dakika geçerlidir.",
   "anetServices.offer.qrAlt": "Telefon için eşleştirme kodu",
   "anetServices.offer.state.open": "Telefon bekleniyor",
   "anetServices.offer.state.openFor": "Telefon bekleniyor, kalan süre: {time}",
@@ -510,14 +508,14 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.data.path": "Konum",
   "anetServices.data.memory.title": "Kişisel bellek",
   "anetServices.data.memory.description":
-    "Hatırlamak üzere saklanan notlar ve olaylar. Kayıtlar bu bilgisayarda kalır.",
+    "Hatırlamak üzere saklanan notlar ve olaylar; kayıtlar bu bilgisayarda kalır.",
   "anetServices.data.memory.add": "Yeni kayıt",
   "anetServices.data.memory.addAction": "Ekle",
   "anetServices.data.memory.search": "Ara",
   "anetServices.data.memory.searchPlaceholder": "Bir soru veya anahtar sözcükler girin",
   "anetServices.data.memory.searchAction": "Ara",
   "anetServices.data.memory.searchHint":
-    "Bu bilgisayarda bir kez arama yapar. Eşleşmeler kaydedilmez.",
+    "Bu bilgisayarda bir kez arama yapar; eşleşmeler kaydedilmez.",
   "anetServices.data.memory.noMatches": "Eşleşen kayıt yok.",
   "anetServices.data.memory.empty": "Kayıt yok.",
   "anetServices.data.delete": "Sil",
@@ -562,7 +560,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "Son çağrı",
   "anetServices.diagnostics.policy.title": "Erişim ilkesi",
   "anetServices.diagnostics.policy.description":
-    "Yerel çekirdeğin çağıranları nasıl kabul ettiği. Bilgi amacıyla gösterilir; paylaşım her hizmet için Hizmetler bölümünde ayarlanır.",
+    "Yerel çekirdeğin çağıranları kabul etme politikası, bilgi amaçlıdır; paylaşım her hizmet için Hizmetler bölümünde ayarlanır.",
   "anetServices.diagnostics.policy.none": "Yok",
   "anetServices.diagnostics.policy.mode": "Mod",
   "anetServices.diagnostics.policy.public": "Herkese açık yetenekler",
@@ -581,7 +579,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "Veri klasöründeki dosya",
   "anetServices.diagnostics.permissions.title": "Sistem izinleri",
   "anetServices.diagnostics.permissions.description":
-    "Yerel çekirdeğin bu Mac'teki izinleri. Yalnızca gerekli olan ve verilmemiş bir izin için işlem yapılması gerekir.",
+    "Yerel çekirdeğin bu Mac'teki izinleri; yalnızca gerekli olan ve verilmemiş bir izin için işlem gerekir.",
   "anetServices.diagnostics.permissions.unknown": "Yerel çekirdek izinlerini bildirmedi.",
 
   "anetServices.permission.local-network": "Yerel ağ",
@@ -592,7 +590,7 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "Sistem Ayarları > Gizlilik ve Güvenlik > Konuşma Tanıma bölümünde ANet One Core seçeneğini açın.",
   "anetServices.permission.keychain.action":
-    "Anahtar zinciri kilitli. Yerel çekirdek, bu Mac'te oturum açmanızdan sonra saklanan anahtarları okuyabilir.",
+    "Anahtar zinciri kilitli; yerel çekirdek, bu Mac'te oturum açıldıktan sonra saklanan anahtarları okuyabilir.",
   "anetServices.permission.state.granted": "İzin verildi",
   "anetServices.permission.state.denied": "İzin verilmedi",
   "anetServices.permission.state.not-determined": "Henüz istenmedi",

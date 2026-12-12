@@ -4,14 +4,14 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
 
   "anetLink.computers.title": "他のコンピューター",
   "anetLink.computers.description":
-    "このコンピューターが ANet Inbox に参加しているコンピューターです。そのエージェントのタスクは「タスク」に、リクエストは「承認待ちのリクエスト」に表示されます。各コンピューターの ANet Inbox が自身のリクエストを決定します。",
+    "このコンピューターが ANet Inbox に参加しているコンピューターです。タスクとリクエストは「タスク」と「承認待ちのリクエスト」に表示されます。",
   "anetLink.computers.loading": "他のコンピューターを読み込んでいます",
   "anetLink.computers.offline": "ANet Inbox を利用できません。他のコンピューターを読み取れません。",
   "anetLink.computers.unsupported":
     "他のコンピューターには ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
   "anetLink.computers.empty": "このコンピューターは他のコンピューターに参加していません。",
   "anetLink.computers.readOnly":
-    "コンピューターの追加、確認、削除はコンピューター本体で行います。一覧は参照用に表示しています。",
+    "読み取り専用です。コンピューターの管理はコンピューター本体で行います。",
   "anetLink.computers.add": "コンピューターを追加",
   "anetLink.computers.kind.own": "自分のコンピューター",
   "anetLink.computers.kind.peer": "他の人のコンピューター",
@@ -38,7 +38,7 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.remove": "削除",
   "anetLink.computers.removeConfirm.title": "{name} を削除しますか",
   "anetLink.computers.removeConfirm.description":
-    "このコンピューターは {name} のデバイスグループから離れます。このコンピューターが保持する {name} のタスクと会話の写しは削除され、まだ届いていない回答とメッセージは取り消されます。{name} 側で削除されるまで、{name} はこのコンピューターをグループに残します。",
+    "このコンピューターが保持する {name} のタスクと会話の写しは削除され、未配信の回答とメッセージは取り消されます。{name} 側で削除されるまで、{name} はこのコンピューターをグループに残します。",
   "anetLink.computers.removeConfirm.keep": "残す",
   "anetLink.computers.removeConfirm.action": "コンピューターを削除",
   "anetLink.computers.removed": "{name} を削除しました。",
@@ -74,7 +74,9 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.addDialog.install.title":
     "1. もう一方のコンピューターに ANet Inbox をインストール",
   "anetLink.computers.addDialog.install.text":
-    "ANet One のない Linux コンピューターでは、以下のコマンドでインストールスクリプトとリリースのチェックサムファイルをダウンロードし、スクリプトをチェックサムで確認し、内容を表示してから実行します。確認結果が OK の場合にのみ続行してください。スクリプトはダウンロードするプログラムを同じ方法で検証し、インストールの前に確認を求めます。このコンピューターには、初期化済みで動作中のバージョン 0.3.9 以降の anet ノードが必要です。",
+    "ANet One のない Linux 向けです。初期化済みで動作中の anet ノード 0.3.9 以降が必要です。確認結果が OK の場合にのみ続行してください。",
+  "anetLink.computers.addDialog.install.hint":
+    "リリースのスクリプトをチェックサムで検証し、内容を表示してから実行します。スクリプトはインストール前に確認を求めます。",
   "anetLink.computers.addDialog.install.setup":
     "続いて、ノードに ANet Inbox を宣言し、ログイン時に起動するよう設定します:",
   "anetLink.computers.addDialog.install.withANetOne":
@@ -82,7 +84,7 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.addDialog.pair.title":
     "2. もう一方のコンピューターでペアリングテキストを表示",
   "anetLink.computers.addDialog.pair.text":
-    "このコマンドは 3 分間のペアリングウィンドウを開き、ペアリングテキストを出力します。--minutes 10 を付けるとウィンドウは 10 分間開いたままになります。",
+    "3 分間のペアリングウィンドウを開き、ペアリングテキストを出力します。--minutes 10 を付けると 10 分間開いたままになります。",
   "anetLink.computers.addDialog.paste.title": "3. ペアリングテキストを貼り付け",
   "anetLink.computers.addDialog.paste.label": "ペアリングテキスト",
   "anetLink.computers.addDialog.problem.format": "ANet Inbox のペアリングテキストではありません。",
@@ -102,7 +104,7 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "参加しています",
   "anetLink.computers.joined": "このコンピューターは {name} に参加しました。",
   "anetLink.computers.addDialog.peer.text":
-    "他の人は協力者の許可によって、このコンピューターが自分のコンピューター上の指定したスレッドのエージェントと協力できるようにできます。このコンピューターの AID を相手に伝えてください。許可が作成されたら、相手のコンピューターの AID と名前を入力します。",
+    "相手による協力者の許可が必要です。このコンピューターの AID を相手に伝え、許可が有効になったら相手のコンピューターの AID と名前を入力します。",
   "anetLink.computers.addDialog.peer.aid": "もう一方のコンピューターの AID",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID は 59 文字で、bafy で始まります。",
   "anetLink.computers.addDialog.peer.aidOwn": "このコンピューター自身の AID です。",
@@ -111,12 +113,12 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "名前",
   "anetLink.computers.addDialog.peer.nameInvalid": "名前は 1 から 32 バイトです。",
   "anetLink.computers.addDialog.peer.limits":
-    "他の人のコンピューターのリクエストは、ここでは低リスクのものを 1 回限りでのみ許可できます。このコンピューターが何を見て何をできるかは、相手の ANet Inbox が決定します。",
+    "そのコンピューターのリクエストは、低リスクのものを 1 回限りでのみ許可できます。アクセス範囲は相手の ANet Inbox が決定します。",
   "anetLink.computers.addDialog.peer.add": "コンピューターを追加",
   "anetLink.computers.addDialog.peer.added": "{name} を追加しました。",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "このリクエストは他の人のコンピューターからのものです。許可できるのは低リスクのリクエストのみで、1 回限りです。",
+    "他の人のコンピューターからのリクエストです。低リスクのものを 1 回限りでのみ許可できます。",
   "anetLink.remoteTasks.filter.label": "コンピューター",
   "anetLink.remoteTasks.filter.all": "すべてのコンピューター",
   "anetLink.remoteTasks.filter.this": "このコンピューター",
@@ -125,10 +127,10 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "新しいタスク",
   "anetLink.remoteTasks.newTask.title": "他のコンピューターで新しいタスク",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox は選択したコンピューターにタスクを届け、そのスレッドを担当するエージェントが引き受けます。そのコンピューターが報告すると、タスクがこの一覧に表示されます。",
+    "ANet Inbox が選択したコンピューターにタスクを届けます。そのコンピューターが報告すると、この一覧に表示されます。",
   "anetLink.remoteTasks.newTask.computer": "コンピューター",
   "anetLink.remoteTasks.newTask.peerNote":
-    "他の人のコンピューターは、所有者がこのコンピューターにタスクの送信を許可したスレッドでのみ新しいタスクを受け付けます。",
+    "所有者がこのコンピューターにタスクの送信を許可したスレッドでのみ受け付けられます。",
   "anetLink.remoteTasks.newTask.thread": "スレッド",
   "anetLink.remoteTasks.newTask.threadHint":
     "空欄の場合はそのコンピューターの既定のスレッドを使用します。",
@@ -182,16 +184,16 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.section.collaborators": "協力者",
   "anetLink.collaborators.title": "協力者",
   "anetLink.collaborators.description":
-    "協力者の許可により、他の人のコンピューターがこのコンピューター上の指定したスレッドのエージェントと協力できます。タスクの閲覧、低リスクのリクエストへの 1 回限りの回答、タスクへのメッセージ送信、新しいタスクの送信が可能です。許可は最長 30 日で終了し、いつでも取り消せます。",
+    "他の人のコンピューターに、指定したスレッドのエージェントへのアクセスを最長 30 日間許可します。いつでも取り消せます。",
   "anetLink.collaborators.unsupported":
     "協力者には ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
   "anetLink.collaborators.offline": "ANet Inbox を利用できません。協力者を読み取れません。",
   "anetLink.collaborators.loading": "協力者を読み込んでいます",
   "anetLink.collaborators.readOnly":
-    "許可の作成と取り消しはコンピューター本体で行います。一覧は参照用に表示しています。",
+    "読み取り専用です。許可の作成と取り消しはコンピューター本体で行います。",
   "anetLink.collaborators.theirSide.title": "協力者のコンピューターで",
   "anetLink.collaborators.theirSide.text":
-    "協力者はこのコンピューターを他の人のコンピューターとして追加します。ANet One では ANet > コンピューター > コンピューターを追加 でこのコンピューターの AID を入力し、ANet Inbox のみの場合は次のコマンドを実行します。",
+    "ANet One の場合: ANet > コンピューター > コンピューターを追加 で、このコンピューターの AID を入力します。ANet Inbox のみの場合: 次のコマンドを実行します。",
   "anetLink.collaborators.add": "協力者を追加",
   "anetLink.collaborators.showAll": "すべて表示",
   "anetLink.collaborators.empty": "有効な協力者の許可はありません。",
@@ -216,7 +218,7 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.collaborators.revoke": "取り消す",
   "anetLink.collaborators.revokeConfirm.title": "{name} の許可を取り消しますか",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} はこれらのスレッドを閲覧、操作できなくなります。{name} 宛てに待機中の配信は取り下げられ、他の許可が必要としない場合、{name} のコンピューターは anet ノードの許可リストから外れます。",
+    "{name} はこれらのスレッドにアクセスできなくなります。待機中の配信は取り下げられ、他の許可が必要としない場合、そのコンピューターは anet ノードの許可リストから外れます。",
   "anetLink.collaborators.revokeConfirm.keep": "残す",
   "anetLink.collaborators.revokeConfirm.action": "許可を取り消す",
   "anetLink.collaborators.revoked": "{name} の許可を取り消しました。",
@@ -224,12 +226,12 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "操作を完了できませんでした。もう一度お試しください。",
   "anetLink.collaborators.form.title": "協力者を追加",
   "anetLink.collaborators.form.description":
-    "許可は指定したスレッドにのみ適用されます。許可が有効な間、協力者のコンピューターはこのコンピューターの anet ノードの許可リストに含まれます。",
+    "指定したスレッドにのみ適用されます。有効な間、協力者のコンピューターはこの anet ノードの許可リストに含まれます。",
   "anetLink.collaborators.form.aid": "協力者のコンピューターの AID",
   "anetLink.collaborators.form.label": "協力者の名前",
   "anetLink.collaborators.form.threads": "スレッド",
   "anetLink.collaborators.form.threadsHint":
-    "1 から 16 個のスレッド名をコンマまたは空白で区切って入力します（例: claude:anet-card）。各名前は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
+    "1 から 16 個の名前をコンマまたは空白で区切ります。各名前は 1 から 32 文字で、英字、数字、. _ : - を使用できます",
   "anetLink.collaborators.form.may": "権限",
   "anetLink.collaborators.form.days": "期間",
   "anetLink.collaborators.form.duration.1": "1 日",

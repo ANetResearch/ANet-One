@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesRuRU: Record<string, string> = {
   "anetComponents.agents.title": "Подключения агентов",
   "anetComponents.agents.description":
-    "Подключает Claude Code на этом компьютере к ANet Inbox. Ничего не устанавливается автоматически: каждое изменение показывается полностью и выполняется только после подтверждения.",
+    "Подключает Claude Code на этом компьютере к ANet Inbox. Каждое изменение показывается полностью и применяется только после подтверждения.",
   "anetComponents.agents.loading": "Чтение подключений агентов",
   "anetComponents.agents.planning": "Подготовка изменения",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesRuRU: Record<string, string> = {
     "ANet Inbox не работает. Пока он не запущен, Claude Code задаёт вопросы в терминале.",
   "anetComponents.agents.switch.decisions": "Решения на сопряжённых устройствах",
   "anetComponents.agents.switch.decisions.description":
-    "Запросы разрешений, вопросы и подтверждения планов Claude Code передаются на сопряжённые устройства. Если ответа нет, Claude Code задаёт вопрос в терминале.",
+    "Запросы разрешений, вопросы и подтверждения планов передаются на сопряжённые устройства; без ответа Claude Code спрашивает в терминале.",
   "anetComponents.agents.switch.progress": "Ход выполнения и сообщения",
   "anetComponents.agents.switch.progress.description":
-    "Каждый ход сеанса Claude Code становится задачей с ключевыми этапами и результатом, а сообщения владельца передаются в сеанс.",
+    "Каждый ход Claude Code становится задачей с ключевыми этапами и результатом; сообщения владельца передаются в сеанс.",
   "anetComponents.agents.switch.tools": "Инструменты для агента",
   "anetComponents.agents.switch.tools.description":
-    "Регистрирует MCP-сервер ANet Inbox для Claude Code, чтобы агент мог сам отправлять уведомления, задавать вопросы и сообщать о своих задачах.",
+    "Регистрирует MCP-сервер ANet Inbox, чтобы агент мог отправлять уведомления, задавать вопросы и сообщать о своих задачах.",
   "anetComponents.agents.partial": "Установлено частично",
   "anetComponents.agents.update.description":
     "Установленные подключения отличаются от подключений этой версии ANet Inbox.",

@@ -10,10 +10,14 @@ import {
   setProtectionState,
   setRecordState,
 } from "@anet-one/shared";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { canSurfaceAllowHighRisk } from "@/anet-link/domain/asks.js";
 import { applyRendererProtectionSettings } from "@/hooks/useProtectionEnabled.js";
 import { applyRendererRecordSettings } from "@/hooks/useRecordEnabled.js";
+import { TooltipProvider } from "@/components/ui/tooltip.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
@@ -37,6 +41,7 @@ import {
   readRecordSettings,
   withRecordSwitch,
 } from "@/settings/security-control/recordCatalog.js";
+import { SecurityControlSection } from "@/settings/security-control/SecurityControlSection.js";
 import { createSettingsPageConfig } from "@/settings/settingsPageConfig.js";
 import { SETTINGS_SEARCH_ITEMS } from "@/settings-search/settingsSearchIndex.js";
 import { isShareDisclosureSatisfied } from "@/v4/conversationShareDisclosure.js";
@@ -100,6 +105,47 @@ describe("page model", () => {
       expect(securityControlMessagesEnUS[item.id]).toBeTruthy();
       expect(securityControlMessagesEnUS[item.description]).toBeTruthy();
     }
+  });
+});
+
+describe("layout", () => {
+  it("keeps every explanation in an info hint beside its title", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ANetOneIntlProvider,
+        { initialLocale: "en-US" },
+        createElement(
+          TooltipProvider,
+          null,
+          createElement(SecurityControlSection, {
+            protections: undefined,
+            onChange: async () => {},
+            readOnly: false,
+            records: undefined,
+            onRecordsChange: async () => {},
+          }),
+        ),
+      ),
+    );
+    // One (i) for full control, the Protections heading, the Records heading and every switch.
+    expect(html.match(/data-slot="info-hint"/g)).toHaveLength(
+      3 + PROTECTION_CATALOG.length + RECORD_CATALOG.length,
+    );
+    // Each explanation appears once: as the screen-reader text of its hint, not as a paragraph.
+    for (const id of [
+      "settings.securityControl.intro",
+      "settings.securityControl.remoteNote",
+      "settings.securityControl.records.intro",
+      "settings.securityControl.records.notAffected",
+      "settings.securityControl.permissionPrompts.description",
+    ]) {
+      expect(html.split(securityControlMessagesEnUS[id]!).length - 1, id).toBe(1);
+    }
+    // The section names come from the title text alone, not from the hint.
+    expect(html).toContain('<span id="settings-security-control-protections">Protections</span>');
+    expect(html).toContain(
+      '<span id="settings-security-control-records">Records on this computer</span>',
+    );
   });
 });
 

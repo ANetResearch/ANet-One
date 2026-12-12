@@ -6,19 +6,19 @@ export const developerMessagesKoKR: Record<string, string> = {
   "settings.developer.mode.heading": "개발자 모드",
   "settings.developer.mode.title": "개발자 모드",
   "settings.developer.mode.description":
-    "설정 > 개발자 > 프롬프트를 표시합니다. 이곳에서 ANet One이 모델에 보내는 모든 프롬프트를 보고 변경할 수 있습니다. 저장한 변경 사항은 다음 요청부터 적용됩니다.",
+    "설정 > 개발자 > 프롬프트를 표시하여 모델에 보내는 모든 프롬프트를 보고 편집할 수 있게 합니다. 변경 사항은 다음 요청부터 적용됩니다.",
   "settings.developer.mode.off":
-    "끄면 프롬프트 페이지가 표시되지 않습니다. 저장된 프롬프트 재정의는 기본값을 복원할 때까지 계속 적용됩니다.",
+    "끄면 프롬프트 페이지가 숨겨집니다. 저장된 재정의는 기본값을 복원할 때까지 계속 적용됩니다.",
   "settings.developer.mode.openPrompts": "프롬프트 열기",
   "settings.developer.mode.saveFailed": "개발자 모드를 변경할 수 없습니다. 다시 시도하십시오.",
 
   "settings.developer.enable.title": "개발자 모드를 켜시겠습니까?",
   "settings.developer.enable.intro":
-    "개발자 모드에서는 에이전트를 이끄는 프롬프트를 변경할 수 있습니다. 계속하기 전에 다음 영향을 검토하십시오.",
+    "개발자 모드에서는 에이전트를 이끄는 프롬프트를 변경할 수 있으며, 다음과 같은 영향이 있습니다.",
   "settings.developer.enable.risk.safeguards":
-    "편집한 프롬프트는 에이전트의 동작을 바꾸며, 권한 관련 문구와 신뢰할 수 없는 콘텐츠에 대한 표시 등 안전 장치를 제거할 수 있습니다.",
+    "편집한 프롬프트는 에이전트의 동작을 바꾸며, 권한 관련 문구와 신뢰할 수 없는 콘텐츠 표시 등 안전 장치를 제거할 수 있습니다.",
   "settings.developer.enable.risk.files":
-    "프롬프트 재정의는 이 사용자 계정의 프로필에 일반 텍스트 파일로 저장됩니다. 이 사용자로 실행되는 모든 프로그램이 이를 변경할 수 있으며, 에이전트는 그 내용을 따릅니다.",
+    "재정의는 이 사용자 프로필의 일반 텍스트 파일입니다. 이 사용자로 실행되는 모든 프로그램이 변경할 수 있으며, 에이전트는 그 내용을 따릅니다.",
   "settings.developer.enable.risk.providers":
     "프롬프트는 요청할 때마다 구성된 모델 제공자에게 전송됩니다.",
   "settings.developer.enable.risk.audience":
@@ -42,8 +42,8 @@ export const developerMessagesKoKR: Record<string, string> = {
 
   "settings.developer.prompts.title": "프롬프트",
   "settings.developer.prompts.intro":
-    "ANet One이 모델에 보내거나 모델 컨텍스트에 기록하는 모든 프롬프트가 여기에 표시됩니다. 저장한 변경 사항은 재정의 파일로 저장되며 다음 요청부터 적용됩니다. 재정의 구성이 바뀌면 세션은 저장된 시스템 프롬프트를 다시 만듭니다.",
-  "settings.developer.prompts.directory": "재정의 파일 저장 위치: {path}",
+    "ANet One이 모델에 보내거나 모델 컨텍스트에 기록하는 프롬프트입니다. 저장한 변경 사항은 재정의 파일이 되며 다음 요청부터 적용됩니다.",
+  "settings.developer.prompts.directory": "재정의 폴더: {path}",
   "settings.developer.prompts.search": "프롬프트 검색",
   "settings.developer.prompts.empty": "검색과 일치하는 프롬프트가 없습니다.",
   "settings.developer.prompts.loading": "프롬프트를 불러오는 중입니다.",
@@ -78,14 +78,14 @@ export const developerMessagesKoKR: Record<string, string> = {
   "settings.developer.prompts.placeholders": "자리 표시자",
   "settings.developer.prompts.placeholdersNone": "이 프롬프트에는 자리 표시자가 없습니다.",
   "settings.developer.prompts.placeholdersHint":
-    "자리 표시자는 {example} 형식으로 작성하며, 프롬프트를 만들 때 해당 값으로 바뀝니다. 재정의에는 이 프롬프트의 모든 자리 표시자가 포함되어야 하며 다른 자리 표시자는 포함될 수 없습니다.",
+    "{example} 형식으로 작성하며 프롬프트를 만들 때 해당 값으로 바뀝니다. 재정의에는 이 프롬프트의 자리 표시자가 정확히 포함되어야 합니다.",
 
   "settings.developer.prompts.notice.earlier":
-    "이 재정의는 이전 기본값을 기준으로 저장되었으며, 그 후 기본값이 변경되었습니다. 재정의를 유지하기 전에 각 버전을 비교하십시오.",
+    "이전 기본값을 기준으로 저장되었으며 그 후 기본값이 변경되었습니다. 이 재정의를 유지하기 전에 각 버전을 비교하십시오.",
   "settings.developer.prompts.notice.unknownBase":
     "이 재정의 파일에는 헤더가 없으므로 기준이 된 기본값을 알 수 없습니다.",
   "settings.developer.prompts.notice.notApplied":
-    "자리 표시자가 프롬프트와 일치하지 않아 이 재정의는 적용되지 않습니다. 수정될 때까지 기본 텍스트가 사용됩니다.",
+    "적용되지 않음: 자리 표시자가 프롬프트와 일치하지 않습니다. 재정의가 수정될 때까지 기본 텍스트가 사용됩니다.",
 
   "settings.developer.prompts.view.edit": "편집",
   "settings.developer.prompts.view.diff": "기본값과의 차이",
@@ -136,7 +136,7 @@ export const developerMessagesKoKR: Record<string, string> = {
     "요청을 처리할 수 없습니다. 프롬프트 페이지를 다시 연 후 다시 시도하십시오.",
   "settings.developer.prompts.export.title": "프롬프트 재정의 내보내기",
   "settings.developer.prompts.export.description":
-    "저장된 텍스트가 기본값과 다른 프롬프트만 표시됩니다. 파일에는 선택한 각 재정의의 텍스트와 그 재정의가 기준으로 삼은 기본값을 식별하는 정보가 포함됩니다. 그 밖의 내용은 기록되지 않습니다.",
+    "기본값과 다른 프롬프트만 표시됩니다. 파일에는 선택한 재정의와 그 기준 기본값을 식별하는 정보가 포함되며, 그 밖의 내용은 기록되지 않습니다.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, other {자리 표시자가 프롬프트와 일치하지 않아 재정의 #개가 표시되지 않습니다.}}",
   "settings.developer.prompts.export.action": "내보내기",
@@ -147,7 +147,7 @@ export const developerMessagesKoKR: Record<string, string> = {
   "settings.developer.prompts.export.failed": "프롬프트 재정의를 내보낼 수 없습니다.",
   "settings.developer.prompts.import.title": "프롬프트 재정의 가져오기",
   "settings.developer.prompts.import.description":
-    "파일의 각 항목이 그 효과와 함께 표시됩니다. 선택한 항목은 해당 프롬프트의 저장된 텍스트를 대체하며 다음 요청부터 적용됩니다. 적용할 수 없는 항목은 선택할 수 없습니다.",
+    "선택한 항목은 해당 프롬프트의 저장된 텍스트를 대체하며 다음 요청부터 적용됩니다. 적용할 수 없는 항목은 선택할 수 없습니다.",
   "settings.developer.prompts.import.risk":
     "가져온 프롬프트는 에이전트에게 전달되는 지시를 바꾸며 안전 장치를 제거할 수 있습니다. 신뢰할 수 있는 출처의 파일만 적용하십시오.",
   "settings.developer.prompts.import.file": "파일: {name}",
@@ -210,9 +210,10 @@ export const developerMessagesKoKR: Record<string, string> = {
     "멤버 {member}이(가) 없거나 올바르지 않습니다.",
 
   "settings.developer.prompts.skills.intro":
-    "번들 스킬은 작업에 필요할 때 에이전트가 불러오는 지침입니다. 여기서는 읽기 전용으로 표시되며 프롬프트 재정의로 변경되지 않습니다.",
+    "작업에 필요할 때 에이전트가 불러오는 지침입니다. 읽기 전용으로 표시되며 프롬프트 재정의의 영향을 받지 않습니다.",
   "settings.developer.prompts.skills.overrideNote":
-    "{path}에 같은 이름의 스킬을 두면 에이전트가 이름으로 요청할 때 번들 스킬보다 먼저 찾습니다. 번들 스킬은 정규화된 이름으로 계속 사용할 수 있습니다.",
+    "이 위치에 있는 같은 이름의 스킬은 이름으로 요청할 때 먼저 찾습니다. 번들 스킬은 정규화된 이름으로 계속 사용할 수 있습니다.",
+  "settings.developer.prompts.skills.overridePath": "재정의 위치",
   "settings.developer.prompts.skills.openFolder": "폴더에서 열기",
   "settings.developer.prompts.skills.openFailed": "폴더를 열 수 없습니다.",
   "settings.developer.prompts.skills.noWorkspace":

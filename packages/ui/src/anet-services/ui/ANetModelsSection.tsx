@@ -1,4 +1,4 @@
-import { Download, ShieldCheck } from "lucide-react";
+import { Download } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type {
   ANetLocalEngineChange,
@@ -7,8 +7,9 @@ import type {
   ANetLocalModel,
   ANetLocalSectionProps,
 } from "@/anet-services/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Label } from "@/components/ui/label.js";
 import { Progress } from "@/components/ui/progress.js";
 import {
@@ -160,10 +161,11 @@ function LocalModelCard({
   return (
     <Card data-testid="anet-local-models">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.models.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.models.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.models.description" })}>
+            {intl.formatMessage({ id: "anetServices.models.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {inference === null ? (
@@ -172,12 +174,16 @@ function LocalModelCard({
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
-                <Label
-                  htmlFor="anet-local-model-source"
-                  className="text-ui-sm text-foreground-subtle"
-                >
-                  {intl.formatMessage({ id: "anetServices.models.source" })}
-                </Label>
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Label
+                    htmlFor="anet-local-model-source"
+                    className="text-ui-sm text-foreground-subtle"
+                  >
+                    {intl.formatMessage({ id: "anetServices.models.source" })}
+                  </Label>
+                  {/* 下载校验与来源的选择相关：说明放在「下载来源」旁。 */}
+                  <InfoHint>{intl.formatMessage({ id: "anetServices.models.verify" })}</InfoHint>
+                </span>
                 <Select
                   value={inference.source ?? undefined}
                   disabled={busy || inference.state === "installing"}
@@ -209,10 +215,6 @@ function LocalModelCard({
                 </Select>
               </div>
             </div>
-            <p className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              {intl.formatMessage({ id: "anetServices.models.verify" })}
-            </p>
             {inference.catalog.length === 0 ? (
               <p className="text-ui-sm text-foreground-subtle">
                 {intl.formatMessage({ id: "anetServices.models.empty" })}
@@ -326,10 +328,11 @@ function EnginesCard({
   return (
     <Card data-testid="anet-local-engines">
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.engines.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.engines.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.engines.description" })}>
+            {intl.formatMessage({ id: "anetServices.engines.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {engines === null ? (

@@ -4,8 +4,9 @@ import type {
   ANetLocalInferenceChange,
   ANetLocalServiceEntry,
 } from "@/anet-services/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Label } from "@/components/ui/label.js";
 import { Progress } from "@/components/ui/progress.js";
 import { Spinner } from "@/components/ui/spinner.js";
@@ -21,17 +22,20 @@ import {
 import { ANetLocalStatus } from "@/anet-services/ui/ANetLocalStatus.js";
 import { useOutcomeFeedback } from "@/anet-services/ui/feedback.js";
 
+/** 开关一行：标签旁的 (i) 说明开关的作用；note 是需要直接看到的状态（例如开关为何不可用）。 */
 function SwitchRow({
   id,
   label,
-  description,
+  hint,
+  note,
   checked,
   disabled,
   onChange,
 }: {
   id: string;
   label: string;
-  description: string;
+  hint: string;
+  note?: string | null;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
@@ -39,10 +43,13 @@ function SwitchRow({
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <Label htmlFor={id} className="text-ui-base text-foreground">
-          {label}
-        </Label>
-        <p className="text-ui-sm text-foreground-subtle">{description}</p>
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Label htmlFor={id} className="text-ui-base text-foreground">
+            {label}
+          </Label>
+          <InfoHint>{hint}</InfoHint>
+        </span>
+        {note ? <p className="text-ui-sm text-foreground-subtle">{note}</p> : null}
       </div>
       <Switch
         id={id}
@@ -106,10 +113,11 @@ export function ANetLocalInferenceCard({
   return (
     <Card data-testid="anet-local-inference" data-state={inference.state}>
       <CardHeader>
-        <CardTitle>{intl.formatMessage({ id: "anetServices.inference.title" })}</CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetServices.inference.description" })}
-        </CardDescription>
+        <CardTitle>
+          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.inference.description" })}>
+            {intl.formatMessage({ id: "anetServices.inference.title" })}
+          </TitleWithHint>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -194,7 +202,7 @@ export function ANetLocalInferenceCard({
         <SwitchRow
           id="anet-local-autostart"
           label={intl.formatMessage({ id: "anetServices.inference.autostart" })}
-          description={intl.formatMessage({ id: "anetServices.inference.autostart.description" })}
+          hint={intl.formatMessage({ id: "anetServices.inference.autostart.description" })}
           checked={inference.autostart}
           disabled={busy}
           onChange={(enabled) => void run({ kind: "autostart", enabled })}
@@ -202,11 +210,12 @@ export function ANetLocalInferenceCard({
         <SwitchRow
           id="anet-local-chat-uses-local"
           label={intl.formatMessage({ id: "anetServices.inference.chatUsesLocal" })}
-          description={intl.formatMessage({
-            id: canSwitchChat
-              ? "anetServices.inference.chatUsesLocal.description"
-              : "anetServices.inference.chatUsesLocal.unavailable",
-          })}
+          hint={intl.formatMessage({ id: "anetServices.inference.chatUsesLocal.description" })}
+          note={
+            canSwitchChat
+              ? null
+              : intl.formatMessage({ id: "anetServices.inference.chatUsesLocal.unavailable" })
+          }
           checked={chatLocal}
           disabled={chatBusy || !canSwitchChat}
           onChange={(useLocal) => void setChatLocal(useLocal)}

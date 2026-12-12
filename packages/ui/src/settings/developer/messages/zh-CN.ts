@@ -6,19 +6,17 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.mode.heading": "开发者模式",
   "settings.developer.mode.title": "开发者模式",
   "settings.developer.mode.description":
-    "显示「设置 > 开发者 > 提示词」，可在其中查看和修改 ANet One 发送给模型的每一条提示词。保存的修改从下一次请求起生效。",
-  "settings.developer.mode.off":
-    "关闭后，提示词页面不再显示。已保存的提示词覆盖在恢复默认之前仍然有效。",
+    "显示「设置 > 开发者 > 提示词」，用于查看和修改发送给模型的全部提示词；修改自下一次请求起生效。",
+  "settings.developer.mode.off": "关闭后隐藏提示词页面；已保存的覆盖在恢复默认前仍然有效。",
   "settings.developer.mode.openPrompts": "打开提示词",
   "settings.developer.mode.saveFailed": "无法更改开发者模式，请重试。",
 
   "settings.developer.enable.title": "开启开发者模式？",
-  "settings.developer.enable.intro":
-    "开发者模式允许修改指导 Agent 工作的提示词。继续之前，请考虑以下影响。",
+  "settings.developer.enable.intro": "开发者模式允许修改指导 Agent 工作的提示词，影响如下。",
   "settings.developer.enable.risk.safeguards":
-    "修改后的提示词会改变 Agent 的行为，并可能移除其安全措施，包括权限相关的表述以及对不可信内容的标注。",
+    "修改后的提示词会改变 Agent 的行为，并可能移除安全措施，包括权限表述与不可信内容标注。",
   "settings.developer.enable.risk.files":
-    "提示词覆盖以纯文本文件保存在当前用户账户的个人目录中。以该用户身份运行的任何程序都可以修改这些文件，Agent 会遵循其内容。",
+    "覆盖以纯文本文件存于当前用户目录；以该用户身份运行的任何程序均可修改，Agent 会遵循其内容。",
   "settings.developer.enable.risk.providers": "每次请求都会将提示词发送给已配置的模型提供方。",
   "settings.developer.enable.risk.audience": "开发者模式面向了解上述影响的人员。",
   "settings.developer.enable.confirm": "我已了解上述影响。",
@@ -39,8 +37,8 @@ export const developerMessagesZhCN: Record<string, string> = {
 
   "settings.developer.prompts.title": "提示词",
   "settings.developer.prompts.intro":
-    "此处列出 ANet One 发送给模型或写入模型上下文的每一条提示词。保存的修改作为覆盖文件存储，从下一次请求起生效。当覆盖集合发生变化时，会话会重新生成其保存的系统提示词。",
-  "settings.developer.prompts.directory": "覆盖文件保存在 {path}。",
+    "ANet One 发送给模型或写入模型上下文的全部提示词；保存的修改存为覆盖文件，自下一次请求起生效。",
+  "settings.developer.prompts.directory": "覆盖文件目录：{path}",
   "settings.developer.prompts.search": "搜索提示词",
   "settings.developer.prompts.empty": "没有与搜索匹配的提示词。",
   "settings.developer.prompts.loading": "正在加载提示词。",
@@ -75,14 +73,14 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.placeholders": "占位符",
   "settings.developer.prompts.placeholdersNone": "此提示词没有占位符。",
   "settings.developer.prompts.placeholdersHint":
-    "占位符写作 {example}，在生成提示词时替换为对应的值。覆盖必须包含此提示词的全部占位符，且不能包含其他占位符。",
+    "占位符写作 {example}，生成提示词时替换为对应的值；覆盖须恰好包含此提示词的全部占位符。",
 
   "settings.developer.prompts.notice.earlier":
-    "此覆盖基于较早版本的默认保存，此后默认已发生变化。保留此覆盖之前，请先比较各个版本。",
+    "此覆盖基于较早的默认保存，默认此后已变化；保留前请先比较各版本。",
   "settings.developer.prompts.notice.unknownBase":
     "此覆盖文件没有文件头，因此无法得知它所依据的默认。",
   "settings.developer.prompts.notice.notApplied":
-    "此覆盖的占位符与提示词不一致，因此未生效。在更正之前使用默认文本。",
+    "占位符与提示词不一致，此覆盖未生效；更正前使用默认文本。",
 
   "settings.developer.prompts.view.edit": "编辑",
   "settings.developer.prompts.view.diff": "与默认的差异",
@@ -128,7 +126,7 @@ export const developerMessagesZhCN: Record<string, string> = {
     "无法处理该请求。请重新打开提示词页面后再试。",
   "settings.developer.prompts.export.title": "导出提示词覆盖",
   "settings.developer.prompts.export.description":
-    "此处仅列出已保存文本与默认不同的提示词。文件包含每个所选覆盖的文本，并标明其编写时所基于的默认。不写入其他任何内容。",
+    "仅列出与默认不同的提示词。文件只包含所选覆盖的文本，并标明其所基于的默认。",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, other {有 # 个覆盖因占位符与提示词不一致而未列出。}}",
   "settings.developer.prompts.export.action": "导出",
@@ -138,7 +136,7 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.export.failed": "无法导出提示词覆盖。",
   "settings.developer.prompts.import.title": "导入提示词覆盖",
   "settings.developer.prompts.import.description":
-    "文件中的每个条目都列出了其效果。所选条目将替换相应提示词的已保存文本，并从下一次请求起生效。无法应用的条目不可选择。",
+    "所选条目将替换相应提示词的已保存文本，自下一次请求起生效；无法应用的条目不可选择。",
   "settings.developer.prompts.import.risk":
     "导入的提示词会改变告知 Agent 的内容，并可能移除其安全措施。请仅应用来源可信的文件。",
   "settings.developer.prompts.import.file": "文件：{name}",
@@ -194,9 +192,10 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.import.error.malformed": "成员 {member} 缺失或无效。",
 
   "settings.developer.prompts.skills.intro":
-    "内置技能是 Agent 在任务需要时加载的说明。此处以只读方式显示，提示词覆盖不会改变它们。",
+    "Agent 在任务需要时加载的说明；此处只读显示，不受提示词覆盖影响。",
   "settings.developer.prompts.skills.overrideNote":
-    "放在 {path} 中的同名技能，会在 Agent 按名称请求时先于内置技能被找到。内置技能仍可通过其限定名称使用。",
+    "该位置的同名技能在按名称请求时优先于内置技能；内置技能仍可通过其限定名称使用。",
+  "settings.developer.prompts.skills.overridePath": "覆盖位置",
   "settings.developer.prompts.skills.openFolder": "在文件夹中打开",
   "settings.developer.prompts.skills.openFailed": "无法打开文件夹。",
   "settings.developer.prompts.skills.noWorkspace":

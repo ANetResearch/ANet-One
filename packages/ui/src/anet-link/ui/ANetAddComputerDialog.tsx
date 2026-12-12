@@ -1,11 +1,11 @@
 import { Monitor, Users } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { ANetInboxComputer } from "@/anet-link/contract.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -57,10 +57,21 @@ export function ANetCommandBlock({
   );
 }
 
-function Step({ title, children }: { title: string; children: React.ReactNode }) {
+function Step({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** What the step's commands do, shown from an (i) after the title. */
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-ui-base font-medium text-foreground">{title}</h3>
+      <h3 className="text-ui-base font-medium text-foreground">
+        <TitleWithHint hint={hint}>{title}</TitleWithHint>
+      </h3>
       {children}
     </section>
   );
@@ -128,7 +139,10 @@ function OwnComputerForm({
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <Step title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}>
+      <Step
+        title={intl.formatMessage({ id: "anetLink.computers.addDialog.install.title" })}
+        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.install.hint" })}
+      >
         <p className="text-ui-sm text-foreground-subtle">
           {intl.formatMessage({ id: "anetLink.computers.addDialog.install.text" })}
         </p>
@@ -141,11 +155,11 @@ function OwnComputerForm({
           {intl.formatMessage({ id: "anetLink.computers.addDialog.install.withANetOne" })}
         </p>
       </Step>
-      <Step title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}>
+      <Step
+        title={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.title" })}
+        hint={intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
+      >
         <ANetCommandBlock commands={[ANET_INBOX_PAIR_COMMAND]} testId="anet-pair-command" />
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.computers.addDialog.pair.text" })}
-        </p>
       </Step>
       <Step title={intl.formatMessage({ id: "anetLink.computers.addDialog.paste.title" })}>
         <Label htmlFor={textId} className="sr-only">
@@ -435,13 +449,14 @@ export function ANetAddComputerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[85vh] flex-col gap-4 sm:max-w-2xl"
+        aria-describedby={undefined}
         data-testid="anet-add-computer"
       >
-        <DialogHeader>
+        <DialogHeader className="flex-row items-center gap-1.5">
           <DialogTitle>{intl.formatMessage({ id: "anetLink.computers.add" })}</DialogTitle>
-          <DialogDescription>
+          <InfoHint>
             {intl.formatMessage({ id: "anetLink.computers.addDialog.description" })}
-          </DialogDescription>
+          </InfoHint>
         </DialogHeader>
         <Tabs
           value={kind}

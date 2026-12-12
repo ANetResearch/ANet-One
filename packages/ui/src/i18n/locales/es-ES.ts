@@ -9,23 +9,23 @@ const esES: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "Componentes",
   "anetComponents.description":
-    "Programas incluidos en ANet One que conectan este equipo a la red ANet. Se instalan para el usuario actual y no requieren derechos de administrador.",
+    "Programas incluidos que conectan este equipo a la red ANet; se instalan por usuario, sin derechos de administrador.",
   "anetComponents.loading": "Leyendo los componentes instalados",
   "anetComponents.loadFailed": "No se puede leer el estado de los componentes ({reason}).",
   "anetComponents.retry": "Volver a comprobar",
   "anetComponents.availability.notIncluded":
-    "Esta compilación de ANet One no incluye componentes de ANet. Los componentes instalados anteriormente se muestran a continuación.",
+    "Esta compilación no incluye componentes de ANet; los componentes instalados anteriormente se muestran a continuación.",
   "anetComponents.availability.unsupported":
     "Los componentes de ANet no están disponibles en este sistema.",
   "anetComponents.availability.invalid":
     "No se puede leer la lista de componentes de esta compilación ({detail}).",
   "anetComponents.automatic.label": "Instalar y actualizar los componentes de ANet automáticamente",
   "anetComponents.automatic.description":
-    "Los componentes incluidos se instalan en segundo plano cuando ANet One se inicia por primera vez y tras una actualización que incluya versiones más recientes. Un componente desinstalado aquí no se vuelve a instalar automáticamente.",
+    "Se instalan en el primer inicio y tras actualizaciones con versiones más recientes. Los componentes desinstalados aquí no se reinstalan.",
   "anetComponents.about.anet":
-    "El daemon anet proporciona a este equipo su identidad en la red ANet y transporta mensajes firmados entre agentes y dispositivos.",
+    "Daemon que proporciona la identidad de este equipo en la red ANet y la mensajería firmada entre agentes y dispositivos.",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox conecta los agentes de este equipo con sus dispositivos: avisos, solicitudes de decisión y tareas.",
+    "Conecta los agentes de este equipo con los dispositivos emparejados para avisos, solicitudes de decisión y tareas.",
   "anetComponents.state.unsupported": "No disponible en este sistema",
   "anetComponents.state.not-carried": "No instalado; no incluido en esta compilación",
   "anetComponents.state.not-installed": "No instalado; se incluye la versión {carried}",
@@ -48,7 +48,7 @@ const esES: Record<string, string> = {
   "anetComponents.action.uninstall": "Desinstalar",
   "anetComponents.uninstall.title": "¿Desinstalar {name}?",
   "anetComponents.uninstall.anet":
-    "El programa se mueve a {path}. Los datos del nodo en ~/.anet se conservan y un daemon en ejecución continúa hasta que se detenga. ANet Inbox y el núcleo local utilizan el daemon anet.",
+    "El programa se mueve a {path}. Los datos del nodo en ~/.anet se conservan y un daemon en ejecución continúa hasta que se detenga. ANet Inbox y el núcleo local dependen de él.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox retira sus capacidades y deja de iniciarse al iniciar sesión. El programa se mueve a {path}; sus datos en ~/.anet-inbox se conservan.",
   "anetComponents.uninstall.noReinstall": "No se vuelve a instalar automáticamente.",
@@ -180,7 +180,7 @@ const esES: Record<string, string> = {
   "anetComponents.notice.dismiss": "Cerrar",
   "anetComponents.core.name": "Núcleo local",
   "anetComponents.core.description":
-    "Los servicios locales de ANet One: dispositivos, modelos locales, datos y el nodo anet de este equipo. Se ejecutan en segundo plano como parte de ANet One, también cuando no hay ninguna ventana abierta.",
+    "Servicio en segundo plano para dispositivos, modelos locales, datos y el nodo anet; se ejecuta aunque no haya ventanas abiertas.",
   "anetComponents.core.state.unsupported": "No disponible en este sistema",
   "anetComponents.core.state.not-included": "No incluido en esta compilación",
   "anetComponents.core.state.stopped": "Detenido",
@@ -199,17 +199,16 @@ const esES: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "El acceso a la red local no está permitido. Las tarjetas de esta red no pueden acceder a este equipo.",
   "anetComponents.core.permission.keychain":
-    "El llavero está bloqueado. Las claves almacenadas estarán disponibles cuando inicie sesión en este Mac.",
+    "El llavero está bloqueado; las claves almacenadas estarán disponibles tras iniciar sesión en este Mac.",
   "anetComponents.core.permission.other": "Se necesita el permiso {id}.",
   "anetComponents.core.openSettings": "Abrir Ajustes del Sistema",
   "anetComponents.core.standaloneNote":
-    "Hay una versión anterior de los servicios locales en la carpeta Aplicaciones ({path}). ANet One usa su núcleo local incluido y no inicia la versión anterior.",
+    "Hay una versión anterior en {path}. ANet One usa su núcleo local incluido y no la inicia.",
   "anetComponents.core.restoredNote":
-    "Se está usando la versión anterior de la carpeta Aplicaciones ({path}). Para volver al núcleo local incluido en ANet One, elija Volver a usar el núcleo local.",
-  "anetComponents.core.keepRunning":
-    "Mantener los servicios locales en ejecución cuando ANet One esté cerrado",
+    "Se está usando la versión anterior de {path}. Elija Volver a usar el núcleo local para cambiar de nuevo.",
+  "anetComponents.core.keepRunning": "Mantener en ejecución cuando ANet One esté cerrado",
   "anetComponents.core.keepRunning.description":
-    "Las tarjetas y los teléfonos pueden usar este equipo mientras ANet One está cerrado, y los servicios locales se inician al iniciar sesión. Si esta opción está desactivada, los servicios locales se detienen al salir de ANet One y se vuelven a iniciar con ANet One.",
+    "Se inicia al iniciar sesión y atiende a tarjetas y teléfonos mientras ANet One está cerrado. Si se desactiva, se detiene y se inicia con ANet One.",
   "anetComponents.core.lastSetup": "Pasos de la última configuración",
   "anetComponents.core.backup.until": "La versión anterior {version} se conserva hasta el {date}.",
   "anetComponents.core.backup.kept": "La versión anterior {version} se conserva.",
@@ -218,9 +217,9 @@ const esES: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "El núcleo local se detiene, y la versión anterior {version} se vuelve a colocar en la carpeta Aplicaciones y se abre.",
   "anetComponents.core.restore.secrets":
-    "El archivo con las claves almacenadas se restaura tal como estaba antes del traslado. La versión anterior no conoce las tarjetas emparejadas ni las claves introducidas desde entonces.",
+    "El archivo de claves almacenadas vuelve a su estado anterior al traslado; la versión anterior no conoce las tarjetas emparejadas ni las claves introducidas desde entonces.",
   "anetComponents.core.restore.noSecrets":
-    "No se conservó ninguna copia de las claves almacenadas. Como las claves se trasladaron al llavero, con la versión anterior será necesario volver a emparejar las tarjetas y volver a introducir las claves de los proveedores.",
+    "No se conservó ninguna copia de las claves almacenadas, ya que se trasladaron al llavero; la versión anterior requiere volver a emparejar las tarjetas e introducir de nuevo las claves de los proveedores.",
   "anetComponents.core.restore.confirm": "Restaurar",
   "anetComponents.core.result.start": "El núcleo local se ha iniciado.",
   "anetComponents.core.result.stop": "El núcleo local se ha detenido.",
@@ -1242,6 +1241,7 @@ const esES: Record<string, string> = {
   "chat.plan.removeMarker": "Quitar el modo Plan del próximo envío",
   "common.confirm": "Confirmar",
   "common.more": "Más",
+  "common.moreInfo": "Más información",
   "common.refresh": "Actualizar",
   "common.open": "Abrir",
   "common.save": "Guardar",
@@ -8309,7 +8309,7 @@ const esES: Record<string, string> = {
   "anetLink.connection.nodeStopped": "Detenido",
   "anetLink.offline.notInstalled.title": "ANet Inbox no está instalado",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox conecta este equipo con sus dispositivos ANet y sus agentes. Instálelo con el siguiente comando, que también lo inicia al iniciar sesión.",
+    "Conecta este equipo con los dispositivos y agentes de ANet. El siguiente comando instala ANet Inbox y lo inicia al iniciar sesión.",
   "anetLink.offline.notInstalled.running":
     "Si ANet Inbox ya está instalado, inícielo con {command}.",
   "anetLink.offline.copyCommand": "Copiar el comando",
@@ -8373,7 +8373,7 @@ const esES: Record<string, string> = {
   "anetLink.answer.unknown": "Esta solicitud ya no existe.",
   "anetLink.answer.needsConfirmation": "Esta solicitud debe confirmarse antes de permitirla.",
   "anetLink.answer.remoteHighRisk":
-    "Las solicitudes de alto riesgo no se pueden permitir mediante el control remoto. Permita esta solicitud en el propio equipo o en un teléfono o equipo emparejado con ANet Inbox.",
+    "Las solicitudes de alto riesgo no se pueden permitir mediante control remoto. Permita la solicitud en el equipo o en un dispositivo vinculado.",
   "anetLink.answer.refused": "ANet Inbox no aceptó la respuesta ({reason}).",
   "anetLink.answer.failed": "No se pudo enviar la respuesta. Inténtelo de nuevo.",
   "anetLink.conversations.title": "Conversaciones",
@@ -8410,7 +8410,7 @@ const esES: Record<string, string> = {
   "anetLink.permissionBridge.setting":
     "Ofrecer las solicitudes de permiso a mis dispositivos mediante ANet Inbox",
   "anetLink.permissionBridge.settingDescription":
-    "Cuando un agente solicita un permiso, la solicitud también se envía a los dispositivos emparejados con ANet Inbox y se aplica la primera respuesta. Los dispositivos pueden permitir una vez o denegar. Sin ANet Inbox, este ajuste no tiene efecto.",
+    "Las solicitudes de permiso también se envían a los dispositivos vinculados con ANet Inbox; se aplica la primera respuesta. Los dispositivos solo pueden permitir una vez o denegar. Requiere ANet Inbox.",
   "anetLink.permissionBridge.saveError": "No se pudo guardar el ajuste.",
   "anetLink.permissionBridge.allowed":
     "El permiso para {tool} se permitió una vez en {device} mediante ANet Inbox.",

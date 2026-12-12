@@ -2,7 +2,7 @@
 export const anetAgentConnectionsMessagesTrTR: Record<string, string> = {
   "anetComponents.agents.title": "Ajan bağlantıları",
   "anetComponents.agents.description":
-    "Bu bilgisayardaki Claude Code'u ANet Inbox'a bağlar. Hiçbir şey otomatik olarak yüklenmez: her değişiklik eksiksiz gösterilir ve yalnızca onaydan sonra yapılır.",
+    "Bu bilgisayardaki Claude Code'u ANet Inbox'a bağlar. Her değişiklik eksiksiz gösterilir ve yalnızca onaydan sonra uygulanır.",
   "anetComponents.agents.loading": "Ajan bağlantıları okunuyor",
   "anetComponents.agents.planning": "Değişiklik hazırlanıyor",
   "anetComponents.agents.availability.inbox-missing":
@@ -21,13 +21,13 @@ export const anetAgentConnectionsMessagesTrTR: Record<string, string> = {
     "ANet Inbox çalışmıyor. ANet Inbox çalışana kadar Claude Code terminalde sorar.",
   "anetComponents.agents.switch.decisions": "Eşlenmiş cihazlarda kararlar",
   "anetComponents.agents.switch.decisions.description":
-    "Claude Code'un izin istekleri, soruları ve plan onayları eşlenmiş cihazlara gönderilir. Yanıt gelmezse Claude Code terminalde sorar.",
+    "İzin istekleri, sorular ve plan onayları eşlenmiş cihazlara gider; yanıt gelmezse Claude Code terminalde sorar.",
   "anetComponents.agents.switch.progress": "İlerleme ve mesajlar",
   "anetComponents.agents.switch.progress.description":
-    "Bir Claude Code oturumunun her turu, kilometre taşları ve sonucuyla birlikte bir görev olur; sahibin mesajları oturuma ulaşır.",
+    "Her Claude Code turu, kilometre taşları ve sonucuyla bir görev olur; sahibin mesajları oturuma ulaşır.",
   "anetComponents.agents.switch.tools": "Ajan için araçlar",
   "anetComponents.agents.switch.tools.description":
-    "ANet Inbox MCP sunucusunu Claude Code için kaydeder; böylece ajan bildirim gönderebilir, soru sorabilir ve görevlerini kendisi bildirebilir.",
+    "ANet Inbox MCP sunucusunu kaydeder; böylece ajan bildirim gönderebilir, soru sorabilir ve görevlerini bildirebilir.",
   "anetComponents.agents.partial": "Kısmen yüklü",
   "anetComponents.agents.update.description":
     "Yüklü bağlantılar, bu ANet Inbox sürümünün bağlantılarından farklı.",

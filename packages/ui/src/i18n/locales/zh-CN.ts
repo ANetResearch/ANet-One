@@ -9,21 +9,19 @@ const zhCN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "组件",
   "anetComponents.description":
-    "ANet One 随附的程序，用于将本机接入 ANet 网络。它们为当前用户安装，不需要管理员权限。",
+    "ANet One 随附的程序，将本机接入 ANet 网络；按当前用户安装，无需管理员权限。",
   "anetComponents.loading": "正在读取已安装的组件",
   "anetComponents.loadFailed": "无法读取组件状态（{reason}）。",
   "anetComponents.retry": "重新检查",
-  "anetComponents.availability.notIncluded":
-    "此版本的 ANet One 不含 ANet 组件。此前安装的组件列于下方。",
+  "anetComponents.availability.notIncluded": "此版本不含 ANet 组件；此前安装的组件列于下方。",
   "anetComponents.availability.unsupported": "此系统不提供 ANet 组件。",
   "anetComponents.availability.invalid": "无法读取此版本的组件清单（{detail}）。",
   "anetComponents.automatic.label": "自动安装和更新 ANet 组件",
   "anetComponents.automatic.description":
-    "ANet One 首次启动时，以及更新带来更新的版本后，随附的组件在后台安装。在此卸载的组件不会再被自动安装。",
+    "首次启动及更新带来新版本时在后台安装；在此卸载的组件不再自动安装。",
   "anetComponents.about.anet":
-    "anet 守护进程为本机提供在 ANet 网络上的身份，并在 Agent 与设备之间传递签名消息。",
-  "anetComponents.about.anet-inbox":
-    "ANet Inbox 将本机上的 Agent 与您的设备相连：通知、待决请求与任务。",
+    "守护进程，为本机提供 ANet 网络身份，并在 Agent 与设备之间传递签名消息。",
+  "anetComponents.about.anet-inbox": "连接本机 Agent 与已配对设备，承载通知、待决请求与任务。",
   "anetComponents.state.unsupported": "此系统不提供",
   "anetComponents.state.not-carried": "未安装；此版本不含",
   "anetComponents.state.not-installed": "未安装；此版本含 {carried} 版",
@@ -44,7 +42,7 @@ const zhCN: Record<string, string> = {
   "anetComponents.action.uninstall": "卸载",
   "anetComponents.uninstall.title": "卸载 {name}？",
   "anetComponents.uninstall.anet":
-    "程序将移至 {path}。~/.anet 中的节点数据予以保留；正在运行的守护进程在停止前继续运行。ANet Inbox 与本机核心使用 anet 守护进程。",
+    "程序将移至 {path}；~/.anet 中的节点数据予以保留，运行中的守护进程在停止前继续运行。ANet Inbox 与本机核心依赖该守护进程。",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox 将撤回其能力声明，并不再在登录时启动。程序将移至 {path}；~/.anet-inbox 中的数据予以保留。",
   "anetComponents.uninstall.noReinstall": "之后不会再被自动安装。",
@@ -170,7 +168,7 @@ const zhCN: Record<string, string> = {
   "anetComponents.notice.dismiss": "关闭",
   "anetComponents.core.name": "本机核心",
   "anetComponents.core.description":
-    "ANet One 的本机服务：这台电脑的设备、本机模型、数据与 anet 节点。它们作为 ANet One 的一部分在后台运行，没有打开窗口时也是如此。",
+    "设备连接、本机模型、数据与 anet 节点的后台服务，窗口关闭时持续运行。",
   "anetComponents.core.state.unsupported": "此系统不提供",
   "anetComponents.core.state.not-included": "此构建未包含",
   "anetComponents.core.state.stopped": "已停止",
@@ -188,16 +186,16 @@ const zhCN: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "未允许本地网络访问。此网络中的卡片无法连接这台电脑。",
   "anetComponents.core.permission.keychain":
-    "钥匙串已锁定。您登录这台 Mac 后，已保存的密钥即可使用。",
+    "钥匙串已锁定；登录这台 Mac 后，已保存的密钥方可使用。",
   "anetComponents.core.permission.other": "需要权限 {id}。",
   "anetComponents.core.openSettings": "打开系统设置",
   "anetComponents.core.standaloneNote":
-    "「应用程序」文件夹中有早先版本的本机服务（{path}）。ANet One 使用随附的本机核心，不会启动早先的版本。",
+    "早先的版本位于 {path}；ANet One 使用随附的本机核心，不启动该版本。",
   "anetComponents.core.restoredNote":
-    "正在使用「应用程序」文件夹中早先的版本（{path}）。如需改回 ANet One 随附的本机核心，请选择「重新使用本机核心」。",
-  "anetComponents.core.keepRunning": "关闭 ANet One 后本机服务继续运行",
+    "正在使用位于 {path} 的早先版本。如需切回，请选择「重新使用本机核心」。",
+  "anetComponents.core.keepRunning": "ANet One 关闭后继续运行",
   "anetComponents.core.keepRunning.description":
-    "ANet One 关闭时卡片与手机仍可使用这台电脑，本机服务也会在登录时启动。关闭此项后，本机服务随 ANet One 退出而停止，并随 ANet One 再次启动。",
+    "登录时启动，ANet One 关闭后仍为卡片与手机提供服务；关闭此项后随 ANet One 启停。",
   "anetComponents.core.lastSetup": "上次设置的步骤",
   "anetComponents.core.backup.until": "早先的版本 {version} 保留至 {date}。",
   "anetComponents.core.backup.kept": "早先的版本 {version} 已保留。",
@@ -206,9 +204,9 @@ const zhCN: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "本机核心将停止，早先的版本 {version} 将放回「应用程序」文件夹并打开。",
   "anetComponents.core.restore.secrets":
-    "保存密钥的文件将恢复为迁移前的状态。此后配对的卡片与填写的密钥，早先的版本不会知道。",
+    "密钥文件恢复为迁移前的状态；此后配对的卡片与填写的密钥，早先的版本无从知晓。",
   "anetComponents.core.restore.noSecrets":
-    "没有保留已保存密钥的副本。由于密钥已移入钥匙串，早先的版本需要重新配对卡片并重新填写服务商密钥。",
+    "密钥已移入钥匙串，且未保留副本；早先的版本需要重新配对卡片并重新填写服务商密钥。",
   "anetComponents.core.restore.confirm": "恢复",
   "anetComponents.core.result.start": "本机核心已启动。",
   "anetComponents.core.result.stop": "本机核心已停止。",
@@ -1121,6 +1119,7 @@ const zhCN: Record<string, string> = {
   "chat.plan.removeMarker": "取消下一次提交的计划模式",
   "common.confirm": "确认",
   "common.more": "更多",
+  "common.moreInfo": "说明",
   "common.refresh": "刷新",
   "common.open": "打开",
   "common.save": "保存",
@@ -7761,7 +7760,7 @@ const zhCN: Record<string, string> = {
   "anetLink.connection.nodeStopped": "未运行",
   "anetLink.offline.notInstalled.title": "未安装 ANet Inbox",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox 将本机与您的 ANet 设备和 Agent 相连。请使用以下命令安装，该命令同时设置登录时自动启动。",
+    "将本机与 ANet 设备和 Agent 相连。以下命令安装 ANet Inbox 并设置登录时启动。",
   "anetLink.offline.notInstalled.running": "如已安装 ANet Inbox，请使用 {command} 启动。",
   "anetLink.offline.copyCommand": "复制命令",
   "anetLink.offline.commandCopied": "已复制命令",
@@ -7820,8 +7819,7 @@ const zhCN: Record<string, string> = {
   "anetLink.answer.expired": "此请求已过期。",
   "anetLink.answer.unknown": "此请求已不存在。",
   "anetLink.answer.needsConfirmation": "此请求须经确认后才能允许。",
-  "anetLink.answer.remoteHighRisk":
-    "远程控制不能允许高风险请求。请在电脑本机，或在与 ANet Inbox 配对的手机或电脑上允许此请求。",
+  "anetLink.answer.remoteHighRisk": "远程控制不能允许高风险请求，请在电脑本机或已配对设备上允许。",
   "anetLink.answer.refused": "ANet Inbox 未接受此回答（{reason}）。",
   "anetLink.answer.failed": "回答未能发送，请重试。",
   "anetLink.conversations.title": "会话",
@@ -7857,7 +7855,7 @@ const zhCN: Record<string, string> = {
   "anetLink.compose.tooLong": "消息超过 {max} 个字符。",
   "anetLink.permissionBridge.setting": "经 ANet Inbox 将权限请求发送到您的设备",
   "anetLink.permissionBridge.settingDescription":
-    "Agent 请求权限时，请求同时发送到与 ANet Inbox 配对的设备，以最先到达的回答为准。设备上只能允许一次或拒绝。未安装 ANet Inbox 时，此设置不起作用。",
+    "权限请求同时发送到与 ANet Inbox 配对的设备，以最先到达的回答为准；设备上仅可允许一次或拒绝。需要 ANet Inbox。",
   "anetLink.permissionBridge.saveError": "无法保存此设置。",
   "anetLink.permissionBridge.allowed": "已在 {device} 上经 ANet Inbox 允许一次 {tool} 的权限请求。",
   "anetLink.permissionBridge.denied": "已在 {device} 上经 ANet Inbox 拒绝 {tool} 的权限请求。",

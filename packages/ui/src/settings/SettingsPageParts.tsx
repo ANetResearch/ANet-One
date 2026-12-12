@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select.js";
 import { cn } from "@/components/lib/utils.js";
 import { useSettingsSearchTarget, type SettingsSearchId } from "@/settings-search/contract.js";
+import { TitleWithHint } from "@/components/InfoHint.js";
 
 /**
  * Settings 与同级管理页在窗口框架内共享同一内容列。
@@ -148,10 +149,9 @@ export function SettingsRow({
         <div
           className={cn("min-w-0", controlLayout !== "wide" && "compact-web:flex-[999_1_10rem]")}
         >
-          <div className="text-ui-base font-medium text-foreground">{label}</div>
-          {description ? (
-            <div className="mt-1 text-ui-base leading-6 text-foreground-subtle">{description}</div>
-          ) : null}
+          <div className="text-ui-base font-medium text-foreground">
+            <TitleWithHint hint={description}>{label}</TitleWithHint>
+          </div>
         </div>
         <div
           className={cn(

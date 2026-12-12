@@ -4,15 +4,14 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
 
   "anetLink.computers.title": "Другие компьютеры",
   "anetLink.computers.description":
-    "Компьютеры, к ANet Inbox которых присоединился этот компьютер. Задачи их агентов показаны в разделе «Задачи», а запросы — в разделе «Ожидающие подтверждения»; ANet Inbox каждого компьютера сам решает свои запросы.",
+    "Компьютеры, к ANet Inbox которых присоединился этот компьютер. Их задачи и запросы показаны в разделах «Задачи» и «Ожидающие подтверждения».",
   "anetLink.computers.loading": "Загрузка других компьютеров",
   "anetLink.computers.offline":
     "ANet Inbox недоступен. Прочитать данные других компьютеров невозможно.",
   "anetLink.computers.unsupported":
     "Для других компьютеров требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
   "anetLink.computers.empty": "Этот компьютер не присоединён к другим компьютерам.",
-  "anetLink.computers.readOnly":
-    "Компьютеры добавляются, проверяются и удаляются на самом компьютере. Список показан для справки.",
+  "anetLink.computers.readOnly": "Только чтение. Компьютеры управляются на самом компьютере.",
   "anetLink.computers.add": "Добавить компьютер",
   "anetLink.computers.kind.own": "Мой компьютер",
   "anetLink.computers.kind.peer": "Компьютер другого человека",
@@ -37,7 +36,7 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.remove": "Удалить",
   "anetLink.computers.removeConfirm.title": "Удалить {name}?",
   "anetLink.computers.removeConfirm.description":
-    "Этот компьютер выходит из группы устройств {name}. Его копия задач и разговоров {name} удаляется, а ещё не доставленные ответы и сообщения отзываются. {name} сохраняет этот компьютер в своей группе, пока он не будет удалён и там.",
+    "Локальные копии задач и разговоров {name} удаляются, а недоставленные ответы и сообщения отзываются. {name} сохраняет этот компьютер в своей группе, пока он не будет удалён и там.",
   "anetLink.computers.removeConfirm.keep": "Оставить",
   "anetLink.computers.removeConfirm.action": "Удалить компьютер",
   "anetLink.computers.removed": "{name} удалён.",
@@ -70,14 +69,16 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "Компьютер другого человека",
   "anetLink.computers.addDialog.install.title": "1. Установите ANet Inbox на другом компьютере",
   "anetLink.computers.addDialog.install.text":
-    "На компьютере Linux без ANet One эти команды загружают сценарий установки и файл контрольных сумм выпуска, проверяют сценарий по контрольным суммам, показывают его для прочтения и запускают. Продолжайте, только если проверка сообщает OK. Сценарий таким же образом проверяет загружаемую программу и запрашивает подтверждение перед установкой. На компьютере нужен инициализированный и запущенный узел anet версии 0.3.9 или новее.",
+    "Для Linux без ANet One. Требуется инициализированный и запущенный узел anet версии 0.3.9 или новее. Продолжайте, только если проверка сообщает OK.",
+  "anetLink.computers.addDialog.install.hint":
+    "Сценарий выпуска проверяется по контрольным суммам и показывается перед запуском; сценарий запрашивает подтверждение перед установкой.",
   "anetLink.computers.addDialog.install.setup":
     "Затем объявите ANet Inbox на узле и настройте запуск при входе в систему:",
   "anetLink.computers.addDialog.install.withANetOne":
     "На компьютере с ANet One ANet Inbox устанавливается в разделе «Компоненты» страницы ANet.",
   "anetLink.computers.addDialog.pair.title": "2. Покажите текст сопряжения на другом компьютере",
   "anetLink.computers.addDialog.pair.text":
-    "Команда открывает окно сопряжения на три минуты и выводит текст сопряжения. С параметром --minutes 10 окно остаётся открытым десять минут.",
+    "Открывает окно сопряжения на три минуты и выводит текст сопряжения; с параметром --minutes 10 окно остаётся открытым десять минут.",
   "anetLink.computers.addDialog.paste.title": "3. Вставьте текст сопряжения",
   "anetLink.computers.addDialog.paste.label": "Текст сопряжения",
   "anetLink.computers.addDialog.problem.format": "Это не текст сопряжения ANet Inbox.",
@@ -97,7 +98,7 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "Присоединение",
   "anetLink.computers.joined": "Этот компьютер присоединился к {name}.",
   "anetLink.computers.addDialog.peer.text":
-    "Другой человек может с помощью разрешения для соисполнителя позволить этому компьютеру работать с агентами выбранных потоков на своём компьютере. Сообщите этому человеку AID этого компьютера. После создания разрешения введите AID его компьютера и имя для него.",
+    "Требуется разрешение для соисполнителя от другого человека. Сообщите ему AID этого компьютера; когда разрешение вступит в силу, введите AID его компьютера и имя.",
   "anetLink.computers.addDialog.peer.aid": "AID другого компьютера",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID состоит из 59 символов и начинается с bafy.",
   "anetLink.computers.addDialog.peer.aidOwn": "Это AID этого компьютера.",
@@ -105,12 +106,12 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Имя",
   "anetLink.computers.addDialog.peer.nameInvalid": "Имя занимает от 1 до 32 байт.",
   "anetLink.computers.addDialog.peer.limits":
-    "Запросы компьютера другого человека можно разрешать здесь только при низком риске и только однократно. ANet Inbox этого человека решает, что этот компьютер видит и может делать.",
+    "Запросы того компьютера можно разрешать только при низком риске и однократно; доступ определяет ANet Inbox его владельца.",
   "anetLink.computers.addDialog.peer.add": "Добавить компьютер",
   "anetLink.computers.addDialog.peer.added": "{name} добавлен.",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "Этот запрос поступил с компьютера другого человека. Разрешить можно только запросы с низким риском и только однократно.",
+    "С компьютера другого человека: разрешать можно только запросы с низким риском, однократно.",
   "anetLink.remoteTasks.filter.label": "Компьютер",
   "anetLink.remoteTasks.filter.all": "Все компьютеры",
   "anetLink.remoteTasks.filter.this": "Этот компьютер",
@@ -119,10 +120,10 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "Новая задача",
   "anetLink.remoteTasks.newTask.title": "Новая задача на другом компьютере",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox доставляет задачу на выбранный компьютер, где её принимают агенты этой ветки. Задача появится в этом списке, когда тот компьютер сообщит о ней.",
+    "ANet Inbox доставляет задачу на выбранный компьютер; она появится в этом списке, когда тот компьютер сообщит о ней.",
   "anetLink.remoteTasks.newTask.computer": "Компьютер",
   "anetLink.remoteTasks.newTask.peerNote":
-    "Компьютер другого человека принимает новые задачи только в тех ветках, в которых его владелец разрешил этому компьютеру отправлять задачи.",
+    "Принимается только в ветках, в которых владелец разрешил этому компьютеру отправлять задачи.",
   "anetLink.remoteTasks.newTask.thread": "Ветка",
   "anetLink.remoteTasks.newTask.threadHint":
     "Оставьте пустым, чтобы использовать ветку по умолчанию на том компьютере.",
@@ -173,17 +174,17 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.section.collaborators": "Соисполнители",
   "anetLink.collaborators.title": "Соисполнители",
   "anetLink.collaborators.description":
-    "Разрешение для соисполнителя позволяет компьютеру другого человека работать с агентами указанных веток на этом компьютере: просматривать их задачи, однократно отвечать на их запросы с низким риском, отправлять сообщения в их задачи или давать им новые задачи. Разрешение действует не более 30 дней и может быть отозвано в любой момент.",
+    "Даёт компьютеру другого человека доступ к агентам указанных веток на срок до 30 дней; может быть отозвано в любой момент.",
   "anetLink.collaborators.unsupported":
     "Для соисполнителей требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
   "anetLink.collaborators.offline":
     "ANet Inbox недоступен. Не удаётся прочитать список соисполнителей.",
   "anetLink.collaborators.loading": "Загрузка соисполнителей",
   "anetLink.collaborators.readOnly":
-    "Разрешения создаются и отзываются на самом компьютере. Список показан для справки.",
+    "Только чтение. Разрешения создаются и отзываются на самом компьютере.",
   "anetLink.collaborators.theirSide.title": "На компьютере соисполнителя",
   "anetLink.collaborators.theirSide.text":
-    "Соисполнитель добавляет этот компьютер как компьютер другого человека: в ANet One в разделе ANet > Компьютеры > Добавить компьютер, указав AID этого компьютера, либо, если есть только ANet Inbox, выполнив эту команду.",
+    "В ANet One: ANet > Компьютеры > Добавить компьютер, с AID этого компьютера. Только с ANet Inbox: выполните эту команду.",
   "anetLink.collaborators.add": "Добавить соисполнителя",
   "anetLink.collaborators.showAll": "Показать все",
   "anetLink.collaborators.empty": "Действующих разрешений для соисполнителей нет.",
@@ -207,7 +208,7 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.collaborators.revoke": "Отозвать",
   "anetLink.collaborators.revokeConfirm.title": "Отозвать разрешение для {name}?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} больше не сможет просматривать эти ветки и действовать в них. Ожидающие доставки для {name} отзываются, а компьютер {name} удаляется из списка разрешённых узла anet, если он не нужен другим разрешениям.",
+    "{name} теряет доступ к этим веткам. Ожидающие доставки отзываются; компьютер удаляется из списка разрешённых узла anet, если он не нужен другим разрешениям.",
   "anetLink.collaborators.revokeConfirm.keep": "Оставить",
   "anetLink.collaborators.revokeConfirm.action": "Отозвать разрешение",
   "anetLink.collaborators.revoked": "Разрешение для {name} отозвано.",
@@ -215,12 +216,12 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "Не удалось выполнить действие. Повторите попытку.",
   "anetLink.collaborators.form.title": "Добавить соисполнителя",
   "anetLink.collaborators.form.description":
-    "Разрешение действует только для указанных веток. Пока оно действует, компьютер соисполнителя находится в списке разрешённых узла anet этого компьютера.",
+    "Действует только для указанных веток; пока разрешение действует, компьютер соисполнителя находится в списке разрешённых этого узла anet.",
   "anetLink.collaborators.form.aid": "AID компьютера соисполнителя",
   "anetLink.collaborators.form.label": "Имя соисполнителя",
   "anetLink.collaborators.form.threads": "Ветки",
   "anetLink.collaborators.form.threadsHint":
-    "От 1 до 16 имён веток через запятую или пробел, например claude:anet-card. Каждое имя содержит от 1 до 32 символов: буквы, цифры и . _ : -",
+    "От 1 до 16 имён через запятую или пробел; каждое — от 1 до 32 символов: буквы, цифры и . _ : -",
   "anetLink.collaborators.form.may": "Права",
   "anetLink.collaborators.form.days": "Срок",
   "anetLink.collaborators.form.duration.1": "1 день",
@@ -228,7 +229,7 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 дней",
   "anetLink.collaborators.form.duration.30": "30 дней",
   "anetLink.collaborators.form.limits":
-    "Соисполнитель может разрешать только запросы с низким риском и только однократно. Запросы с более высоким риском по-прежнему решает владелец.",
+    "Соисполнитель может разрешать только запросы с низким риском и однократно; запросы с более высоким риском решает владелец.",
   "anetLink.collaborators.form.create": "Создать разрешение",
   "anetLink.collaborators.form.creating": "Создание",
   "anetLink.collaborators.problem.aid": "AID содержит 59 символов и начинается с bafy.",

@@ -14,13 +14,12 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
 
   "anetServices.offline.notInstalled.title": "本机服务未在运行",
   "anetServices.offline.notInstalled.description":
-    "ANet One 的本机核心未在这台电脑上运行。它的状态与启动操作在「组件」分区。",
+    "本机核心未在这台电脑上运行；其状态与启动操作位于「组件」分区。",
   "anetServices.offline.unsupported.title": "此系统不提供本机服务",
   "anetServices.offline.unsupported.description":
-    "ANet One 的本机服务运行于 macOS。在此系统上 ANet One 不包含本机核心，设备、本机模型、数据与诊断在 Mac 上管理。",
+    "本机服务仅在 macOS 上运行；设备、本机模型、数据与诊断在 Mac 上管理。",
   "anetServices.offline.unavailable.title": "本机核心未应答",
-  "anetServices.offline.unavailable.description":
-    "本机核心存在，但没有应答。它可能正在启动或重新启动。",
+  "anetServices.offline.unavailable.description": "本机核心存在但未应答，可能正在启动或重新启动。",
   "anetServices.offline.reason": "原因：{reason}（{detail}）",
   "anetServices.offline.failure.connection-failed": "连接失败",
   "anetServices.offline.failure.timeout": "未在时限内应答",
@@ -29,8 +28,9 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.offline.recheck": "再次检查",
   "anetServices.offline.openComponents": "打开「组件」",
 
-  "anetServices.older.notice":
-    "正在使用的本机核心（{version}）早于本机核心接口 1.0。指定对象、限频、按调用方的用量与节点初始化需在本机核心随 ANet One 更新后使用。",
+  "anetServices.older.notice": "正在使用的本机核心（{version}）早于接口 1.0，部分功能不可用。",
+  "anetServices.older.features":
+    "指定对象、限频、按调用方的用量与节点初始化需在本机核心随 ANet One 更新后使用。",
   "anetServices.older.unknownVersion": "版本未知",
 
   "anetServices.readOnly": "本机服务的设置只能在电脑本机上更改。",
@@ -51,7 +51,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.confirm.select.action": "更换模型",
   "anetServices.confirm.revokeDevice.title": "移除 {name}",
   "anetServices.confirm.revokeDevice.consequence":
-    "该设备将不能再使用这台电脑的本机服务。如需再次使用，请重新配对。",
+    "该设备将无法使用这台电脑的本机服务，直至重新配对。",
   "anetServices.confirm.revokeDevice.action": "移除设备",
   "anetServices.confirm.clearKey.title": "移除 {name} 的密钥",
   "anetServices.confirm.clearKey.consequence": "使用此服务商的服务将停止工作，直到再次填写密钥。",
@@ -69,7 +69,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
 
   "anetServices.inference.title": "本机推理",
   "anetServices.inference.description":
-    "本机核心在这台电脑上运行的大模型。模型的选择与下载在「模型」分区。",
+    "本机核心在这台电脑上运行的大模型；模型选择与下载位于「模型」分区。",
   "anetServices.inference.state.absent": "未安装",
   "anetServices.inference.state.installing": "正在安装",
   "anetServices.inference.state.installed": "已停止",
@@ -90,12 +90,12 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.inference.autostart.description": "每次本机核心启动时（包括登录时）载入所选模型。",
   "anetServices.inference.chatUsesLocal": "对话服务使用本机大模型",
   "anetServices.inference.chatUsesLocal.description":
-    "设置对话服务的引擎。关闭时改用第一个已就绪的其他引擎。",
+    "设置对话服务的引擎；关闭时改用第一个已就绪的其他引擎。",
   "anetServices.inference.chatUsesLocal.unavailable": "此本机核心的对话服务不提供本机大模型。",
 
   "anetServices.node.title": "在 ANet 上提供",
   "anetServices.node.description":
-    "这台电脑的 anet 节点。共享给指定对象或所有人的服务经它对外提供。",
+    "共享给指定对象或所有人的服务，经这台电脑的 anet 节点在 ANet 上提供。",
   "anetServices.node.state": "节点",
   "anetServices.node.state.online": "运行中，已注册",
   "anetServices.node.state.connecting": "运行中，正在连接 hub",
@@ -113,7 +113,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.node.setupRunning": "正在初始化",
   "anetServices.node.setupAgain": "再次初始化",
   "anetServices.node.setupComplete": "全部步骤已完成，节点已在 ANet 上线。",
-  "anetServices.node.setupIncomplete": "部分步骤尚未完成，下方逐步说明所需的处理。",
+  "anetServices.node.setupIncomplete": "初始化未完成，下方各步骤列出所需处理。",
   "anetServices.node.copyCommand": "复制命令",
   "anetServices.node.commandCopied": "命令已复制",
   "anetServices.node.setupOlder": "从 ANet One 初始化节点需要更新版本的本机核心。",
@@ -137,17 +137,15 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
     "该 hub 按 AID 准入节点。请将下面这一行交给 hub 的运营方；准入后自动完成。",
   "anetServices.node.reason.node_not_running": "无法启动 anet 节点。",
   "anetServices.node.hubForm.description":
-    "加入 hub 后，此节点可在 ANet 上被访问。请填写节点名称与 hub 地址。",
+    "加入 hub 后节点可在 ANet 上访问；名称 1 至 64 个字符，地址须为 https。",
   "anetServices.node.hubForm.name": "节点名称",
   "anetServices.node.hubForm.hub": "hub 地址",
-  "anetServices.node.hubForm.hint": "名称为 1 至 64 个字符；hub 地址为 https 地址。",
   "anetServices.node.hubForm.nameInvalid": "节点名称须为 1 至 64 个字符，且不含控制字符。",
   "anetServices.node.hubForm.hubInvalid": "hub 地址须为 https 地址。",
   "anetServices.node.hubForm.submit": "加入 hub 并继续",
 
   "anetServices.list.title": "服务",
-  "anetServices.list.description":
-    "每项服务都在本机核心中运行。修改发送给本机核心，显示的值从本机核心读回。",
+  "anetServices.list.description": "各项服务在本机核心中运行；修改后显示的值均从本机核心读回。",
   "anetServices.list.empty": "本机核心未报告任何服务。",
 
   "anetServices.service.off": "已关闭",
@@ -169,17 +167,17 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.service.vision.title": "图像理解",
   "anetServices.service.vision.summary": "多模态模型描述图像并回答相关问题。",
   "anetServices.service.asr.title": "语音识别",
-  "anetServices.service.asr.summary": "音频转文字。在这台电脑上识别时不经过网络。",
+  "anetServices.service.asr.summary": "音频转文字；在这台电脑上识别时不经过网络。",
   "anetServices.service.tts.title": "语音合成",
-  "anetServices.service.tts.summary": "文字转为 16 kHz 语音。在这台电脑上合成时不经过网络。",
+  "anetServices.service.tts.summary": "文字转为 16 kHz 语音；在这台电脑上合成时不经过网络。",
   "anetServices.service.intent.title": "意图识别",
   "anetServices.service.intent.summary": "判断一句话是记录、提醒、回忆、对话、任务、回复还是指令。",
   "anetServices.service.embed.title": "文本向量",
   "anetServices.service.embed.summary": "在这台电脑上计算句向量，用于检索与聚类。",
   "anetServices.service.memory.title": "个人记忆",
-  "anetServices.service.memory.summary": "保存笔记与事件，并按问题检索。数据只在这台电脑上。",
+  "anetServices.service.memory.summary": "保存笔记与事件并按问题检索；数据只在这台电脑上。",
   "anetServices.service.recordings.title": "录音存储",
-  "anetServices.service.recordings.summary": "按内容地址保存卡片录音与附件。数据只在这台电脑上。",
+  "anetServices.service.recordings.summary": "按内容地址保存卡片录音与附件；数据只在这台电脑上。",
 
   "anetServices.engine.minimax": "MiniMax",
   "anetServices.engine.mlx": "本机大模型（MLX）",
@@ -195,7 +193,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.scope.people.description": "本人卡片，以及「指定对象」中列出的 ANet 用户。",
   "anetServices.scope.public": "所有人",
   "anetServices.scope.public.description": "任何 ANet 用户，受其他 ANet 用户的限频约束。",
-  "anetServices.scope.personalData": "此项服务涉及个人数据，本机核心不会向所有人提供。",
+  "anetServices.scope.personalData": "涉及个人数据，本机核心不向所有人提供。",
 
   "anetServices.grants.title": "指定对象",
   "anetServices.grants.older": "管理指定对象需要更新版本的本机核心。",
@@ -214,7 +212,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.grants.limits": "限频",
   "anetServices.grants.revoke": "撤销",
   "anetServices.grants.ownLimits.on": "此对象使用单独限频。",
-  "anetServices.grants.ownLimits.off": "此对象沿用其他 ANet 用户的限频。保存后改为单独限频。",
+  "anetServices.grants.ownLimits.off": "沿用其他 ANet 用户的限频；保存后改为单独限频。",
   "anetServices.grants.ownLimits.save": "保存单独限频",
   "anetServices.grants.ownLimits.clear": "改用其他 ANet 用户的限频",
   "anetServices.grants.aid": "AID",
@@ -237,8 +235,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.limits.perCallerPerDay": "每个调用方，最近 24 小时",
   "anetServices.limits.totalPerMinute": "全部调用方合计，最近 60 秒",
   "anetServices.limits.concurrent": "并发调用，全部调用方合计",
-  "anetServices.limits.hint":
-    "0 表示不限。各时段均为滚动计算：统计最近 60 秒或最近 24 小时内的调用。",
+  "anetServices.limits.hint": "0 表示不限；各时段滚动统计最近 60 秒或最近 24 小时内的调用。",
   "anetServices.limits.invalid": "每项限频为 0 到 1,000,000 之间的整数。",
   "anetServices.limits.save": "保存",
   "anetServices.limits.reset": "恢复默认值",
@@ -311,13 +308,13 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.refusal.other": "本机核心未接受这项修改（{code}）。",
 
   "anetServices.models.title": "本机大模型",
-  "anetServices.models.description": "本机核心可在这台电脑上运行的模型。下载与选择由本机核心执行。",
+  "anetServices.models.description": "本机核心可在这台电脑上运行的模型，下载与选择由本机核心执行。",
   "anetServices.models.source": "下载来源",
   "anetServices.models.sourceUnknown": "未设置",
   "anetServices.models.source.modelscope": "ModelScope",
   "anetServices.models.source.huggingface": "Hugging Face 镜像",
   "anetServices.models.verify":
-    "来源提供 SHA-256 校验值时，每个下载的文件都会据此校验。ModelScope 提供校验值。",
+    "来源公布 SHA-256 校验值时（如 ModelScope），下载的文件均据此校验。",
   "anetServices.models.empty": "本机核心未列出任何模型。",
   "anetServices.models.selected": "已选择",
   "anetServices.models.meta": "下载 {size} · 约需 {memory} GB 内存",
@@ -328,8 +325,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.models.select": "选择",
 
   "anetServices.providers.title": "模型服务商",
-  "anetServices.providers.description":
-    "密钥只发送一次给本机核心，由它保存在这台电脑上。密钥不会被读回或显示，这里只显示服务商是否已配置。",
+  "anetServices.providers.description": "密钥由本机核心保存在这台电脑上，不会被读回或显示。",
   "anetServices.providers.configured": "已配置",
   "anetServices.providers.notConfigured": "未配置",
   "anetServices.providers.key": "密钥",
@@ -338,7 +334,6 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.providers.keySet": "保存密钥",
   "anetServices.providers.keyReplace": "替换密钥",
   "anetServices.providers.keyClear": "移除密钥",
-  "anetServices.providers.keyHint": "保存时密钥发送给本机核心，之后不再显示。",
   "anetServices.providers.keyInvalid.empty": "请输入密钥。",
   "anetServices.providers.keyInvalid.tooLong": "密钥超过 512 个字符。",
   "anetServices.providers.keyInvalid.invalid": "密钥中不能包含空格或控制字符。",
@@ -396,8 +391,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.devices.gateway": "卡片网关",
 
   "anetServices.pairing.title": "配对卡片",
-  "anetServices.pairing.description":
-    "打开配对窗口，然后在卡片上开始配对。只有当卡片上的配对码与此处显示的一致时，才确认。",
+  "anetServices.pairing.description": "打开配对窗口后在卡片上发起配对；仅当两端配对码一致时确认。",
   "anetServices.pairing.open": "配对窗口已打开",
   "anetServices.pairing.openFor": "配对窗口已打开，剩余 {time}",
   "anetServices.pairing.closed": "配对窗口已关闭",
@@ -410,8 +404,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.pairing.waiting": "正在等待卡片开始配对。",
 
   "anetServices.offer.title": "配对手机",
-  "anetServices.offer.description":
-    "为手机创建配对码。配对码在 {minutes} 分钟内有效，只能使用一次。",
+  "anetServices.offer.description": "手机一次性配对码，{minutes} 分钟内有效。",
   "anetServices.offer.qrAlt": "手机配对码",
   "anetServices.offer.state.open": "正在等待手机",
   "anetServices.offer.state.openFor": "正在等待手机，剩余 {time}",
@@ -460,7 +453,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.data.models": "本机模型",
   "anetServices.data.path": "位置",
   "anetServices.data.memory.title": "个人记忆",
-  "anetServices.data.memory.description": "供回忆检索的笔记与事件。条目保留在这台电脑上。",
+  "anetServices.data.memory.description": "供回忆检索的笔记与事件，条目仅保存在这台电脑上。",
   "anetServices.data.memory.add": "新条目",
   "anetServices.data.memory.addAction": "添加",
   "anetServices.data.memory.search": "检索",
@@ -508,7 +501,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.diagnostics.usage.last": "最近调用",
   "anetServices.diagnostics.policy.title": "访问策略",
   "anetServices.diagnostics.policy.description":
-    "本机核心接纳调用方的方式，仅供查看；每项服务的共享范围在「服务」分区设置。",
+    "本机核心接纳调用方的策略，仅供查看；共享范围在「服务」分区按服务设置。",
   "anetServices.diagnostics.policy.none": "无",
   "anetServices.diagnostics.policy.mode": "方式",
   "anetServices.diagnostics.policy.public": "公开的能力",
@@ -527,7 +520,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.diagnostics.files.secrets.file": "数据文件夹中的文件",
   "anetServices.diagnostics.permissions.title": "系统权限",
   "anetServices.diagnostics.permissions.description":
-    "本机核心在这台 Mac 上的权限。只有需要且缺少的权限才需要您处理。",
+    "本机核心在这台 Mac 上的权限；仅缺少所需权限时需要处理。",
   "anetServices.diagnostics.permissions.unknown": "本机核心未报告其权限。",
 
   "anetServices.permission.local-network": "本地网络",
@@ -538,7 +531,7 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.permission.speech-recognition.action":
     "请在「系统设置 > 隐私与安全性 > 语音识别」中打开 ANet One Core。",
   "anetServices.permission.keychain.action":
-    "钥匙串已锁定。您登录这台 Mac 后，本机核心即可读取保存的密钥。",
+    "钥匙串已锁定；登录这台 Mac 后，本机核心即可读取保存的密钥。",
   "anetServices.permission.state.granted": "已允许",
   "anetServices.permission.state.denied": "未允许",
   "anetServices.permission.state.not-determined": "尚未请求",

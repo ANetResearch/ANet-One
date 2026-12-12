@@ -6,20 +6,20 @@ export const developerMessagesEsES: Record<string, string> = {
   "settings.developer.mode.heading": "Modo de desarrollador",
   "settings.developer.mode.title": "Modo de desarrollador",
   "settings.developer.mode.description":
-    "Muestra Configuración > Desarrollador > Prompts, donde se pueden consultar y modificar todos los prompts que ANet One envía a un modelo. Un cambio guardado se aplica a partir de la siguiente solicitud.",
+    "Muestra Configuración > Desarrollador > Prompts para consultar y modificar todos los prompts enviados a los modelos; los cambios se aplican desde la siguiente solicitud.",
   "settings.developer.mode.off":
-    "Cuando está desactivado, la página Prompts se oculta. Las sustituciones de prompts guardadas siguen vigentes hasta que se restablezcan sus valores predeterminados.",
+    "Si se desactiva, la página Prompts se oculta; las sustituciones guardadas siguen vigentes hasta que se restablezcan sus valores predeterminados.",
   "settings.developer.mode.openPrompts": "Abrir Prompts",
   "settings.developer.mode.saveFailed":
     "No se pudo cambiar el modo de desarrollador. Inténtelo de nuevo.",
 
   "settings.developer.enable.title": "¿Activar el modo de desarrollador?",
   "settings.developer.enable.intro":
-    "El modo de desarrollador permite modificar los prompts que dirigen a los agentes. Tenga en cuenta los siguientes efectos antes de continuar.",
+    "El modo de desarrollador permite modificar los prompts que dirigen a los agentes, con los siguientes efectos.",
   "settings.developer.enable.risk.safeguards":
-    "Los prompts editados cambian lo que hacen los agentes y pueden eliminar sus salvaguardas, incluidas las indicaciones sobre permisos y el tratamiento del contenido no confiable.",
+    "Los prompts editados cambian el comportamiento de los agentes y pueden eliminar salvaguardas, incluidas las indicaciones sobre permisos y el tratamiento del contenido no confiable.",
   "settings.developer.enable.risk.files":
-    "Las sustituciones de prompts se guardan como archivos de texto sin formato en el perfil de esta cuenta de usuario. Cualquier programa que se ejecute con este usuario puede modificarlas, y los agentes las siguen.",
+    "Las sustituciones son archivos de texto sin formato en el perfil de este usuario; cualquier programa que se ejecute con este usuario puede modificarlas, y los agentes las siguen.",
   "settings.developer.enable.risk.providers":
     "Los prompts se envían a los proveedores de modelos configurados con cada solicitud.",
   "settings.developer.enable.risk.audience":
@@ -43,8 +43,8 @@ export const developerMessagesEsES: Record<string, string> = {
 
   "settings.developer.prompts.title": "Prompts",
   "settings.developer.prompts.intro":
-    "Aquí se enumeran todos los prompts que ANet One envía a un modelo o escribe en el contexto de un modelo. Un cambio guardado se almacena como archivo de sustitución y se aplica a partir de la siguiente solicitud. Las sesiones vuelven a generar su prompt de sistema almacenado cuando cambia el conjunto de sustituciones.",
-  "settings.developer.prompts.directory": "Los archivos de sustitución se guardan en {path}.",
+    "Prompts que ANet One envía a los modelos o escribe en el contexto del modelo; los cambios guardados se convierten en archivos de sustitución, vigentes desde la siguiente solicitud.",
+  "settings.developer.prompts.directory": "Carpeta de sustituciones: {path}",
   "settings.developer.prompts.search": "Buscar prompts",
   "settings.developer.prompts.empty": "Ningún prompt coincide con la búsqueda.",
   "settings.developer.prompts.loading": "Cargando los prompts.",
@@ -79,14 +79,14 @@ export const developerMessagesEsES: Record<string, string> = {
   "settings.developer.prompts.placeholders": "Marcadores de posición",
   "settings.developer.prompts.placeholdersNone": "Este prompt no tiene marcadores de posición.",
   "settings.developer.prompts.placeholdersHint":
-    "Un marcador de posición se escribe como {example} y se sustituye por su valor al generar el prompt. Una sustitución debe contener todos los marcadores de posición del prompt y ningún otro.",
+    "Se escribe como {example} y se sustituye por su valor al generar el prompt; una sustitución debe contener exactamente los marcadores de posición del prompt.",
 
   "settings.developer.prompts.notice.earlier":
-    "Esta sustitución se guardó sobre un valor predeterminado anterior, y el valor predeterminado ha cambiado desde entonces. Compare las versiones antes de conservar la sustitución.",
+    "Guardada sobre un valor predeterminado anterior que ha cambiado desde entonces; compare las versiones antes de conservar esta sustitución.",
   "settings.developer.prompts.notice.unknownBase":
     "Este archivo de sustitución no tiene encabezado, por lo que se desconoce el valor predeterminado en el que se basó.",
   "settings.developer.prompts.notice.notApplied":
-    "Esta sustitución no se aplica porque sus marcadores de posición no coinciden con el prompt. Se usa el texto predeterminado hasta que se corrija.",
+    "No se aplica: los marcadores de posición no coinciden con el prompt. Se usa el texto predeterminado hasta que se corrija la sustitución.",
 
   "settings.developer.prompts.view.edit": "Editar",
   "settings.developer.prompts.view.diff": "Cambios respecto al valor predeterminado",
@@ -142,7 +142,7 @@ export const developerMessagesEsES: Record<string, string> = {
     "No se pudo procesar la solicitud. Vuelva a abrir la página Prompts e inténtelo de nuevo.",
   "settings.developer.prompts.export.title": "Exportar sustituciones de prompts",
   "settings.developer.prompts.export.description":
-    "Solo se muestran los prompts cuyo texto guardado difiere del valor predeterminado. El archivo contiene el texto de cada sustitución seleccionada e identifica el valor predeterminado sobre el que se escribió. No se escribe nada más.",
+    "Solo se muestran los prompts que difieren de su valor predeterminado. El archivo contiene las sustituciones seleccionadas e identifica sus valores predeterminados de base; no se escribe nada más.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, one {# sustitución no se muestra porque sus marcadores de posición no coinciden con el prompt.} other {# sustituciones no se muestran porque sus marcadores de posición no coinciden con los prompts.}}",
   "settings.developer.prompts.export.action": "Exportar",
@@ -154,7 +154,7 @@ export const developerMessagesEsES: Record<string, string> = {
     "No se pudieron exportar las sustituciones de prompts.",
   "settings.developer.prompts.import.title": "Importar sustituciones de prompts",
   "settings.developer.prompts.import.description":
-    "Cada entrada del archivo se muestra con su efecto. Las entradas seleccionadas reemplazan el texto guardado de sus prompts y se aplican a partir de la siguiente solicitud. Las entradas que no se pueden aplicar no se pueden seleccionar.",
+    "Las entradas seleccionadas reemplazan el texto guardado de sus prompts y se aplican desde la siguiente solicitud; las entradas que no se pueden aplicar no se pueden seleccionar.",
   "settings.developer.prompts.import.risk":
     "Los prompts importados cambian lo que se indica a los agentes y pueden eliminar sus salvaguardas. Aplique solo archivos de una fuente de confianza.",
   "settings.developer.prompts.import.file": "Archivo: {name}",
@@ -221,9 +221,10 @@ export const developerMessagesEsES: Record<string, string> = {
   "settings.developer.prompts.import.error.malformed": "El miembro {member} falta o no es válido.",
 
   "settings.developer.prompts.skills.intro":
-    "Las habilidades incluidas son instrucciones que los agentes cargan cuando una tarea las requiere. Aquí se muestran en modo de solo lectura y las sustituciones de prompts no las modifican.",
+    "Instrucciones que los agentes cargan cuando una tarea las requiere; se muestran en solo lectura y las sustituciones de prompts no las afectan.",
   "settings.developer.prompts.skills.overrideNote":
-    "Una habilidad con el mismo nombre ubicada en {path} se encuentra antes que la habilidad incluida cuando un agente la solicita por su nombre. La habilidad incluida sigue disponible con su nombre completo.",
+    "Una habilidad con el mismo nombre en esta ubicación se encuentra primero cuando se solicita por nombre; la habilidad incluida sigue disponible con su nombre completo.",
+  "settings.developer.prompts.skills.overridePath": "Ubicación de sustitución",
   "settings.developer.prompts.skills.openFolder": "Abrir en la carpeta",
   "settings.developer.prompts.skills.openFailed": "No se pudo abrir la carpeta.",
   "settings.developer.prompts.skills.noWorkspace":

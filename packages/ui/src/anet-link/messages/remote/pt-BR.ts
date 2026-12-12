@@ -4,7 +4,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
 
   "anetLink.computers.title": "Outros computadores",
   "anetLink.computers.description":
-    "Computadores a cujo ANet Inbox este computador se juntou. As tarefas dos agentes deles aparecem em Tarefas e as solicitações em Aprovações pendentes; o ANet Inbox de cada computador decide as próprias solicitações.",
+    "Computadores a cujo ANet Inbox este computador se juntou. Suas tarefas e solicitações aparecem em Tarefas e Aprovações pendentes.",
   "anetLink.computers.loading": "Carregando os outros computadores",
   "anetLink.computers.offline":
     "O ANet Inbox não está disponível. Não é possível ler os outros computadores.",
@@ -12,7 +12,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
     "Outros computadores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não os oferece.",
   "anetLink.computers.empty": "Este computador não se juntou a outro computador.",
   "anetLink.computers.readOnly":
-    "Computadores são adicionados, verificados e removidos no próprio computador. A lista é exibida para referência.",
+    "Somente leitura. Os computadores são gerenciados no próprio computador.",
   "anetLink.computers.add": "Adicionar um computador",
   "anetLink.computers.kind.own": "Meu computador",
   "anetLink.computers.kind.peer": "Computador de outra pessoa",
@@ -38,7 +38,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.remove": "Remover",
   "anetLink.computers.removeConfirm.title": "Remover {name}?",
   "anetLink.computers.removeConfirm.description":
-    "Este computador sai do grupo de dispositivos de {name}. A cópia das tarefas e conversas de {name} é excluída, e as respostas e mensagens ainda não entregues são retiradas. {name} mantém este computador no grupo até que ele seja removido lá também.",
+    "As cópias locais das tarefas e conversas de {name} são excluídas, e as respostas e mensagens não entregues são retiradas. {name} mantém este computador no grupo até que ele seja removido lá.",
   "anetLink.computers.removeConfirm.keep": "Manter",
   "anetLink.computers.removeConfirm.action": "Remover computador",
   "anetLink.computers.removed": "{name} foi removido.",
@@ -71,14 +71,16 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "Computador de outra pessoa",
   "anetLink.computers.addDialog.install.title": "1. Instalar o ANet Inbox no outro computador",
   "anetLink.computers.addDialog.install.text":
-    "Em um computador Linux sem o ANet One, estes comandos baixam o script de instalação e o arquivo de somas de verificação da versão, verificam o script com elas, exibem o script para leitura e o executam. Continue somente se a verificação indicar OK. O script verifica da mesma forma o programa que baixa e pede confirmação antes de instalar qualquer coisa. O computador precisa de um nó anet, versão 0.3.9 ou posterior, inicializado e em execução.",
+    "Para Linux sem o ANet One. Requer um nó anet 0.3.9 ou posterior, inicializado e em execução. Continue somente se a verificação indicar OK.",
+  "anetLink.computers.addDialog.install.hint":
+    "Verifica o script da versão com suas somas de verificação e o exibe antes de executá-lo; o script pede confirmação antes de instalar.",
   "anetLink.computers.addDialog.install.setup":
     "Em seguida, declare o ANet Inbox no nó e inicie-o no login:",
   "anetLink.computers.addDialog.install.withANetOne":
     "Em um computador com o ANet One, o ANet Inbox é instalado pela seção Componentes da página ANet.",
   "anetLink.computers.addDialog.pair.title": "2. Exibir o texto de pareamento no outro computador",
   "anetLink.computers.addDialog.pair.text":
-    "O comando abre uma janela de pareamento por três minutos e imprime o texto de pareamento. Com --minutes 10 a janela fica aberta por dez minutos.",
+    "Abre uma janela de pareamento de três minutos e imprime o texto de pareamento; com --minutes 10 ela fica aberta por dez minutos.",
   "anetLink.computers.addDialog.paste.title": "3. Colar o texto de pareamento",
   "anetLink.computers.addDialog.paste.label": "Texto de pareamento",
   "anetLink.computers.addDialog.problem.format": "Este não é um texto de pareamento do ANet Inbox.",
@@ -98,7 +100,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "Juntando-se",
   "anetLink.computers.joined": "Este computador se juntou a {name}.",
   "anetLink.computers.addDialog.peer.text":
-    "Outra pessoa pode permitir, por meio de uma autorização de colaborador, que este computador trabalhe com os agentes de determinadas threads no computador dela. Informe a essa pessoa o AID deste computador. Depois que a autorização for feita, digite o AID do computador dela e um nome para ele.",
+    "Requer uma autorização de colaborador da outra pessoa. Informe o AID deste computador; quando a autorização estiver em vigor, digite o AID do computador dela e um nome.",
   "anetLink.computers.addDialog.peer.aid": "AID do outro computador",
   "anetLink.computers.addDialog.peer.aidInvalid": "Um AID tem 59 caracteres e começa com bafy.",
   "anetLink.computers.addDialog.peer.aidOwn": "Este é o AID deste computador.",
@@ -106,12 +108,12 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Nome",
   "anetLink.computers.addDialog.peer.nameInvalid": "Um nome tem de 1 a 32 bytes.",
   "anetLink.computers.addDialog.peer.limits":
-    "Solicitações do computador de outra pessoa só podem ser permitidas aqui se forem de baixo risco e apenas uma vez. O ANet Inbox dessa pessoa decide o que este computador vê e pode fazer.",
+    "Solicitações desse computador só podem ser permitidas se forem de baixo risco, uma vez cada; o ANet Inbox do proprietário controla o acesso.",
   "anetLink.computers.addDialog.peer.add": "Adicionar computador",
   "anetLink.computers.addDialog.peer.added": "{name} foi adicionado.",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "Esta solicitação vem do computador de outra pessoa. Somente as solicitações de baixo risco dele podem ser permitidas, e apenas uma vez.",
+    "Do computador de outra pessoa: só podem ser permitidas solicitações de baixo risco, uma vez cada.",
   "anetLink.remoteTasks.filter.label": "Computador",
   "anetLink.remoteTasks.filter.all": "Todos os computadores",
   "anetLink.remoteTasks.filter.this": "Este computador",
@@ -120,10 +122,10 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "Nova tarefa",
   "anetLink.remoteTasks.newTask.title": "Nova tarefa em outro computador",
   "anetLink.remoteTasks.newTask.description":
-    "O ANet Inbox entrega a tarefa ao computador escolhido, cujos agentes do thread a assumem. A tarefa aparece nesta lista quando esse computador a informa.",
+    "O ANet Inbox entrega a tarefa ao computador escolhido; ela aparece nesta lista quando esse computador a informa.",
   "anetLink.remoteTasks.newTask.computer": "Computador",
   "anetLink.remoteTasks.newTask.peerNote":
-    "O computador de outra pessoa só aceita novas tarefas nos threads em que o proprietário permite que este computador envie tarefas.",
+    "Aceita somente nos threads em que o proprietário permite que este computador envie tarefas.",
   "anetLink.remoteTasks.newTask.thread": "Thread",
   "anetLink.remoteTasks.newTask.threadHint":
     "Deixe em branco para usar o thread padrão desse computador.",
@@ -175,17 +177,17 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.section.collaborators": "Colaboradores",
   "anetLink.collaborators.title": "Colaboradores",
   "anetLink.collaborators.description":
-    "Uma autorização de colaborador permite que o computador de outra pessoa trabalhe com os agentes de threads determinados deste computador: ver suas tarefas, responder uma vez às suas solicitações de baixo risco, enviar mensagens às suas tarefas ou dar a eles novas tarefas. Uma autorização termina em no máximo 30 dias e pode ser revogada a qualquer momento.",
+    "Dá ao computador de outra pessoa acesso aos agentes de threads determinados, por até 30 dias; pode ser revogada a qualquer momento.",
   "anetLink.collaborators.unsupported":
     "Os colaboradores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não os oferece.",
   "anetLink.collaborators.offline":
     "O ANet Inbox não está disponível. Não é possível ler os colaboradores.",
   "anetLink.collaborators.loading": "Carregando os colaboradores",
   "anetLink.collaborators.readOnly":
-    "As autorizações são criadas e revogadas no próprio computador. A lista é exibida para referência.",
+    "Somente leitura. As autorizações são feitas e revogadas no próprio computador.",
   "anetLink.collaborators.theirSide.title": "No computador do colaborador",
   "anetLink.collaborators.theirSide.text":
-    "O colaborador adiciona este computador como computador de outra pessoa: no ANet One, em ANet > Computadores > Adicionar um computador, com o AID deste computador, ou, apenas com o ANet Inbox, executando este comando.",
+    "No ANet One: ANet > Computadores > Adicionar um computador, com o AID deste computador. Apenas com o ANet Inbox: execute este comando.",
   "anetLink.collaborators.add": "Adicionar um colaborador",
   "anetLink.collaborators.showAll": "Mostrar tudo",
   "anetLink.collaborators.empty": "Nenhuma autorização de colaborador está em vigor.",
@@ -211,7 +213,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.collaborators.revoke": "Revogar",
   "anetLink.collaborators.revokeConfirm.title": "Revogar a autorização de {name}?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} não poderá mais ver nem agir nestes threads. As entregas ainda pendentes para {name} são retiradas, e o computador de {name} sai da lista de permissões do nó anet quando nenhuma outra autorização precisar dele.",
+    "{name} perde o acesso a estes threads. As entregas pendentes são retiradas, e o computador sai da lista de permissões do nó anet se nenhuma outra autorização precisar dele.",
   "anetLink.collaborators.revokeConfirm.keep": "Manter",
   "anetLink.collaborators.revokeConfirm.action": "Revogar autorização",
   "anetLink.collaborators.revoked": "A autorização de {name} foi revogada.",
@@ -219,12 +221,12 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "Não foi possível concluir a ação. Tente novamente.",
   "anetLink.collaborators.form.title": "Adicionar um colaborador",
   "anetLink.collaborators.form.description":
-    "A autorização se aplica somente aos threads indicados. Enquanto estiver em vigor, o computador do colaborador fica na lista de permissões do nó anet deste computador.",
+    "Aplica-se somente aos threads indicados; enquanto estiver em vigor, o computador do colaborador fica na lista de permissões deste nó anet.",
   "anetLink.collaborators.form.aid": "AID do computador do colaborador",
   "anetLink.collaborators.form.label": "Nome do colaborador",
   "anetLink.collaborators.form.threads": "Threads",
   "anetLink.collaborators.form.threadsHint":
-    "De 1 a 16 nomes de thread, separados por vírgulas ou espaços, como claude:anet-card. Cada nome tem de 1 a 32 caracteres: letras, dígitos e . _ : -",
+    "De 1 a 16 nomes, separados por vírgulas ou espaços; cada um com 1 a 32 caracteres: letras, dígitos e . _ : -",
   "anetLink.collaborators.form.may": "Permissões",
   "anetLink.collaborators.form.days": "Duração",
   "anetLink.collaborators.form.duration.1": "1 dia",
@@ -232,7 +234,7 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 dias",
   "anetLink.collaborators.form.duration.30": "30 dias",
   "anetLink.collaborators.form.limits":
-    "Um colaborador só pode permitir solicitações de baixo risco, e apenas uma vez. As solicitações de risco maior continuam cabendo ao proprietário.",
+    "Colaboradores só podem permitir solicitações de baixo risco, uma vez cada; as de risco maior continuam cabendo ao proprietário.",
   "anetLink.collaborators.form.create": "Criar autorização",
   "anetLink.collaborators.form.creating": "Criando",
   "anetLink.collaborators.problem.aid": "Um AID tem 59 caracteres e começa com bafy.",

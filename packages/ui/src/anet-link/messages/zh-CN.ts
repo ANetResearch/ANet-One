@@ -23,8 +23,7 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.answer.problem.answerEachQuestion": "请回答每个问题。",
 
   "anetLink.tasks.title": "任务",
-  "anetLink.tasks.description":
-    "这台电脑上所有 Agent 的任务，由 ANet Inbox 报告。打开任务可查看其会话并回答其中的请求。",
+  "anetLink.tasks.description": "ANet Inbox 报告的本机全部 Agent 任务。打开任务可查看会话与请求。",
   "anetLink.tasks.loading": "正在加载任务",
   "anetLink.tasks.empty": "目前没有任务。",
   "anetLink.tasks.unsupported":
@@ -85,16 +84,16 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.tasks.action.failed": "操作未能完成，请重试。",
   "anetLink.tasks.action.refused": "ANet Inbox 未接受此操作（{reason}）。",
 
-  "anetLink.routing.title": "路由",
+  "anetLink.routing.title": "路由策略",
   "anetLink.routing.description":
-    "这些开关决定哪些设备在何时接收 Agent 的哪些消息。开关保存在 ANet Inbox 中，对所有 Agent 同样适用。",
+    "决定各设备在何时接收哪些 Agent 消息。保存于 ANet Inbox，对所有 Agent 生效。",
   "anetLink.routing.loading": "正在加载路由策略",
   "anetLink.routing.unsupported":
     "路由开关需要 ANet Inbox 0.2.0 或更高版本。当前安装的版本按固定规则路由。",
   "anetLink.routing.offline": "ANet Inbox 不可用，无法读取路由策略。",
   "anetLink.routing.failed": "无法读取路由策略。",
   "anetLink.routing.retry": "重新读取",
-  "anetLink.routing.readOnly": "此处显示的路由策略仅供参考，可在电脑本机上更改。",
+  "anetLink.routing.readOnly": "只读。须在电脑本机上更改。",
   "anetLink.routing.class.card": "卡片",
   "anetLink.routing.class.phone": "手机",
   "anetLink.routing.class.desktop": "电脑",
@@ -130,7 +129,7 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.routing.apps.description": "已关闭的应用不会向设备发送任何内容。",
   "anetLink.routing.quiet.title": "免打扰时段",
   "anetLink.routing.quiet.description":
-    "免打扰时段内，消息送达时不发出提醒。时段以这台电脑的时区为准。",
+    "时段内消息送达不提醒，按本机时区计。固件早于 0.6.0 的卡片在时段结束后收到“送达但不提醒”的请求。",
   "anetLink.routing.quiet.from": "开始",
   "anetLink.routing.quiet.to": "结束",
   "anetLink.routing.quiet.asks": "请求",
@@ -139,7 +138,7 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "照常送达",
   "anetLink.routing.rate.title": "频率",
   "anetLink.routing.rate.description":
-    "设备接收进度通知的频率，以及每张卡片每小时接收的消息数量。请求不会被暂缓。",
+    "各类设备的进度通知间隔与每张卡片每小时的消息上限。请求不会被暂缓。",
   "anetLink.routing.budget.alerting": "每张卡片每小时带提醒的消息数",
   "anetLink.routing.budget.silent": "每张卡片每小时的消息总数",
   "anetLink.routing.progressEvery": "进度消息间隔秒数：{device}",
@@ -152,9 +151,12 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
   "anetLink.routing.redact": "遮盖机密信息",
   "anetLink.routing.redact.description":
     "Agent 发送的内容在保存或送达之前，其中的令牌、密钥和密码将被遮盖。",
-  "anetLink.routing.visibleAfter": "短会话在设备上显示前的等待秒数",
-  "anetLink.routing.longTask": "任务运行超过此秒数时，完成后提醒卡片",
-  "anetLink.routing.awayAfter": "无输入超过此秒数后，视为本人已离开",
+  "anetLink.routing.visibleAfter": "会话显示延迟（秒）",
+  "anetLink.routing.visibleAfter.description": "会话运行达到此秒数后才在设备上显示。",
+  "anetLink.routing.longTask": "长任务阈值（秒）",
+  "anetLink.routing.longTask.description": "运行超过此秒数的任务完成时提醒卡片。",
+  "anetLink.routing.awayAfter": "离开判定时长（秒）",
+  "anetLink.routing.awayAfter.description": "无输入超过此秒数即视为本人离开。",
   "anetLink.routing.retention.title": "保留期限",
   "anetLink.routing.retention.description":
     "ANet Inbox 在这台电脑上保留数据的时长。设为 0 时一直保留，直至删除。",
@@ -176,10 +178,10 @@ export const anetLinkTasksMessagesZhCN: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "经 ANet Inbox 路由这台电脑的会话",
   "anetLink.taskRouting.settingDescription":
-    "运行一分钟及以上的会话将连同其里程碑与结果显示在已配对的设备上。可在设备上回答问题、审批计划，设备发来的消息也会送达该会话。",
+    "运行一分钟及以上的会话显示在已配对设备上，可在设备上回答问题、审批计划与发送消息。",
   "anetLink.notifications.setting": "通知其他 Agent 的请求",
   "anetLink.notifications.settingDescription":
-    "没有 ANet One 窗口位于前台时，每个新请求或失败的任务都会触发一条系统通知，注明 Agent 名称并附简短摘要。",
+    "ANet One 窗口不在前台时，每个新请求或失败任务均发出系统通知。",
 
   "anetLink.notification.agentUnknown": "某个 Agent",
   "anetLink.notification.decision.title": "{agent} 正在等待决定",

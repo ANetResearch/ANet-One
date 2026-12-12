@@ -4,14 +4,13 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
 
   "anetLink.computers.title": "अन्य कंप्यूटर",
   "anetLink.computers.description":
-    "वे कंप्यूटर जिनके ANet Inbox से यह कंप्यूटर जुड़ा है। उनके एजेंटों के कार्य कार्य अनुभाग में और उनके अनुरोध लंबित स्वीकृतियों में दिखते हैं; हर कंप्यूटर का ANet Inbox अपने अनुरोधों का निर्णय स्वयं करता है।",
+    "वे कंप्यूटर जिनके ANet Inbox से यह कंप्यूटर जुड़ा है। उनके कार्य और अनुरोध कार्य तथा लंबित स्वीकृतियाँ अनुभागों में दिखते हैं।",
   "anetLink.computers.loading": "अन्य कंप्यूटर लोड हो रहे हैं",
   "anetLink.computers.offline": "ANet Inbox उपलब्ध नहीं है। अन्य कंप्यूटर पढ़े नहीं जा सकते।",
   "anetLink.computers.unsupported":
     "अन्य कंप्यूटरों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। स्थापित संस्करण यह सुविधा नहीं देता।",
   "anetLink.computers.empty": "यह कंप्यूटर किसी अन्य कंप्यूटर से नहीं जुड़ा है।",
-  "anetLink.computers.readOnly":
-    "कंप्यूटर स्वयं उसी कंप्यूटर पर जोड़े, जाँचे और हटाए जाते हैं। सूची संदर्भ के लिए दिखाई गई है।",
+  "anetLink.computers.readOnly": "केवल पढ़ने के लिए। कंप्यूटर स्वयं उसी कंप्यूटर पर प्रबंधित किए जाते हैं।",
   "anetLink.computers.add": "कंप्यूटर जोड़ें",
   "anetLink.computers.kind.own": "मेरा कंप्यूटर",
   "anetLink.computers.kind.peer": "किसी अन्य व्यक्ति का कंप्यूटर",
@@ -36,7 +35,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.remove": "हटाएँ",
   "anetLink.computers.removeConfirm.title": "{name} हटाएँ?",
   "anetLink.computers.removeConfirm.description":
-    "यह कंप्यूटर {name} के डिवाइस समूह से निकल जाता है। यहाँ रखी {name} के कार्यों और बातचीत की प्रति हटा दी जाती है, और अभी तक न पहुँचे उत्तर और संदेश वापस ले लिए जाते हैं। जब तक वहाँ भी हटाया न जाए, {name} इस कंप्यूटर को अपने समूह में रखता है।",
+    "{name} के कार्यों और बातचीत की स्थानीय प्रति हटा दी जाती है, और न पहुँचे उत्तर और संदेश वापस ले लिए जाते हैं। जब तक वहाँ भी हटाया न जाए, {name} इस कंप्यूटर को अपने समूह में रखता है।",
   "anetLink.computers.removeConfirm.keep": "रखें",
   "anetLink.computers.removeConfirm.action": "कंप्यूटर हटाएँ",
   "anetLink.computers.removed": "{name} हटा दिया गया।",
@@ -67,14 +66,16 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "किसी अन्य व्यक्ति का कंप्यूटर",
   "anetLink.computers.addDialog.install.title": "1. दूसरे कंप्यूटर पर ANet Inbox स्थापित करें",
   "anetLink.computers.addDialog.install.text":
-    "ANet One के बिना किसी Linux कंप्यूटर पर ये कमांड स्थापना स्क्रिप्ट और रिलीज़ की चेकसम फ़ाइल डाउनलोड करते हैं, स्क्रिप्ट को चेकसम से जाँचते हैं, उसे पढ़ने के लिए दिखाते हैं और चलाते हैं। केवल तभी आगे बढ़ें जब जाँच OK बताए। स्क्रिप्ट अपने द्वारा डाउनलोड किए गए प्रोग्राम को इसी तरह सत्यापित करती है और कुछ भी स्थापित करने से पहले पुष्टि माँगती है। कंप्यूटर पर संस्करण 0.3.9 या बाद का, आरंभ किया हुआ और चालू anet नोड आवश्यक है।",
+    "ANet One के बिना Linux के लिए। संस्करण 0.3.9 या बाद का, आरंभ किया हुआ और चालू anet नोड आवश्यक है। केवल तभी आगे बढ़ें जब जाँच OK बताए।",
+  "anetLink.computers.addDialog.install.hint":
+    "रिलीज़ स्क्रिप्ट को चेकसम से सत्यापित करता है और चलाने से पहले दिखाता है; स्क्रिप्ट स्थापना से पहले पुष्टि माँगती है।",
   "anetLink.computers.addDialog.install.setup":
     "फिर नोड पर ANet Inbox घोषित करें और लॉगिन पर उसे प्रारंभ करें:",
   "anetLink.computers.addDialog.install.withANetOne":
     "ANet One वाले कंप्यूटर पर ANet Inbox, ANet पृष्ठ के घटक अनुभाग से स्थापित होता है।",
   "anetLink.computers.addDialog.pair.title": "2. दूसरे कंप्यूटर पर पेयरिंग टेक्स्ट दिखाएँ",
   "anetLink.computers.addDialog.pair.text":
-    "यह कमांड तीन मिनट के लिए पेयरिंग विंडो खोलता है और पेयरिंग टेक्स्ट प्रिंट करता है। --minutes 10 के साथ विंडो दस मिनट तक खुली रहती है।",
+    "तीन मिनट के लिए पेयरिंग विंडो खोलता है और पेयरिंग टेक्स्ट प्रिंट करता है; --minutes 10 के साथ विंडो दस मिनट खुली रहती है।",
   "anetLink.computers.addDialog.paste.title": "3. पेयरिंग टेक्स्ट चिपकाएँ",
   "anetLink.computers.addDialog.paste.label": "पेयरिंग टेक्स्ट",
   "anetLink.computers.addDialog.problem.format": "यह ANet Inbox का पेयरिंग टेक्स्ट नहीं है।",
@@ -94,7 +95,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "जुड़ रहा है",
   "anetLink.computers.joined": "यह कंप्यूटर {name} से जुड़ गया।",
   "anetLink.computers.addDialog.peer.text":
-    "कोई अन्य व्यक्ति सहयोगी अनुमति के माध्यम से इस कंप्यूटर को अपने कंप्यूटर पर चुने गए थ्रेड के एजेंटों के साथ काम करने दे सकता है। उस व्यक्ति को इस कंप्यूटर का AID दें। अनुमति बन जाने के बाद उसके कंप्यूटर का AID और उसके लिए एक नाम दर्ज करें।",
+    "दूसरे व्यक्ति की सहयोगी अनुमति आवश्यक है। इस कंप्यूटर का AID साझा करें; अनुमति लागू होने पर उसके कंप्यूटर का AID और एक नाम दर्ज करें।",
   "anetLink.computers.addDialog.peer.aid": "दूसरे कंप्यूटर का AID",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID में 59 अक्षर होते हैं और यह bafy से शुरू होता है।",
   "anetLink.computers.addDialog.peer.aidOwn": "यह इसी कंप्यूटर का AID है।",
@@ -103,12 +104,12 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "नाम",
   "anetLink.computers.addDialog.peer.nameInvalid": "नाम 1 से 32 बाइट का होता है।",
   "anetLink.computers.addDialog.peer.limits":
-    "किसी अन्य व्यक्ति के कंप्यूटर के अनुरोधों को यहाँ केवल कम जोखिम पर और केवल एक बार अनुमति दी जा सकती है। यह कंप्यूटर क्या देख और कर सकता है, यह उस व्यक्ति का ANet Inbox तय करता है।",
+    "उस कंप्यूटर के अनुरोधों को केवल कम जोखिम पर और एक बार ही अनुमति दी जा सकती है; पहुँच उसके स्वामी का ANet Inbox तय करता है।",
   "anetLink.computers.addDialog.peer.add": "कंप्यूटर जोड़ें",
   "anetLink.computers.addDialog.peer.added": "{name} जोड़ा गया।",
 
   "anetLink.approvals.peerLowRiskOnly":
-    "यह अनुरोध किसी अन्य व्यक्ति के कंप्यूटर से आया है। उससे केवल कम जोखिम वाले अनुरोधों की अनुमति दी जा सकती है, और केवल एक बार।",
+    "किसी अन्य व्यक्ति के कंप्यूटर से: केवल कम जोखिम वाले अनुरोधों को, एक बार, अनुमति दी जा सकती है।",
   "anetLink.remoteTasks.filter.label": "कंप्यूटर",
   "anetLink.remoteTasks.filter.all": "सभी कंप्यूटर",
   "anetLink.remoteTasks.filter.this": "यह कंप्यूटर",
@@ -117,10 +118,10 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "नया कार्य",
   "anetLink.remoteTasks.newTask.title": "दूसरे कंप्यूटर पर नया कार्य",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox कार्य को चुने गए कंप्यूटर तक पहुँचाता है, जहाँ उस थ्रेड के एजेंट उसे लेते हैं। उस कंप्यूटर के रिपोर्ट करने पर कार्य इस सूची में दिखाई देता है।",
+    "ANet Inbox कार्य को चुने गए कंप्यूटर तक पहुँचाता है; उस कंप्यूटर के रिपोर्ट करने पर कार्य इस सूची में दिखाई देता है।",
   "anetLink.remoteTasks.newTask.computer": "कंप्यूटर",
   "anetLink.remoteTasks.newTask.peerNote":
-    "किसी अन्य व्यक्ति का कंप्यूटर नए कार्य केवल उन थ्रेड में स्वीकार करता है जिनमें उसके स्वामी ने इस कंप्यूटर को कार्य भेजने की अनुमति दी है।",
+    "केवल उन थ्रेड में स्वीकार किया जाता है जिनमें स्वामी ने इस कंप्यूटर को कार्य भेजने की अनुमति दी है।",
   "anetLink.remoteTasks.newTask.thread": "थ्रेड",
   "anetLink.remoteTasks.newTask.threadHint": "उस कंप्यूटर का डिफ़ॉल्ट थ्रेड उपयोग करने के लिए खाली छोड़ें।",
   "anetLink.remoteTasks.newTask.threadInvalid": "थ्रेड नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
@@ -165,16 +166,16 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.section.collaborators": "सहयोगी",
   "anetLink.collaborators.title": "सहयोगी",
   "anetLink.collaborators.description":
-    "सहयोगी अनुमति किसी अन्य व्यक्ति के कंप्यूटर को इस कंप्यूटर पर निर्दिष्ट थ्रेड के एजेंटों के साथ काम करने देती है: उनके कार्य देखना, उनके कम जोखिम वाले अनुरोधों का एक बार उत्तर देना, उनके कार्यों को संदेश भेजना या उन्हें नए कार्य देना। अनुमति अधिकतम 30 दिनों के बाद समाप्त हो जाती है और कभी भी वापस ली जा सकती है।",
+    "किसी अन्य व्यक्ति के कंप्यूटर को निर्दिष्ट थ्रेड के एजेंटों तक अधिकतम 30 दिनों की पहुँच देती है; कभी भी वापस ली जा सकती है।",
   "anetLink.collaborators.unsupported":
     "सहयोगियों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण इन्हें उपलब्ध नहीं कराता।",
   "anetLink.collaborators.offline": "ANet Inbox उपलब्ध नहीं है। सहयोगियों को पढ़ा नहीं जा सकता।",
   "anetLink.collaborators.loading": "सहयोगी लोड हो रहे हैं",
   "anetLink.collaborators.readOnly":
-    "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं। सूची संदर्भ के लिए दिखाई गई है।",
+    "केवल पढ़ने के लिए। अनुमतियाँ स्वयं उसी कंप्यूटर पर दी और वापस ली जाती हैं।",
   "anetLink.collaborators.theirSide.title": "सहयोगी के कंप्यूटर पर",
   "anetLink.collaborators.theirSide.text":
-    "सहयोगी इस कंप्यूटर को किसी अन्य व्यक्ति के कंप्यूटर के रूप में जोड़ता है: ANet One में ANet > कंप्यूटर > कंप्यूटर जोड़ें में इस कंप्यूटर के AID के साथ, या केवल ANet Inbox होने पर यह कमांड चलाकर।",
+    "ANet One में: ANet > कंप्यूटर > कंप्यूटर जोड़ें, इस कंप्यूटर के AID के साथ। केवल ANet Inbox होने पर: यह कमांड चलाएँ।",
   "anetLink.collaborators.add": "सहयोगी जोड़ें",
   "anetLink.collaborators.showAll": "सभी दिखाएँ",
   "anetLink.collaborators.empty": "कोई सहयोगी अनुमति लागू नहीं है।",
@@ -197,7 +198,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.collaborators.revoke": "वापस लें",
   "anetLink.collaborators.revokeConfirm.title": "{name} की अनुमति वापस लें?",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} अब इन थ्रेड को देख या उन पर कार्य नहीं कर सकेगा। {name} के लिए प्रतीक्षारत वितरण वापस ले लिए जाते हैं, और यदि किसी अन्य अनुमति को आवश्यकता नहीं है तो {name} का कंप्यूटर anet नोड की अनुमति सूची से हट जाता है।",
+    "{name} की इन थ्रेड तक पहुँच समाप्त हो जाती है। प्रतीक्षारत वितरण वापस ले लिए जाते हैं; यदि किसी अन्य अनुमति को आवश्यकता नहीं है तो कंप्यूटर anet नोड की अनुमति सूची से हट जाता है।",
   "anetLink.collaborators.revokeConfirm.keep": "रखें",
   "anetLink.collaborators.revokeConfirm.action": "अनुमति वापस लें",
   "anetLink.collaborators.revoked": "{name} की अनुमति वापस ले ली गई है।",
@@ -205,12 +206,12 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "कार्रवाई पूरी नहीं हो सकी। फिर से प्रयास करें।",
   "anetLink.collaborators.form.title": "सहयोगी जोड़ें",
   "anetLink.collaborators.form.description":
-    "अनुमति केवल निर्दिष्ट थ्रेड पर लागू होती है। अनुमति लागू रहने तक सहयोगी का कंप्यूटर इस कंप्यूटर के anet नोड की अनुमति सूची में रहता है।",
+    "केवल निर्दिष्ट थ्रेड पर लागू; अनुमति लागू रहने तक सहयोगी का कंप्यूटर इस anet नोड की अनुमति सूची में रहता है।",
   "anetLink.collaborators.form.aid": "सहयोगी के कंप्यूटर का AID",
   "anetLink.collaborators.form.label": "सहयोगी का नाम",
   "anetLink.collaborators.form.threads": "थ्रेड",
   "anetLink.collaborators.form.threadsHint":
-    "अल्पविराम या रिक्त स्थान से अलग 1 से 16 थ्रेड नाम, जैसे claude:anet-card। प्रत्येक नाम में 1 से 32 वर्ण होते हैं: अक्षर, अंक और . _ : -",
+    "अल्पविराम या रिक्त स्थान से अलग 1 से 16 नाम; प्रत्येक में 1 से 32 वर्ण: अक्षर, अंक और . _ : -",
   "anetLink.collaborators.form.may": "अनुमतियाँ",
   "anetLink.collaborators.form.days": "अवधि",
   "anetLink.collaborators.form.duration.1": "1 दिन",
@@ -218,7 +219,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 दिन",
   "anetLink.collaborators.form.duration.30": "30 दिन",
   "anetLink.collaborators.form.limits":
-    "सहयोगी केवल कम जोखिम वाले अनुरोधों की अनुमति दे सकता है, और केवल एक बार। अधिक जोखिम वाले अनुरोधों का निर्णय स्वामी ही करता है।",
+    "सहयोगी केवल कम जोखिम वाले अनुरोधों की, एक बार, अनुमति दे सकता है; अधिक जोखिम वाले अनुरोधों का निर्णय स्वामी करता है।",
   "anetLink.collaborators.form.create": "अनुमति बनाएँ",
   "anetLink.collaborators.form.creating": "बनाई जा रही है",
   "anetLink.collaborators.problem.aid": "AID में 59 वर्ण होते हैं और यह bafy से शुरू होता है।",

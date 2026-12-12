@@ -4,13 +4,13 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
 
   "anetLink.computers.title": "其他电脑",
   "anetLink.computers.description":
-    "这台电脑已加入其 ANet Inbox 的电脑。它们的 Agent 的任务显示在「任务」中，请求显示在「待审批请求」中；每台电脑的 ANet Inbox 自行决定其请求。",
+    "本机已加入其 ANet Inbox 的电脑。其任务与请求显示在「任务」与「待审批请求」中。",
   "anetLink.computers.loading": "正在加载其他电脑",
   "anetLink.computers.offline": "ANet Inbox 不可用，无法读取其他电脑。",
   "anetLink.computers.unsupported":
     "其他电脑需要 ANet Inbox 0.3.0 或更高版本。当前安装的版本不提供此功能。",
   "anetLink.computers.empty": "这台电脑尚未加入其他电脑。",
-  "anetLink.computers.readOnly": "电脑只能在电脑本机上添加、检查和移除。此列表仅供查看。",
+  "anetLink.computers.readOnly": "只读。须在电脑本机上管理。",
   "anetLink.computers.add": "添加电脑",
   "anetLink.computers.kind.own": "我的电脑",
   "anetLink.computers.kind.peer": "他人的电脑",
@@ -34,7 +34,7 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.remove": "移除",
   "anetLink.computers.removeConfirm.title": "移除 {name}？",
   "anetLink.computers.removeConfirm.description":
-    "这台电脑将离开 {name} 的设备组。这台电脑保存的 {name} 的任务与会话副本将被删除，尚未送达的回答与消息将被撤回。在 {name} 上移除之前，{name} 仍将这台电脑保留在其设备组中。",
+    "本机保存的 {name} 任务与会话副本将被删除，未送达的回答与消息将被撤回。在 {name} 上移除之前，{name} 仍将本机保留在其设备组中。",
   "anetLink.computers.removeConfirm.keep": "保留",
   "anetLink.computers.removeConfirm.action": "移除电脑",
   "anetLink.computers.removed": "已移除 {name}。",
@@ -64,13 +64,15 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.addDialog.peer": "他人的电脑",
   "anetLink.computers.addDialog.install.title": "1. 在另一台电脑上安装 ANet Inbox",
   "anetLink.computers.addDialog.install.text":
-    "在没有 ANet One 的 Linux 电脑上，以下命令下载安装脚本和该版本的校验和文件，按校验和检查脚本，显示脚本以供阅读，然后运行它。只有在检查结果为 OK 时才继续。脚本以同样的方式校验其下载的程序，并在安装前询问确认。该电脑需要已初始化并正在运行的 anet 节点，版本 0.3.9 或更高。",
+    "适用于未安装 ANet One 的 Linux 电脑，需已初始化并运行的 anet 节点 0.3.9 或更高版本。校验结果为 OK 时方可继续。",
+  "anetLink.computers.addDialog.install.hint":
+    "命令按校验和验证发布脚本，显示其内容后再运行；脚本在安装前请求确认。",
   "anetLink.computers.addDialog.install.setup": "然后在节点上声明 ANet Inbox，并设为登录时启动：",
   "anetLink.computers.addDialog.install.withANetOne":
     "在装有 ANet One 的电脑上，ANet Inbox 通过 ANet 页的「组件」分区安装。",
   "anetLink.computers.addDialog.pair.title": "2. 在另一台电脑上显示配对文字",
   "anetLink.computers.addDialog.pair.text":
-    "该命令打开一个三分钟的配对窗口并输出配对文字。加上 --minutes 10 时窗口保持十分钟。",
+    "打开三分钟的配对窗口并输出配对文字；加上 --minutes 10 时保持十分钟。",
   "anetLink.computers.addDialog.paste.title": "3. 粘贴配对文字",
   "anetLink.computers.addDialog.paste.label": "配对文字",
   "anetLink.computers.addDialog.problem.format": "这不是 ANet Inbox 的配对文字。",
@@ -89,7 +91,7 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.addDialog.joining": "正在加入",
   "anetLink.computers.joined": "这台电脑已加入 {name}。",
   "anetLink.computers.addDialog.peer.text":
-    "他人可以通过协作授权，让这台电脑与其电脑上指定会话线程的 Agent 协作。请将这台电脑的 AID 告知对方。对方完成授权后，在此输入对方电脑的 AID 与名称。",
+    "需对方创建协作授权。请将本机 AID 提供给对方，授权生效后填写对方电脑的 AID 与名称。",
   "anetLink.computers.addDialog.peer.aid": "另一台电脑的 AID",
   "anetLink.computers.addDialog.peer.aidInvalid": "AID 由 59 个字符组成，以 bafy 开头。",
   "anetLink.computers.addDialog.peer.aidOwn": "这是这台电脑自己的 AID。",
@@ -97,12 +99,11 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "名称",
   "anetLink.computers.addDialog.peer.nameInvalid": "名称为 1 至 32 字节。",
   "anetLink.computers.addDialog.peer.limits":
-    "他人电脑的请求在此只能以低风险、仅一次的方式允许。对方的 ANet Inbox 决定这台电脑可以看到和执行的内容。",
+    "该电脑的请求仅可一次性允许低风险项；访问范围由对方的 ANet Inbox 决定。",
   "anetLink.computers.addDialog.peer.add": "添加电脑",
   "anetLink.computers.addDialog.peer.added": "已添加 {name}。",
 
-  "anetLink.approvals.peerLowRiskOnly":
-    "此请求来自他人的电脑。只能允许其中的低风险请求，且仅限一次。",
+  "anetLink.approvals.peerLowRiskOnly": "来自他人的电脑：仅可一次性允许低风险请求。",
   "anetLink.remoteTasks.filter.label": "电脑",
   "anetLink.remoteTasks.filter.all": "全部电脑",
   "anetLink.remoteTasks.filter.this": "本机",
@@ -111,10 +112,9 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "新任务",
   "anetLink.remoteTasks.newTask.title": "在另一台电脑上新建任务",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox 将任务送达所选电脑，由该电脑上负责此线程的 Agent 接手。该电脑报告后，任务即出现在此列表中。",
+    "ANet Inbox 将任务送达所选电脑；该电脑报告后，任务显示在此列表中。",
   "anetLink.remoteTasks.newTask.computer": "电脑",
-  "anetLink.remoteTasks.newTask.peerNote":
-    "他人的电脑只在其所有者允许本机提交任务的线程中接受新任务。",
+  "anetLink.remoteTasks.newTask.peerNote": "仅在对方允许本机提交任务的线程中接受。",
   "anetLink.remoteTasks.newTask.thread": "线程",
   "anetLink.remoteTasks.newTask.threadHint": "留空则使用该电脑的缺省线程。",
   "anetLink.remoteTasks.newTask.threadInvalid": "线程名为 1 至 32 个字符：字母、数字及 . _ : -",
@@ -157,15 +157,15 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.section.collaborators": "协作者",
   "anetLink.collaborators.title": "协作者",
   "anetLink.collaborators.description":
-    "协作授权允许他人的电脑与本机指定线程的 Agent 协作：查看其任务、对其低风险请求作一次性回答、向其任务发送消息或提交新任务。授权至多 30 天后结束，并可随时撤销。",
+    "允许他人的电脑访问本机指定线程的 Agent，最长 30 天，可随时撤销。",
   "anetLink.collaborators.unsupported":
     "协作者需要 ANet Inbox 0.3.0 或更高版本。已安装的版本不提供此功能。",
   "anetLink.collaborators.offline": "ANet Inbox 不可用，无法读取协作者。",
   "anetLink.collaborators.loading": "正在加载协作者",
-  "anetLink.collaborators.readOnly": "授权须在电脑本机上创建和撤销。此处列表仅供查看。",
+  "anetLink.collaborators.readOnly": "只读。授权须在电脑本机上创建和撤销。",
   "anetLink.collaborators.theirSide.title": "在协作者的电脑上",
   "anetLink.collaborators.theirSide.text":
-    "协作者将本机添加为他人的电脑：在 ANet One 中依次进入 ANet > 电脑 > 添加电脑，填写本机的 AID；或在仅有 ANet Inbox 时运行以下命令。",
+    "ANet One：ANet > 电脑 > 添加电脑，填写本机 AID。仅有 ANet Inbox 时：运行以下命令。",
   "anetLink.collaborators.add": "添加协作者",
   "anetLink.collaborators.showAll": "显示全部",
   "anetLink.collaborators.empty": "当前没有有效的协作授权。",
@@ -187,7 +187,7 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.collaborators.revoke": "撤销",
   "anetLink.collaborators.revokeConfirm.title": "撤销 {name} 的授权？",
   "anetLink.collaborators.revokeConfirm.description":
-    "{name} 将不能再查看或操作这些线程。仍在等待发往 {name} 的投递将被撤回；若没有其他授权需要，{name} 的电脑将移出 anet 节点的允许列表。",
+    "{name} 将失去对这些线程的访问权。待投递内容将被撤回；若无其他授权需要，其电脑将移出 anet 节点的允许列表。",
   "anetLink.collaborators.revokeConfirm.keep": "保留",
   "anetLink.collaborators.revokeConfirm.action": "撤销授权",
   "anetLink.collaborators.revoked": "已撤销 {name} 的授权。",
@@ -195,12 +195,12 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.collaborators.actionFailed": "操作未能完成，请重试。",
   "anetLink.collaborators.form.title": "添加协作者",
   "anetLink.collaborators.form.description":
-    "授权仅适用于指定的线程。授权有效期间，协作者的电脑在本机 anet 节点的允许列表中。",
+    "仅适用于指定线程；授权有效期间，协作者的电脑位于本机 anet 节点的允许列表中。",
   "anetLink.collaborators.form.aid": "协作者电脑的 AID",
   "anetLink.collaborators.form.label": "协作者名称",
   "anetLink.collaborators.form.threads": "线程",
   "anetLink.collaborators.form.threadsHint":
-    "1 至 16 个线程名，以逗号或空格分隔，例如 claude:anet-card。每个线程名为 1 至 32 个字符：字母、数字及 . _ : -",
+    "1 至 16 个线程名，以逗号或空格分隔；每个 1 至 32 个字符：字母、数字及 . _ : -",
   "anetLink.collaborators.form.may": "权限",
   "anetLink.collaborators.form.days": "期限",
   "anetLink.collaborators.form.duration.1": "1 天",
@@ -208,7 +208,7 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.collaborators.form.duration.14": "14 天",
   "anetLink.collaborators.form.duration.30": "30 天",
   "anetLink.collaborators.form.limits":
-    "协作者只能允许低风险请求，且仅限一次。更高风险的请求仍由所有者决定。",
+    "协作者仅可一次性允许低风险请求；更高风险的请求仍由所有者决定。",
   "anetLink.collaborators.form.create": "创建授权",
   "anetLink.collaborators.form.creating": "正在创建",
   "anetLink.collaborators.problem.aid": "AID 为 59 个字符，以 bafy 开头。",

@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
 
   "anetLink.tasks.title": "Tarefas",
   "anetLink.tasks.description":
-    "Tarefas de todos os agentes deste computador, conforme informadas pelo ANet Inbox. Ao abrir uma tarefa, é possível ver sua conversa e responder às suas solicitações.",
+    "Tarefas dos agentes deste computador, conforme o ANet Inbox. Ao abrir uma tarefa, são exibidas sua conversa e suas solicitações.",
   "anetLink.tasks.loading": "Carregando tarefas",
   "anetLink.tasks.empty": "Não há tarefas no momento.",
   "anetLink.tasks.unsupported":
@@ -88,9 +88,9 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.tasks.action.failed": "Não foi possível concluir a ação. Tente novamente.",
   "anetLink.tasks.action.refused": "O ANet Inbox não aceitou a ação ({reason}).",
 
-  "anetLink.routing.title": "Roteamento",
+  "anetLink.routing.title": "Política de roteamento",
   "anetLink.routing.description":
-    "Estas configurações determinam quais dispositivos recebem quais mensagens dos agentes, e quando. Elas ficam armazenadas no ANet Inbox e se aplicam igualmente a todos os agentes.",
+    "Determina quais dispositivos recebem quais mensagens dos agentes, e quando. Fica armazenada no ANet Inbox e se aplica a todos os agentes.",
   "anetLink.routing.loading": "Carregando a política de roteamento",
   "anetLink.routing.unsupported":
     "As configurações de roteamento exigem o ANet Inbox 0.2.0 ou posterior. A versão instalada roteia com regras fixas.",
@@ -98,8 +98,7 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
     "O ANet Inbox não está disponível. Não é possível ler a política de roteamento.",
   "anetLink.routing.failed": "Não foi possível ler a política de roteamento.",
   "anetLink.routing.retry": "Ler novamente",
-  "anetLink.routing.readOnly":
-    "A política de roteamento é exibida para referência. Ela pode ser alterada no próprio computador.",
+  "anetLink.routing.readOnly": "Somente leitura. As alterações são feitas no próprio computador.",
   "anetLink.routing.class.card": "Cartões",
   "anetLink.routing.class.phone": "Telefones",
   "anetLink.routing.class.desktop": "Computadores",
@@ -138,7 +137,7 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.routing.apps.description": "Um aplicativo desativado não envia nada aos dispositivos.",
   "anetLink.routing.quiet.title": "Horário silencioso",
   "anetLink.routing.quiet.description":
-    "Durante o horário silencioso, as mensagens chegam sem alerta, conforme o fuso horário deste computador.",
+    "As mensagens chegam sem alerta, conforme o fuso horário deste computador. Cartões com firmware anterior a 0.6.0 recebem as solicitações “Entregar sem alerta” quando o horário silencioso termina.",
   "anetLink.routing.quiet.from": "De",
   "anetLink.routing.quiet.to": "Até",
   "anetLink.routing.quiet.asks": "Solicitações",
@@ -147,7 +146,7 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "Entregar normalmente",
   "anetLink.routing.rate.title": "Frequência",
   "anetLink.routing.rate.description":
-    "Com que frequência um dispositivo é informado sobre o progresso e quantas mensagens um cartão recebe por hora. As solicitações nunca são retidas.",
+    "Intervalo de progresso por classe de dispositivo e limite de mensagens por cartão e hora. As solicitações nunca são retidas.",
   "anetLink.routing.budget.alerting": "Mensagens com alerta por cartão e por hora",
   "anetLink.routing.budget.silent": "Total de mensagens por cartão e por hora",
   "anetLink.routing.progressEvery": "Segundos entre mensagens de progresso: {device}",
@@ -161,11 +160,15 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.routing.redact": "Mascarar segredos",
   "anetLink.routing.redact.description":
     "Tokens, chaves e senhas são mascarados no conteúdo enviado pelos agentes antes de ser armazenado ou entregue.",
-  "anetLink.routing.visibleAfter": "Segundos antes de exibir uma sessão curta nos dispositivos",
-  "anetLink.routing.longTask":
-    "Segundos de duração a partir dos quais uma tarefa concluída gera um alerta no cartão",
-  "anetLink.routing.awayAfter":
-    "Segundos sem atividade após os quais o proprietário é considerado ausente",
+  "anetLink.routing.visibleAfter": "Atraso de exibição de sessões (s)",
+  "anetLink.routing.visibleAfter.description":
+    "Uma sessão aparece nos dispositivos somente após ser executada por este número de segundos.",
+  "anetLink.routing.longTask": "Limite de tarefa longa (s)",
+  "anetLink.routing.longTask.description":
+    "Uma tarefa concluída gera um alerta no cartão se tiver sido executada por mais que este número de segundos.",
+  "anetLink.routing.awayAfter": "Limite de ausência (s)",
+  "anetLink.routing.awayAfter.description":
+    "Segundos sem atividade após os quais o proprietário é considerado ausente.",
   "anetLink.routing.retention.title": "Retenção",
   "anetLink.routing.retention.description":
     "Por quanto tempo o ANet Inbox mantém os dados neste computador. O valor 0 os mantém até que sejam removidos.",
@@ -188,10 +191,10 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "Rotear as sessões deste computador pelo ANet Inbox",
   "anetLink.taskRouting.settingDescription":
-    "Sessões que duram um minuto ou mais aparecem nos dispositivos pareados com seus marcos e resultado. Neles é possível responder a perguntas e aprovações de plano, e as mensagens de um dispositivo chegam à sessão.",
+    "Sessões de um minuto ou mais aparecem nos dispositivos pareados, nos quais é possível responder a perguntas, aprovar planos e enviar mensagens.",
   "anetLink.notifications.setting": "Notificar sobre solicitações de outros agentes",
   "anetLink.notifications.settingDescription":
-    "Enquanto nenhuma janela do ANet One estiver em primeiro plano, uma notificação do sistema indica o agente e um breve resumo de cada nova solicitação ou tarefa com falha.",
+    "Notificação do sistema para cada nova solicitação ou tarefa com falha enquanto nenhuma janela do ANet One estiver em primeiro plano.",
 
   "anetLink.notification.agentUnknown": "Um agente",
   "anetLink.notification.decision.title": "{agent} está aguardando uma decisão",

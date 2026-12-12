@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
 
   "anetLink.tasks.title": "कार्य",
   "anetLink.tasks.description":
-    "इस कंप्यूटर पर प्रत्येक एजेंट के कार्य, ANet Inbox द्वारा दी गई जानकारी के अनुसार। किसी कार्य की बातचीत देखने और उसके अनुरोधों का उत्तर देने के लिए उसे खोलें।",
+    "इस कंप्यूटर पर एजेंटों के कार्य, ANet Inbox के अनुसार। किसी कार्य को खोलने पर उसकी बातचीत और अनुरोध दिखते हैं।",
   "anetLink.tasks.loading": "कार्य लोड हो रहे हैं",
   "anetLink.tasks.empty": "वर्तमान में कोई कार्य नहीं है।",
   "anetLink.tasks.unsupported":
@@ -88,17 +88,16 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.tasks.action.failed": "कार्रवाई पूरी नहीं की जा सकी। फिर से प्रयास करें।",
   "anetLink.tasks.action.refused": "ANet Inbox ने कार्रवाई स्वीकार नहीं की ({reason})।",
 
-  "anetLink.routing.title": "रूटिंग",
+  "anetLink.routing.title": "रूटिंग नीति",
   "anetLink.routing.description":
-    "ये सेटिंग्स तय करती हैं कि एजेंटों के कौन-से संदेश किन डिवाइस तक और कब पहुँचें। ये ANet Inbox में संग्रहीत होती हैं और सभी एजेंटों पर समान रूप से लागू होती हैं।",
+    "तय करती है कि एजेंटों के कौन-से संदेश किन डिवाइस तक और कब पहुँचें। ANet Inbox में संग्रहीत, सभी एजेंटों पर लागू।",
   "anetLink.routing.loading": "रूटिंग नीति लोड हो रही है",
   "anetLink.routing.unsupported":
     "रूटिंग सेटिंग्स के लिए ANet Inbox 0.2.0 या उसके बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण निश्चित नियमों के अनुसार रूटिंग करता है।",
   "anetLink.routing.offline": "ANet Inbox उपलब्ध नहीं है। रूटिंग नीति पढ़ी नहीं जा सकती।",
   "anetLink.routing.failed": "रूटिंग नीति पढ़ी नहीं जा सकी।",
   "anetLink.routing.retry": "फिर से पढ़ें",
-  "anetLink.routing.readOnly":
-    "रूटिंग नीति केवल संदर्भ के लिए दिखाई गई है। इसे स्वयं कंप्यूटर पर बदला जा सकता है।",
+  "anetLink.routing.readOnly": "केवल पढ़ने के लिए। बदलाव स्वयं कंप्यूटर पर किए जाते हैं।",
   "anetLink.routing.class.card": "कार्ड",
   "anetLink.routing.class.phone": "फ़ोन",
   "anetLink.routing.class.desktop": "कंप्यूटर",
@@ -134,7 +133,7 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.routing.apps.description": "बंद किया गया एप्लिकेशन डिवाइस पर कुछ भी नहीं भेजता।",
   "anetLink.routing.quiet.title": "शांत समय",
   "anetLink.routing.quiet.description":
-    "शांत समय के दौरान संदेश बिना अलर्ट के आते हैं; यह समय इस कंप्यूटर के समय क्षेत्र के अनुसार माना जाता है।",
+    "संदेश बिना अलर्ट के आते हैं (इस कंप्यूटर के समय क्षेत्र के अनुसार)। 0.6.0 से पहले के फ़र्मवेयर वाले कार्ड “बिना अलर्ट के पहुँचाएँ” अनुरोध शांत समय समाप्त होने पर प्राप्त करते हैं।",
   "anetLink.routing.quiet.from": "आरंभ",
   "anetLink.routing.quiet.to": "समाप्ति",
   "anetLink.routing.quiet.asks": "अनुरोध",
@@ -143,7 +142,7 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "सामान्य रूप से पहुँचाएँ",
   "anetLink.routing.rate.title": "दर",
   "anetLink.routing.rate.description":
-    "किसी डिवाइस को प्रगति की सूचना कितनी बार दी जाती है, और एक कार्ड को प्रति घंटे कितने संदेश मिलते हैं। अनुरोध कभी रोके नहीं जाते।",
+    "प्रत्येक डिवाइस वर्ग के लिए प्रगति अंतराल और प्रति कार्ड प्रति घंटे संदेश सीमा। अनुरोध कभी रोके नहीं जाते।",
   "anetLink.routing.budget.alerting": "प्रति कार्ड प्रति घंटे अलर्ट वाले संदेश",
   "anetLink.routing.budget.silent": "प्रति कार्ड प्रति घंटे कुल संदेश",
   "anetLink.routing.progressEvery": "प्रगति संदेशों के बीच का अंतराल (सेकंड): {device}",
@@ -157,9 +156,13 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.routing.redact": "गोपनीय जानकारी छिपाएँ",
   "anetLink.routing.redact.description":
     "एजेंटों द्वारा भेजी गई सामग्री में टोकन, कुंजियाँ और पासवर्ड संग्रहीत या वितरित किए जाने से पहले छिपा दिए जाते हैं।",
-  "anetLink.routing.visibleAfter": "डिवाइस पर छोटा सेशन दिखाए जाने से पहले का समय (सेकंड)",
-  "anetLink.routing.longTask": "वह अवधि (सेकंड) जिसके बाद पूर्ण हुआ कार्य कार्ड पर अलर्ट देता है",
-  "anetLink.routing.awayAfter": "बिना इनपुट की वह अवधि (सेकंड) जिसके बाद स्वामी को दूर माना जाता है",
+  "anetLink.routing.visibleAfter": "सेशन दिखाने में विलंब (सेकंड)",
+  "anetLink.routing.visibleAfter.description":
+    "कोई सेशन इतने सेकंड चलने के बाद ही डिवाइस पर दिखाई देता है।",
+  "anetLink.routing.longTask": "लंबे कार्य की सीमा (सेकंड)",
+  "anetLink.routing.longTask.description": "इतने सेकंड से अधिक चला कार्य पूरा होने पर कार्ड पर अलर्ट देता है।",
+  "anetLink.routing.awayAfter": "दूर मानने की सीमा (सेकंड)",
+  "anetLink.routing.awayAfter.description": "बिना इनपुट के इतने सेकंड बाद स्वामी को दूर माना जाता है।",
   "anetLink.routing.retention.title": "संग्रहण अवधि",
   "anetLink.routing.retention.description":
     "ANet Inbox इस कंप्यूटर पर डेटा कितने समय तक रखता है। शून्य होने पर डेटा हटाए जाने तक रखा जाता है।",
@@ -181,10 +184,10 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "इस कंप्यूटर के सेशन ANet Inbox के माध्यम से रूट करें",
   "anetLink.taskRouting.settingDescription":
-    "एक मिनट या उससे अधिक चलने वाले सेशन अपने मुख्य चरणों और परिणाम के साथ पेयर किए गए डिवाइस पर दिखाई देते हैं। वहाँ प्रश्नों और प्लान स्वीकृतियों का उत्तर दिया जा सकता है, और किसी डिवाइस से भेजे गए संदेश सेशन तक पहुँचते हैं।",
+    "एक मिनट या उससे अधिक चलने वाले सेशन पेयर किए गए डिवाइस पर दिखते हैं, जहाँ प्रश्नों का उत्तर देना, प्लान स्वीकृत करना और संदेश भेजना संभव है।",
   "anetLink.notifications.setting": "अन्य एजेंटों के अनुरोधों की सूचना दें",
   "anetLink.notifications.settingDescription":
-    "जब कोई ANet One विंडो सामने न हो, तब प्रत्येक नए अनुरोध या विफल कार्य के लिए एक सिस्टम सूचना एजेंट का नाम और संक्षिप्त सारांश दिखाती है।",
+    "जब कोई ANet One विंडो सामने न हो, तब प्रत्येक नए अनुरोध या विफल कार्य के लिए सिस्टम सूचना दिखाई जाती है।",
 
   "anetLink.notification.agentUnknown": "एक एजेंट",
   "anetLink.notification.decision.title": "{agent} को निर्णय की प्रतीक्षा है",

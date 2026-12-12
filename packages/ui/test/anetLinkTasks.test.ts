@@ -1,3 +1,5 @@
+import { createElement, Fragment, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type {
   ANetInboxAsk,
@@ -28,6 +30,19 @@ import {
   taskStatusOf,
   taskTimelineOf,
 } from "@/anet-link/domain/tasks.js";
+import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
+import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
+import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
+import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
+import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
+import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
+import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
+import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
+import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
+import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
+import { Group, NumberField, SwitchRow } from "@/anet-link/ui/ANetRoutingFields.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
+import { TooltipProvider } from "@/components/ui/tooltip.js";
 
 /* The ANet page's tasks, contract 1.1 answer forms and Routing tab (specs/anet-inbox-link.md).
    The answer rules follow the Inbox's answer vectors (contract/vectors/answer.json), so that the
@@ -445,5 +460,98 @@ describe("routing", () => {
       { field: "retention" },
       { field: "agents", index: 0 },
     ]);
+  });
+});
+
+describe("explanations", () => {
+  // The app root provides the tooltip context (Root.tsx); the test does the same.
+  const render = (element: ReactElement) =>
+    renderToStaticMarkup(
+      createElement(ANetOneIntlProvider, {
+        initialLocale: "en-US",
+        children: createElement(TooltipProvider, { children: element }),
+      }),
+    );
+  const hints = (html: string) => html.match(/data-slot="info-hint"/g)?.length ?? 0;
+
+  it("shows a routing group's and its rows' explanations from (i) hints, not as text", () => {
+    const html = render(
+      createElement(Group, {
+        title: "Quiet hours",
+        description: "Group explanation.",
+        children: createElement(
+          Fragment,
+          null,
+          createElement(SwitchRow, {
+            label: "Cards",
+            description: "Switch explanation.",
+            checked: false,
+            disabled: false,
+            onChange: () => {},
+          }),
+          createElement(NumberField, {
+            label: "Away threshold (s)",
+            description: "Number explanation.",
+            value: 120,
+            min: 0,
+            max: 86_400,
+            disabled: false,
+            onChange: () => {},
+          }),
+        ),
+      }),
+    );
+    expect(html).not.toContain('data-slot="card-description"');
+    expect(hints(html)).toBe(3);
+    // The (i) stays outside every <label>, so pointing at it never toggles the control.
+    for (const label of html.match(/<label[\s\S]*?<\/label>/g) ?? []) {
+      expect(label).not.toContain("info-hint");
+    }
+  });
+
+  it("adds no (i) to a row without an explanation", () => {
+    const html = render(
+      createElement(SwitchRow, {
+        label: "Cards",
+        checked: true,
+        disabled: false,
+        onChange: () => {},
+      }),
+    );
+    expect(hints(html)).toBe(0);
+  });
+});
+
+describe("copy", () => {
+  const locales: Record<string, Record<string, string>> = {
+    "zh-CN": anetLinkTasksMessagesZhCN,
+    "ja-JP": anetLinkTasksMessagesJaJP,
+    "ko-KR": anetLinkTasksMessagesKoKR,
+    "es-ES": anetLinkTasksMessagesEsES,
+    "pt-BR": anetLinkTasksMessagesPtBR,
+    "ru-RU": anetLinkTasksMessagesRuRU,
+    "tr-TR": anetLinkTasksMessagesTrTR,
+    "id-ID": anetLinkTasksMessagesIdID,
+    "hi-IN": anetLinkTasksMessagesHiIN,
+  };
+
+  it("has every English key in every language, with the same placeholders", () => {
+    const keys = Object.keys(anetLinkTasksMessagesEnUS).sort();
+    const placeholders = (text: string) =>
+      [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]))].sort();
+    for (const [locale, messages] of Object.entries(locales)) {
+      expect(Object.keys(messages).sort(), locale).toEqual(keys);
+      for (const key of keys) {
+        expect(placeholders(messages[key]!), `${locale} ${key}`).toEqual(
+          placeholders(anetLinkTasksMessagesEnUS[key]!),
+        );
+      }
+    }
+  });
+
+  it("is formal: no exclamation marks", () => {
+    for (const messages of [anetLinkTasksMessagesEnUS, ...Object.values(locales)]) {
+      for (const text of Object.values(messages)) expect(text).not.toMatch(/[!！]/);
+    }
   });
 });

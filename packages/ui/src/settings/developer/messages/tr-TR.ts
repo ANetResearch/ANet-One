@@ -6,19 +6,19 @@ export const developerMessagesTrTR: Record<string, string> = {
   "settings.developer.mode.heading": "Geliştirici modu",
   "settings.developer.mode.title": "Geliştirici modu",
   "settings.developer.mode.description":
-    "Ayarlar > Geliştirici > İstemler sayfasını gösterir; ANet One'ın bir modele gönderdiği her istem burada görüntülenebilir ve değiştirilebilir. Kaydedilen bir değişiklik bir sonraki istekten itibaren uygulanır.",
+    "Modellere gönderilen tüm istemleri görüntülemek ve düzenlemek için Ayarlar > Geliştirici > İstemler sayfasını gösterir; değişiklikler bir sonraki istekten itibaren uygulanır.",
   "settings.developer.mode.off":
-    "Kapalıyken İstemler sayfası gizlenir. Kaydedilen istem geçersiz kılmaları, varsayılanları geri yüklenene kadar geçerli kalır.",
+    "Kapalıyken İstemler sayfası gizlenir; kaydedilen geçersiz kılmalar, varsayılanları geri yüklenene kadar geçerli kalır.",
   "settings.developer.mode.openPrompts": "İstemleri aç",
   "settings.developer.mode.saveFailed": "Geliştirici modu değiştirilemedi. Yeniden deneyin.",
 
   "settings.developer.enable.title": "Geliştirici modu açılsın mı?",
   "settings.developer.enable.intro":
-    "Geliştirici modu, aracıları yönlendiren istemlerin değiştirilmesine olanak tanır. Devam etmeden önce aşağıdaki etkileri değerlendirin.",
+    "Geliştirici modu, aracıları yönlendiren istemlerin değiştirilmesine olanak tanır ve aşağıdaki etkileri vardır.",
   "settings.developer.enable.risk.safeguards":
-    "Düzenlenen istemler aracıların yaptıklarını değiştirir ve izinlere ilişkin ifadeler ile güvenilmeyen içeriğin işaretlenmesi dahil olmak üzere güvenlik önlemlerini kaldırabilir.",
+    "Düzenlenen istemler aracıların davranışını değiştirir ve izinlere ilişkin ifadeler ile güvenilmeyen içeriğin işaretlenmesi dahil güvenlik önlemlerini kaldırabilir.",
   "settings.developer.enable.risk.files":
-    "İstem geçersiz kılmaları, bu kullanıcı hesabının profilinde düz metin dosyaları olarak saklanır. Bu kullanıcı olarak çalışan herhangi bir program bunları değiştirebilir ve aracılar bunlara uyar.",
+    "Geçersiz kılmalar bu kullanıcının profilindeki düz metin dosyalarıdır; bu kullanıcı olarak çalışan herhangi bir program bunları değiştirebilir ve aracılar bunlara uyar.",
   "settings.developer.enable.risk.providers":
     "İstemler her istekle birlikte yapılandırılmış model sağlayıcılarına gönderilir.",
   "settings.developer.enable.risk.audience":
@@ -42,8 +42,8 @@ export const developerMessagesTrTR: Record<string, string> = {
 
   "settings.developer.prompts.title": "İstemler",
   "settings.developer.prompts.intro":
-    "ANet One'ın bir modele gönderdiği veya bir model bağlamına yazdığı her istem burada listelenir. Kaydedilen bir değişiklik geçersiz kılma dosyası olarak saklanır ve bir sonraki istekten itibaren uygulanır. Geçersiz kılma kümesi değiştiğinde oturumlar kayıtlı sistem istemlerini yeniden oluşturur.",
-  "settings.developer.prompts.directory": "Geçersiz kılma dosyaları {path} konumunda saklanır.",
+    "ANet One'ın modellere gönderdiği veya model bağlamına yazdığı istemler; kaydedilen değişiklikler geçersiz kılma dosyası olur ve bir sonraki istekten itibaren uygulanır.",
+  "settings.developer.prompts.directory": "Geçersiz kılma klasörü: {path}",
   "settings.developer.prompts.search": "İstemlerde ara",
   "settings.developer.prompts.empty": "Aramayla eşleşen istem yok.",
   "settings.developer.prompts.loading": "İstemler yükleniyor.",
@@ -78,14 +78,14 @@ export const developerMessagesTrTR: Record<string, string> = {
   "settings.developer.prompts.placeholders": "Yer tutucular",
   "settings.developer.prompts.placeholdersNone": "Bu istemin yer tutucusu yok.",
   "settings.developer.prompts.placeholdersHint":
-    "Yer tutucu {example} biçiminde yazılır ve istem oluşturulurken değeriyle değiştirilir. Bir geçersiz kılma, istemin tüm yer tutucularını içermeli ve başka yer tutucu içermemelidir.",
+    "{example} biçiminde yazılır ve istem oluşturulurken değeriyle değiştirilir; bir geçersiz kılma, istemin yer tutucularını eksiksiz ve fazlasız içermelidir.",
 
   "settings.developer.prompts.notice.earlier":
-    "Bu geçersiz kılma önceki bir varsayılana göre kaydedildi ve varsayılan o zamandan beri değişti. Geçersiz kılmayı korumadan önce sürümleri karşılaştırın.",
+    "O zamandan beri değişen önceki bir varsayılana göre kaydedildi; bu geçersiz kılmayı korumadan önce sürümleri karşılaştırın.",
   "settings.developer.prompts.notice.unknownBase":
     "Bu geçersiz kılma dosyasında başlık olmadığından dayandığı varsayılan bilinmiyor.",
   "settings.developer.prompts.notice.notApplied":
-    "Yer tutucuları istemle eşleşmediği için bu geçersiz kılma uygulanmıyor. Düzeltilene kadar varsayılan metin kullanılır.",
+    "Uygulanmıyor: yer tutucular istemle eşleşmiyor. Geçersiz kılma düzeltilene kadar varsayılan metin kullanılır.",
 
   "settings.developer.prompts.view.edit": "Düzenle",
   "settings.developer.prompts.view.diff": "Varsayılana göre değişiklikler",
@@ -141,7 +141,7 @@ export const developerMessagesTrTR: Record<string, string> = {
     "İstek işlenemedi. İstemler sayfasını yeniden açın ve tekrar deneyin.",
   "settings.developer.prompts.export.title": "İstem geçersiz kılmalarını dışa aktar",
   "settings.developer.prompts.export.description":
-    "Yalnızca kayıtlı metni varsayılandan farklı olan istemler listelenir. Dosya, seçilen her geçersiz kılmanın metnini içerir ve yazıldığı varsayılanı tanımlar. Başka hiçbir şey yazılmaz.",
+    "Yalnızca varsayılandan farklı olan istemler listelenir. Dosya, seçilen geçersiz kılmaları içerir ve dayandıkları varsayılanları tanımlar; başka hiçbir şey yazılmaz.",
   "settings.developer.prompts.export.notApplied":
     "{count, plural, one {Yer tutucuları istemle eşleşmediği için # geçersiz kılma listelenmiyor.} other {Yer tutucuları istemlerle eşleşmediği için # geçersiz kılma listelenmiyor.}}",
   "settings.developer.prompts.export.action": "Dışa aktar",
@@ -152,7 +152,7 @@ export const developerMessagesTrTR: Record<string, string> = {
   "settings.developer.prompts.export.failed": "İstem geçersiz kılmaları dışa aktarılamadı.",
   "settings.developer.prompts.import.title": "İstem geçersiz kılmalarını içe aktar",
   "settings.developer.prompts.import.description":
-    "Dosyadaki her girdi etkisiyle birlikte listelenir. Seçilen girdiler ilgili istemlerin kayıtlı metninin yerini alır ve bir sonraki istekten itibaren uygulanır. Uygulanamayan girdiler seçilemez.",
+    "Seçilen girdiler ilgili istemlerin kayıtlı metninin yerini alır ve bir sonraki istekten itibaren uygulanır; uygulanamayan girdiler seçilemez.",
   "settings.developer.prompts.import.risk":
     "İçe aktarılan istemler aracılara söylenenleri değiştirir ve güvenlik önlemlerini kaldırabilir. Yalnızca güvenilir bir kaynaktan gelen dosyaları uygulayın.",
   "settings.developer.prompts.import.file": "Dosya: {name}",
@@ -213,9 +213,10 @@ export const developerMessagesTrTR: Record<string, string> = {
   "settings.developer.prompts.import.error.malformed": "{member} üyesi eksik veya geçersiz.",
 
   "settings.developer.prompts.skills.intro":
-    "Paketle gelen beceriler, bir görev gerektirdiğinde aracıların yüklediği talimatlardır. Burada salt okunur olarak gösterilir ve istem geçersiz kılmalarıyla değiştirilmez.",
+    "Bir görev gerektirdiğinde aracıların yüklediği talimatlar; salt okunur gösterilir ve istem geçersiz kılmalarından etkilenmez.",
   "settings.developer.prompts.skills.overrideNote":
-    "{path} konumuna yerleştirilen aynı adlı bir beceri, bir aracı onu adıyla istediğinde paketle gelen beceriden önce bulunur. Paketle gelen beceri, nitelikli adıyla kullanılabilir olmaya devam eder.",
+    "Bu konumdaki aynı adlı bir beceri, adıyla istendiğinde önce bulunur; paketle gelen beceri nitelikli adıyla kullanılabilir olmaya devam eder.",
+  "settings.developer.prompts.skills.overridePath": "Geçersiz kılma konumu",
   "settings.developer.prompts.skills.openFolder": "Klasörde aç",
   "settings.developer.prompts.skills.openFailed": "Klasör açılamadı.",
   "settings.developer.prompts.skills.noWorkspace":

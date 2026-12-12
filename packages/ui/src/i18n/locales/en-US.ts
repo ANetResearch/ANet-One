@@ -9,22 +9,22 @@ const enUS: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
   "anetComponents.title": "Components",
   "anetComponents.description":
-    "Programs carried by ANet One that connect this computer to the ANet network. They are installed for the current user and need no administrator rights.",
+    "Bundled programs that connect this computer to the ANet network; installed per user, without administrator rights.",
   "anetComponents.loading": "Reading the installed components",
   "anetComponents.loadFailed": "The component status cannot be read ({reason}).",
   "anetComponents.retry": "Check again",
   "anetComponents.availability.notIncluded":
-    "This build of ANet One does not include ANet components. Components installed earlier are listed below.",
+    "This build does not include ANet components; components installed earlier are listed below.",
   "anetComponents.availability.unsupported": "ANet components are not available on this system.",
   "anetComponents.availability.invalid":
     "The component list of this build cannot be read ({detail}).",
   "anetComponents.automatic.label": "Install and update ANet components automatically",
   "anetComponents.automatic.description":
-    "The included components are installed in the background when ANet One first starts and after an update that includes newer versions. A component uninstalled here is not installed again automatically.",
+    "Installed at first start and after updates with newer versions. Components uninstalled here are not reinstalled.",
   "anetComponents.about.anet":
-    "The anet daemon gives this computer its identity on the ANet network and carries signed messages between agents and devices.",
+    "Daemon providing this computer's identity on the ANet network and signed messaging between agents and devices.",
   "anetComponents.about.anet-inbox":
-    "ANet Inbox connects the agents on this computer with your devices: notices, requests for decisions and tasks.",
+    "Connects the agents on this computer with paired devices for notices, decision requests and tasks.",
   "anetComponents.state.unsupported": "Not available on this system",
   "anetComponents.state.not-carried": "Not installed; not included in this build",
   "anetComponents.state.not-installed": "Not installed; version {carried} is included",
@@ -47,7 +47,7 @@ const enUS: Record<string, string> = {
   "anetComponents.action.uninstall": "Uninstall",
   "anetComponents.uninstall.title": "Uninstall {name}?",
   "anetComponents.uninstall.anet":
-    "The program is moved to {path}. The node data in ~/.anet is kept, and a running daemon continues until it is stopped. ANet Inbox and the local core use the anet daemon.",
+    "The program moves to {path}. Node data in ~/.anet is kept, and a running daemon continues until stopped. ANet Inbox and the local core depend on it.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox withdraws its capabilities and no longer starts at login. The program is moved to {path}; its data in ~/.anet-inbox is kept.",
   "anetComponents.uninstall.noReinstall": "It is not installed again automatically.",
@@ -178,7 +178,7 @@ const enUS: Record<string, string> = {
   "anetComponents.notice.dismiss": "Close",
   "anetComponents.core.name": "Local core",
   "anetComponents.core.description":
-    "The local services of ANet One: devices, local models, data and the anet node of this computer. They run in the background as part of ANet One, also while no window is open.",
+    "Background service for devices, local models, data and the anet node; runs while no window is open.",
   "anetComponents.core.state.unsupported": "Not available on this system",
   "anetComponents.core.state.not-included": "Not included in this build",
   "anetComponents.core.state.stopped": "Stopped",
@@ -197,16 +197,16 @@ const enUS: Record<string, string> = {
   "anetComponents.core.permission.local-network":
     "Local network access is not allowed. Cards on this network cannot reach this computer.",
   "anetComponents.core.permission.keychain":
-    "The keychain is locked. The stored keys become available after you log in to this Mac.",
+    "The keychain is locked; stored keys become available after login to this Mac.",
   "anetComponents.core.permission.other": "The permission {id} is needed.",
   "anetComponents.core.openSettings": "Open System Settings",
   "anetComponents.core.standaloneNote":
-    "An earlier version of the local services is in the Applications folder ({path}). ANet One uses its included local core and does not start the earlier version.",
+    "An earlier version is present at {path}. ANet One uses its included local core and does not start it.",
   "anetComponents.core.restoredNote":
-    "The earlier version in the Applications folder ({path}) is in use. To return to the local core included in ANet One, choose Use the local core again.",
-  "anetComponents.core.keepRunning": "Keep the local services running when ANet One is closed",
+    "The earlier version at {path} is in use. Choose Use the local core again to switch back.",
+  "anetComponents.core.keepRunning": "Keep running when ANet One is closed",
   "anetComponents.core.keepRunning.description":
-    "Cards and phones can use this computer while ANet One is closed, and the local services start at login. When this is off, the local services stop when ANet One quits and start again with ANet One.",
+    "Starts at login and serves cards and phones while ANet One is closed. When off, it stops and starts with ANet One.",
   "anetComponents.core.lastSetup": "Steps of the last setup",
   "anetComponents.core.backup.until": "The earlier version {version} is kept until {date}.",
   "anetComponents.core.backup.kept": "The earlier version {version} is kept.",
@@ -215,9 +215,9 @@ const enUS: Record<string, string> = {
   "anetComponents.core.restore.consequence":
     "The local core stops, and the earlier version {version} is put back in the Applications folder and opened.",
   "anetComponents.core.restore.secrets":
-    "The file with the stored keys is put back as it was before the move. Cards paired and keys entered since then are not known to the earlier version.",
+    "The stored-keys file reverts to its state before the move; cards paired and keys entered since are unknown to the earlier version.",
   "anetComponents.core.restore.noSecrets":
-    "No copy of the stored keys was kept. Because the keys moved to the keychain, the earlier version needs cards to be paired again and provider keys to be entered again.",
+    "No copy of the stored keys was kept, as they moved to the keychain; the earlier version requires cards to be paired and provider keys entered again.",
   "anetComponents.core.restore.confirm": "Restore",
   "anetComponents.core.result.start": "The local core is started.",
   "anetComponents.core.result.stop": "The local core is stopped.",
@@ -1215,6 +1215,7 @@ const enUS: Record<string, string> = {
   "chat.plan.removeMarker": "Remove Plan from the next submission",
   "common.confirm": "Confirm",
   "common.more": "More",
+  "common.moreInfo": "More information",
   "common.refresh": "Refresh",
   "common.open": "Open",
   "common.save": "Save",
@@ -8185,7 +8186,7 @@ const enUS: Record<string, string> = {
   "anetLink.connection.nodeStopped": "Not running",
   "anetLink.offline.notInstalled.title": "ANet Inbox is not installed",
   "anetLink.offline.notInstalled.description":
-    "ANet Inbox links this computer with your ANet devices and agents. Install it with the following command, which also starts it at login.",
+    "Links this computer with ANet devices and agents. The command below installs ANet Inbox and starts it at login.",
   "anetLink.offline.notInstalled.running":
     "If ANet Inbox is already installed, start it with {command}.",
   "anetLink.offline.copyCommand": "Copy command",
@@ -8249,7 +8250,7 @@ const enUS: Record<string, string> = {
   "anetLink.answer.unknown": "This request no longer exists.",
   "anetLink.answer.needsConfirmation": "This request must be confirmed before it can be allowed.",
   "anetLink.answer.remoteHighRisk":
-    "High-risk requests cannot be allowed through remote control. Allow this request on the computer itself or on a phone or computer paired with ANet Inbox.",
+    "High-risk requests cannot be allowed through remote control. Allow the request on the computer or on a paired device.",
   "anetLink.answer.refused": "ANet Inbox did not accept the answer ({reason}).",
   "anetLink.answer.failed": "The answer could not be sent. Try again.",
   "anetLink.conversations.title": "Conversations",
@@ -8285,7 +8286,7 @@ const enUS: Record<string, string> = {
   "anetLink.compose.tooLong": "The message is longer than {max} characters.",
   "anetLink.permissionBridge.setting": "Offer permission requests to my devices through ANet Inbox",
   "anetLink.permissionBridge.settingDescription":
-    "When an agent asks for permission, the request is also sent to the devices paired with ANet Inbox, and the first answer applies. Devices can allow once or deny. Without ANet Inbox, this setting has no effect.",
+    "Permission requests also go to devices paired with ANet Inbox; the first answer applies. Devices can allow once or deny. Requires ANet Inbox.",
   "anetLink.permissionBridge.saveError": "The setting could not be saved.",
   "anetLink.permissionBridge.allowed":
     "Permission for {tool} was allowed once on {device} through ANet Inbox.",

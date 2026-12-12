@@ -11,14 +11,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
+import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -183,15 +183,16 @@ function ANetGrantDialog({
     >
       <DialogContent
         className="flex max-h-[85vh] flex-col gap-4 sm:max-w-lg"
+        aria-describedby={undefined}
         data-testid="anet-grant-dialog"
       >
-        <DialogHeader>
+        <DialogHeader className="flex-row items-center gap-1.5">
           <DialogTitle>
             {intl.formatMessage({ id: "anetLink.collaborators.form.title" })}
           </DialogTitle>
-          <DialogDescription>
+          <InfoHint>
             {intl.formatMessage({ id: "anetLink.collaborators.form.description" })}
-          </DialogDescription>
+          </InfoHint>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
           <div className="flex flex-col gap-1.5">
@@ -227,23 +228,26 @@ function ANetGrantDialog({
             <FieldProblems messages={label.messages} id={label.describedBy} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${ids}-threads`}>
-              {intl.formatMessage({ id: "anetLink.collaborators.form.threads" })}
-            </Label>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Label htmlFor={`${ids}-threads`}>
+                {intl.formatMessage({ id: "anetLink.collaborators.form.threads" })}
+              </Label>
+              <InfoHint>
+                {intl.formatMessage({ id: "anetLink.collaborators.form.threadsHint" })}
+              </InfoHint>
+            </span>
             <Textarea
               id={`${ids}-threads`}
               value={form.threads}
               rows={2}
               spellCheck={false}
+              placeholder="claude:anet-card"
               className="min-h-14 resize-y font-mono"
               aria-invalid={threads.invalid}
-              aria-describedby={`${ids}-threads-hint ${threads.describedBy}`}
+              aria-describedby={threads.describedBy}
               onChange={(event) => change("threads", { threads: event.target.value })}
               data-testid="anet-grant-threads"
             />
-            <p id={`${ids}-threads-hint`} className="text-ui-sm text-foreground-subtle">
-              {intl.formatMessage({ id: "anetLink.collaborators.form.threadsHint" })}
-            </p>
             <FieldProblems messages={threads.messages} id={threads.describedBy} />
           </div>
           <fieldset className="flex flex-col gap-2" aria-describedby={may.describedBy}>
@@ -251,11 +255,7 @@ function ANetGrantDialog({
               {intl.formatMessage({ id: "anetLink.collaborators.form.may" })}
             </legend>
             {ANET_INBOX_PEER_MAYS.map((entry) => (
-              <label
-                key={entry}
-                className="flex items-start gap-2 text-ui-base text-foreground"
-                htmlFor={`${ids}-may-${entry}`}
-              >
+              <div key={entry} className="flex min-w-0 items-center gap-2">
                 <Checkbox
                   id={`${ids}-may-${entry}`}
                   checked={form.may.includes(entry)}
@@ -267,16 +267,18 @@ function ANetGrantDialog({
                           : form.may.filter((value) => value !== entry),
                     })
                   }
-                  className="mt-0.5"
                   data-testid={`anet-grant-may-${entry}`}
                 />
-                <span className="flex min-w-0 flex-col">
-                  <span>{intl.formatMessage({ id: mayMessageId(entry) })}</span>
-                  <span className="text-ui-sm text-foreground-subtle">
-                    {intl.formatMessage({ id: `anetLink.collaborators.mayHint.${entry}` })}
-                  </span>
-                </span>
-              </label>
+                <Label
+                  htmlFor={`${ids}-may-${entry}`}
+                  className="min-w-0 text-ui-base font-normal text-foreground"
+                >
+                  {intl.formatMessage({ id: mayMessageId(entry) })}
+                </Label>
+                <InfoHint>
+                  {intl.formatMessage({ id: `anetLink.collaborators.mayHint.${entry}` })}
+                </InfoHint>
+              </div>
             ))}
             <FieldProblems messages={may.messages} id={may.describedBy} />
           </fieldset>
@@ -469,16 +471,15 @@ export function ANetCollaboratorsSection({
     <Card data-testid="anet-collaborators" data-load={load.kind}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {intl.formatMessage({ id: "anetLink.collaborators.title" })}
+          <TitleWithHint hint={intl.formatMessage({ id: "anetLink.collaborators.description" })}>
+            {intl.formatMessage({ id: "anetLink.collaborators.title" })}
+          </TitleWithHint>
           {activeCount > 0 ? (
             <Badge variant="secondary" className="tabular-nums">
               {activeCount}
             </Badge>
           ) : null}
         </CardTitle>
-        <CardDescription>
-          {intl.formatMessage({ id: "anetLink.collaborators.description" })}
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {load.kind === "unsupported" ? (
@@ -508,11 +509,12 @@ export function ANetCollaboratorsSection({
                 {controller.ownAid ? (
                   <section className="flex min-w-0 flex-col gap-2">
                     <h3 className="text-ui-base font-medium text-foreground">
-                      {intl.formatMessage({ id: "anetLink.collaborators.theirSide.title" })}
+                      <TitleWithHint
+                        hint={intl.formatMessage({ id: "anetLink.collaborators.theirSide.text" })}
+                      >
+                        {intl.formatMessage({ id: "anetLink.collaborators.theirSide.title" })}
+                      </TitleWithHint>
                     </h3>
-                    <p className="text-ui-sm text-foreground-subtle">
-                      {intl.formatMessage({ id: "anetLink.collaborators.theirSide.text" })}
-                    </p>
                     <ANetCommandBlock
                       commands={[
                         collaboratorCommandOf(controller.ownAid, controller.ownName ?? ""),

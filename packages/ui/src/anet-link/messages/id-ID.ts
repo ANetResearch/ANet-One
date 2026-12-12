@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
 
   "anetLink.tasks.title": "Tugas",
   "anetLink.tasks.description":
-    "Tugas setiap Agent di komputer ini, sebagaimana dilaporkan oleh ANet Inbox. Buka tugas untuk melihat percakapannya dan menjawab permintaannya.",
+    "Tugas Agent di komputer ini, sebagaimana dilaporkan ANet Inbox. Buka tugas untuk melihat percakapan dan permintaannya.",
   "anetLink.tasks.loading": "Memuat tugas",
   "anetLink.tasks.empty": "Saat ini tidak ada tugas.",
   "anetLink.tasks.unsupported":
@@ -88,17 +88,16 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
   "anetLink.tasks.action.failed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
   "anetLink.tasks.action.refused": "ANet Inbox tidak menerima tindakan ({reason}).",
 
-  "anetLink.routing.title": "Perutean",
+  "anetLink.routing.title": "Kebijakan perutean",
   "anetLink.routing.description":
-    "Pengaturan ini menentukan perangkat mana yang menerima pesan mana dari Agent, dan kapan. Pengaturan disimpan di ANet Inbox dan berlaku sama untuk setiap Agent.",
+    "Menentukan perangkat mana yang menerima pesan Agent mana, dan kapan. Disimpan di ANet Inbox dan berlaku untuk semua Agent.",
   "anetLink.routing.loading": "Memuat kebijakan perutean",
   "anetLink.routing.unsupported":
     "Pengaturan perutean memerlukan ANet Inbox 0.2.0 atau yang lebih baru. Versi yang terpasang merutekan pesan dengan aturan tetap.",
   "anetLink.routing.offline": "ANet Inbox tidak tersedia. Kebijakan perutean tidak dapat dibaca.",
   "anetLink.routing.failed": "Kebijakan perutean tidak dapat dibaca.",
   "anetLink.routing.retry": "Baca lagi",
-  "anetLink.routing.readOnly":
-    "Kebijakan perutean ditampilkan sebagai referensi. Kebijakan ini dapat diubah di komputer itu sendiri.",
+  "anetLink.routing.readOnly": "Hanya baca. Perubahan dilakukan di komputer itu sendiri.",
   "anetLink.routing.class.card": "Kartu",
   "anetLink.routing.class.phone": "Ponsel",
   "anetLink.routing.class.desktop": "Komputer",
@@ -136,7 +135,7 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
     "Aplikasi yang dinonaktifkan tidak mengirim apa pun ke perangkat.",
   "anetLink.routing.quiet.title": "Jam tenang",
   "anetLink.routing.quiet.description":
-    "Selama jam tenang, yang mengikuti zona waktu komputer ini, pesan tiba tanpa peringatan.",
+    "Pesan tiba tanpa peringatan, mengikuti zona waktu komputer ini. Kartu dengan firmware sebelum 0.6.0 menerima permintaan “Kirim tanpa peringatan” setelah jam tenang berakhir.",
   "anetLink.routing.quiet.from": "Dari",
   "anetLink.routing.quiet.to": "Sampai",
   "anetLink.routing.quiet.asks": "Permintaan",
@@ -145,7 +144,7 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "Kirim seperti biasa",
   "anetLink.routing.rate.title": "Frekuensi",
   "anetLink.routing.rate.description":
-    "Seberapa sering perangkat diberi tahu tentang progres, dan berapa banyak pesan yang diterima kartu per jam. Permintaan tidak pernah ditahan.",
+    "Interval progres per kelas perangkat dan batas pesan per kartu per jam. Permintaan tidak pernah ditahan.",
   "anetLink.routing.budget.alerting": "Pesan dengan peringatan per kartu per jam",
   "anetLink.routing.budget.silent": "Total pesan per kartu per jam",
   "anetLink.routing.progressEvery": "Jeda antarpesan progres (detik): {device}",
@@ -159,11 +158,15 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
   "anetLink.routing.redact": "Samarkan data rahasia",
   "anetLink.routing.redact.description":
     "Token, kunci, dan kata sandi dalam data yang dikirim Agent disamarkan sebelum disimpan atau dikirimkan.",
-  "anetLink.routing.visibleAfter": "Jeda sebelum sesi singkat ditampilkan di perangkat (detik)",
-  "anetLink.routing.longTask":
-    "Durasi minimum agar tugas yang selesai memberi peringatan pada kartu (detik)",
-  "anetLink.routing.awayAfter":
-    "Durasi tanpa input sebelum pemilik dianggap jauh dari komputer (detik)",
+  "anetLink.routing.visibleAfter": "Jeda tampilan sesi (detik)",
+  "anetLink.routing.visibleAfter.description":
+    "Sesi muncul di perangkat hanya setelah berjalan selama jumlah detik ini.",
+  "anetLink.routing.longTask": "Ambang tugas panjang (detik)",
+  "anetLink.routing.longTask.description":
+    "Tugas yang selesai memberi peringatan pada kartu jika berjalan lebih lama dari jumlah detik ini.",
+  "anetLink.routing.awayAfter": "Ambang tidak di tempat (detik)",
+  "anetLink.routing.awayAfter.description":
+    "Jumlah detik tanpa input sebelum pemilik dianggap jauh dari komputer.",
   "anetLink.routing.retention.title": "Retensi",
   "anetLink.routing.retention.description":
     "Lama ANet Inbox menyimpan data di komputer ini. Nilai nol menyimpan data hingga dihapus.",
@@ -186,10 +189,10 @@ export const anetLinkTasksMessagesIdID: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "Rutekan sesi komputer ini melalui ANet Inbox",
   "anetLink.taskRouting.settingDescription":
-    "Sesi yang berjalan selama satu menit atau lebih muncul di perangkat yang dipasangkan beserta tonggak pencapaian dan hasilnya. Pertanyaan dan persetujuan rencana dapat dijawab di sana, dan pesan dari perangkat diteruskan ke sesi.",
+    "Sesi satu menit atau lebih muncul di perangkat yang dipasangkan, tempat pertanyaan dapat dijawab, rencana disetujui, dan pesan dikirim.",
   "anetLink.notifications.setting": "Beri tahu tentang permintaan Agent lain",
   "anetLink.notifications.settingDescription":
-    "Selama tidak ada jendela ANet One di latar depan, notifikasi sistem menampilkan nama Agent dan ringkasan singkat setiap permintaan baru atau tugas yang gagal.",
+    "Notifikasi sistem untuk setiap permintaan baru atau tugas yang gagal selama tidak ada jendela ANet One di latar depan.",
 
   "anetLink.notification.agentUnknown": "Agent",
   "anetLink.notification.decision.title": "{agent} menunggu keputusan",

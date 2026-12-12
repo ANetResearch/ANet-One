@@ -25,7 +25,7 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
 
   "anetLink.tasks.title": "タスク",
   "anetLink.tasks.description":
-    "ANet Inbox が報告する、このコンピューター上のすべてのエージェントのタスクです。タスクを開くと、会話を確認し、リクエストに回答できます。",
+    "ANet Inbox が報告する、このコンピューター上のエージェントのタスクです。タスクを開くと会話とリクエストを確認できます。",
   "anetLink.tasks.loading": "タスクを読み込んでいます",
   "anetLink.tasks.empty": "現在、タスクはありません。",
   "anetLink.tasks.unsupported":
@@ -88,17 +88,16 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.tasks.action.failed": "操作を完了できませんでした。もう一度お試しください。",
   "anetLink.tasks.action.refused": "ANet Inbox は操作を受け付けませんでした（{reason}）。",
 
-  "anetLink.routing.title": "ルーティング",
+  "anetLink.routing.title": "ルーティングポリシー",
   "anetLink.routing.description":
-    "これらのスイッチは、エージェントからのどのメッセージを、どのデバイスが、いつ受信するかを決定します。スイッチは ANet Inbox に保存され、すべてのエージェントに等しく適用されます。",
+    "どのデバイスが、どのエージェントメッセージを、いつ受信するかを決定します。ANet Inbox に保存され、すべてのエージェントに適用されます。",
   "anetLink.routing.loading": "ルーティングポリシーを読み込んでいます",
   "anetLink.routing.unsupported":
     "ルーティングスイッチには ANet Inbox 0.2.0 以降が必要です。インストールされているバージョンは固定ルールでルーティングします。",
   "anetLink.routing.offline": "ANet Inbox を利用できません。ルーティングポリシーを読み取れません。",
   "anetLink.routing.failed": "ルーティングポリシーを読み取れませんでした。",
   "anetLink.routing.retry": "再読み込み",
-  "anetLink.routing.readOnly":
-    "ルーティングポリシーは参照用に表示されています。変更はコンピューター本体で行えます。",
+  "anetLink.routing.readOnly": "読み取り専用です。変更はコンピューター本体で行います。",
   "anetLink.routing.class.card": "カード",
   "anetLink.routing.class.phone": "スマートフォン",
   "anetLink.routing.class.desktop": "コンピューター",
@@ -136,7 +135,7 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.routing.apps.description": "オフにしたアプリケーションは、デバイスに何も送信しません。",
   "anetLink.routing.quiet.title": "サイレント時間帯",
   "anetLink.routing.quiet.description":
-    "サイレント時間帯には、メッセージはアラートなしで届きます。時刻はこのコンピューターのタイムゾーンに従います。",
+    "メッセージはアラートなしで届きます（このコンピューターのタイムゾーン）。0.6.0 より前のファームウェアのカードは、「アラートなしで配信」のリクエストをサイレント時間帯の終了後に受け取ります。",
   "anetLink.routing.quiet.from": "開始",
   "anetLink.routing.quiet.to": "終了",
   "anetLink.routing.quiet.asks": "リクエスト",
@@ -145,7 +144,7 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.routing.quiet.asks.deliver": "通常どおり配信",
   "anetLink.routing.rate.title": "頻度",
   "anetLink.routing.rate.description":
-    "デバイスに進捗を通知する頻度と、カード 1 枚が 1 時間に受信するメッセージ数です。リクエストが保留されることはありません。",
+    "デバイスの種類ごとの進捗通知の間隔と、カード 1 枚あたりの 1 時間のメッセージ上限です。リクエストは保留されません。",
   "anetLink.routing.budget.alerting": "カード 1 枚・1 時間あたりのアラート付きメッセージ数",
   "anetLink.routing.budget.silent": "カード 1 枚・1 時間あたりのメッセージ総数",
   "anetLink.routing.progressEvery": "進捗メッセージの間隔（秒）: {device}",
@@ -159,9 +158,15 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.routing.redact": "機密情報をマスク",
   "anetLink.routing.redact.description":
     "エージェントが送信する内容に含まれるトークン、キー、パスワードは、保存または配信の前にマスクされます。",
-  "anetLink.routing.visibleAfter": "短いセッションをデバイスに表示するまでの秒数",
-  "anetLink.routing.longTask": "タスク完了時にカードへアラートを送る実行時間のしきい値（秒）",
-  "anetLink.routing.awayAfter": "所有者を離席中とみなすまでの無操作時間（秒）",
+  "anetLink.routing.visibleAfter": "セッション表示の遅延（秒）",
+  "anetLink.routing.visibleAfter.description":
+    "セッションは、この秒数以上実行された後にのみデバイスに表示されます。",
+  "anetLink.routing.longTask": "長時間タスクのしきい値（秒）",
+  "anetLink.routing.longTask.description":
+    "この秒数を超えて実行されたタスクは、完了時にカードへアラートを送ります。",
+  "anetLink.routing.awayAfter": "離席判定の時間（秒）",
+  "anetLink.routing.awayAfter.description":
+    "この秒数だけ入力がないと、所有者を離席中とみなします。",
   "anetLink.routing.retention.title": "保持期間",
   "anetLink.routing.retention.description":
     "ANet Inbox がこのコンピューターにデータを保持する期間です。0 の場合は削除されるまで保持します。",
@@ -184,10 +189,10 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
 
   "anetLink.taskRouting.setting": "このコンピューターのセッションを ANet Inbox 経由でルーティング",
   "anetLink.taskRouting.settingDescription":
-    "1 分以上実行されるセッションは、マイルストーンと結果とともにペアリング済みのデバイスに表示されます。質問とプランの承認にはデバイスから回答でき、デバイスからのメッセージはセッションに届きます。",
+    "1 分以上のセッションはペアリング済みのデバイスに表示され、デバイスから質問への回答、プランの承認、メッセージの送信ができます。",
   "anetLink.notifications.setting": "他のエージェントのリクエストを通知",
   "anetLink.notifications.settingDescription":
-    "ANet One のウィンドウが前面にないとき、新しいリクエストや失敗したタスクごとに、エージェント名と短い概要を示すシステム通知が表示されます。",
+    "ANet One のウィンドウが前面にないとき、新しいリクエストや失敗したタスクごとにシステム通知を表示します。",
 
   "anetLink.notification.agentUnknown": "エージェント",
   "anetLink.notification.decision.title": "{agent} が決定を待っています",
