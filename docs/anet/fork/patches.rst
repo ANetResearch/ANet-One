@@ -455,3 +455,6 @@ Current patches
        their state, a session view with prompts, steps and results, the compact
        transcript on request, continuing an ended session and Allow for this
        session (:doc:`../tasks`).
+   * - ``0107-release-4.8.2.patch``
+     - Version 4.8.2 (carries ANet Inbox 0.3.2), release notes, third-party
+       inventory.

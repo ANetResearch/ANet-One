@@ -49,8 +49,8 @@ computer that is not yet set up.
 
    .. code-block:: sh
 
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/install.sh
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.1/SHA256SUMS
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/install.sh
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/SHA256SUMS
       sha256sum --check --ignore-missing SHA256SUMS
       less install.sh
       sh install.sh

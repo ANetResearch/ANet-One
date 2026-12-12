@@ -14,7 +14,7 @@ export { cleanInboxName, isComputerNameValid, isInboxAid } from "@anet-one/servi
  */
 
 /** The ANet Inbox release whose installation the page describes: the first with other computers. */
-export const ANET_INBOX_REMOTE_RELEASE = "0.3.1";
+export const ANET_INBOX_REMOTE_RELEASE = "0.3.2";
 
 const RELEASE_URL = `https://github.com/ANetResearch/ANet-Inbox/releases/download/v${ANET_INBOX_REMOTE_RELEASE}`;
 
