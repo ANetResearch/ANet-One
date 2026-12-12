@@ -378,6 +378,12 @@ export interface AppSettings {
   /** One-time upgrade step that turned every record off has run (see migrateRecordsOffOnUpgrade). */
   recordsOffMigrationVersion?: 1;
   /**
+   * Developer mode (docs/anet/developer-mode.rst): shows Settings > Developer > Prompts; off by
+   * default. Only the desktop application may change it; a phone attachment's patch with this key is
+   * refused. Saved prompt overrides apply whether it is on or off.
+   */
+  developerMode?: boolean;
+  /**
    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。
    */

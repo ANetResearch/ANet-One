@@ -114,6 +114,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "settings.securityControl.records.debugSnapshots.description",
     visibility: "all",
   },
+  // Developer mode（docs/anet/developer-mode.rst）：开关在 Security and control 页，只在桌面端。
+  {
+    id: "settings.developer.mode.title",
+    section: "securityControl",
+    description: "settings.developer.mode.description",
+    visibility: "desktop",
+  },
   {
     id: "settings.taskAutoArchive",
     section: "archives",

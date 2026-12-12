@@ -502,6 +502,7 @@ import {
   setProtectionState,
   setRecordState,
 } from "@anet-one/shared";
+import { installPromptOverrideFileSource } from "@anet-one/shared/prompts/node";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
 import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
@@ -1323,6 +1324,9 @@ export function createLocalServices(options: {
   settingService.onDidUpdate((event) => {
     if (event.keys.includes("records")) void refreshRecordState();
   });
+  // Developer > Prompts（docs/anet/developer-mode.rst）：本 Host 组装的提示词按 <appConfigDir>/prompts 的
+  // 覆盖文件读取，保存后下一次组装即生效。
+  installPromptOverrideFileSource(() => join(resolveAppConfigDir(), "prompts"));
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const credentialCipherProvider =

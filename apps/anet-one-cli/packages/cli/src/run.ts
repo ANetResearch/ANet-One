@@ -28,6 +28,10 @@ import { isDwfChildInvocation, runDwfChildCommand } from "./dwf-child-command.js
 import { runPrompt } from "./prompt-command.js";
 import { setRecordState } from "@anet-one/shared";
 import { readStandaloneRecordState } from "./standalone-records.js";
+import {
+  installPromptOverrideFileSource,
+  resolvePromptOverridesDirectory,
+} from "@anet-one/shared/prompts/node";
 import { runPluginsCommand, type PluginsCommandFlags } from "./plugins-command.js";
 import { runSkillsCommand } from "./skills-command.js";
 import { runTuiCommand } from "./tui-command.js";
@@ -603,6 +607,11 @@ export const run = async (ctx: RunContext, deps: RunDependencies = {}): Promise<
   if (invokedCommand !== "agent-server" && invokedCommand !== "app-server") {
     setRecordState(readStandaloneRecordState(env));
   }
+
+  // Developer > Prompts (docs/anet/developer-mode.rst): every command, the protocol servers included,
+  // reads prompt overrides from `<data directory>/.anet-one/v2/prompts` when it builds a prompt, so a
+  // saved override applies from the next request without a restart.
+  installPromptOverrideFileSource(resolvePromptOverridesDirectory(env));
 
   const commandDeps: RunDependencies = {
     ...deps,

@@ -33,6 +33,19 @@ import type {
 import type { AppSettings, Locale } from "./protocol.js";
 import type { ClearLocalRecordsResponse, RecordId } from "./records.js";
 import type {
+  PromptCatalogView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
+} from "./prompts/overrideFile.js";
+
+/** Settings > Developer > Prompts: the operations the Electron main process performs. */
+export interface DesktopPromptOverrides {
+  list(): Promise<PromptCatalogView>;
+  save(id: string, text: string): Promise<SavePromptOverrideResult>;
+  restore(id: string): Promise<RestorePromptOverridesResult>;
+  restoreAll(): Promise<RestorePromptOverridesResult>;
+}
+import type {
   ExtensionNotificationClick,
   ExtensionNotificationPayload,
   NotificationsShowResult,
@@ -1204,6 +1217,12 @@ export interface IPlatformService {
    * 缺席时设置页只提供关闭，不提供删除。
    */
   clearLocalRecords?(id: RecordId): Promise<ClearLocalRecordsResponse>;
+
+  /**
+   * Settings > Developer > Prompts（docs/anet/developer-mode.rst）：提示词目录与本机覆盖。只有桌面窗口
+   * 提供；手机远程控制与 Web 没有，页面因此不出现，覆盖也无法从那里写入。
+   */
+  promptOverrides?: DesktopPromptOverrides;
 
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
   browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;

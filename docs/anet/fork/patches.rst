@@ -392,3 +392,8 @@ Current patches
      - Every prompt the application sends to a model is read through one
        registry (405 entries) with its default text unchanged; golden tests
        hold the defaults byte for byte.
+   * - ``0088-developer-mode.patch``
+     - Developer mode (off by default, desktop only) with a risk confirmation and
+       the Developer > Prompts page: overrides are files under the configuration
+       directory, validated for placeholders, and apply from the next request
+       (:doc:`../developer-mode`).

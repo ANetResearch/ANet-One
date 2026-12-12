@@ -69,10 +69,15 @@ Using ANet One
    :hidden:
 
    control
+   developer-mode
 
 :doc:`control`
     The protections in Settings > Security and control, the master switch
     Full control, and how the switches reach the agent.
+
+:doc:`developer-mode`
+    Developer mode and Settings > Developer > Prompts: the prompt registry,
+    prompt overrides, how they take effect and the prompt inventory.
 
 All the rest
 ============

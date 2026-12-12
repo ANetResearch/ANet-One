@@ -1,5 +1,6 @@
 import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
 import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
+import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
 /** Russian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const ruRU: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -7871,6 +7872,7 @@ const ruRU: Record<string, string> = {
     "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
   ...anetServicesMessagesRuRU,
   ...securityControlMessagesRuRU,
+  ...developerMessagesRuRU,
 };
 
 export default ruRU;

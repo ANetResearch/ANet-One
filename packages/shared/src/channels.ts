@@ -22,6 +22,11 @@ import type {
 } from "#src/web-remote-relay/index.js";
 import type { AppSettings, Locale } from "./protocol.js";
 import type { ClearLocalRecordsResponse, RecordId } from "./records.js";
+import type {
+  PromptCatalogView,
+  RestorePromptOverridesResult,
+  SavePromptOverrideResult,
+} from "./prompts/overrideFile.js";
 import type { StorageCleanRequest, StorageCleanResult, StorageUsageSnapshot } from "./storage.js";
 import type {
   ExtensionNotificationClick,
@@ -417,6 +422,14 @@ export const PlatformChannels = {
    * （docs/anet/control.rst）。只在桌面窗口可用，手机与 Web 没有这个通道。
    */
   ClearLocalRecords: "anet-one:clear-local-records",
+  /**
+   * Renderer → Main：Settings > Developer > Prompts（docs/anet/developer-mode.rst）读取目录与覆盖、
+   * 保存、恢复默认。只在桌面窗口可用，手机与 Web 没有这些通道。
+   */
+  PromptOverridesList: "anet-one:prompt-overrides-list",
+  PromptOverridesSave: "anet-one:prompt-overrides-save",
+  PromptOverridesRestore: "anet-one:prompt-overrides-restore",
+  PromptOverridesRestoreAll: "anet-one:prompt-overrides-restore-all",
 
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
@@ -1152,6 +1165,22 @@ export interface PlatformChannelMap {
   [PlatformChannels.ClearLocalRecords]: {
     request: RecordId;
     response: ClearLocalRecordsResponse;
+  };
+  [PlatformChannels.PromptOverridesList]: {
+    request: void;
+    response: PromptCatalogView;
+  };
+  [PlatformChannels.PromptOverridesSave]: {
+    request: { id: string; text: string };
+    response: SavePromptOverrideResult;
+  };
+  [PlatformChannels.PromptOverridesRestore]: {
+    request: { id: string };
+    response: RestorePromptOverridesResult;
+  };
+  [PlatformChannels.PromptOverridesRestoreAll]: {
+    request: void;
+    response: RestorePromptOverridesResult;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

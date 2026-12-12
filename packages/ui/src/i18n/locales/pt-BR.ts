@@ -1,5 +1,6 @@
 import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
 import { securityControlMessagesPtBR } from "@/settings/security-control/messages/pt-BR.js";
+import { developerMessagesPtBR } from "@/settings/developer/messages/pt-BR.js";
 /** Brazilian Portuguese translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const ptBR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8357,6 +8358,7 @@ const ptBR: Record<string, string> = {
     "A permissão para {tool} foi negada em um dispositivo pareado pelo ANet Inbox.",
   ...anetServicesMessagesPtBR,
   ...securityControlMessagesPtBR,
+  ...developerMessagesPtBR,
 };
 
 export default ptBR;

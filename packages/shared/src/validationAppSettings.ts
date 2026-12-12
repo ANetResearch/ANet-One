@@ -21,6 +21,7 @@ import {
   RECORDS_OFF_MIGRATION_VERSION,
   storedRecordSettingsSchema,
 } from "./records.js";
+import { developerModeSettingSchema } from "./developerMode.js";
 import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
@@ -545,6 +546,8 @@ const appSettingsObjectSchema = z.object({
   recordsOffMigrationVersion: z
     .literal(RECORDS_OFF_MIGRATION_VERSION)
     .default(RECORDS_OFF_MIGRATION_VERSION),
+  // docs/anet/developer-mode.rst：缺省关闭；损坏的值按关闭读取。
+  developerMode: developerModeSettingSchema,
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
     ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
@@ -646,6 +649,7 @@ export const appSettingsPatchSchema = z.object({
   protections: protectionSettingsPatchSchema.optional(),
   // 同样整体替换：每次提交四个记录开关的完整对象。
   records: recordSettingsPatchSchema.optional(),
+  developerMode: z.boolean().optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),

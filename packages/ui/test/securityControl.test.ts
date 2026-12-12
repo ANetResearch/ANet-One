@@ -91,8 +91,12 @@ describe("page model", () => {
       "settings.securityControl.fullControl.title",
       ...PROTECTION_CATALOG.map((entry) => entry.titleId),
       ...RECORD_CATALOG.map((entry) => entry.titleId),
+      // Developer mode (docs/anet/developer-mode.rst) sits on the same page; its copy has its own file.
+      "settings.developer.mode.title",
     ]);
-    for (const item of searchable) {
+    for (const item of searchable.filter((entry) =>
+      entry.id.startsWith("settings.securityControl."),
+    )) {
       expect(securityControlMessagesEnUS[item.id]).toBeTruthy();
       expect(securityControlMessagesEnUS[item.description]).toBeTruthy();
     }

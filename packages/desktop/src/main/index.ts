@@ -64,6 +64,7 @@ import {
   captureLoginShellEnvSnapshot,
   getConversationWorkspaceDir,
   getANetOneDataRootDir,
+  getAppConfigDir,
   normalizeRuntimeProcessEnv,
   setDataBaseDir,
   migrateApplicationStorage,
@@ -233,6 +234,11 @@ import {
 } from "./resourceManagerWindow.js";
 import { createWebRemoteControlSharedHostAttachments } from "./webRemoteControlSharedHostAttachments.js";
 import { registerPlatformIpcHandlers } from "./desktopMainIpcPlatform.js";
+import {
+  promptOverridesDirectory,
+  registerPromptOverridesIpcHandlers,
+} from "./promptOverridesIpc.js";
+import { installPromptOverrideFileSource } from "@anet-one/shared/prompts/node";
 import { createExecutableFileOpenConfirmer } from "@desktop/main/file-open-apps/index.js";
 import { registerAppControlNavigationIpc } from "#src/app-control-navigation/main.js";
 import {
@@ -2626,6 +2632,10 @@ app.whenReady().then(async () => {
   const confirmExecutableFileOpen = createExecutableFileOpenConfirmer(
     () => currentApplicationLocale,
   );
+  // Settings > Developer > Prompts（docs/anet/developer-mode.rst）：本机提示词覆盖只由主进程读写。
+  registerPromptOverridesIpcHandlers({ ipcMain, getAppConfigDir });
+  // 主进程自己组装的提示词同样按覆盖文件读取；数据目录可在运行中更改，每次读取时解析。
+  installPromptOverrideFileSource(() => promptOverridesDirectory(getAppConfigDir()));
   registerPlatformIpcHandlers({
     updateDataBaseDir: updateDataBaseDirForWindow,
     logger,

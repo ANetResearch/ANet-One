@@ -1,5 +1,6 @@
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
 import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
+import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -7861,6 +7862,7 @@ const zhCN: Record<string, string> = {
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...anetServicesMessagesZhCN,
   ...securityControlMessagesZhCN,
+  ...developerMessagesZhCN,
 };
 
 export default zhCN;

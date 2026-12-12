@@ -32,6 +32,27 @@ Release notes
 * Requests to model providers and configured services no longer carry an
   ``x-request-id`` header. Start-up timing lines and the sampling of free
   disk space during start-up are removed.
+* *Developer mode*, off by default, in Settings > Security and control of the
+  desktop application. Turning it on requires a confirmation that states the
+  risks of edited prompts; while it is on, the Settings navigation shows the
+  indicator *Developer mode* and the page *Developer > Prompts*. A phone in
+  remote control can neither change the switch nor edit prompts
+  (:doc:`developer-mode`).
+* Every prompt that ANet One sends to a model or writes into a model context
+  is declared in a prompt registry, 405 in all, with an id, the files that
+  use it, its placeholders and its default text. The defaults are the texts
+  of 4.6.0, byte for byte.
+* Developer > Prompts lists the prompts by component, with search, the
+  default beside the edited text, a diff, and a three-way comparison for an
+  override based on an earlier default. Saved overrides are files in
+  ``~/.anet-one/v2/prompts`` and apply from the next model request, without a
+  restart. An override must keep the placeholders of the prompt; the page
+  names missing and unknown placeholders and refuses to save it otherwise.
+* A session's stored system prompt is rebuilt once when the set of prompt
+  overrides changes. Sessions of users who never edit a prompt keep their
+  stored system prompt.
+* The skills of the bundled plugins are listed read-only on the same page,
+  with *Open in folder*.
 
 4.6.0 (2026-12-11)
 ==================

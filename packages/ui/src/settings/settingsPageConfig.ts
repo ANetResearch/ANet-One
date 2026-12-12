@@ -1,5 +1,6 @@
 import {
   Archive,
+  FileCode2,
   Share2,
   Folders,
   FolderGit2,
@@ -40,7 +41,7 @@ export const THEME_MODES: Array<{
   { mode: "anet-light", icon: Sun },
 ];
 
-export type SettingsSectionGroupId = "basics" | "agentCapabilities" | "dataAndStats";
+export type SettingsSectionGroupId = "basics" | "agentCapabilities" | "dataAndStats" | "developer";
 
 interface SettingsSectionDefinition {
   id: SettingsSectionId;
@@ -61,6 +62,8 @@ const BASE_SETTINGS_SECTION_GROUPS: Array<{
     titleId: "settings.sidebar.group.agentCapabilities",
   },
   { id: "dataAndStats", titleId: "settings.sidebar.group.dataAndStats" },
+  // Developer mode（docs/anet/developer-mode.rst）开启后才出现，只在桌面端。
+  { id: "developer", titleId: "settings.sidebar.group.developer" },
 ];
 
 const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
@@ -229,6 +232,13 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "conversationShare.manage.nav",
     groupId: "dataAndStats",
   },
+  // Settings > Developer > Prompts：只在桌面端、Developer mode 开启时显示（createSettingsPageConfig）。
+  {
+    id: "developerPrompts",
+    icon: FileCode2,
+    titleId: "settings.developer.prompts.title",
+    groupId: "developer",
+  },
   // 暂时隐藏设置页里的 Migration 入口，只保留页面实现，后续可以直接恢复这一项。
   // {
   //   id: "migration",
@@ -240,7 +250,10 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
 // 兼容既有只读消费者：默认配置代表不带桌面平台能力的 Web 视图；
 // macOS/Windows/Linux 必须继续通过 createSettingsPageConfig 动态加入 Computer Use。
 export const SETTINGS_SECTIONS = BASE_SETTINGS_SECTIONS.filter(
-  (section) => section.id !== "computerUse" && isSettingsSectionEnabled(section.id),
+  (section) =>
+    section.id !== "computerUse" &&
+    section.id !== "developerPrompts" &&
+    isSettingsSectionEnabled(section.id),
 );
 
 export interface SettingsPageConfigOptions {
@@ -249,6 +262,8 @@ export interface SettingsPageConfigOptions {
   isWindowsDesktop?: boolean;
   /** 本分发是否配置了分享服务；未配置时不显示「分享」分区。 */
   conversationShareAvailable?: boolean;
+  /** Developer mode 开启（docs/anet/developer-mode.rst）；只在桌面端显示 Developer > Prompts。 */
+  developerMode?: boolean;
 }
 
 export function createSettingsPageConfig({
@@ -256,10 +271,12 @@ export function createSettingsPageConfig({
   isMacDesktop = false,
   isWindowsDesktop = false,
   conversationShareAvailable = false,
+  developerMode = false,
 }: SettingsPageConfigOptions = {}) {
   const showComputerUse = isDesktop || isMacDesktop || isWindowsDesktop;
   const settingsSections = BASE_SETTINGS_SECTIONS.filter((section) => {
     if (section.id === "computerUse" && !showComputerUse) return false;
+    if (section.id === "developerPrompts" && !(isDesktop && developerMode)) return false;
     if (section.id === "shares" && !conversationShareAvailable) return false;
     return isSettingsSectionEnabled(section.id);
   });
@@ -296,6 +313,8 @@ const DESKTOP_ONLY_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "dataSync",
   "shares",
   "worktrees",
+  // 手机远程控制与 Web 不提供 Developer mode 与提示词编辑（docs/anet/developer-mode.rst）。
+  "developerPrompts",
 ]);
 
 export function isSettingsSectionAvailable(
