@@ -3,7 +3,7 @@
 ANet One guide: ANet features
 =============================
 
-This guide describes how ANet One 4.9.0 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`ANet --> Components`.
+This guide describes how ANet One 4.9.1 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`ANet --> Components`.
 
 Overview
 --------
@@ -19,7 +19,7 @@ Overview
    - 
 
       - ANet One
-      - Mac
+      - Mac, Windows
       - The desktop workbench. In the main navigation, :guilabel:`Tasks` lists the sessions, tasks and requests of every agent, and the :guilabel:`ANet` page brings together the local services, paired devices and pending approvals.
    - 
 
@@ -30,12 +30,12 @@ Overview
 
       - anet daemon (``anet``)
       - Every computer
-      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes through a hub.
+      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 4.9.1 carries version 0.4.0 (see 1.2).
    - 
 
       - ANet Inbox (``anet-inbox``)
       - Every computer that runs agents
-      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.9.0 carries version 0.3.2 (contract 1.2).
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.9.1 carries version 0.3.2 (contract 1.2); not on Windows.
    - 
 
       - hub
@@ -74,7 +74,7 @@ Overview
 
 ANet One talks only to the local ANet Inbox and the local core; it does not connect to the anet daemon or a hub directly. ANet Inbox delivers requests and messages to devices and other computers through the anet node and the hub, and the first valid answer to arrive takes effect. ANet Inbox on each computer keeps tasks, answers and notices; ANet One keeps only a local copy of conversation logs, within a size limit (4.6).
 
-The tabs of the :guilabel:`ANet` page are, in order, :guilabel:`Overview`, :guilabel:`Routing`, :guilabel:`Computers`, :guilabel:`Collaborators`, :guilabel:`Devices`, :guilabel:`Services`, :guilabel:`Models`, :guilabel:`Data`, :guilabel:`Diagnostics` and :guilabel:`Components`. :guilabel:`Devices` to :guilabel:`Diagnostics` come from the local core; :guilabel:`Components` appears only in the desktop app on the Mac itself.
+The tabs of the :guilabel:`ANet` page are, in order, :guilabel:`Overview`, :guilabel:`Routing`, :guilabel:`Computers`, :guilabel:`Collaborators`, :guilabel:`Devices`, :guilabel:`Services`, :guilabel:`Models`, :guilabel:`Data`, :guilabel:`Diagnostics` and :guilabel:`Components`. :guilabel:`Devices` to :guilabel:`Diagnostics` come from the local core; :guilabel:`Components` appears only in the desktop app on the computer itself, on the Mac and on Windows.
 
 .. _1-first-start-components-and-the-local-core:
 
@@ -101,6 +101,41 @@ The tabs of the :guilabel:`ANet` page are, in order, :guilabel:`Overview`, :guil
 -  :guilabel:`Install and update ANet components automatically` (on by default) controls automatic installation; a component removed with :guilabel:`Uninstall` in :guilabel:`Components` is not installed again automatically. The local core is not affected by this switch and is checked at every start.
 -  With :guilabel:`Keep running when ANet One is closed` (on by default), the local core starts at login and keeps serving cards and phones after ANet One quits.
 -  The installation creates no node identity; the local core manages the node in :guilabel:`Services` and :guilabel:`Diagnostics`.
+
+.. _11-anet-one-on-windows:
+
+1.1 ANet One on Windows
+~~~~~~~~~~~~~~~~~~~~~~~
+
+**Purpose**: use ANet One on a Windows computer and install the anet daemon there.
+
+**Where**: the installer ``ANet-One-<version>-win-x64.exe``; :menuselection:`ANet --> Components`.
+
+**Steps**
+
+1. Run the installer. It is not signed with a code-signing certificate, so Microsoft Defender SmartScreen shows :guilabel:`Windows protected your PC`; select :guilabel:`More info`, check that the file name is the one downloaded from the release page, and select :guilabel:`Run anyway`. Compare the SHA-256 checksum of the file with the one published with the release beforehand: in PowerShell, ``Get-FileHash .\ANet-One-<version>-win-x64.exe``.
+2. Choose whether to install for the current user only (the default, no administrator rights; the program goes to ``%LOCALAPPDATA%\Programs``) or for all users, and complete the installation.
+3. Start ANet One. A few seconds after start, ANet One installs the anet daemon it carries as ``%LOCALAPPDATA%\Programs\anet\anet.exe``; :menuselection:`ANet --> Components` shows its version and whether it is running.
+4. Create the node identity and start the node in PowerShell, with the full path or after adding the folder to the user's ``PATH``: ``anet init``, then ``anet hub-register https://hub.agentnetwork.org.cn --name <name> --passphrase-later`` and ``anet up --all``. ``anet stop --all`` stops the node. Alternatively, the official installer of anet (``install.ps1``, see the anet documentation) performs these steps and also starts the node at every logon.
+
+**Limits and prerequisites**
+
+-  Windows 10 version 1809 or later, or Windows 11, on x64.
+-  ANet One on Windows does not create the node identity and does not start or stop the node. The node keeps its data in ``%USERPROFILE%\.anet``.
+-  ANet Inbox and the local core do not run on Windows. The parts of ANet One that depend on them (Tasks of agents through ANet Inbox, routing, other computers, collaborators, devices, services, models and agent connections) report that they are not available on this system.
+-  Updates are not installed automatically on Windows: install a newer version by running its installer, which keeps the settings and data.
+
+.. _12-anet-040:
+
+1.2 anet 0.4.0
+~~~~~~~~~~~~~~
+
+ANet One 4.9.1 carries anet 0.4.0, which changes how the node runs and stores its data:
+
+-  One ``anet`` process per account and anet home runs every identity of that home. ``anet up --all`` and ``anet stop --all`` start and stop it; each identity keeps its own data directory, keys and control interface.
+-  At its first start, anet 0.4.0 converts the store of each identity; anet 0.3 cannot use the converted data afterwards. The conversion needs free disk space of at least twice the size of the largest store. Before ANet One replaces anet 0.3 with 0.4.0, it checks that space and, when it is short, leaves anet 0.3 in place with the step :guilabel:`Check the free disk space` marked as failed.
+-  The running node keeps using the previous program until it is restarted. On the Mac the local core restarts it; elsewhere, run ``anet stop --all`` and then ``anet up --all``.
+-  Delivery directly between nodes (peer-to-peer) is on by default, and each identity keeps a standby mailbox on another hub (setting ``standby_hubs``; ``[]`` turns it off). The setting ``modules.p2p`` is removed.
 
 .. _2-connecting-claude-code-and-other-agents-to-anet-inbox:
 
@@ -742,7 +777,7 @@ Features and versions
 
       - Component installation and state
       - :menuselection:`ANet --> Components`
-      - ANet One 4.9.0 carries ANet Inbox 0.3.2 and local core 0.3.3; the local core runs on macOS only
+      - ANet One 4.9.1 carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3; on Windows anet only (1.1)
    - 
 
       - Agent connections
