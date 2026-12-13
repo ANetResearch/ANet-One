@@ -258,9 +258,23 @@ export function createANetInboxLogStore(options: ANetInboxLogStoreOptions): ANet
     }
   }
 
+  /**
+   * 被淘汰的会话恢复之前，删掉分批删除尚未删到的旧行：它们只剩一部分，留下来会被当作连续的记录显示。
+   */
+  function dropEvictedLeftovers(handle: DatabaseSync, inbox: string, id: string): void {
+    const row = handle
+      .prepare("SELECT evicted FROM sessions WHERE inbox = ? AND id = ?")
+      .get(inbox, id) as Row | undefined;
+    if (numberOf(row?.evicted) !== 1) return;
+    for (const table of DATA_TABLES) {
+      handle.prepare(`DELETE FROM ${table} WHERE inbox = ? AND session = ?`).run(inbox, id);
+    }
+  }
+
   /** 会话的记账行；被淘汰的会话再次收到内容时恢复。 */
   function ensureSession(handle: DatabaseSync, inbox: string, id: string): void {
     handle.prepare("INSERT OR IGNORE INTO sessions (inbox, id) VALUES (?, ?)").run(inbox, id);
+    dropEvictedLeftovers(handle, inbox, id);
     handle
       .prepare("UPDATE sessions SET evicted = 0 WHERE inbox = ? AND id = ? AND evicted = 1")
       .run(inbox, id);
@@ -349,7 +363,16 @@ export function createANetInboxLogStore(options: ANetInboxLogStoreOptions): ANet
     putSessions(inbox, sessions, syncedAt) {
       write("write sessions", (handle) => {
         const upsert = upsertSession(handle);
+        const evictedBefore = handle.prepare(
+          "SELECT updated FROM sessions WHERE inbox = ? AND id = ? AND evicted = 1",
+        );
         for (const session of sessions) {
+          // 列表中更新过的被淘汰会话由 upsert 恢复：先删掉它残留的旧行。
+          const before = evictedBefore.get(inbox, session.id) as Row | undefined;
+          const updatedBefore = numberOf(before?.updated);
+          if (before && (updatedBefore === null || session.updated > updatedBefore)) {
+            dropEvictedLeftovers(handle, inbox, session.id);
+          }
           upsert.run(inbox, session.id, JSON.stringify(session), session.updated, syncedAt);
         }
         handle

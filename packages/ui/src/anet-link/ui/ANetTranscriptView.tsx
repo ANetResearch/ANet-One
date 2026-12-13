@@ -17,6 +17,7 @@ import type {
   ANetInboxTranscriptToolState,
 } from "@/anet-link/contract.js";
 import { InfoHint } from "@/components/InfoHint.js";
+import { revealInvisibleText } from "@/components/ai-elements/message.js";
 import { Button } from "@/components/ui/button.js";
 import { LightweightDiffPreview } from "@/components/ui/lightweight-diff-preview.js";
 import { Spinner } from "@/components/ui/spinner.js";
@@ -90,7 +91,7 @@ export function ANetTranscriptNoticeLine({
   );
 }
 
-function EntryDetail({
+export function EntryDetail({
   controller,
   seq,
   tool,
@@ -129,7 +130,7 @@ function EntryDetail({
           <LightweightDiffPreview
             className="max-h-72 rounded-lg border border-border"
             codePreviewSettings={DIFF_SETTINGS}
-            lines={diffLinesOf(detail.diff)}
+            lines={diffLinesOf(detail.diff).map(revealInvisibleText)}
             data-testid="anet-transcript-diff"
           />
         </div>

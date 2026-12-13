@@ -473,3 +473,7 @@ Current patches
        anet.exe is carried and installed per user; before anet 0.3 is replaced by
        0.4.0, the disk space for its data conversion is checked
        (:doc:`windows-release`).
+   * - ``0111-review-follow-ups.patch``
+     - Edits show invisible characters as codes; a link whose text names another
+       host shows the real host; an evicted session is restored without leftover
+       entries.
