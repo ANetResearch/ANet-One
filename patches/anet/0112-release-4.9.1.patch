@@ -1,0 +1,77 @@
+Subject: Version 4.9.1
+
+Version 4.9.1: package version, documentation release, release notes
+(Windows x64, anet 0.4.0, review follow-ups), README news in English and
+Chinese. Third-party inventory: the hash of package.json.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index c96b4377..9737b331 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 4.9.1: ANet One for Windows on x64 (unsigned installer; carries the anet daemon only), anet 0.4.0 with a disk-space check before its data conversion, invisible characters shown in edits, and the real host shown beside misleading links. Carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3.
+ - **2026-12** ANet One 4.9.0: Tasks is its own destination in the navigation, with one view per session (open requests, the conversation by turn, the message field); text from agents and other computers is shown as formatted Markdown, with invisible and direction-changing characters made visible; conversation logs are kept locally within a disk limit (100 MB by default) and synchronised in the background. Carries ANet Inbox 0.3.2.
+ - **2026-12** ANet One 4.8.2: Claude Code sessions on the ANet page: turns grouped by session, the prompt and result of each turn, the compact conversation on request (where the computer's ANet Inbox shares it), continuing an ended session, and Allow for this session. Carries ANet Inbox 0.3.2.
+ - **2026-12** ANet One 4.8.1: explanations behind information hints, a local core that runs without answering is restarted, quiet requests and spoken answers on cards with firmware 0.6.0. Carries ANet Inbox 0.3.1 and ANet Local 0.3.3.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 42c2ac8d..72f1ea62 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 4.9.1：提供 Windows x64 版本（安装程序未签名；只随附 anet 守护进程）；随附 anet 0.4.0，转换节点数据前检查磁盘空间；编辑内容中的不可见字符以可见方式标出；文字与目标不符的链接旁显示实际主机。随附 anet 0.4.0、ANet Inbox 0.3.2 与本机核心 0.3.3。
+ - **2026-12** ANet One 4.9.0：「任务」成为导航中的独立入口，每个会话一个视图（未决请求、按轮次分隔的对话、消息输入框）；来自 Agent 与其他电脑的文本按 Markdown 格式显示，不可见字符与改变书写方向的字符以可见方式标出；会话记录在本机保存并在后台同步，受磁盘上限约束（默认 100 MB）。随附 ANet Inbox 0.3.2。
+ - **2026-12** ANet One 4.8.2：ANet 页面按会话显示 Claude Code 的工作：每一轮的提示与结果、按需查看的精简对话（需该电脑的 ANet Inbox 开启共享）、继续已结束的会话，以及“本会话内允许”。随附 ANet Inbox 0.3.2。
+ - **2026-12** ANet One 4.8.1：说明文字收入信息提示 (i)；本机核心无应答时自动重启；固件 0.6.0 的卡片支持静默请求与语音回答。随附 ANet Inbox 0.3.1 与 ANet Local 0.3.3。
+diff --git a/package-lock.json b/package-lock.json
+index 3b2e2646..38d31a62 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.9.0",
++  "version": "4.9.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.9.0",
++      "version": "4.9.1",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 56871dbd..611cd3df 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.9.0",
++  "version": "4.9.1",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 18c67d16..9e6701e1 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "998d22dfc8c309a2908554338aba8719ca5483709ec73fc98857f5d049e1f4e4",
++    "package.json": "c81c02cddd1006254530ad0031e283338398d8b626f17607e09895d255adbbcc",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

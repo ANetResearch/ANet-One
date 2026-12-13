@@ -477,3 +477,5 @@ Current patches
      - Edits show invisible characters as codes; a link whose text names another
        host shows the real host; an evicted session is restored without leftover
        entries.
+   * - ``0112-release-4.9.1.patch``
+     - Version 4.9.1 (carries anet 0.4.0), release notes, third-party inventory.

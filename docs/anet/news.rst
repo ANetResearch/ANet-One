@@ -2,6 +2,32 @@
 Release notes
 =============
 
+4.9.1 (2026-12-13)
+==================
+
+* ANet One for Windows on x64, as an installer for Windows 10 version 1809
+  and later. The installer is not signed with a code-signing certificate:
+  Microsoft Defender SmartScreen asks for confirmation before it runs
+  (*More info*, then *Run anyway*), and ANet One does not update itself on
+  Windows; a newer version is installed by running its installer. On
+  Windows, ANet One carries and installs the anet daemon only, as
+  ``%LOCALAPPDATA%\Programs\anet\anet.exe``, without administrator
+  rights; ANet Inbox and the local core do not run there (:doc:`guide`,
+  section 1.1).
+* ANet One carries anet 0.4.0, which runs every identity of a computer in
+  one node process and converts the node's data at its first start; anet 0.3
+  cannot read the converted data. Before anet 0.3 is replaced, ANet One
+  checks that the disk has the space the conversion needs and otherwise
+  leaves anet 0.3 in place (:doc:`guide`, section 1.2).
+* Edits in the conversation of a session show invisible and
+  direction-changing characters as codes, as the rest of the text from
+  agents does.
+* A link from an agent or another computer whose text is the address of
+  another host shows the real host beside it.
+* A session that the conversation log store had removed is restored without
+  the entries that its deletion had not yet reached.
+* Carries anet 0.4.0, ANet Inbox 0.3.2 and, on macOS, local core 0.3.3.
+
 4.9.0 (2026-12-12)
 ==================
 
