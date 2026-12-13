@@ -165,8 +165,69 @@ async function build(outputDir, targetArch, source, deadline) {
   }
 }
 
+/** 交叉编译的目标：ANET_ONE_TARGET_OS 指明 Windows 时，非 Windows 构建机也产出 shim。 */
+function crossTargetRequested() {
+  return ["win", "win32", "windows"].includes(
+    (process.env.ANET_ONE_TARGET_OS ?? "").trim().toLowerCase(),
+  );
+}
+
+/**
+ * 非 Windows 构建机上的交叉编译：MSVC 不可用，直接用 MinGW 兼容的 C 编译器
+ * （ANET_ONE_WINDOWS_CC，默认 x86_64-w64-mingw32-gcc / aarch64-w64-mingw32-clang）编译同一份 shim.c。
+ * 静态链接，不依赖目标机器的 C 运行库；警告即错误，与 MSVC 构建的 /W4 /WX 对应。
+ */
+async function crossBuild(outputDir, targetArch, source, deadline) {
+  const compiler =
+    process.env.ANET_ONE_WINDOWS_CC?.trim() ||
+    (targetArch === "arm64" ? "aarch64-w64-mingw32-clang" : "x86_64-w64-mingw32-gcc");
+  const work = await mkdtemp(join(tmpdir(), "anet-one-preinstalled-entry-shim-"));
+  try {
+    const output = join(work, outputName);
+    const { result } = spawnCancellableStep({
+      command: compiler,
+      args: [
+        "-O2",
+        "-municode",
+        "-static",
+        "-DUNICODE",
+        "-D_UNICODE",
+        "-DWIN32_LEAN_AND_MEAN",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-o",
+        output,
+        join(sourceRoot, "shim.c"),
+      ],
+      env: process.env,
+      timeoutMs: remaining(deadline),
+      killProcessTree: true,
+      killSignal: "SIGKILL",
+    });
+    const outcome = await result;
+    if (outcome.error || outcome.exitCode !== 0)
+      throw new Error(
+        outcome.error || `Windows entry shim cross compilation failed: ${outcome.exitCode}`,
+      );
+    const bytes = await readFile(output);
+    verifyPe(bytes, targetArch);
+    if ((await sourceDigest()) !== source)
+      throw new Error("Windows entry shim sources changed during build");
+    const manifest = { version: 1, arch: targetArch, source, binary: digest(bytes) };
+    const previous = await readFile(join(outputDir, outputName)).catch(() => undefined);
+    if (!previous?.equals(bytes)) await writeAtomic(join(outputDir, outputName), bytes);
+    await writeAtomic(join(outputDir, "build.json"), JSON.stringify(manifest));
+    console.log(`[preinstalled-entry-shim] cross-built ${join(outputDir, outputName)}`);
+    return { bytes, manifest };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
 async function main(args) {
-  if (platform() !== "win32") {
+  const cross = platform() !== "win32";
+  if (cross && !crossTargetRequested()) {
     console.log("[preinstalled-entry-shim] skip: Windows shim is built only on Windows");
     return;
   }
@@ -200,7 +261,7 @@ async function main(args) {
           "Windows entry shim cache is missing, stale or damaged; prepare it in the parent runner first",
         );
       if (!args.includes("--check") && (!args.includes("--ensure") || !ready))
-        ready = await build(outputDir, targetArch, source, deadline);
+        ready = await (cross ? crossBuild : build)(outputDir, targetArch, source, deadline);
       else console.log(`[preinstalled-entry-shim] ready ${join(outputDir, outputName)}`);
       if (stageDir) {
         // 使用校验过的同一份字节，避免 hash 与 copy 分别读取共享源形成 TOCTOU。

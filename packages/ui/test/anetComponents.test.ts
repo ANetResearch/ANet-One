@@ -12,6 +12,7 @@ import {
   coreViewOf,
   resultViewOf,
   stepViewOf,
+  uninstallMessageKeyOf,
 } from "@/anet-components/domain/components.js";
 import {
   ANET_COMPONENTS_NOTICE_RECENT_MS,
@@ -141,6 +142,35 @@ describe("component rows", () => {
     expect(
       stepViewOf({ step: "replace", outcome: "failed", code: "EXDEV", detail: null }),
     ).toMatchObject({ codeKey: null, rawCode: "EXDEV" });
+    // anet 0.4.0 converts its data: the space check and the note have their own words.
+    expect(
+      stepViewOf({
+        step: "check-space",
+        outcome: "failed",
+        code: "insufficient-space",
+        detail: null,
+      }),
+    ).toMatchObject({ codeKey: "anetComponents.code.insufficient-space" });
+    expect(
+      stepViewOf({ step: "check-space", outcome: "done", code: "converts-data", detail: null }),
+    ).toMatchObject({ codeKey: "anetComponents.code.converts-data" });
+  });
+
+  it("describes the uninstallation of anet on Windows with its own folders", () => {
+    const windows = status({
+      id: "anet",
+      location: "C:\\Users\\owner\\AppData\\Local\\Programs\\anet\\anet.exe",
+    });
+    expect(uninstallMessageKeyOf(windows)).toBe("anetComponents.uninstall.anet.windows");
+    expect(
+      uninstallMessageKeyOf(status({ id: "anet", location: "/home/owner/.local/bin/anet" })),
+    ).toBe("anetComponents.uninstall.anet");
+    expect(
+      uninstallMessageKeyOf(
+        status({ id: "anet-inbox", location: "/home/owner/.local/bin/anet-inbox" }),
+      ),
+    ).toBe("anetComponents.uninstall.anet-inbox");
+    expect(enUS["anetComponents.uninstall.anet.windows"]).not.toMatch(/ANet Inbox|local core/);
   });
 });
 

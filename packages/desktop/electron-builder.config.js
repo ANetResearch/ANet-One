@@ -29,6 +29,7 @@ import {
   resolveDesktopProductIdentity,
 } from "./scripts/desktop-product-identity.mjs";
 import { createWindowsPowerShellSecurityArgs } from "./scripts/powershell-command.mjs";
+import { takeNsisUninstallerWithoutWine } from "./scripts/nsis-uninstaller-without-wine.mjs";
 import { writeWindowsUpdatePublisher } from "./scripts/windows-update-publisher.mjs";
 import {
   isSharpRequiredByComputerUse,
@@ -228,7 +229,6 @@ function assertPackagedMacElectronLocales(context) {
 // ANet 组件（specs/anet-components.md）：包内副本必须与 manifest 一致——Host 只安装 manifest 记载的文件，
 // 不一致的包在首次启动时只会报告校验失败。源目录有组件而包内没有时同样失败（extraResources 缺源不报错）。
 async function assertPackagedANetComponents(context) {
-  if (targetPlatform.os !== "darwin" && targetPlatform.os !== "linux") return;
   const packagedDir = resolve(resolvePackagedResourcesDir(context), "anet-components");
   const staged = await verifyComponents(
     resolve(desktopPackageRoot, "bundled-components", targetPlatform.key, "anet-components"),
@@ -241,7 +241,9 @@ async function assertPackagedANetComponents(context) {
     throw new Error(`Packaged ANet One is missing its ANet components: ${packagedDir}`);
   }
   if (packaged.problems.length > 0) {
-    throw new Error(`Packaged ANet components do not match their manifest:\n- ${packaged.problems.join("\n- ")}`);
+    throw new Error(
+      `Packaged ANet components do not match their manifest:\n- ${packaged.problems.join("\n- ")}`,
+    );
   }
   const carried = packaged.manifest?.components ?? [];
   console.log(
@@ -265,6 +267,9 @@ function assertPackagedCuaHelper(context) {
 }
 const shouldEnableWindowsVsign =
   process.platform === "win32" && process.env.ANET_ONE_ENABLE_WINDOWS_SIGN === "1";
+
+// Linux 构建机交叉打包 Windows 时，NSIS 卸载程序不经 wine 生成（见脚本注释）。
+takeNsisUninstallerWithoutWine({ targetOs: targetPlatform.os });
 const commandStdoutMaxBuffer = 64 * 1024 * 1024;
 // 产物后缀只标记后端环境（_TEST）；身份靠 productName 区分，生产后端的 Preview 包没有后缀。
 const desktopArtifactEnvSuffix = resolveDesktopArtifactSuffix(process.env);
@@ -844,7 +849,10 @@ export default {
   afterSign: async (context) => {
     if (context.electronPlatformName === "win32") {
       assertSignedWindowsHelper(context, "tools/runtime-host/anet-one-runtime-host.exe");
-      assertSignedWindowsHelper(context, "tools/runtime-host/anet-one-installer-process-helper.exe");
+      assertSignedWindowsHelper(
+        context,
+        "tools/runtime-host/anet-one-installer-process-helper.exe",
+      );
       runTimedSync("afterSign:assertSignedWindowsUpdateSignature", () =>
         assertSignedWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
       );
@@ -992,10 +1000,13 @@ export default {
       to: `tools/${toolId}`,
       filter: ["**/*"],
     })),
-    ...(targetPlatform.os === "darwin" || targetPlatform.os === "linux"
+    ...(targetPlatform.os === "darwin" ||
+    targetPlatform.os === "linux" ||
+    targetPlatform.os === "win32"
       ? [
           {
             // ANet 组件（specs/anet-components.md）：anet、anet-inbox 与 macOS 上的 ANet Local.app，
+            // Windows 上只有 anet.exe；
             // 由 scripts/components-bundle.mjs stage 准备，manifest 记录版本与 SHA-256；Host 首次启动时安装。
             from: `bundled-components/${targetPlatform.key}/anet-components`,
             to: "anet-components",
@@ -1075,6 +1086,9 @@ export default {
     artifactName: buildDesktopArtifactName("win"),
     verifyUpdateCodeSignature: true,
     signExts: [".node", ".dll"],
+    // 没有签名证书时（ANET_ONE_ENABLE_WINDOWS_SIGN 未开启）只跳过代码签名：
+    // electron-builder 仍用 resedit 写入图标与版本信息，Linux 构建机也不需要 wine。
+    ...(shouldEnableWindowsVsign ? {} : { signExecutable: false }),
     // Bugfix: Windows CI 之前完全依赖 electron-builder 内置 signtool.exe，
     // 一旦 runner 的证书链路要求改走 vsigntool，打包阶段就会在内置签名环节卡死。
     // 这里通过自定义 sign hook 把所有 Windows 可执行文件统一切到仓库内的 vsigntool 封装，

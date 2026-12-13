@@ -22,6 +22,7 @@ import {
   anetRevealInvisibleRehypePlugin,
   hasInvisible,
   invisibleSegments,
+  misleadingLinkHostOf,
   revealInvisibleText,
 } from "@/components/ai-elements/message.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
@@ -145,6 +146,24 @@ describe("Markdown of remote content", () => {
     const unsafe = markdown("![x](javascript:alert(1))");
     expect(unsafe).not.toContain("javascript:");
     expect(imageSources(unsafe)).toEqual([]);
+  });
+
+  it("names the real host beside a link whose text is the address of another host", () => {
+    const html = markdown(
+      "[https://github.com/anet](https://evil.example/login) [github.com/anet](https://github.com/anet) [the guide](https://docs.example/guide)",
+    );
+    expect(html.match(/data-testid="message-link-target-host"/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /https:\/\/github\.com\/anet<span[^>]*>\(evil\.example\)<\/span><\/button>/,
+    );
+    expect(misleadingLinkHostOf("https://github.com/x", "https://evil.example")).toBe(
+      "evil.example",
+    );
+    expect(misleadingLinkHostOf("github.com/x", "https://GitHub.com/y")).toBeNull();
+    expect(misleadingLinkHostOf("the guide", "https://docs.example")).toBeNull();
+    expect(misleadingLinkHostOf("docs.example", "https://docs.example:8443/")).toBe(
+      "docs.example:8443",
+    );
   });
 
   it("offers only http(s) links, opened in the system browser", () => {

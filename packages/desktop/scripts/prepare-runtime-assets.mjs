@@ -40,7 +40,7 @@ const localRuntimeScripts = [
   ...(target.os === "win32" ? ["prepare:preinstalled-entry-shim"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
   // ANet 组件（specs/anet-components.md）：从 ANET_ONE_COMPONENTS_DIR 组装；未设置时写空 manifest，不下载。
-  ...(target.os === "darwin" || target.os === "linux" ? ["prepare:anet-components"] : []),
+  "prepare:anet-components",
 ];
 
 function runTimedPnpmScript(scriptName) {

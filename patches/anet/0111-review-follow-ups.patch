@@ -1,0 +1,286 @@
+Subject: Review follow-ups: invisible characters in edits, real host of links, evicted sessions
+
+Follow-ups of the 4.9.0 review: the edit-diff view of a session shows
+invisible and direction-changing characters as codes; a link from an agent
+whose text is the address of another host shows the real host beside it;
+restoring an evicted session first deletes the rows that its batched
+deletion had not reached.
+
+Files: 6 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-inbox/logStore.ts b/packages/services/src/anet-inbox/logStore.ts
+index 6b8f615e..cca31972 100644
+--- a/packages/services/src/anet-inbox/logStore.ts
++++ b/packages/services/src/anet-inbox/logStore.ts
+@@ -258,9 +258,23 @@ export function createANetInboxLogStore(options: ANetInboxLogStoreOptions): ANet
+     }
+   }
+ 
++  /**
++   * 被淘汰的会话恢复之前，删掉分批删除尚未删到的旧行：它们只剩一部分，留下来会被当作连续的记录显示。
++   */
++  function dropEvictedLeftovers(handle: DatabaseSync, inbox: string, id: string): void {
++    const row = handle
++      .prepare("SELECT evicted FROM sessions WHERE inbox = ? AND id = ?")
++      .get(inbox, id) as Row | undefined;
++    if (numberOf(row?.evicted) !== 1) return;
++    for (const table of DATA_TABLES) {
++      handle.prepare(`DELETE FROM ${table} WHERE inbox = ? AND session = ?`).run(inbox, id);
++    }
++  }
++
+   /** 会话的记账行；被淘汰的会话再次收到内容时恢复。 */
+   function ensureSession(handle: DatabaseSync, inbox: string, id: string): void {
+     handle.prepare("INSERT OR IGNORE INTO sessions (inbox, id) VALUES (?, ?)").run(inbox, id);
++    dropEvictedLeftovers(handle, inbox, id);
+     handle
+       .prepare("UPDATE sessions SET evicted = 0 WHERE inbox = ? AND id = ? AND evicted = 1")
+       .run(inbox, id);
+@@ -349,7 +363,16 @@ export function createANetInboxLogStore(options: ANetInboxLogStoreOptions): ANet
+     putSessions(inbox, sessions, syncedAt) {
+       write("write sessions", (handle) => {
+         const upsert = upsertSession(handle);
++        const evictedBefore = handle.prepare(
++          "SELECT updated FROM sessions WHERE inbox = ? AND id = ? AND evicted = 1",
++        );
+         for (const session of sessions) {
++          // 列表中更新过的被淘汰会话由 upsert 恢复：先删掉它残留的旧行。
++          const before = evictedBefore.get(inbox, session.id) as Row | undefined;
++          const updatedBefore = numberOf(before?.updated);
++          if (before && (updatedBefore === null || session.updated > updatedBefore)) {
++            dropEvictedLeftovers(handle, inbox, session.id);
++          }
+           upsert.run(inbox, session.id, JSON.stringify(session), session.updated, syncedAt);
+         }
+         handle
+diff --git a/packages/services/test/anetInboxLogStore.test.ts b/packages/services/test/anetInboxLogStore.test.ts
+index 7481cdc4..42221dcb 100644
+--- a/packages/services/test/anetInboxLogStore.test.ts
++++ b/packages/services/test/anetInboxLogStore.test.ts
+@@ -359,6 +359,49 @@ describe("the store", () => {
+     expect(store.syncStateOf("", old.id).evicted).toBe(false);
+   });
+ 
++  it("restores an evicted session without the rows its batched deletion had not reached", () => {
++    const store = openStore();
++    const stale = session({ id: "s-stale", state: "idle", updated: NOW - 9_000 });
++    store.putSessions("", [stale], NOW);
++    store.putTranscriptPage(
++      "",
++      stale.id,
++      page([1, 2, 3, 4, 5, 6]),
++      { before: null, after: null },
++      NOW,
++    );
++    // The store evicted the session and its batched deletion has removed only some rows so far.
++    const { DatabaseSync } = createRequire(import.meta.url)(
++      "node:sqlite",
++    ) as typeof import("node:sqlite");
++    const raw = new DatabaseSync(join(dir, "anet-inbox", "logs.sqlite"));
++    try {
++      raw.prepare("UPDATE sessions SET evicted = 1, data = NULL WHERE id = ?").run(stale.id);
++      raw.prepare("DELETE FROM entries WHERE session = ? AND seq IN (1, 2, 3)").run(stale.id);
++    } finally {
++      raw.close();
++    }
++    // A changed listing restores it: the leftover entries 4–6 are gone, not shown as a transcript.
++    store.putSessions("", [{ ...stale, updated: NOW + 5 }], NOW);
++    expect(store.syncStateOf("", stale.id).evicted).toBe(false);
++    expect(store.readTranscript("", stale.id, null, 200)?.page.entries ?? []).toEqual([]);
++
++    // The same when new transcript entries arrive for an evicted session.
++    const raw2 = new DatabaseSync(join(dir, "anet-inbox", "logs.sqlite"));
++    try {
++      raw2.prepare("UPDATE sessions SET evicted = 1, data = NULL WHERE id = ?").run(stale.id);
++      raw2
++        .prepare("INSERT INTO entries (inbox, session, seq, data) VALUES ('', ?, 9, ?)")
++        .run(stale.id, JSON.stringify(entry(9)));
++    } finally {
++      raw2.close();
++    }
++    store.putTranscriptPage("", stale.id, page([20, 21]), { before: null, after: null }, NOW);
++    expect(
++      store.readTranscript("", stale.id, null, 200)?.page.entries.map((item) => item.seq),
++    ).toEqual([20, 21]);
++  });
++
+   it("leaves no deleted text in the database or its WAL", () => {
+     const marker = "MARKER-7f3a9c41-conversation";
+     const store = openStore();
+diff --git a/packages/ui/src/anet-link/ui/ANetTranscriptView.tsx b/packages/ui/src/anet-link/ui/ANetTranscriptView.tsx
+index c5941d17..998c64e6 100644
+--- a/packages/ui/src/anet-link/ui/ANetTranscriptView.tsx
++++ b/packages/ui/src/anet-link/ui/ANetTranscriptView.tsx
+@@ -17,6 +17,7 @@ import type {
+   ANetInboxTranscriptToolState,
+ } from "@/anet-link/contract.js";
+ import { InfoHint } from "@/components/InfoHint.js";
++import { revealInvisibleText } from "@/components/ai-elements/message.js";
+ import { Button } from "@/components/ui/button.js";
+ import { LightweightDiffPreview } from "@/components/ui/lightweight-diff-preview.js";
+ import { Spinner } from "@/components/ui/spinner.js";
+@@ -90,7 +91,7 @@ export function ANetTranscriptNoticeLine({
+   );
+ }
+ 
+-function EntryDetail({
++export function EntryDetail({
+   controller,
+   seq,
+   tool,
+@@ -129,7 +130,7 @@ function EntryDetail({
+           <LightweightDiffPreview
+             className="max-h-72 rounded-lg border border-border"
+             codePreviewSettings={DIFF_SETTINGS}
+-            lines={diffLinesOf(detail.diff)}
++            lines={diffLinesOf(detail.diff).map(revealInvisibleText)}
+             data-testid="anet-transcript-diff"
+           />
+         </div>
+diff --git a/packages/ui/src/components/ai-elements/message.tsx b/packages/ui/src/components/ai-elements/message.tsx
+index 76633e18..1373b5ef 100644
+--- a/packages/ui/src/components/ai-elements/message.tsx
++++ b/packages/ui/src/components/ai-elements/message.tsx
+@@ -1687,6 +1687,32 @@ function extractLinkLabelText(children: ReactNode): string {
+   return extractCodeText(children).trim();
+ }
+ 
++function hostOfUrlText(text: string): string | null {
++  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(text)
++    ? text
++    : /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#]|$)/i.test(text)
++      ? `https://${text}`
++      : null;
++  if (!candidate) return null;
++  try {
++    return new URL(candidate).host.toLowerCase() || null;
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * The host to show beside an untrusted link whose text is itself an address of another host, as in
++ * `[https://github.com/x](https://evil.example)`: the reader then sees where the link really goes.
++ * Null when the text is not an address or names the same host.
++ */
++export function misleadingLinkHostOf(label: string, href: string): string | null {
++  const shown = hostOfUrlText(label.trim());
++  if (!shown) return null;
++  const target = hostOfUrlText(href.trim());
++  return target && target !== shown ? target : null;
++}
++
+ function hasFileExtension(pathLeaf: string): boolean {
+   return /\.[^./\\]+$/.test(pathLeaf);
+ }
+@@ -2429,6 +2455,9 @@ export const MessageResponse = memo(
+           }
+ 
+           if (isExternalWebHref(resolvedHref) && onOpenExternalUrl) {
++            const targetHost = untrusted
++              ? misleadingLinkHostOf(extractLinkLabelText(children), resolvedHref)
++              : null;
+             return (
+               <MessageExternalLink
+                 className={linkClassName}
+@@ -2439,6 +2468,14 @@ export const MessageResponse = memo(
+                 <MessageInsideLinkContext.Provider value={true}>
+                   {children}
+                 </MessageInsideLinkContext.Provider>
++                {targetHost ? (
++                  <span
++                    className="ms-1 text-foreground-subtle"
++                    data-testid="message-link-target-host"
++                  >
++                    ({targetHost})
++                  </span>
++                ) : null}
+               </MessageExternalLink>
+             );
+           }
+diff --git a/packages/ui/test/anetLinkMarkdown.test.ts b/packages/ui/test/anetLinkMarkdown.test.ts
+index 543c3531..bb56f298 100644
+--- a/packages/ui/test/anetLinkMarkdown.test.ts
++++ b/packages/ui/test/anetLinkMarkdown.test.ts
+@@ -22,6 +22,7 @@ import {
+   anetRevealInvisibleRehypePlugin,
+   hasInvisible,
+   invisibleSegments,
++  misleadingLinkHostOf,
+   revealInvisibleText,
+ } from "@/components/ai-elements/message.js";
+ import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
+@@ -147,6 +148,24 @@ describe("Markdown of remote content", () => {
+     expect(imageSources(unsafe)).toEqual([]);
+   });
+ 
++  it("names the real host beside a link whose text is the address of another host", () => {
++    const html = markdown(
++      "[https://github.com/anet](https://evil.example/login) [github.com/anet](https://github.com/anet) [the guide](https://docs.example/guide)",
++    );
++    expect(html.match(/data-testid="message-link-target-host"/g)).toHaveLength(1);
++    expect(html).toMatch(
++      /https:\/\/github\.com\/anet<span[^>]*>\(evil\.example\)<\/span><\/button>/,
++    );
++    expect(misleadingLinkHostOf("https://github.com/x", "https://evil.example")).toBe(
++      "evil.example",
++    );
++    expect(misleadingLinkHostOf("github.com/x", "https://GitHub.com/y")).toBeNull();
++    expect(misleadingLinkHostOf("the guide", "https://docs.example")).toBeNull();
++    expect(misleadingLinkHostOf("docs.example", "https://docs.example:8443/")).toBe(
++      "docs.example:8443",
++    );
++  });
++
+   it("offers only http(s) links, opened in the system browser", () => {
+     const html = markdown(
+       "[docs](https://docs.example/guide) [run](javascript:alert(1)) [file](file:///etc/passwd)",
+diff --git a/packages/ui/test/anetLinkSessions.test.ts b/packages/ui/test/anetLinkSessions.test.ts
+index 70f49b7a..612c2468 100644
+--- a/packages/ui/test/anetLinkSessions.test.ts
++++ b/packages/ui/test/anetLinkSessions.test.ts
+@@ -59,7 +59,7 @@ import { anetLinkSessionsMessagesTrTR } from "@/anet-link/messages/sessions/tr-T
+ import { anetLinkSessionsMessagesZhCN } from "@/anet-link/messages/sessions/zh-CN.js";
+ import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
+ import { ANetSessionRow } from "@/anet-link/ui/ANetSessionRow.js";
+-import { ANetTranscriptView } from "@/anet-link/ui/ANetTranscriptView.js";
++import { ANetTranscriptView, EntryDetail } from "@/anet-link/ui/ANetTranscriptView.js";
+ import { TooltipProvider } from "@/components/ui/tooltip.js";
+ import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
+ 
+@@ -756,6 +756,34 @@ describe("the conversation view", () => {
+       diffLinesOf("--- a/main.go\n+++ b/main.go\n@@ -1,2 +1,2 @@\n package main\n-old\n+new\n"),
+     ).toEqual([" @@ -1,2 +1,2 @@", " package main", "-old", "+new"]);
+   });
++
++  it("shows bidirectional and zero-width characters of an edit as codes", () => {
++    const hidden = "+if user == \u202Eadmin\u202C {\u200B";
++    const base = controller([]);
++    const html = render(
++      createElement(EntryDetail, {
++        controller: {
++          ...base,
++          details: new Map([
++            [
++              3,
++              {
++                loading: false,
++                reason: null,
++                detail: { diff: `@@ -1 +1 @@\n-if user == admin {\n${hidden}\n` },
++              },
++            ],
++          ]),
++        } as ANetTranscriptController,
++        seq: 3,
++        tool: "Edit",
++      }),
++    );
++    expect(html).toContain('data-testid="anet-transcript-diff"');
++    expect(html).toContain("⟨U+202E⟩");
++    expect(html).toContain("⟨U+200B⟩");
++    expect(html).not.toContain("\u202E");
++  });
+ });
+ 
+ describe("the session row", () => {

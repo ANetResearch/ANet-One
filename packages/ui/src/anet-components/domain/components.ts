@@ -146,6 +146,9 @@ const KNOWN_CODES = new Set([
   "apple-event",
   "enabled",
   "disabled",
+  // anet 0.4.0 的数据格式
+  "insufficient-space",
+  "converts-data",
   // 本机核心
   "core-too-old",
   "temporary-location",
@@ -366,4 +369,15 @@ export function coreResultViewOf(result: ANetCoreActionResult): ANetResultView {
         tone: "neutral",
       };
   }
+}
+
+/**
+ * 卸载确认的说明：Windows 的 anet（位置是盘符路径）说明 %USERPROFILE%\.anet 与 anet stop --all，
+ * 且不提依赖它的 ANet Inbox 与本机核心（两者不在 Windows 上运行）。
+ */
+export function uninstallMessageKeyOf(status: ANetComponentStatus): string {
+  if (status.id === "anet" && /^[A-Za-z]:\\/.test(status.location ?? "")) {
+    return "anetComponents.uninstall.anet.windows";
+  }
+  return `anetComponents.uninstall.${status.id}`;
 }

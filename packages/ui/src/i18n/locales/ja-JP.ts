@@ -50,6 +50,8 @@ const jaJP: Record<string, string> = {
   "anetComponents.uninstall.title": "{name} をアンインストールしますか？",
   "anetComponents.uninstall.anet":
     "プログラムは {path} に移動されます。~/.anet のノードデータは保持され、実行中のデーモンは停止されるまで動作を続けます。ANet Inbox とローカルコアはこのデーモンに依存します。",
+  "anetComponents.uninstall.anet.windows":
+    "プログラムは {path} に移動されます。%USERPROFILE%\\.anet のノードデータは保持され、実行中のノードは anet stop --all で停止されるまで動作を続けます。",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox は機能の宣言を取り下げ、ログイン時に起動しなくなります。プログラムは {path} に移動され、~/.anet-inbox のデータは保持されます。",
   "anetComponents.uninstall.noReinstall": "以後、自動的にはインストールされません。",
@@ -66,6 +68,7 @@ const jaJP: Record<string, string> = {
   "anetComponents.details.show": "手順を表示",
   "anetComponents.details.hide": "手順を隠す",
   "anetComponents.step.check": "インストール済みのバージョンを確認",
+  "anetComponents.step.check-space": "空きディスク容量を確認",
   "anetComponents.step.verify-source": "同梱ファイルを検証",
   "anetComponents.step.prepare-target": "インストール先フォルダーを準備",
   "anetComponents.step.copy": "コピー",
@@ -97,6 +100,10 @@ const jaJP: Record<string, string> = {
   "anetComponents.outcome.done": "完了",
   "anetComponents.outcome.skipped": "スキップ",
   "anetComponents.outcome.failed": "失敗",
+  "anetComponents.code.insufficient-space":
+    "ノードのデータを変換するための空きディスク容量が不足しています",
+  "anetComponents.code.converts-data":
+    "ノードは次回の起動時にデータを変換します。変換後は anet 0.3 で読み取れません",
   "anetComponents.code.not-writable": "フォルダーに書き込めません",
   "anetComponents.code.checksum-mismatch": "SHA-256 チェックサムが一致しません",
   "anetComponents.code.source-missing": "同梱ファイルがありません",

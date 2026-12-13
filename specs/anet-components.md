@@ -39,9 +39,13 @@
   write `~/.anet/config.json`. It does not talk to the daemon; it only runs `anet --version`.
 - A build made without components (`ANET_ONE_COMPONENTS_DIR` unset) reports that they are not
   included in this build. Components installed earlier are still listed and can be uninstalled.
-- Supported: macOS (`anet`, `anet-inbox` and the local core) and Linux (`anet` and
-  `anet-inbox`). Linux has no local core; its status is `unsupported` and the Components section
-  shows no local core card. Windows reports `unsupported` for everything.
+- Supported: macOS (`anet`, `anet-inbox` and the local core), Linux (`anet` and `anet-inbox`)
+  and Windows (`anet` only). Linux and Windows have no local core; its status is `unsupported`
+  and the Components section shows no local core card. ANet Inbox does not run on Windows: anet
+  refuses a service backend on the same Windows computer (neither a Unix socket nor a loopback
+  port can be checked there), and ANet Inbox's local interface is a Unix socket, which Node.js
+  cannot open on Windows. Its row there reads "Not available on this system" and the Agent
+  connections card is absent. See "Windows".
 
 ## Ownership and boundaries
 
@@ -74,13 +78,13 @@
 ## Bundle layout and manifest
 
 The carried directory is `Contents/Resources/anet-components/` on macOS and
-`resources/anet-components/` on Linux:
+`resources/anet-components/` on Linux and Windows:
 
 ```
 anet-components/
   manifest.json
-  anet
-  anet-inbox
+  anet                   (anet.exe on Windows)
+  anet-inbox             (not on Windows)
   ANet Local.app/        (macOS only: the local core, run in place, display name "ANet One Core")
 ```
 
@@ -139,10 +143,11 @@ anet-components/
 ## Packaging and signing
 
 1. `scripts/components-bundle.mjs stage` (run by `prepare:anet-components` before every desktop
-   build for macOS and Linux) reads `$ANET_ONE_COMPONENTS_DIR/<os>-<arch>/` with `anet`,
-   `anet-inbox` and, for macOS, `ANet Local.app`, plus the optional
+   build) reads `$ANET_ONE_COMPONENTS_DIR/<os>-<arch>/` with `anet`,
+   `anet-inbox` and, for macOS, `ANet Local.app` (for Windows only `win32-x64/anet.exe`), plus the optional
    `$ANET_ONE_COMPONENTS_DIR/versions.json` (`{"anet": "0.3.9", "anet-inbox": "0.1.0"}`). It
-   checks that each binary is an executable for the target (Mach-O CPU type or ELF machine),
+   checks that each binary is an executable for the target (Mach-O CPU type, ELF machine or PE
+   machine type),
    takes binary versions from `--version` / `version` when the build computer can run them and
    otherwise from `versions.json` (both must agree when both exist), takes the local core version
    from `CFBundleShortVersionString`, copies everything to
@@ -184,10 +189,23 @@ Common rules for every action:
 
 ### anet
 
-- Target `~/.local/bin/anet`, mode 755; the folder is created when absent.
+- Target `~/.local/bin/anet`, mode 755; the folder is created when absent. On Windows
+  `%LOCALAPPDATA%\Programs\anet\anet.exe`, the per-user folder that anet's own installer
+  prefers.
 - The installed version is read with `anet --version` (first semantic version in the output).
 - An upgrade keeps the previous file as `~/.local/bin/anet.anet-one-prev`. A running daemon keeps
   running the previous program until it is restarted by its owner (the local core or the owner).
+- anet 0.4.0 converts the store of each identity at its first start (`user_version` 5); anet 0.3
+  refuses the converted directory (`datadir_too_new`). The conversion needs free space of twice
+  the store's size, which anet checks itself. Before an installed version older than 0.4.0 is
+  replaced by 0.4.0 or later, the step `check-space` compares the free space on the anet home's
+  file system (`$ANET_HOME`, `$ANET_DATA_DIR`, else `~/.anet`) with twice the largest
+  `interactions/interactions.db` (with its WAL) of the home's identities (the root and
+  `ids/<name>`): when it is short, the step fails with `insufficient-space` and nothing is
+  replaced, so the node keeps running anet 0.3; otherwise the step is done with the code
+  `converts-data`. ANet One never puts an anet 0.3 back in place of 0.4.0 or later: a newer
+  installed version is never replaced, and the previous file is restored only when the same
+  operation fails before the new program has run.
 
 ### ANet Inbox
 
@@ -212,6 +230,32 @@ Common rules for every action:
   in `~/.anet-inbox` is kept.
 - Uninstall needs no carried copy and works in builds without components. The component is added
   to `uninstalledByOwner`.
+
+## Windows
+
+- Only `anet.exe` is carried and installed; ANet Inbox and the local core are absent (see
+  "Product rules"). The node data stays in `%USERPROFILE%\.anet`. As on Linux, ANet One does not
+  create the identity and does not start or stop the node; the owner runs `anet init`,
+  `anet hub-register` and `anet up --all` (or anet's own `install.ps1`, which also starts the node
+  at logon), and `anet stop --all`.
+- Windows cannot replace or delete a program file that is running, only rename it. An upgrade
+  therefore renames the current `anet.exe` to `anet.exe.anet-one-prev` (the running node keeps
+  using it until it is restarted) and then renames the verified staging copy to `anet.exe`; if
+  that rename fails, the previous file is renamed back. A previous file that is still running and
+  cannot be removed is renamed to `anet.exe.old-<milliseconds>`, the name anet's own installer
+  uses and later removes. Uninstall renames in the same way.
+- Commands run without a shell and with a short environment: `SystemRoot` (which Go programs
+  need), `PATH` with the install folder first and then `System32`, the Windows folder, `Wbem` and
+  Windows PowerShell, and `USERPROFILE`, `HOMEDRIVE`, `HOMEPATH`, `LOCALAPPDATA`, `APPDATA`,
+  `ProgramData`, `SystemDrive`, `windir`, `ComSpec`, `PATHEXT`, `TEMP`, `TMP`, `USERNAME`,
+  `USERDOMAIN`, the locale variables, `ANET_HOME` and `ANET_DATA_DIR` when set.
+- Whether anet runs is read from the process list of Windows PowerShell 5.1
+  (`Get-Process | ForEach-Object { $_.Path }`, read only, with `PSModulePath` limited to the
+  system modules); paths are compared without regard to case.
+- File modes do not apply: the install folder inherits the private access control list of the
+  user's profile. No step asks for administrator rights.
+- The ANet page reads ANet Inbox and the local core through Unix sockets; on Windows both report
+  that they are not supported, and the Inbox-dependent tabs say so.
 
 ## Local core (macOS)
 
@@ -535,7 +579,13 @@ One never edits a Claude Code settings file itself.
    and commands. No test reads or writes the owner's `~/.claude` or `~/.claude.json`.
 6. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
    files; `node scripts/anet-checks.mjs` does not exceed its baseline.
-7. Not covered by automation, and checked only with a signed macOS build on a test account:
+7. Windows, simulated on Linux in the installer tests: the per-user target `anet.exe`, no ANet
+   Inbox and no agent connections, the upgrade by renaming (the previous file keeps the inode of
+   the installed one), the command environment and the case-insensitive process list. The
+   anet 0.4.0 space check: the version rule, the largest store and the refusal when space is short.
+   Not covered: a real Windows run (replacing a running `anet.exe`, Windows PowerShell's process
+   list, the access control list of the install folder).
+8. Not covered by automation, and checked only with a signed macOS build on a test account:
    signatures and notarisation of the carried programs, the launch agent under a real launchd,
    start at login, the migration from an installed standalone application with paired cards and
    keys, the keychain move, Restore, the local network prompt and Gatekeeper on first start.

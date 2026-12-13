@@ -1,0 +1,1841 @@
+Subject: Windows x64 and anet 0.4.0
+
+Windows x64 and anet 0.4.0. The components bundle, manifest and installer
+handle win32-x64: only anet.exe is carried and installed, per user, in
+%LOCALAPPDATA%\Programs\anet; ANet Inbox, the local core and the agent
+connections are not offered on Windows. Windows commands receive a short
+environment with SystemRoot; the process list comes from Windows PowerShell
+and is compared without regard to case; an upgrade renames the running
+anet.exe aside instead of overwriting it. Before anet 0.3 is replaced by
+0.4.0, the free space for the conversion of the node's data is checked.
+The Windows helper programs are cross-compiled with a MinGW-compatible
+compiler, the NSIS uninstaller is taken out of the installer without wine on
+a Linux host, and code signing is off without a certificate.
+Specification and fork release documentation.
+
+Files: 28 modified, 3 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 530a751f..b52b538f 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -29,6 +29,7 @@ import {
+   resolveDesktopProductIdentity,
+ } from "./scripts/desktop-product-identity.mjs";
+ import { createWindowsPowerShellSecurityArgs } from "./scripts/powershell-command.mjs";
++import { takeNsisUninstallerWithoutWine } from "./scripts/nsis-uninstaller-without-wine.mjs";
+ import { writeWindowsUpdatePublisher } from "./scripts/windows-update-publisher.mjs";
+ import {
+   isSharpRequiredByComputerUse,
+@@ -228,7 +229,6 @@ function assertPackagedMacElectronLocales(context) {
+ // ANet 组件（specs/anet-components.md）：包内副本必须与 manifest 一致——Host 只安装 manifest 记载的文件，
+ // 不一致的包在首次启动时只会报告校验失败。源目录有组件而包内没有时同样失败（extraResources 缺源不报错）。
+ async function assertPackagedANetComponents(context) {
+-  if (targetPlatform.os !== "darwin" && targetPlatform.os !== "linux") return;
+   const packagedDir = resolve(resolvePackagedResourcesDir(context), "anet-components");
+   const staged = await verifyComponents(
+     resolve(desktopPackageRoot, "bundled-components", targetPlatform.key, "anet-components"),
+@@ -241,7 +241,9 @@ async function assertPackagedANetComponents(context) {
+     throw new Error(`Packaged ANet One is missing its ANet components: ${packagedDir}`);
+   }
+   if (packaged.problems.length > 0) {
+-    throw new Error(`Packaged ANet components do not match their manifest:\n- ${packaged.problems.join("\n- ")}`);
++    throw new Error(
++      `Packaged ANet components do not match their manifest:\n- ${packaged.problems.join("\n- ")}`,
++    );
+   }
+   const carried = packaged.manifest?.components ?? [];
+   console.log(
+@@ -265,6 +267,9 @@ function assertPackagedCuaHelper(context) {
+ }
+ const shouldEnableWindowsVsign =
+   process.platform === "win32" && process.env.ANET_ONE_ENABLE_WINDOWS_SIGN === "1";
++
++// Linux 构建机交叉打包 Windows 时，NSIS 卸载程序不经 wine 生成（见脚本注释）。
++takeNsisUninstallerWithoutWine({ targetOs: targetPlatform.os });
+ const commandStdoutMaxBuffer = 64 * 1024 * 1024;
+ // 产物后缀只标记后端环境（_TEST）；身份靠 productName 区分，生产后端的 Preview 包没有后缀。
+ const desktopArtifactEnvSuffix = resolveDesktopArtifactSuffix(process.env);
+@@ -844,7 +849,10 @@ export default {
+   afterSign: async (context) => {
+     if (context.electronPlatformName === "win32") {
+       assertSignedWindowsHelper(context, "tools/runtime-host/anet-one-runtime-host.exe");
+-      assertSignedWindowsHelper(context, "tools/runtime-host/anet-one-installer-process-helper.exe");
++      assertSignedWindowsHelper(
++        context,
++        "tools/runtime-host/anet-one-installer-process-helper.exe",
++      );
+       runTimedSync("afterSign:assertSignedWindowsUpdateSignature", () =>
+         assertSignedWindowsHelper(context, WINDOWS_UPDATE_SIGNATURE),
+       );
+@@ -992,10 +1000,13 @@ export default {
+       to: `tools/${toolId}`,
+       filter: ["**/*"],
+     })),
+-    ...(targetPlatform.os === "darwin" || targetPlatform.os === "linux"
++    ...(targetPlatform.os === "darwin" ||
++    targetPlatform.os === "linux" ||
++    targetPlatform.os === "win32"
+       ? [
+           {
+             // ANet 组件（specs/anet-components.md）：anet、anet-inbox 与 macOS 上的 ANet Local.app，
++            // Windows 上只有 anet.exe；
+             // 由 scripts/components-bundle.mjs stage 准备，manifest 记录版本与 SHA-256；Host 首次启动时安装。
+             from: `bundled-components/${targetPlatform.key}/anet-components`,
+             to: "anet-components",
+@@ -1075,6 +1086,9 @@ export default {
+     artifactName: buildDesktopArtifactName("win"),
+     verifyUpdateCodeSignature: true,
+     signExts: [".node", ".dll"],
++    // 没有签名证书时（ANET_ONE_ENABLE_WINDOWS_SIGN 未开启）只跳过代码签名：
++    // electron-builder 仍用 resedit 写入图标与版本信息，Linux 构建机也不需要 wine。
++    ...(shouldEnableWindowsVsign ? {} : { signExecutable: false }),
+     // Bugfix: Windows CI 之前完全依赖 electron-builder 内置 signtool.exe，
+     // 一旦 runner 的证书链路要求改走 vsigntool，打包阶段就会在内置签名环节卡死。
+     // 这里通过自定义 sign hook 把所有 Windows 可执行文件统一切到仓库内的 vsigntool 封装，
+diff --git a/packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs b/packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs
+index 4201e24f..e77a8049 100644
+--- a/packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs
++++ b/packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs
+@@ -165,8 +165,69 @@ async function build(outputDir, targetArch, source, deadline) {
+   }
+ }
+ 
++/** 交叉编译的目标：ANET_ONE_TARGET_OS 指明 Windows 时，非 Windows 构建机也产出 shim。 */
++function crossTargetRequested() {
++  return ["win", "win32", "windows"].includes(
++    (process.env.ANET_ONE_TARGET_OS ?? "").trim().toLowerCase(),
++  );
++}
++
++/**
++ * 非 Windows 构建机上的交叉编译：MSVC 不可用，直接用 MinGW 兼容的 C 编译器
++ * （ANET_ONE_WINDOWS_CC，默认 x86_64-w64-mingw32-gcc / aarch64-w64-mingw32-clang）编译同一份 shim.c。
++ * 静态链接，不依赖目标机器的 C 运行库；警告即错误，与 MSVC 构建的 /W4 /WX 对应。
++ */
++async function crossBuild(outputDir, targetArch, source, deadline) {
++  const compiler =
++    process.env.ANET_ONE_WINDOWS_CC?.trim() ||
++    (targetArch === "arm64" ? "aarch64-w64-mingw32-clang" : "x86_64-w64-mingw32-gcc");
++  const work = await mkdtemp(join(tmpdir(), "anet-one-preinstalled-entry-shim-"));
++  try {
++    const output = join(work, outputName);
++    const { result } = spawnCancellableStep({
++      command: compiler,
++      args: [
++        "-O2",
++        "-municode",
++        "-static",
++        "-DUNICODE",
++        "-D_UNICODE",
++        "-DWIN32_LEAN_AND_MEAN",
++        "-Wall",
++        "-Wextra",
++        "-Werror",
++        "-o",
++        output,
++        join(sourceRoot, "shim.c"),
++      ],
++      env: process.env,
++      timeoutMs: remaining(deadline),
++      killProcessTree: true,
++      killSignal: "SIGKILL",
++    });
++    const outcome = await result;
++    if (outcome.error || outcome.exitCode !== 0)
++      throw new Error(
++        outcome.error || `Windows entry shim cross compilation failed: ${outcome.exitCode}`,
++      );
++    const bytes = await readFile(output);
++    verifyPe(bytes, targetArch);
++    if ((await sourceDigest()) !== source)
++      throw new Error("Windows entry shim sources changed during build");
++    const manifest = { version: 1, arch: targetArch, source, binary: digest(bytes) };
++    const previous = await readFile(join(outputDir, outputName)).catch(() => undefined);
++    if (!previous?.equals(bytes)) await writeAtomic(join(outputDir, outputName), bytes);
++    await writeAtomic(join(outputDir, "build.json"), JSON.stringify(manifest));
++    console.log(`[preinstalled-entry-shim] cross-built ${join(outputDir, outputName)}`);
++    return { bytes, manifest };
++  } finally {
++    await rm(work, { recursive: true, force: true });
++  }
++}
++
+ async function main(args) {
+-  if (platform() !== "win32") {
++  const cross = platform() !== "win32";
++  if (cross && !crossTargetRequested()) {
+     console.log("[preinstalled-entry-shim] skip: Windows shim is built only on Windows");
+     return;
+   }
+@@ -200,7 +261,7 @@ async function main(args) {
+           "Windows entry shim cache is missing, stale or damaged; prepare it in the parent runner first",
+         );
+       if (!args.includes("--check") && (!args.includes("--ensure") || !ready))
+-        ready = await build(outputDir, targetArch, source, deadline);
++        ready = await (cross ? crossBuild : build)(outputDir, targetArch, source, deadline);
+       else console.log(`[preinstalled-entry-shim] ready ${join(outputDir, outputName)}`);
+       if (stageDir) {
+         // 使用校验过的同一份字节，避免 hash 与 copy 分别读取共享源形成 TOCTOU。
+diff --git a/packages/desktop/scripts/nsis-uninstaller-without-wine.mjs b/packages/desktop/scripts/nsis-uninstaller-without-wine.mjs
+new file mode 100644
+index 00000000..100e414d
+--- /dev/null
++++ b/packages/desktop/scripts/nsis-uninstaller-without-wine.mjs
+@@ -0,0 +1,26 @@
++import { createRequire } from "node:module";
++
++/**
++ * NSIS 卸载程序在 Linux 构建机上的生成方式。
++ *
++ * electron-builder 先编译一个只写出卸载程序的安装程序，再运行它取得卸载程序：Windows 上直接运行，
++ * Linux 上经 wine 运行；macOS（Catalina 起）不运行它，而用纯 JavaScript 的 UninstallerReader
++ * 从编译结果中取出卸载程序。Linux 构建机没有 wine，这里让 Linux 走与 macOS 相同的取出路径。
++ * electron-builder 只在 NSIS 目标中读取 isMacOsCatalina（app-builder-lib/out/targets/nsis），
++ * 因此替换只影响卸载程序的生成。取出失败时 electron-builder 仍按原逻辑报错，不会产出缺卸载程序的安装包。
++ *
++ * @param {{ hostPlatform?: NodeJS.Platform, targetOs: string }} options
++ * @returns {boolean} 是否改用了取出路径
++ */
++export function takeNsisUninstallerWithoutWine({ hostPlatform = process.platform, targetOs }) {
++  if (hostPlatform !== "linux" || targetOs !== "win32") return false;
++  const require = createRequire(import.meta.url);
++  const macosVersion = require("app-builder-lib/out/util/macosVersion");
++  if (typeof macosVersion.isMacOsCatalina !== "function") {
++    throw new Error(
++      "app-builder-lib no longer exposes isMacOsCatalina; review the NSIS uninstaller path",
++    );
++  }
++  macosVersion.isMacOsCatalina = () => true;
++  return true;
++}
+diff --git a/packages/desktop/scripts/prepare-runtime-assets.mjs b/packages/desktop/scripts/prepare-runtime-assets.mjs
+index eccc2539..5b3eb68e 100644
+--- a/packages/desktop/scripts/prepare-runtime-assets.mjs
++++ b/packages/desktop/scripts/prepare-runtime-assets.mjs
+@@ -40,7 +40,7 @@ const localRuntimeScripts = [
+   ...(target.os === "win32" ? ["prepare:preinstalled-entry-shim"] : []),
+   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
+   // ANet 组件（specs/anet-components.md）：从 ANET_ONE_COMPONENTS_DIR 组装；未设置时写空 manifest，不下载。
+-  ...(target.os === "darwin" || target.os === "linux" ? ["prepare:anet-components"] : []),
++  "prepare:anet-components",
+ ];
+ 
+ function runTimedPnpmScript(scriptName) {
+diff --git a/packages/desktop/test/anetComponentsPackaging.test.ts b/packages/desktop/test/anetComponentsPackaging.test.ts
+index b58ee3de..5c9b6313 100644
+--- a/packages/desktop/test/anetComponentsPackaging.test.ts
++++ b/packages/desktop/test/anetComponentsPackaging.test.ts
+@@ -45,6 +45,15 @@ function machO(cpu: number): Buffer {
+   return header;
+ }
+ 
++function pe(machine: number): Buffer {
++  const header = Buffer.alloc(256);
++  header.write("MZ", 0, "latin1");
++  header.writeUInt32LE(128, 60);
++  header.write("PE\0\0", 128, "latin1");
++  header.writeUInt16LE(machine, 132);
++  return header;
++}
++
+ function elf(machine: number): Buffer {
+   const header = Buffer.alloc(64);
+   header.writeUInt32BE(0x7f454c46, 0);
+@@ -231,6 +240,44 @@ describe("ANet components staging", () => {
+         "x64",
+       ),
+     ).toBe(false);
++    expect(await binaryMatchesTarget(await write("g", pe(0x8664)), "win32", "x64")).toBe(true);
++    expect(await binaryMatchesTarget(await write("h", pe(0xaa64)), "win32", "x64")).toBe(false);
++    expect(await binaryMatchesTarget(await write("i", elf(62)), "win32", "x64")).toBe(false);
++  });
++
++  it("stages anet.exe alone for Windows, without an executable bit", async () => {
++    const root = await makeRoot();
++    const input = join(root, "input");
++    const source = join(input, "win32-x64");
++    await mkdir(source, { recursive: true });
++    await writeFile(join(source, "anet.exe"), pe(0x8664), { mode: 0o644 });
++    // ANet Inbox does not run on Windows: an input copy is not carried.
++    await writeFile(join(source, "anet-inbox.exe"), pe(0x8664));
++    await writeFile(join(input, "versions.json"), JSON.stringify({ anet: "0.4.0" }));
++    const out = join(root, "out");
++    const manifest = await stageComponents({
++      inputDir: input,
++      outDir: out,
++      os: "win32",
++      arch: "x64",
++      runVersion: async () => null,
++    });
++    expect(manifest).toMatchObject({ platform: "win32", arch: "x64" });
++    expect(
++      manifest.components.map((item: { id: string; path: string; version: string }) => [
++        item.id,
++        item.path,
++        item.version,
++      ]),
++    ).toEqual([["anet", "anet.exe", "0.4.0"]]);
++    expect((await readdir(out)).sort()).toEqual(["anet.exe", "manifest.json"]);
++    expect(await verifyComponents(out, { os: "win32", arch: "x64" })).toMatchObject({
++      problems: [],
++    });
++    await writeFile(join(source, "anet.exe"), elf(62));
++    await expect(
++      stageComponents({ inputDir: input, outDir: out, os: "win32", arch: "x64" }),
++    ).rejects.toThrow(/not a win32-x64 executable/);
+   });
+ });
+ 
+diff --git a/packages/desktop/test/nsisUninstallerWithoutWine.test.ts b/packages/desktop/test/nsisUninstallerWithoutWine.test.ts
+new file mode 100644
+index 00000000..7ab251b5
+--- /dev/null
++++ b/packages/desktop/test/nsisUninstallerWithoutWine.test.ts
+@@ -0,0 +1,48 @@
++import { createRequire } from "node:module";
++import { describe, expect, it } from "vitest";
++import { takeNsisUninstallerWithoutWine } from "../scripts/nsis-uninstaller-without-wine.mjs";
++
++/* Windows 安装包在 Linux 构建机上的卸载程序（scripts/nsis-uninstaller-without-wine.mjs）：
++   只在 Linux 构建 Windows 目标时改用 electron-builder 的 UninstallerReader，不需要 wine。 */
++
++const require = createRequire(import.meta.url);
++const macosVersion = require("app-builder-lib/out/util/macosVersion") as {
++  isMacOsCatalina: () => boolean;
++};
++
++describe("NSIS uninstaller without wine", () => {
++  it("changes nothing for other hosts or targets", () => {
++    const original = macosVersion.isMacOsCatalina;
++    expect(takeNsisUninstallerWithoutWine({ hostPlatform: "darwin", targetOs: "win32" })).toBe(
++      false,
++    );
++    expect(takeNsisUninstallerWithoutWine({ hostPlatform: "linux", targetOs: "linux" })).toBe(
++      false,
++    );
++    expect(takeNsisUninstallerWithoutWine({ hostPlatform: "win32", targetOs: "win32" })).toBe(
++      false,
++    );
++    expect(macosVersion.isMacOsCatalina).toBe(original);
++  });
++
++  it("extracts the uninstaller with electron-builder's reader on a Linux host", () => {
++    const original = macosVersion.isMacOsCatalina;
++    try {
++      expect(takeNsisUninstallerWithoutWine({ hostPlatform: "linux", targetOs: "win32" })).toBe(
++        true,
++      );
++      expect(macosVersion.isMacOsCatalina()).toBe(true);
++    } finally {
++      macosVersion.isMacOsCatalina = original;
++    }
++  });
++
++  it("relies on a check that only the NSIS target reads", async () => {
++    const { readFile } = await import("node:fs/promises");
++    const { dirname, join } = await import("node:path");
++    const root = dirname(require.resolve("app-builder-lib/package.json"));
++    const nsis = await readFile(join(root, "out/targets/nsis/NsisTarget.js"), "utf8");
++    expect(nsis).toContain("isMacOsCatalina)()");
++    expect(nsis).toContain("UninstallerReader.exec(installerPath, uninstallerPath)");
++  });
++});
+diff --git a/packages/services/src/anet-components/agentConnections.ts b/packages/services/src/anet-components/agentConnections.ts
+index b1188a5d..ac34263d 100644
+--- a/packages/services/src/anet-components/agentConnections.ts
++++ b/packages/services/src/anet-components/agentConnections.ts
+@@ -12,7 +12,7 @@ import {
+   type ANetHookProfileState,
+   type IANetAgentConnectionOperations,
+ } from "./agentConnectionContract.js";
+-import { componentsSupportedOn, componentTarget, type ANetComponentsLayout } from "./layout.js";
++import { componentSupportedOn, componentTarget, type ANetComponentsLayout } from "./layout.js";
+ import type { ANetComponentsCommandResult, ANetComponentsSystem } from "./system.js";
+ 
+ /**
+@@ -282,7 +282,8 @@ export function createAgentConnections(options: {
+     system.run(binary, args, { timeoutMs, env });
+ 
+   async function read(): Promise<ANetAgentConnections> {
+-    if (!componentsSupportedOn(layout.platform)) return unavailableConnections("unsupported", null);
++    if (!componentSupportedOn("anet-inbox", layout.platform))
++      return unavailableConnections("unsupported", null);
+     const result = await run(["hooks", "status", "claude", "--json"], STATUS_TIMEOUT_MS);
+     if (result.error === "ENOENT") return unavailableConnections("inbox-missing", null);
+     if (isUnknownCommand(result)) return unavailableConnections("inbox-too-old", null);
+@@ -297,7 +298,8 @@ export function createAgentConnections(options: {
+     | { readonly kind: "plan"; readonly plan: ANetAgentConnectionPlan }
+     | { readonly kind: "unavailable" | "failed"; readonly detail: string | null }
+   > {
+-    if (!componentsSupportedOn(layout.platform)) return { kind: "unavailable", detail: null };
++    if (!componentSupportedOn("anet-inbox", layout.platform))
++      return { kind: "unavailable", detail: null };
+     // An ANet Inbox without these commands may ignore their flags (0.1.0 serves MCP for any
+     // `mcp …`), so a change is planned only when the state reads as available.
+     const state = await read();
+diff --git a/packages/services/src/anet-components/anetComponentsService.ts b/packages/services/src/anet-components/anetComponentsService.ts
+index 5a778d10..416a178b 100644
+--- a/packages/services/src/anet-components/anetComponentsService.ts
++++ b/packages/services/src/anet-components/anetComponentsService.ts
+@@ -69,6 +69,8 @@ export interface ANetComponentsServiceOptions {
+   readonly arch?: string;
+   readonly homeDir?: string;
+   readonly applicationsDir?: string;
++  /** Windows 的 `%LOCALAPPDATA%`（测试注入临时目录）。 */
++  readonly localAppDataDir?: string;
+   /** 本人选择与安装锁所在目录；缺省为应用配置目录。 */
+   readonly stateDir?: string;
+   /** 外部命令可继承的环境（只取语言与 Inbox/节点目录变量）；缺省为 process.env。 */
+@@ -153,6 +155,8 @@ export function createANetComponentsHost(
+     platform,
+     homeDir: options.homeDir,
+     applicationsDir: options.applicationsDir,
++    localAppDataDir: options.localAppDataDir,
++    env: options.inheritedEnv ?? process.env,
+   });
+   const system = options.system ?? createDefaultANetComponentsSystem(platform);
+   const logger = options.logger ?? createServiceLogger("anet-components");
+@@ -245,7 +249,7 @@ export function createANetComponentsHost(
+       comparison,
+       matchesCarried:
+         comparison === "same" && binaryEntry ? await installedMatches(context, binaryEntry) : null,
+-      running: probe.installed ? runningOf(executables, probe.executable) : false,
++      running: probe.installed ? runningOf(executables, probe.executable, platform) : false,
+       heldBack,
+     };
+   }
+diff --git a/packages/services/src/anet-components/anetUpgrade.ts b/packages/services/src/anet-components/anetUpgrade.ts
+new file mode 100644
+index 00000000..0566498d
+--- /dev/null
++++ b/packages/services/src/anet-components/anetUpgrade.ts
+@@ -0,0 +1,77 @@
++import { readdir, stat, statfs } from "node:fs/promises";
++import { join } from "node:path";
++import type { StepLog } from "./installSteps.js";
++import { compareComponentVersions } from "./version.js";
++
++/**
++ * anet 0.4.0 的数据格式（specs/anet-components.md「anet」）：0.4.0 第一次启动时把每个身份的
++ * 交互存储转换为 user_version 5，之后 0.3 拒绝该数据目录（datadir_too_new）。转换需要该存储大小两倍的
++ * 空闲空间；anet 自己在空间不足时不转换、节点不启动。ANet One 在替换前检查同一条件，空间不足时不替换，
++ * 节点继续以原版本运行；空间足够时在步骤中注明转换。
++ */
++
++/** 第一个改变数据格式的版本。 */
++export const ANET_DATA_FORMAT_VERSION = "0.4.0";
++
++/** 交互存储的文件（与 anet internal/runtime/interactions 一致）：数据库与预写日志。 */
++const STORE_FILES = ["interactions.db", "interactions.db-wal"] as const;
++
++/** 从低于 0.4.0 升级到 0.4.0 或更高时，数据格式会改变。 */
++export function crossesDataFormat(installed: string | null, carried: string): boolean {
++  if (!installed) return false;
++  const before = compareComponentVersions(installed, ANET_DATA_FORMAT_VERSION);
++  const after = compareComponentVersions(carried, ANET_DATA_FORMAT_VERSION);
++  return before === -1 && after !== null && after >= 0;
++}
++
++async function storeSize(identityDir: string): Promise<number> {
++  let size = 0;
++  for (const name of STORE_FILES) {
++    const info = await stat(join(identityDir, "interactions", name)).catch(() => null);
++    if (info?.isFile()) size += info.size;
++  }
++  return size;
++}
++
++/** home 中最大的一个交互存储（默认身份在 home 根目录，其他身份在 `ids/<名称>`）。 */
++export async function largestStore(home: string): Promise<number> {
++  let largest = await storeSize(home);
++  const names = await readdir(join(home, "ids")).catch(() => [] as string[]);
++  for (const name of names) largest = Math.max(largest, await storeSize(join(home, "ids", name)));
++  return largest;
++}
++
++/** home 所在文件系统中本人可用的字节数；无法读取时为 null（anet 自己的检查同样放行）。 */
++export async function freeBytes(home: string): Promise<number | null> {
++  try {
++    const info = await statfs(home);
++    return Number(info.bavail) * Number(info.bsize);
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * 替换前的检查：数据格式不变时不记步骤；空间不足时记失败并返回 false；否则记录转换并返回 true。
++ */
++export async function checkDataFormatSpace(
++  home: string,
++  installed: string | null,
++  carried: string,
++  steps: StepLog,
++  free: (path: string) => Promise<number | null> = freeBytes,
++): Promise<boolean> {
++  if (!crossesDataFormat(installed, carried)) return true;
++  const need = 2 * (await largestStore(home));
++  const available = need > 0 ? await free(home) : null;
++  if (available !== null && available < need) {
++    steps.failed(
++      "check-space",
++      "insufficient-space",
++      `${need} bytes needed in ${home}, ${available} available`,
++    );
++    return false;
++  }
++  steps.done("check-space", home, "converts-data");
++  return true;
++}
+diff --git a/packages/services/src/anet-components/binaryInstaller.ts b/packages/services/src/anet-components/binaryInstaller.ts
+index fa7d1ebc..af4cf8fb 100644
+--- a/packages/services/src/anet-components/binaryInstaller.ts
++++ b/packages/services/src/anet-components/binaryInstaller.ts
+@@ -19,13 +19,19 @@ import {
+   type InstallOutcome,
+   type InstallerContext,
+ } from "./installSteps.js";
++import { checkDataFormatSpace } from "./anetUpgrade.js";
+ import { PREVIOUS_SUFFIX, componentTarget } from "./layout.js";
+ import type { ANetComponentManifestEntry } from "./manifest.js";
+ import { versionFromOutput } from "./version.js";
+ 
+ /**
+- * 可执行文件组件：anet 守护进程与 ANet Inbox，装在 `~/.local/bin`（specs/anet-components.md）。
++ * 可执行文件组件：anet 守护进程与 ANet Inbox，装在 `~/.local/bin`（specs/anet-components.md）；
++ * Windows 上只有 anet.exe，装在 `%LOCALAPPDATA%\Programs\anet`。
+  * 不创建身份、不启动守护进程、不写 `~/.anet/config.json`；ANet Inbox 的注册与撤回用它自己的命令。
++ *
++ * Windows 不能覆盖或删除正在运行的程序文件，只能改名：保留上一版本时先把当前文件改名为
++ * `<名称>.anet-one-prev`（正在运行的节点继续使用它，直到本人重启节点），再把新文件改名为目标。
++ * 旧的保留文件仍在运行而删不掉时，改名为 anet 自己的安装程序使用的 `<名称>.old-<毫秒>`，由它日后清理。
+  */
+ 
+ const VERSION_ARGS: Readonly<Record<"anet" | "anet-inbox", readonly string[]>> = {
+@@ -52,8 +58,31 @@ export async function probeBinary(
+   return { installed: true, version, executable, bundleId: null };
+ }
+ 
+-async function keepPrevious(target: string, previous: string): Promise<void> {
+-  await rm(previous, { recursive: true, force: true });
++/** 腾出保留位置：删除旧的保留文件；Windows 上它仍在运行时改名让开。 */
++async function clearPrevious(
++  context: InstallerContext,
++  target: string,
++  previous: string,
++): Promise<void> {
++  try {
++    await rm(previous, { recursive: true, force: true });
++  } catch (error) {
++    if (context.layout.platform !== "win32") throw error;
++    await rename(previous, `${target}.old-${context.system.now()}`);
++  }
++}
++
++async function keepPrevious(
++  context: InstallerContext,
++  target: string,
++  previous: string,
++): Promise<void> {
++  await clearPrevious(context, target, previous);
++  if (context.layout.platform === "win32") {
++    // 正在运行的 .exe 只能改名；改名后目标位置空出，新文件随后改名进入。
++    await rename(target, previous);
++    return;
++  }
+   const info = await lstat(target);
+   if (info.isSymbolicLink()) {
+     await symlink(await readlink(target), previous);
+@@ -110,7 +139,7 @@ async function replaceBinary(
+ 
+   if (hadPrevious) {
+     try {
+-      await keepPrevious(target, previous);
++      await keepPrevious(context, target, previous);
+     } catch (error) {
+       await rm(staging, { force: true });
+       steps.failed("backup", errorCode(error), errorDetail(error));
+@@ -125,6 +154,10 @@ async function replaceBinary(
+     await rename(staging, target);
+   } catch (error) {
+     await rm(staging, { force: true });
++    if (hadPrevious && context.layout.platform === "win32") {
++      // 当前文件已改名为保留文件：放回原名。
++      await rename(previous, target).catch(() => undefined);
++    }
+     steps.failed("replace", errorCode(error), errorDetail(error));
+     return false;
+   }
+@@ -230,6 +263,15 @@ export async function installBinary(
+     steps.done("check", null, "not-installed");
+   }
+ 
++  if (
++    copyNeeded &&
++    entry.id === "anet" &&
++    probe.installed &&
++    !(await checkDataFormatSpace(context.layout.anetHome, probe.version, entry.version, steps))
++  ) {
++    return { outcome: "failed", steps: steps.list };
++  }
++
+   if (
+     copyNeeded &&
+     !(await replaceBinary(context, entry, target, previous, probe.installed, steps))
+@@ -284,7 +326,7 @@ export async function uninstallBinary(
+   }
+   const running = await isRunning(context, await realpath(target).catch(() => target));
+   try {
+-    await rm(previous, { recursive: true, force: true });
++    await clearPrevious(context, target, previous);
+     await rename(target, previous);
+   } catch (error) {
+     steps.failed("remove", errorCode(error), errorDetail(error));
+diff --git a/packages/services/src/anet-components/contract.ts b/packages/services/src/anet-components/contract.ts
+index 55f62190..92ca0720 100644
+--- a/packages/services/src/anet-components/contract.ts
++++ b/packages/services/src/anet-components/contract.ts
+@@ -5,11 +5,11 @@ export type * from "./agentConnectionContract.js";
+ 
+ /**
+  * ANet 组件服务合同（specs/anet-components.md；Agent 连接见 agentConnectionContract.ts）。ANet One 随包
+- * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。anet 与 ANet Inbox 由桌面
+- * 本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。本机核心是 ANet One
+- * 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，不安装到 /Applications；
+- * 分区可启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只
+- * 持久化三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
++ * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256；Windows 只有 anet）。anet 与
++ * ANet Inbox 由桌面本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。
++ * 本机核心是 ANet One 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，分区可
++ * 启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只持久化
++ * 三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
+  */
+ 
+ /** 组件标识，也是 manifest 中的 id。anet-local 为本机核心（内置，不可安装或卸载）。 */
+@@ -31,10 +31,9 @@ export const ANET_INSTALLABLE_COMPONENT_IDS: readonly ANetInstallableComponentId
+ export type ANetComponentKind = "binary" | "app";
+ 
+ /**
+- * 本构建是否携带组件：
+- * - available：manifest 中有本系统的组件；
++ * 本构建是否携带组件。available：manifest 中有本系统的组件；
+  * - not-included：本构建不携带组件（无 manifest，或其中没有本系统的组件）；
+- * - unsupported：本系统不安装组件（Windows）；
++ * - unsupported：本系统不安装组件（macOS、Linux 与 Windows 之外）；
+  * - invalid：manifest 无法读取或格式不符，detail 给出原因。
+  */
+ export type ANetComponentsAvailability = "available" | "not-included" | "unsupported" | "invalid";
+@@ -101,7 +100,8 @@ export type ANetComponentStepId =
+   | "compare"
+   | "unload-agent"
+   | "remove-agent"
+-  | "restore-secrets";
++  | "restore-secrets"
++  | "check-space";
+ 
+ export interface ANetComponentStep {
+   readonly step: ANetComponentStepId;
+diff --git a/packages/services/src/anet-components/installSteps.ts b/packages/services/src/anet-components/installSteps.ts
+index a3fcfd3d..09d043d6 100644
+--- a/packages/services/src/anet-components/installSteps.ts
++++ b/packages/services/src/anet-components/installSteps.ts
+@@ -168,12 +168,14 @@ export async function writableDirectory(dir: string, create: boolean): Promise<b
+   }
+ }
+ 
++/** Windows 的进程表路径为小写（system.ts），比较前把要找的路径也转成小写。 */
+ export function runningOf(
+   executables: ReadonlySet<string> | null,
+   executable: string | null,
++  platform: NodeJS.Platform = process.platform,
+ ): boolean | null {
+   if (!executables || !executable) return null;
+-  return executables.has(executable);
++  return executables.has(platform === "win32" ? executable.toLowerCase() : executable);
+ }
+ 
+ export async function isRunning(
+@@ -181,13 +183,23 @@ export async function isRunning(
+   executable: string | null,
+ ): Promise<boolean> {
+   if (!executable) return false;
+-  return runningOf(await context.system.listExecutables(), executable) === true;
++  return (
++    runningOf(await context.system.listExecutables(), executable, context.layout.platform) === true
++  );
++}
++
++/** 路径的最后一段：两种分隔符都认（Windows 的进程表路径用反斜杠）。 */
++function lastSegment(path: string): string {
++  return path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+ }
+ 
+-/** anet 守护进程是否在运行：进程表中有名为 anet 的可执行文件。 */
++/** anet 守护进程是否在运行：进程表中有名为 anet（Windows 为 anet.exe）的可执行文件。 */
+ export function anetDaemonRunning(executables: ReadonlySet<string> | null): boolean {
+   if (!executables) return false;
+-  for (const path of executables) if (basename(path) === "anet") return true;
++  for (const path of executables) {
++    const name = lastSegment(path);
++    if (name === "anet" || name.toLowerCase() === "anet.exe") return true;
++  }
+   return false;
+ }
+ 
+diff --git a/packages/services/src/anet-components/layout.ts b/packages/services/src/anet-components/layout.ts
+index 3b7faa4b..084ee2ae 100644
+--- a/packages/services/src/anet-components/layout.ts
++++ b/packages/services/src/anet-components/layout.ts
+@@ -5,6 +5,8 @@ import type { ANetComponentId, ANetInstallableComponentId } from "./contract.js"
+ /**
+  * 组件的安装位置（specs/anet-components.md「Paths」）。全部按本人的 home 目录解析，测试注入临时目录。
+  * 安装从不需要管理员权限：目标不可写时报告并停止。
++ * Windows：anet.exe 装在 anet 自己的安装程序首选的每用户目录 `%LOCALAPPDATA%\Programs\anet`；
++ * ANet Inbox 与本机核心不在 Windows 上运行。
+  */
+ 
+ /** Host 进程的环境变量：随包组件目录（打包后的 Resources/anet-components），由 Main 注入。 */
+@@ -31,8 +33,10 @@ export const STAGING_MARKER = ".anet-one-new-";
+ export interface ANetComponentsLayout {
+   readonly platform: NodeJS.Platform;
+   readonly homeDir: string;
+-  /** `~/.local/bin`：anet 与 anet-inbox。 */
++  /** `~/.local/bin`：anet 与 anet-inbox；Windows 为 `%LOCALAPPDATA%\Programs\anet`（anet.exe）。 */
+   readonly binDir: string;
++  /** anet 的 home：`$ANET_HOME`、`$ANET_DATA_DIR`，否则 `~/.anet`（Windows 为 `%USERPROFILE%\.anet`）。 */
++  readonly anetHome: string;
+   /** `/Applications`：4.4.0 及更早装入的独立 ANet Local 的位置（迁移时读取）。 */
+   readonly applicationsDir: string;
+   /** `/Applications/ANet Local.app`：独立的 ANet Local（迁移的来源）。 */
+@@ -67,15 +71,24 @@ export function resolveANetComponentsLayout(
+     platform?: NodeJS.Platform;
+     homeDir?: string;
+     applicationsDir?: string;
++    /** Windows 的 `%LOCALAPPDATA%`；缺省取环境变量，再缺省为 `<home>\AppData\Local`。 */
++    localAppDataDir?: string;
++    env?: Readonly<Record<string, string | undefined>>;
+   } = {},
+ ): ANetComponentsLayout {
++  const platform = options.platform ?? process.platform;
++  const env = options.env ?? process.env;
+   const home = options.homeDir ?? homedir();
+   const applicationsDir = options.applicationsDir ?? "/Applications";
+   const launchAgentsDir = join(home, "Library", "LaunchAgents");
++  const localAppData =
++    options.localAppDataDir ?? (env.LOCALAPPDATA?.trim() || join(home, "AppData", "Local"));
+   return {
+-    platform: options.platform ?? process.platform,
++    platform,
+     homeDir: home,
+-    binDir: join(home, ".local", "bin"),
++    binDir:
++      platform === "win32" ? join(localAppData, "Programs", "anet") : join(home, ".local", "bin"),
++    anetHome: env.ANET_HOME?.trim() || env.ANET_DATA_DIR?.trim() || join(home, ".anet"),
+     applicationsDir,
+     standaloneApp: join(applicationsDir, ANET_LOCAL_APP_NAME),
+     backupsDir: join(home, "Library", "Application Support", "ANet One", "component-backups"),
+@@ -94,25 +107,57 @@ export function resolveANetComponentsLayout(
+   };
+ }
+ 
+-/** 本系统是否安装组件：macOS 与 Linux。 */
++/** 本系统是否安装组件：macOS、Linux 与 Windows。 */
+ export function componentsSupportedOn(platform: NodeJS.Platform): boolean {
+-  return platform === "darwin" || platform === "linux";
++  return platform === "darwin" || platform === "linux" || platform === "win32";
+ }
+ 
+-/** 组件在本系统是否提供：本机核心只在 macOS。 */
++/**
++ * 组件在本系统是否提供：本机核心只在 macOS；ANet Inbox 不在 Windows（anet 在 Windows 上不接受
++ * 本机的服务后端，Inbox 的本机接口也是 Unix 套接字），Windows 只安装 anet。
++ */
+ export function componentSupportedOn(id: ANetComponentId, platform: NodeJS.Platform): boolean {
+   if (!componentsSupportedOn(platform)) return false;
+-  return id === "anet-local" ? platform === "darwin" : true;
++  if (id === "anet-local") return platform === "darwin";
++  if (id === "anet-inbox") return platform !== "win32";
++  return true;
+ }
+ 
+-/** 可安装组件的安装位置（本机核心不安装，留在 ANet One 的应用程序包内）。 */
++/** 可安装组件的安装位置（本机核心不安装，留在 ANet One 的应用程序包内）；Windows 加 `.exe`。 */
+ export function componentTarget(
+   layout: ANetComponentsLayout,
+   id: ANetInstallableComponentId,
+ ): string {
+-  return join(layout.binDir, id);
++  return join(layout.binDir, layout.platform === "win32" ? `${id}.exe` : id);
++}
++
++/** Windows 的系统目录：`%SystemRoot%`，缺省 `C:\Windows`。 */
++function windowsSystemRoot(inherited: NodeJS.ProcessEnv): string {
++  return inherited.SystemRoot?.trim() || inherited.windir?.trim() || "C:\\Windows";
+ }
+ 
++/** Windows 上传给外部命令的变量：Go 程序需要 SystemRoot（网络与随机数），其余为用户目录与临时目录。 */
++const WINDOWS_COMMAND_ENV_KEYS = [
++  "USERPROFILE",
++  "HOMEDRIVE",
++  "HOMEPATH",
++  "LOCALAPPDATA",
++  "APPDATA",
++  "ProgramData",
++  "SystemDrive",
++  "windir",
++  "ComSpec",
++  "PATHEXT",
++  "TEMP",
++  "TMP",
++  "USERNAME",
++  "USERDOMAIN",
++  "LANG",
++  "LC_ALL",
++  "ANET_HOME",
++  "ANET_DATA_DIR",
++] as const;
++
+ /**
+  * 外部命令的环境：只带 home、PATH、语言与 Inbox/节点的目录变量，不把 ANet One Host 的环境传下去。
+  * PATH 与 ANet Inbox 的 LaunchAgent 一致，先找 `~/.local/bin`。
+@@ -121,6 +166,24 @@ export function componentCommandEnv(
+   layout: ANetComponentsLayout,
+   inherited: NodeJS.ProcessEnv = process.env,
+ ): NodeJS.ProcessEnv {
++  if (layout.platform === "win32") {
++    const systemRoot = windowsSystemRoot(inherited);
++    const env: NodeJS.ProcessEnv = {
++      SystemRoot: systemRoot,
++      PATH: [
++        layout.binDir,
++        `${systemRoot}\\System32`,
++        systemRoot,
++        `${systemRoot}\\System32\\Wbem`,
++        `${systemRoot}\\System32\\WindowsPowerShell\\v1.0`,
++      ].join(";"),
++    };
++    for (const key of WINDOWS_COMMAND_ENV_KEYS) {
++      const value = inherited[key];
++      if (value) env[key] = value;
++    }
++    return env;
++  }
+   const env: NodeJS.ProcessEnv = {
+     HOME: layout.homeDir,
+     PATH: [
+@@ -141,6 +204,7 @@ export function componentCommandEnv(
+     "TMPDIR",
+     "ANET_INBOX_DIR",
+     "ANET_DATA_DIR",
++    "ANET_HOME",
+   ]) {
+     const value = inherited[key];
+     if (value) env[key] = value;
+diff --git a/packages/services/src/anet-components/system.ts b/packages/services/src/anet-components/system.ts
+index d6e5f06f..597ce4de 100644
+--- a/packages/services/src/anet-components/system.ts
++++ b/packages/services/src/anet-components/system.ts
+@@ -23,7 +23,7 @@ export interface ANetComponentsSystem {
+     args: readonly string[],
+     options: { readonly timeoutMs: number; readonly env: NodeJS.ProcessEnv },
+   ): Promise<ANetComponentsCommandResult>;
+-  /** 正在运行的可执行文件的绝对路径；无法无副作用地读取时为 null。 */
++  /** 正在运行的可执行文件的绝对路径（Windows 上为小写）；无法无副作用地读取时为 null。 */
+   listExecutables(): Promise<ReadonlySet<string> | null>;
+   sleep(ms: number): Promise<void>;
+   now(): number;
+@@ -112,6 +112,48 @@ async function listLinuxExecutables(): Promise<ReadonlySet<string> | null> {
+   return paths;
+ }
+ 
++/**
++ * Windows：Windows PowerShell 5.1（每个受支持的 Windows 都带）列出本人进程的可执行文件路径。
++ * 只读，不向任何进程发信号；其他账户的进程没有路径，跳过。路径一律小写，Windows 的路径不区分大小写。
++ * 只传系统目录与本人目录：PowerShell 7 的 PSModulePath 会让 5.1 加载不兼容的模块。
++ */
++async function listWindowsExecutables(): Promise<ReadonlySet<string> | null> {
++  const systemRoot = process.env.SystemRoot?.trim() || "C:\\Windows";
++  const powershell = `${systemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`;
++  const env: NodeJS.ProcessEnv = {
++    SystemRoot: systemRoot,
++    PATH: `${systemRoot}\\System32;${systemRoot}`,
++    PSModulePath: `${systemRoot}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
++  };
++  for (const key of ["USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP"]) {
++    const value = process.env[key];
++    if (value) env[key] = value;
++  }
++  const result = await runCommand(
++    powershell,
++    [
++      "-NoProfile",
++      "-NonInteractive",
++      "-Command",
++      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process | ForEach-Object { $_.Path } | Where-Object { $_ }",
++    ],
++    { timeoutMs: 10_000, env },
++  );
++  if (result.code !== 0) return null;
++  return parseWindowsExecutables(result.stdout);
++}
++
++/** PowerShell 输出的每行一个路径：去掉空行，统一小写。 */
++export function parseWindowsExecutables(output: string): ReadonlySet<string> {
++  return new Set(
++    output
++      .split(/\r?\n/)
++      .map((line) => line.trim())
++      .filter((line) => /^[A-Za-z]:\\/.test(line) || line.startsWith("\\\\"))
++      .map((line) => line.toLowerCase()),
++  );
++}
++
+ export function createDefaultANetComponentsSystem(
+   platform: NodeJS.Platform = process.platform,
+ ): ANetComponentsSystem {
+@@ -122,7 +164,9 @@ export function createDefaultANetComponentsSystem(
+         ? listDarwinExecutables()
+         : platform === "linux"
+           ? listLinuxExecutables()
+-          : Promise.resolve(null),
++          : platform === "win32"
++            ? listWindowsExecutables()
++            : Promise.resolve(null),
+     sleep: (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms)),
+     now: () => Date.now(),
+     userId: () => (typeof process.getuid === "function" ? process.getuid() : -1),
+diff --git a/packages/services/test/anetComponentsService.test.ts b/packages/services/test/anetComponentsService.test.ts
+index d37df06e..27f5bca2 100644
+--- a/packages/services/test/anetComponentsService.test.ts
++++ b/packages/services/test/anetComponentsService.test.ts
+@@ -1,4 +1,14 @@
+-import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
++import {
++  chmod,
++  lstat,
++  mkdir,
++  mkdtemp,
++  readFile,
++  readdir,
++  rm,
++  stat,
++  writeFile,
++} from "node:fs/promises";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { afterEach, describe, expect, it } from "vitest";
+@@ -17,6 +27,18 @@ import {
+   type ANetComponentsSystem,
+ } from "../src/anet-components/system.js";
+ import { compareComponentVersions, versionFromOutput } from "../src/anet-components/version.js";
++import {
++  checkDataFormatSpace,
++  crossesDataFormat,
++  largestStore,
++} from "../src/anet-components/anetUpgrade.js";
++import { StepLog, anetDaemonRunning, runningOf } from "../src/anet-components/installSteps.js";
++import {
++  componentCommandEnv,
++  componentTarget,
++  resolveANetComponentsLayout,
++} from "../src/anet-components/layout.js";
++import { parseWindowsExecutables } from "../src/anet-components/system.js";
+ import type { ServiceLogger } from "../src/logger/serviceLogger.js";
+ 
+ /* 随包 ANet 组件的安装器（specs/anet-components.md）：anet 与 ANet Inbox。所有安装都在临时 home 目录中
+@@ -106,13 +128,17 @@ interface World {
+ }
+ 
+ async function makeWorld(
+-  platform: "linux" | "darwin",
++  platform: "linux" | "darwin" | "win32",
+   carried: { anet?: string; inbox?: string; local?: string },
+ ): Promise<World> {
+   const root = await mkdtemp(join(tmpdir(), "anet-components-"));
+   roots.push(root);
+   const home = join(root, "home");
+-  const bin = join(home, ".local", "bin");
++  // Windows：anet.exe 装在 %LOCALAPPDATA%\Programs\anet（这里是临时目录）。
++  const localAppData = join(root, "LocalAppData");
++  const bin =
++    platform === "win32" ? join(localAppData, "Programs", "anet") : join(home, ".local", "bin");
++  const exe = platform === "win32" ? ".exe" : "";
+   const apps = join(root, "Applications");
+   const bundle = join(root, "bundle");
+   const state = join(root, "state");
+@@ -122,15 +148,15 @@ async function makeWorld(
+   const arch = process.arch;
+   const components: object[] = [];
+   if (carried.anet) {
+-    await writeFile(join(bundle, "anet"), fakeBinary("anet", carried.anet), { mode: 0o755 });
++    await writeFile(join(bundle, `anet${exe}`), fakeBinary("anet", carried.anet), { mode: 0o755 });
+     components.push({
+       id: "anet",
+       kind: "binary",
+       version: carried.anet,
+       platform,
+       arch,
+-      path: "anet",
+-      sha256: await fileDigest(join(bundle, "anet")),
++      path: `anet${exe}`,
++      sha256: await fileDigest(join(bundle, `anet${exe}`)),
+     });
+   }
+   if (carried.local) {
+@@ -197,6 +223,7 @@ async function makeWorld(
+     arch,
+     homeDir: home,
+     applicationsDir: apps,
++    localAppDataDir: localAppData,
+     stateDir: state,
+     inheritedEnv: {},
+     system,
+@@ -290,7 +317,7 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
+     expect(
+       (
+         await createANetComponentsHost({
+-          platform: "win32",
++          platform: "freebsd",
+           homeDir: world.home,
+           stateDir: world.state,
+           logger: SILENT,
+@@ -513,3 +540,150 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
+     expect(world.systemCalls).toEqual([]);
+   });
+ });
++
++/* Windows（specs/anet-components.md「Windows」）：只安装 anet.exe，装在 %LOCALAPPDATA%\Programs\anet；
++   ANet Inbox、本机核心与代理连接不提供。这里在 Linux 上模拟 Windows 的目录与规则；正在运行的
++   .exe 不能覆盖这一点只有真实的 Windows 能验证，这里检查替换走的是改名而不是复制。 */
++describe.skipIf(isWindows)("ANet components on Windows (simulated)", () => {
++  it("installs anet.exe per user and offers neither ANet Inbox nor agent connections", async () => {
++    const world = await makeWorld("win32", { anet: "0.4.0" });
++    const status = await world.host.service.getStatus();
++    expect(status.availability).toBe("available");
++    expect(status.core.state).toBe("unsupported");
++    const inbox = status.components.find((item) => item.id === "anet-inbox");
++    expect(inbox).toMatchObject({ supported: false, carriedVersion: null });
++    const activity = await world.host.runAutomatic();
++    expect(activity?.items.map((item) => [item.id, item.state, item.toVersion])).toEqual([
++      ["anet", "done", "0.4.0"],
++    ]);
++    expect(await readdir(world.bin)).toEqual(["anet.exe"]);
++    expect(await statusOf(world, "anet")).toMatchObject({
++      installed: true,
++      installedVersion: "0.4.0",
++      location: join(world.bin, "anet.exe"),
++    });
++    // The version was read from the installed anet.exe (Windows commands receive no HOME).
++    expect(await exists(join(world.home, ".local"))).toBe(false);
++    expect((await world.host.service.getAgentConnections()).availability).toBe("unsupported");
++    await expect(world.host.service.install({ id: "anet-inbox" })).resolves.toMatchObject({
++      outcome: "unavailable",
++    });
++  });
++
++  it("renames the running anet.exe aside instead of overwriting it", async () => {
++    const world = await makeWorld("win32", { anet: "0.4.0" });
++    await mkdir(world.bin, { recursive: true });
++    const old = fakeBinary("anet", "0.3.9");
++    await writeFile(join(world.bin, "anet.exe"), old, { mode: 0o755 });
++    const before = (await stat(join(world.bin, "anet.exe"))).ino;
++    world.running.add(join(world.bin, "anet.exe").toUpperCase().toLowerCase());
++    expect((await statusOf(world, "anet")).running).toBe(true);
++    const result = await world.host.service.install({ id: "anet" });
++    expect(result.outcome).toBe("done");
++    // 同一个文件（inode 不变）改名为保留文件：正在运行的节点继续使用它。
++    expect((await stat(join(world.bin, "anet.exe.anet-one-prev"))).ino).toBe(before);
++    expect(await readFile(join(world.bin, "anet.exe.anet-one-prev"), "utf8")).toBe(old);
++    expect(await fileDigest(join(world.bin, "anet.exe"))).toBe(
++      await fileDigest(join(world.bundle, "anet.exe")),
++    );
++    const uninstall = await world.host.service.uninstall({ id: "anet" });
++    expect(uninstall.outcome).toBe("done");
++    expect(await readdir(world.bin)).toEqual(["anet.exe.anet-one-prev"]);
++  });
++
++  it("gives Windows commands their system directories and nothing else", () => {
++    const layout = resolveANetComponentsLayout({
++      platform: "win32",
++      homeDir: "C:\\Users\\owner",
++      localAppDataDir: "C:\\Users\\owner\\AppData\\Local",
++      env: {},
++    });
++    expect(componentTarget(layout, "anet")).toMatch(/Programs.anet.anet\.exe$/);
++    const env = componentCommandEnv(layout, {
++      SystemRoot: "D:\\Win",
++      USERPROFILE: "C:\\Users\\owner",
++      TEMP: "C:\\Temp",
++      PSModulePath: "C:\\Program Files\\PowerShell\\7\\Modules",
++      OPENAI_API_KEY: "secret",
++    });
++    expect(env.PATH?.split(";")).toEqual([
++      layout.binDir,
++      "D:\\Win\\System32",
++      "D:\\Win",
++      "D:\\Win\\System32\\Wbem",
++      "D:\\Win\\System32\\WindowsPowerShell\\v1.0",
++    ]);
++    expect(env).toMatchObject({ SystemRoot: "D:\\Win", USERPROFILE: "C:\\Users\\owner" });
++    expect(env).not.toHaveProperty("PSModulePath");
++    expect(env).not.toHaveProperty("OPENAI_API_KEY");
++    expect(env).not.toHaveProperty("HOME");
++  });
++
++  it("reads the Windows process list without regard to case", () => {
++    const listed = parseWindowsExecutables(
++      "C:\\Windows\\explorer.exe\r\n\r\nC:\\Users\\Owner\\AppData\\Local\\Programs\\anet\\ANET.EXE\r\nnot a path\r\n",
++    );
++    expect([...listed]).toEqual([
++      "c:\\windows\\explorer.exe",
++      "c:\\users\\owner\\appdata\\local\\programs\\anet\\anet.exe",
++    ]);
++    expect(anetDaemonRunning(listed)).toBe(true);
++    expect(
++      runningOf(listed, "C:\\Users\\Owner\\AppData\\Local\\Programs\\anet\\anet.exe", "win32"),
++    ).toBe(true);
++    expect(anetDaemonRunning(new Set(["/usr/local/bin/anet-inbox"]))).toBe(false);
++  });
++});
++
++/* anet 0.4.0 第一次启动时转换数据（user_version 5，之后 0.3 拒绝该目录）。替换前检查转换所需的空间。 */
++describe.skipIf(isWindows)("anet 0.4.0 data format", () => {
++  async function storeOf(home: string, identity: string | null, bytes: number): Promise<void> {
++    const dir = identity ? join(home, "ids", identity, "interactions") : join(home, "interactions");
++    await mkdir(dir, { recursive: true });
++    await writeFile(join(dir, "interactions.db"), Buffer.alloc(bytes));
++  }
++
++  it("applies only when an older release is replaced by 0.4.0 or later", () => {
++    expect(crossesDataFormat("0.3.9", "0.4.0")).toBe(true);
++    expect(crossesDataFormat("0.3.9", "0.4.1")).toBe(true);
++    expect(crossesDataFormat("0.4.0", "0.4.1")).toBe(false);
++    expect(crossesDataFormat("0.3.8", "0.3.9")).toBe(false);
++    expect(crossesDataFormat(null, "0.4.0")).toBe(false);
++  });
++
++  it("refuses the replacement when the largest store cannot be converted", async () => {
++    const root = await mkdtemp(join(tmpdir(), "anet-home-"));
++    roots.push(root);
++    await storeOf(root, null, 1000);
++    await storeOf(root, "work", 3000);
++    expect(await largestStore(root)).toBe(3000);
++    const short = new StepLog();
++    expect(await checkDataFormatSpace(root, "0.3.9", "0.4.0", short, async () => 5999)).toBe(false);
++    expect(short.list).toEqual([
++      expect.objectContaining({
++        step: "check-space",
++        outcome: "failed",
++        code: "insufficient-space",
++      }),
++    ]);
++    const enough = new StepLog();
++    expect(await checkDataFormatSpace(root, "0.3.9", "0.4.0", enough, async () => 6000)).toBe(true);
++    expect(enough.list).toEqual([
++      expect.objectContaining({ step: "check-space", outcome: "done", code: "converts-data" }),
++    ]);
++    const same = new StepLog();
++    expect(await checkDataFormatSpace(root, "0.4.0", "0.4.1", same, async () => 0)).toBe(true);
++    expect(same.list).toEqual([]);
++  });
++
++  it("notes the conversion when anet 0.3 is upgraded", async () => {
++    const world = await makeWorld("linux", { anet: "0.4.0" });
++    await mkdir(world.bin, { recursive: true });
++    await writeFile(join(world.bin, "anet"), fakeBinary("anet", "0.3.9"), { mode: 0o755 });
++    await storeOf(join(world.home, ".anet"), null, 4096);
++    const result = await world.host.service.install({ id: "anet" });
++    expect(result.outcome).toBe("done");
++    expect(stepOf(result, "check-space")).toMatchObject({ outcome: "done", code: "converts-data" });
++    expect(stepOf(result, "replace")).toMatchObject({ outcome: "done" });
++  });
++});
+diff --git a/packages/ui/src/anet-components/domain/components.ts b/packages/ui/src/anet-components/domain/components.ts
+index a7bafcfd..26f39871 100644
+--- a/packages/ui/src/anet-components/domain/components.ts
++++ b/packages/ui/src/anet-components/domain/components.ts
+@@ -146,6 +146,9 @@ const KNOWN_CODES = new Set([
+   "apple-event",
+   "enabled",
+   "disabled",
++  // anet 0.4.0 的数据格式
++  "insufficient-space",
++  "converts-data",
+   // 本机核心
+   "core-too-old",
+   "temporary-location",
+@@ -367,3 +370,14 @@ export function coreResultViewOf(result: ANetCoreActionResult): ANetResultView {
+       };
+   }
+ }
++
++/**
++ * 卸载确认的说明：Windows 的 anet（位置是盘符路径）说明 %USERPROFILE%\.anet 与 anet stop --all，
++ * 且不提依赖它的 ANet Inbox 与本机核心（两者不在 Windows 上运行）。
++ */
++export function uninstallMessageKeyOf(status: ANetComponentStatus): string {
++  if (status.id === "anet" && /^[A-Za-z]:\\/.test(status.location ?? "")) {
++    return "anetComponents.uninstall.anet.windows";
++  }
++  return `anetComponents.uninstall.${status.id}`;
++}
+diff --git a/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx b/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
+index d32339d9..e35c8c80 100644
+--- a/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
++++ b/packages/ui/src/anet-components/ui/ANetComponentsSection.tsx
+@@ -28,6 +28,7 @@ import {
+ import {
+   ANET_COMPONENT_NAMES,
+   availabilityMessageOf,
++  uninstallMessageKeyOf,
+   componentRowOf,
+   coreResultViewOf,
+   coreViewOf,
+@@ -345,10 +346,7 @@ function UninstallDialog({
+           </AlertDialogTitle>
+           <AlertDialogDescription>
+             {status
+-              ? intl.formatMessage(
+-                  { id: `anetComponents.uninstall.${status.id}` },
+-                  { path: destination },
+-                )
++              ? intl.formatMessage({ id: uninstallMessageKeyOf(status) }, { path: destination })
+               : null}{" "}
+             {intl.formatMessage({ id: "anetComponents.uninstall.noReinstall" })}
+           </AlertDialogDescription>
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 6cdf1393..061ba8a6 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -49,6 +49,8 @@ const enUS: Record<string, string> = {
+   "anetComponents.uninstall.title": "Uninstall {name}?",
+   "anetComponents.uninstall.anet":
+     "The program moves to {path}. Node data in ~/.anet is kept, and a running daemon continues until stopped. ANet Inbox and the local core depend on it.",
++  "anetComponents.uninstall.anet.windows":
++    "The program moves to {path}. Node data in %USERPROFILE%\\.anet is kept, and a running node continues until it is stopped with anet stop --all.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox withdraws its capabilities and no longer starts at login. The program is moved to {path}; its data in ~/.anet-inbox is kept.",
+   "anetComponents.uninstall.noReinstall": "It is not installed again automatically.",
+@@ -64,6 +66,7 @@ const enUS: Record<string, string> = {
+   "anetComponents.details.show": "Show steps",
+   "anetComponents.details.hide": "Hide steps",
+   "anetComponents.step.check": "Check the installed version",
++  "anetComponents.step.check-space": "Check the free disk space",
+   "anetComponents.step.verify-source": "Verify the included files",
+   "anetComponents.step.prepare-target": "Prepare the target folder",
+   "anetComponents.step.copy": "Copy",
+@@ -95,6 +98,9 @@ const enUS: Record<string, string> = {
+   "anetComponents.outcome.done": "Done",
+   "anetComponents.outcome.skipped": "Skipped",
+   "anetComponents.outcome.failed": "Failed",
++  "anetComponents.code.insufficient-space": "not enough free disk space to convert the node's data",
++  "anetComponents.code.converts-data":
++    "the node converts its data at its next start; anet 0.3 cannot read it afterwards",
+   "anetComponents.code.not-writable": "the folder is not writable",
+   "anetComponents.code.checksum-mismatch": "the SHA-256 checksum does not match",
+   "anetComponents.code.source-missing": "the included file is missing",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index c29209ec..8ba5b751 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -50,6 +50,8 @@ const esES: Record<string, string> = {
+   "anetComponents.uninstall.title": "¿Desinstalar {name}?",
+   "anetComponents.uninstall.anet":
+     "El programa se mueve a {path}. Los datos del nodo en ~/.anet se conservan y un daemon en ejecución continúa hasta que se detenga. ANet Inbox y el núcleo local dependen de él.",
++  "anetComponents.uninstall.anet.windows":
++    "El programa se mueve a {path}. Los datos del nodo en %USERPROFILE%\\.anet se conservan y un nodo en ejecución continúa hasta que se detenga con anet stop --all.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox retira sus capacidades y deja de iniciarse al iniciar sesión. El programa se mueve a {path}; sus datos en ~/.anet-inbox se conservan.",
+   "anetComponents.uninstall.noReinstall": "No se vuelve a instalar automáticamente.",
+@@ -66,6 +68,7 @@ const esES: Record<string, string> = {
+   "anetComponents.details.show": "Mostrar pasos",
+   "anetComponents.details.hide": "Ocultar pasos",
+   "anetComponents.step.check": "Comprobar la versión instalada",
++  "anetComponents.step.check-space": "Comprobar el espacio libre en disco",
+   "anetComponents.step.verify-source": "Verificar los archivos incluidos",
+   "anetComponents.step.prepare-target": "Preparar la carpeta de destino",
+   "anetComponents.step.copy": "Copiar",
+@@ -97,6 +100,10 @@ const esES: Record<string, string> = {
+   "anetComponents.outcome.done": "Hecho",
+   "anetComponents.outcome.skipped": "Omitido",
+   "anetComponents.outcome.failed": "Error",
++  "anetComponents.code.insufficient-space":
++    "no hay espacio libre suficiente en disco para convertir los datos del nodo",
++  "anetComponents.code.converts-data":
++    "el nodo convierte sus datos en el próximo inicio; después anet 0.3 no puede leerlos",
+   "anetComponents.code.not-writable": "no se puede escribir en la carpeta",
+   "anetComponents.code.checksum-mismatch": "la suma de comprobación SHA-256 no coincide",
+   "anetComponents.code.source-missing": "falta el archivo incluido",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index bc53f8c9..5f4002c3 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -46,6 +46,8 @@ const hiIN: Record<string, string> = {
+   "anetComponents.uninstall.title": "{name} अनइंस्टॉल करें?",
+   "anetComponents.uninstall.anet":
+     "प्रोग्राम {path} में ले जाया जाता है। ~/.anet में नोड डेटा रखा जाता है, और चल रहा डेमन रोके जाने तक चलता रहता है। ANet Inbox और स्थानीय कोर इस पर निर्भर हैं।",
++  "anetComponents.uninstall.anet.windows":
++    "प्रोग्राम {path} में ले जाया जाता है। %USERPROFILE%\\.anet में नोड डेटा रखा जाता है, और चल रहा नोड anet stop --all से रोके जाने तक चलता रहता है।",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox अपनी क्षमताएँ वापस लेता है और अब लॉगिन पर शुरू नहीं होता। प्रोग्राम {path} में ले जाया जाता है; ~/.anet-inbox में उसका डेटा रखा जाता है।",
+   "anetComponents.uninstall.noReinstall": "इसे फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
+@@ -61,6 +63,7 @@ const hiIN: Record<string, string> = {
+   "anetComponents.details.show": "चरण दिखाएँ",
+   "anetComponents.details.hide": "चरण छिपाएँ",
+   "anetComponents.step.check": "इंस्टॉल किया गया संस्करण जाँचें",
++  "anetComponents.step.check-space": "उपलब्ध डिस्क स्थान जाँचें",
+   "anetComponents.step.verify-source": "शामिल फ़ाइलें सत्यापित करें",
+   "anetComponents.step.prepare-target": "लक्ष्य फ़ोल्डर तैयार करें",
+   "anetComponents.step.copy": "कॉपी करें",
+@@ -92,6 +95,10 @@ const hiIN: Record<string, string> = {
+   "anetComponents.outcome.done": "पूर्ण",
+   "anetComponents.outcome.skipped": "छोड़ा गया",
+   "anetComponents.outcome.failed": "विफल",
++  "anetComponents.code.insufficient-space":
++    "नोड का डेटा परिवर्तित करने के लिए पर्याप्त डिस्क स्थान उपलब्ध नहीं है",
++  "anetComponents.code.converts-data":
++    "नोड अगली बार शुरू होने पर अपना डेटा परिवर्तित करता है; इसके बाद anet 0.3 इसे नहीं पढ़ सकता",
+   "anetComponents.code.not-writable": "फ़ोल्डर में लिखा नहीं जा सकता",
+   "anetComponents.code.checksum-mismatch": "SHA-256 चेकसम मेल नहीं खाता",
+   "anetComponents.code.source-missing": "शामिल फ़ाइल मौजूद नहीं है",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 623f9ec2..0e27f4fd 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -48,6 +48,8 @@ const idID: Record<string, string> = {
+   "anetComponents.uninstall.title": "Copot {name}?",
+   "anetComponents.uninstall.anet":
+     "Program dipindahkan ke {path}. Data node di ~/.anet tetap disimpan, dan daemon yang sedang berjalan terus berjalan sampai dihentikan. ANet Inbox dan inti lokal bergantung padanya.",
++  "anetComponents.uninstall.anet.windows":
++    "Program dipindahkan ke {path}. Data node di %USERPROFILE%\\.anet tetap disimpan, dan node yang sedang berjalan terus berjalan sampai dihentikan dengan anet stop --all.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox menarik kapabilitasnya dan tidak lagi dijalankan saat masuk. Program dipindahkan ke {path}; datanya di ~/.anet-inbox tetap disimpan.",
+   "anetComponents.uninstall.noReinstall": "Komponen ini tidak dipasang lagi secara otomatis.",
+@@ -63,6 +65,7 @@ const idID: Record<string, string> = {
+   "anetComponents.details.show": "Tampilkan langkah",
+   "anetComponents.details.hide": "Sembunyikan langkah",
+   "anetComponents.step.check": "Periksa versi yang terpasang",
++  "anetComponents.step.check-space": "Periksa ruang disk yang tersedia",
+   "anetComponents.step.verify-source": "Verifikasi berkas yang disertakan",
+   "anetComponents.step.prepare-target": "Siapkan folder tujuan",
+   "anetComponents.step.copy": "Salin",
+@@ -94,6 +97,9 @@ const idID: Record<string, string> = {
+   "anetComponents.outcome.done": "Selesai",
+   "anetComponents.outcome.skipped": "Dilewati",
+   "anetComponents.outcome.failed": "Gagal",
++  "anetComponents.code.insufficient-space": "ruang disk tidak cukup untuk mengonversi data node",
++  "anetComponents.code.converts-data":
++    "node mengonversi datanya saat dimulai berikutnya; setelah itu anet 0.3 tidak dapat membacanya",
+   "anetComponents.code.not-writable": "folder tidak dapat ditulisi",
+   "anetComponents.code.checksum-mismatch": "checksum SHA-256 tidak cocok",
+   "anetComponents.code.source-missing": "berkas yang disertakan tidak ada",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 56d94f19..2bfeb7c5 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -50,6 +50,8 @@ const jaJP: Record<string, string> = {
+   "anetComponents.uninstall.title": "{name} をアンインストールしますか？",
+   "anetComponents.uninstall.anet":
+     "プログラムは {path} に移動されます。~/.anet のノードデータは保持され、実行中のデーモンは停止されるまで動作を続けます。ANet Inbox とローカルコアはこのデーモンに依存します。",
++  "anetComponents.uninstall.anet.windows":
++    "プログラムは {path} に移動されます。%USERPROFILE%\\.anet のノードデータは保持され、実行中のノードは anet stop --all で停止されるまで動作を続けます。",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox は機能の宣言を取り下げ、ログイン時に起動しなくなります。プログラムは {path} に移動され、~/.anet-inbox のデータは保持されます。",
+   "anetComponents.uninstall.noReinstall": "以後、自動的にはインストールされません。",
+@@ -66,6 +68,7 @@ const jaJP: Record<string, string> = {
+   "anetComponents.details.show": "手順を表示",
+   "anetComponents.details.hide": "手順を隠す",
+   "anetComponents.step.check": "インストール済みのバージョンを確認",
++  "anetComponents.step.check-space": "空きディスク容量を確認",
+   "anetComponents.step.verify-source": "同梱ファイルを検証",
+   "anetComponents.step.prepare-target": "インストール先フォルダーを準備",
+   "anetComponents.step.copy": "コピー",
+@@ -97,6 +100,10 @@ const jaJP: Record<string, string> = {
+   "anetComponents.outcome.done": "完了",
+   "anetComponents.outcome.skipped": "スキップ",
+   "anetComponents.outcome.failed": "失敗",
++  "anetComponents.code.insufficient-space":
++    "ノードのデータを変換するための空きディスク容量が不足しています",
++  "anetComponents.code.converts-data":
++    "ノードは次回の起動時にデータを変換します。変換後は anet 0.3 で読み取れません",
+   "anetComponents.code.not-writable": "フォルダーに書き込めません",
+   "anetComponents.code.checksum-mismatch": "SHA-256 チェックサムが一致しません",
+   "anetComponents.code.source-missing": "同梱ファイルがありません",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index a07baf06..b6c33ecf 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -46,6 +46,8 @@ const koKR: Record<string, string> = {
+   "anetComponents.uninstall.title": "{name}을(를) 제거하시겠습니까?",
+   "anetComponents.uninstall.anet":
+     "프로그램이 {path}(으)로 이동됩니다. ~/.anet의 노드 데이터는 유지되며, 실행 중인 데몬은 중지될 때까지 계속 실행됩니다. ANet Inbox와 로컬 코어는 이 데몬에 의존합니다.",
++  "anetComponents.uninstall.anet.windows":
++    "프로그램이 {path}(으)로 이동됩니다. %USERPROFILE%\\.anet의 노드 데이터는 유지되며, 실행 중인 노드는 anet stop --all로 중지될 때까지 계속 실행됩니다.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox가 기능 선언을 철회하고 더 이상 로그인 시 시작되지 않습니다. 프로그램은 {path}(으)로 이동되며 ~/.anet-inbox의 데이터는 유지됩니다.",
+   "anetComponents.uninstall.noReinstall": "이후 자동으로 다시 설치되지 않습니다.",
+@@ -61,6 +63,7 @@ const koKR: Record<string, string> = {
+   "anetComponents.details.show": "단계 표시",
+   "anetComponents.details.hide": "단계 숨기기",
+   "anetComponents.step.check": "설치된 버전 확인",
++  "anetComponents.step.check-space": "사용 가능한 디스크 공간 확인",
+   "anetComponents.step.verify-source": "포함된 파일 검증",
+   "anetComponents.step.prepare-target": "대상 폴더 준비",
+   "anetComponents.step.copy": "복사",
+@@ -92,6 +95,9 @@ const koKR: Record<string, string> = {
+   "anetComponents.outcome.done": "완료",
+   "anetComponents.outcome.skipped": "건너뜀",
+   "anetComponents.outcome.failed": "실패",
++  "anetComponents.code.insufficient-space": "노드 데이터를 변환할 디스크 공간이 부족합니다",
++  "anetComponents.code.converts-data":
++    "노드는 다음 시작 시 데이터를 변환합니다. 변환 후에는 anet 0.3에서 읽을 수 없습니다",
+   "anetComponents.code.not-writable": "폴더에 쓸 수 없음",
+   "anetComponents.code.checksum-mismatch": "SHA-256 체크섬이 일치하지 않음",
+   "anetComponents.code.source-missing": "포함된 파일이 없음",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index b2d68f68..5a3d91c5 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -49,6 +49,8 @@ const ptBR: Record<string, string> = {
+   "anetComponents.uninstall.title": "Desinstalar {name}?",
+   "anetComponents.uninstall.anet":
+     "O programa é movido para {path}. Os dados do nó em ~/.anet são mantidos, e um daemon em execução continua até ser interrompido. O ANet Inbox e o núcleo local dependem dele.",
++  "anetComponents.uninstall.anet.windows":
++    "O programa é movido para {path}. Os dados do nó em %USERPROFILE%\\.anet são mantidos, e um nó em execução continua até ser interrompido com anet stop --all.",
+   "anetComponents.uninstall.anet-inbox":
+     "O ANet Inbox retira suas capacidades e deixa de ser iniciado no login. O programa é movido para {path}; seus dados em ~/.anet-inbox são mantidos.",
+   "anetComponents.uninstall.noReinstall": "Ele não é instalado novamente de forma automática.",
+@@ -65,6 +67,7 @@ const ptBR: Record<string, string> = {
+   "anetComponents.details.show": "Mostrar etapas",
+   "anetComponents.details.hide": "Ocultar etapas",
+   "anetComponents.step.check": "Verificar a versão instalada",
++  "anetComponents.step.check-space": "Verificar o espaço livre em disco",
+   "anetComponents.step.verify-source": "Verificar os arquivos incluídos",
+   "anetComponents.step.prepare-target": "Preparar a pasta de destino",
+   "anetComponents.step.copy": "Copiar",
+@@ -96,6 +99,10 @@ const ptBR: Record<string, string> = {
+   "anetComponents.outcome.done": "Concluído",
+   "anetComponents.outcome.skipped": "Ignorado",
+   "anetComponents.outcome.failed": "Falhou",
++  "anetComponents.code.insufficient-space":
++    "não há espaço livre suficiente em disco para converter os dados do nó",
++  "anetComponents.code.converts-data":
++    "o nó converte seus dados na próxima inicialização; depois disso o anet 0.3 não consegue lê-los",
+   "anetComponents.code.not-writable": "não é possível gravar na pasta",
+   "anetComponents.code.checksum-mismatch": "a soma de verificação SHA-256 não confere",
+   "anetComponents.code.source-missing": "o arquivo incluído está ausente",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 99b7c7f3..80673355 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -47,6 +47,8 @@ const ruRU: Record<string, string> = {
+   "anetComponents.uninstall.title": "Удалить {name}?",
+   "anetComponents.uninstall.anet":
+     "Программа будет перемещена в {path}. Данные узла в ~/.anet сохраняются, а работающий демон продолжает работу до остановки. ANet Inbox и локальное ядро зависят от него.",
++  "anetComponents.uninstall.anet.windows":
++    "Программа будет перемещена в {path}. Данные узла в %USERPROFILE%\\.anet сохраняются, а работающий узел продолжает работу до остановки командой anet stop --all.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox отзывает свои возможности и больше не запускается при входе в систему. Программа будет перемещена в {path}; её данные в ~/.anet-inbox сохраняются.",
+   "anetComponents.uninstall.noReinstall": "Повторно автоматически он не устанавливается.",
+@@ -63,6 +65,7 @@ const ruRU: Record<string, string> = {
+   "anetComponents.details.show": "Показать шаги",
+   "anetComponents.details.hide": "Скрыть шаги",
+   "anetComponents.step.check": "Проверка установленной версии",
++  "anetComponents.step.check-space": "Проверка свободного места на диске",
+   "anetComponents.step.verify-source": "Проверка поставляемых файлов",
+   "anetComponents.step.prepare-target": "Подготовка целевой папки",
+   "anetComponents.step.copy": "Копирование",
+@@ -94,6 +97,10 @@ const ruRU: Record<string, string> = {
+   "anetComponents.outcome.done": "Выполнено",
+   "anetComponents.outcome.skipped": "Пропущено",
+   "anetComponents.outcome.failed": "Ошибка",
++  "anetComponents.code.insufficient-space":
++    "недостаточно свободного места на диске для преобразования данных узла",
++  "anetComponents.code.converts-data":
++    "узел преобразует данные при следующем запуске; после этого anet 0.3 не может их прочитать",
+   "anetComponents.code.not-writable": "папка недоступна для записи",
+   "anetComponents.code.checksum-mismatch": "контрольная сумма SHA-256 не совпадает",
+   "anetComponents.code.source-missing": "поставляемый файл отсутствует",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index f2489746..5ccf5d19 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -47,6 +47,8 @@ const trTR: Record<string, string> = {
+   "anetComponents.uninstall.title": "{name} kaldırılsın mı?",
+   "anetComponents.uninstall.anet":
+     "Program {path} konumuna taşınır. ~/.anet içindeki düğüm verileri korunur ve çalışan arka plan hizmeti durdurulana kadar çalışmaya devam eder. ANet Inbox ve yerel çekirdek buna bağlıdır.",
++  "anetComponents.uninstall.anet.windows":
++    "Program {path} konumuna taşınır. %USERPROFILE%\\.anet içindeki düğüm verileri korunur ve çalışan düğüm anet stop --all ile durdurulana kadar çalışmaya devam eder.",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox yeteneklerini geri çeker ve artık oturum açıldığında başlamaz. Program {path} konumuna taşınır; ~/.anet-inbox içindeki verileri korunur.",
+   "anetComponents.uninstall.noReinstall": "Otomatik olarak yeniden yüklenmez.",
+@@ -62,6 +64,7 @@ const trTR: Record<string, string> = {
+   "anetComponents.details.show": "Adımları göster",
+   "anetComponents.details.hide": "Adımları gizle",
+   "anetComponents.step.check": "Yüklü sürümü denetle",
++  "anetComponents.step.check-space": "Boş disk alanını denetle",
+   "anetComponents.step.verify-source": "Dahil edilen dosyaları doğrula",
+   "anetComponents.step.prepare-target": "Hedef klasörü hazırla",
+   "anetComponents.step.copy": "Kopyala",
+@@ -93,6 +96,10 @@ const trTR: Record<string, string> = {
+   "anetComponents.outcome.done": "Tamamlandı",
+   "anetComponents.outcome.skipped": "Atlandı",
+   "anetComponents.outcome.failed": "Başarısız",
++  "anetComponents.code.insufficient-space":
++    "düğüm verilerini dönüştürmek için yeterli boş disk alanı yok",
++  "anetComponents.code.converts-data":
++    "düğüm verilerini bir sonraki başlatmada dönüştürür; ardından anet 0.3 bu verileri okuyamaz",
+   "anetComponents.code.not-writable": "klasöre yazılamıyor",
+   "anetComponents.code.checksum-mismatch": "SHA-256 sağlama toplamı eşleşmiyor",
+   "anetComponents.code.source-missing": "dahil edilen dosya eksik",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 1ef8fb83..dd40b018 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -44,6 +44,8 @@ const zhCN: Record<string, string> = {
+   "anetComponents.uninstall.title": "卸载 {name}？",
+   "anetComponents.uninstall.anet":
+     "程序将移至 {path}；~/.anet 中的节点数据予以保留，运行中的守护进程在停止前继续运行。ANet Inbox 与本机核心依赖该守护进程。",
++  "anetComponents.uninstall.anet.windows":
++    "程序将移至 {path}；%USERPROFILE%\\.anet 中的节点数据予以保留，运行中的节点继续运行，直到使用 anet stop --all 停止。",
+   "anetComponents.uninstall.anet-inbox":
+     "ANet Inbox 将撤回其能力声明，并不再在登录时启动。程序将移至 {path}；~/.anet-inbox 中的数据予以保留。",
+   "anetComponents.uninstall.noReinstall": "之后不会再被自动安装。",
+@@ -59,6 +61,7 @@ const zhCN: Record<string, string> = {
+   "anetComponents.details.show": "显示步骤",
+   "anetComponents.details.hide": "隐藏步骤",
+   "anetComponents.step.check": "检查已安装的版本",
++  "anetComponents.step.check-space": "检查可用磁盘空间",
+   "anetComponents.step.verify-source": "校验随附文件",
+   "anetComponents.step.prepare-target": "准备目标文件夹",
+   "anetComponents.step.copy": "复制",
+@@ -90,6 +93,8 @@ const zhCN: Record<string, string> = {
+   "anetComponents.outcome.done": "完成",
+   "anetComponents.outcome.skipped": "已跳过",
+   "anetComponents.outcome.failed": "失败",
++  "anetComponents.code.insufficient-space": "磁盘可用空间不足，节点无法转换数据",
++  "anetComponents.code.converts-data": "节点下次启动时转换数据；转换后 anet 0.3 无法读取",
+   "anetComponents.code.not-writable": "文件夹不可写",
+   "anetComponents.code.checksum-mismatch": "SHA-256 校验值不一致",
+   "anetComponents.code.source-missing": "随附文件缺失",
+diff --git a/packages/ui/test/anetComponents.test.ts b/packages/ui/test/anetComponents.test.ts
+index 3168269f..cd926a22 100644
+--- a/packages/ui/test/anetComponents.test.ts
++++ b/packages/ui/test/anetComponents.test.ts
+@@ -12,6 +12,7 @@ import {
+   coreViewOf,
+   resultViewOf,
+   stepViewOf,
++  uninstallMessageKeyOf,
+ } from "@/anet-components/domain/components.js";
+ import {
+   ANET_COMPONENTS_NOTICE_RECENT_MS,
+@@ -141,6 +142,35 @@ describe("component rows", () => {
+     expect(
+       stepViewOf({ step: "replace", outcome: "failed", code: "EXDEV", detail: null }),
+     ).toMatchObject({ codeKey: null, rawCode: "EXDEV" });
++    // anet 0.4.0 converts its data: the space check and the note have their own words.
++    expect(
++      stepViewOf({
++        step: "check-space",
++        outcome: "failed",
++        code: "insufficient-space",
++        detail: null,
++      }),
++    ).toMatchObject({ codeKey: "anetComponents.code.insufficient-space" });
++    expect(
++      stepViewOf({ step: "check-space", outcome: "done", code: "converts-data", detail: null }),
++    ).toMatchObject({ codeKey: "anetComponents.code.converts-data" });
++  });
++
++  it("describes the uninstallation of anet on Windows with its own folders", () => {
++    const windows = status({
++      id: "anet",
++      location: "C:\\Users\\owner\\AppData\\Local\\Programs\\anet\\anet.exe",
++    });
++    expect(uninstallMessageKeyOf(windows)).toBe("anetComponents.uninstall.anet.windows");
++    expect(
++      uninstallMessageKeyOf(status({ id: "anet", location: "/home/owner/.local/bin/anet" })),
++    ).toBe("anetComponents.uninstall.anet");
++    expect(
++      uninstallMessageKeyOf(
++        status({ id: "anet-inbox", location: "/home/owner/.local/bin/anet-inbox" }),
++      ),
++    ).toBe("anetComponents.uninstall.anet-inbox");
++    expect(enUS["anetComponents.uninstall.anet.windows"]).not.toMatch(/ANet Inbox|local core/);
+   });
+ });
+ 
+diff --git a/scripts/components-bundle.mjs b/scripts/components-bundle.mjs
+index 133961f4..d6d33e94 100644
+--- a/scripts/components-bundle.mjs
++++ b/scripts/components-bundle.mjs
+@@ -2,7 +2,8 @@
+ // ANet components carried by ANet One (specs/anet-components.md).
+ //
+ // The desktop package carries the anet daemon, ANet Inbox and, on macOS, ANet Local in
+-// Contents/Resources/anet-components (resources/anet-components on Linux), with a
++// Contents/Resources/anet-components (resources/anet-components on Linux and Windows; on
++// Windows only anet.exe, since ANet Inbox does not run there), with a
+ // manifest that records each component's version, platform, architecture, file name and
+ // SHA-256. The Host installs them on first launch and verifies every copy against the
+ // manifest.
+@@ -14,7 +15,8 @@
+ //   refresh  recomputes the SHA-256 values after signing (scripts/mac-presign.sh).
+ //   verify   checks a directory against its manifest; with --codesign also the signatures.
+ //
+-// Input layout: $ANET_ONE_COMPONENTS_DIR/<os>-<arch>/{anet, anet-inbox, ANet Local.app}
++// Input layout: $ANET_ONE_COMPONENTS_DIR/<os>-<arch>/{anet, anet-inbox, ANet Local.app}, and
++// $ANET_ONE_COMPONENTS_DIR/win32-x64/anet.exe for Windows
+ // and, when the binaries cannot run on the build host, $ANET_ONE_COMPONENTS_DIR/versions.json
+ // ({"anet": "0.3.9", "anet-inbox": "0.1.0"}).
+ //
+@@ -58,7 +60,7 @@ export const COMPONENTS = [
+     file: "anet",
+     kind: "binary",
+     versionArgs: ["--version"],
+-    platforms: ["darwin", "linux"],
++    platforms: ["darwin", "linux", "win32"],
+   },
+   {
+     id: "anet-local",
+@@ -76,6 +78,11 @@ export const COMPONENTS = [
+   },
+ ];
+ 
++/** The file name of a component on a platform: Windows executables end in .exe. */
++export function componentFile(component, os) {
++  return os === "win32" && component.kind === "binary" ? `${component.file}.exe` : component.file;
++}
++
+ const VERSION_PATTERN =
+   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+ const VERSION_IN_TEXT =
+@@ -201,8 +208,12 @@ async function readHeader(path, length) {
+ 
+ const MACHO_CPU = { arm64: 0x0100000c, x64: 0x01000007 };
+ const ELF_MACHINE = { arm64: 183, x64: 62 };
++const PE_MACHINE = { arm64: 0xaa64, x64: 0x8664 };
+ 
+-/** Whether a binary is an executable for the target: Mach-O on macOS (thin or universal), ELF on Linux. */
++/**
++ * Whether a binary is an executable for the target: Mach-O on macOS (thin or universal), ELF on
++ * Linux, PE (MZ header, PE signature, machine type) on Windows.
++ */
+ export async function binaryMatchesTarget(path, os, arch) {
+   const header = await readHeader(path, 4096);
+   if (header.length < 20) return false;
+@@ -227,6 +238,13 @@ export async function binaryMatchesTarget(path, os, arch) {
+     const machine = header[5] === 1 ? header.readUInt16LE(18) : header.readUInt16BE(18);
+     return machine === ELF_MACHINE[arch];
+   }
++  if (os === "win32") {
++    if (header.toString("latin1", 0, 2) !== "MZ" || header.length < 64) return false;
++    const offset = header.readUInt32LE(60);
++    if (offset + 6 > header.length) return false;
++    if (header.toString("latin1", offset, offset + 4) !== "PE\0\0") return false;
++    return header.readUInt16LE(offset + 4) === PE_MACHINE[arch];
++  }
+   return false;
+ }
+ 
+@@ -326,7 +344,7 @@ export async function stageComponents({
+     await writeManifest(outDir, manifest);
+     return manifest;
+   }
+-  if (os !== "darwin" && os !== "linux") {
++  if (os !== "darwin" && os !== "linux" && os !== "win32") {
+     log(`ANet components are not carried on ${os}`);
+     await writeManifest(outDir, manifest);
+     return manifest;
+@@ -341,7 +359,8 @@ export async function stageComponents({
+   const hostMatches = process.platform === os && process.arch === arch;
+   for (const component of COMPONENTS) {
+     if (!component.platforms.includes(os)) continue;
+-    const source = join(sourceDir, component.file);
++    const file = componentFile(component, os);
++    const source = join(sourceDir, file);
+     const info = await lstat(source).catch(() => null);
+     if (!info) {
+       log(`${component.id}: ${source} not found; not carried`);
+@@ -353,7 +372,9 @@ export async function stageComponents({
+       version = await appVersion(source);
+     } else {
+       if (!info.isFile()) throw new Error(`${source} is not a file`);
+-      if ((info.mode & 0o111) === 0) throw new Error(`${source} is not executable`);
++      // Windows has no executable bit; the PE header below identifies the program.
++      if (os !== "win32" && (info.mode & 0o111) === 0)
++        throw new Error(`${source} is not executable`);
+       if (checkBinaryFormat && !(await binaryMatchesTarget(source, os, arch))) {
+         throw new Error(`${source} is not a ${os}-${arch} executable`);
+       }
+@@ -371,7 +392,7 @@ export async function stageComponents({
+         );
+       }
+     }
+-    const target = join(outDir, component.file);
++    const target = join(outDir, file);
+     if (component.kind === "app") {
+       await cp(source, target, {
+         recursive: true,
+@@ -388,7 +409,7 @@ export async function stageComponents({
+       version,
+       platform: os,
+       arch,
+-      path: component.file,
++      path: file,
+       sha256: await componentDigest(component.kind, target),
+     });
+     log(`${component.id} ${version} staged`);
+@@ -430,7 +451,11 @@ export async function verifyComponents(dir, { os, arch, codesign = false } = {})
+   const known = new Map(COMPONENTS.map((component) => [component.id, component]));
+   for (const component of manifest.components) {
+     const spec = known.get(component.id);
+-    if (!spec || spec.kind !== component.kind || spec.file !== component.path) {
++    if (
++      !spec ||
++      spec.kind !== component.kind ||
++      componentFile(spec, component.platform) !== component.path
++    ) {
+       problems.push(`${component.id}: unexpected entry`);
+       continue;
+     }
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 2270371d..4aecfa37 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -257,5 +257,6 @@
+   "scripts/test/audit-conversation-session-json-out.test.mjs",
+   "packages/shared/test/sessionActivityProtocol.test.ts",
+   "packages/services/test/generationPump.test.ts",
+-  "packages/anet-one-server-cli/test/taskActivityTracker.test.ts"
++  "packages/anet-one-server-cli/test/taskActivityTracker.test.ts",
++  "packages/desktop/test/nsisUninstallerWithoutWine.test.ts"
+ ]
+diff --git a/specs/anet-components.md b/specs/anet-components.md
+index 17a4b41a..96f9a140 100644
+--- a/specs/anet-components.md
++++ b/specs/anet-components.md
+@@ -39,9 +39,13 @@
+   write `~/.anet/config.json`. It does not talk to the daemon; it only runs `anet --version`.
+ - A build made without components (`ANET_ONE_COMPONENTS_DIR` unset) reports that they are not
+   included in this build. Components installed earlier are still listed and can be uninstalled.
+-- Supported: macOS (`anet`, `anet-inbox` and the local core) and Linux (`anet` and
+-  `anet-inbox`). Linux has no local core; its status is `unsupported` and the Components section
+-  shows no local core card. Windows reports `unsupported` for everything.
++- Supported: macOS (`anet`, `anet-inbox` and the local core), Linux (`anet` and `anet-inbox`)
++  and Windows (`anet` only). Linux and Windows have no local core; its status is `unsupported`
++  and the Components section shows no local core card. ANet Inbox does not run on Windows: anet
++  refuses a service backend on the same Windows computer (neither a Unix socket nor a loopback
++  port can be checked there), and ANet Inbox's local interface is a Unix socket, which Node.js
++  cannot open on Windows. Its row there reads "Not available on this system" and the Agent
++  connections card is absent. See "Windows".
+ 
+ ## Ownership and boundaries
+ 
+@@ -74,13 +78,13 @@
+ ## Bundle layout and manifest
+ 
+ The carried directory is `Contents/Resources/anet-components/` on macOS and
+-`resources/anet-components/` on Linux:
++`resources/anet-components/` on Linux and Windows:
+ 
+ ```
+ anet-components/
+   manifest.json
+-  anet
+-  anet-inbox
++  anet                   (anet.exe on Windows)
++  anet-inbox             (not on Windows)
+   ANet Local.app/        (macOS only: the local core, run in place, display name "ANet One Core")
+ ```
+ 
+@@ -139,10 +143,11 @@ anet-components/
+ ## Packaging and signing
+ 
+ 1. `scripts/components-bundle.mjs stage` (run by `prepare:anet-components` before every desktop
+-   build for macOS and Linux) reads `$ANET_ONE_COMPONENTS_DIR/<os>-<arch>/` with `anet`,
+-   `anet-inbox` and, for macOS, `ANet Local.app`, plus the optional
++   build) reads `$ANET_ONE_COMPONENTS_DIR/<os>-<arch>/` with `anet`,
++   `anet-inbox` and, for macOS, `ANet Local.app` (for Windows only `win32-x64/anet.exe`), plus the optional
+    `$ANET_ONE_COMPONENTS_DIR/versions.json` (`{"anet": "0.3.9", "anet-inbox": "0.1.0"}`). It
+-   checks that each binary is an executable for the target (Mach-O CPU type or ELF machine),
++   checks that each binary is an executable for the target (Mach-O CPU type, ELF machine or PE
++   machine type),
+    takes binary versions from `--version` / `version` when the build computer can run them and
+    otherwise from `versions.json` (both must agree when both exist), takes the local core version
+    from `CFBundleShortVersionString`, copies everything to
+@@ -184,10 +189,23 @@ Common rules for every action:
+ 
+ ### anet
+ 
+-- Target `~/.local/bin/anet`, mode 755; the folder is created when absent.
++- Target `~/.local/bin/anet`, mode 755; the folder is created when absent. On Windows
++  `%LOCALAPPDATA%\Programs\anet\anet.exe`, the per-user folder that anet's own installer
++  prefers.
+ - The installed version is read with `anet --version` (first semantic version in the output).
+ - An upgrade keeps the previous file as `~/.local/bin/anet.anet-one-prev`. A running daemon keeps
+   running the previous program until it is restarted by its owner (the local core or the owner).
++- anet 0.4.0 converts the store of each identity at its first start (`user_version` 5); anet 0.3
++  refuses the converted directory (`datadir_too_new`). The conversion needs free space of twice
++  the store's size, which anet checks itself. Before an installed version older than 0.4.0 is
++  replaced by 0.4.0 or later, the step `check-space` compares the free space on the anet home's
++  file system (`$ANET_HOME`, `$ANET_DATA_DIR`, else `~/.anet`) with twice the largest
++  `interactions/interactions.db` (with its WAL) of the home's identities (the root and
++  `ids/<name>`): when it is short, the step fails with `insufficient-space` and nothing is
++  replaced, so the node keeps running anet 0.3; otherwise the step is done with the code
++  `converts-data`. ANet One never puts an anet 0.3 back in place of 0.4.0 or later: a newer
++  installed version is never replaced, and the previous file is restored only when the same
++  operation fails before the new program has run.
+ 
+ ### ANet Inbox
+ 
+@@ -213,6 +231,32 @@ Common rules for every action:
+ - Uninstall needs no carried copy and works in builds without components. The component is added
+   to `uninstalledByOwner`.
+ 
++## Windows
++
++- Only `anet.exe` is carried and installed; ANet Inbox and the local core are absent (see
++  "Product rules"). The node data stays in `%USERPROFILE%\.anet`. As on Linux, ANet One does not
++  create the identity and does not start or stop the node; the owner runs `anet init`,
++  `anet hub-register` and `anet up --all` (or anet's own `install.ps1`, which also starts the node
++  at logon), and `anet stop --all`.
++- Windows cannot replace or delete a program file that is running, only rename it. An upgrade
++  therefore renames the current `anet.exe` to `anet.exe.anet-one-prev` (the running node keeps
++  using it until it is restarted) and then renames the verified staging copy to `anet.exe`; if
++  that rename fails, the previous file is renamed back. A previous file that is still running and
++  cannot be removed is renamed to `anet.exe.old-<milliseconds>`, the name anet's own installer
++  uses and later removes. Uninstall renames in the same way.
++- Commands run without a shell and with a short environment: `SystemRoot` (which Go programs
++  need), `PATH` with the install folder first and then `System32`, the Windows folder, `Wbem` and
++  Windows PowerShell, and `USERPROFILE`, `HOMEDRIVE`, `HOMEPATH`, `LOCALAPPDATA`, `APPDATA`,
++  `ProgramData`, `SystemDrive`, `windir`, `ComSpec`, `PATHEXT`, `TEMP`, `TMP`, `USERNAME`,
++  `USERDOMAIN`, the locale variables, `ANET_HOME` and `ANET_DATA_DIR` when set.
++- Whether anet runs is read from the process list of Windows PowerShell 5.1
++  (`Get-Process | ForEach-Object { $_.Path }`, read only, with `PSModulePath` limited to the
++  system modules); paths are compared without regard to case.
++- File modes do not apply: the install folder inherits the private access control list of the
++  user's profile. No step asks for administrator rights.
++- The ANet page reads ANet Inbox and the local core through Unix sockets; on Windows both report
++  that they are not supported, and the Inbox-dependent tabs say so.
++
+ ## Local core (macOS)
+ 
+ The local core serves the owner's cards and phones, the local models, the personal data stores
+@@ -535,7 +579,13 @@ One never edits a Claude Code settings file itself.
+    and commands. No test reads or writes the owner's `~/.claude` or `~/.claude.json`.
+ 6. `pnpm typecheck`, `pnpm architecture:check`, the tests above, `oxfmt --check` on changed
+    files; `node scripts/anet-checks.mjs` does not exceed its baseline.
+-7. Not covered by automation, and checked only with a signed macOS build on a test account:
++7. Windows, simulated on Linux in the installer tests: the per-user target `anet.exe`, no ANet
++   Inbox and no agent connections, the upgrade by renaming (the previous file keeps the inode of
++   the installed one), the command environment and the case-insensitive process list. The
++   anet 0.4.0 space check: the version rule, the largest store and the refusal when space is short.
++   Not covered: a real Windows run (replacing a running `anet.exe`, Windows PowerShell's process
++   list, the access control list of the install folder).
++8. Not covered by automation, and checked only with a signed macOS build on a test account:
+    signatures and notarisation of the carried programs, the launch agent under a real launchd,
+    start at login, the migration from an installed standalone application with paired cards and
+    keys, the keychain move, Restore, the local network prompt and Gatekeeper on first start.

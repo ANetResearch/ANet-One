@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ANet One 4.8.2\n"
+"Project-Id-Version: ANet One 4.9.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 19:12+0000\n"
+"POT-Creation-Date: 2026-12-13 15:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_CN\n"
@@ -19,46 +19,46 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:4
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:4
 msgid "ANet One guide: ANet features"
 msgstr "ANet One 功能说明：ANet 系列功能"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:6
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:6
 msgid ""
-"This guide describes how ANet One 4.9.0 works with the ANet family of "
+"This guide describes how ANet One 4.9.1 works with the ANet family of "
 "products: where each feature is, how it is used and what limits it has. "
 "Interface labels are those of the English interface; paths are written as"
 " :menuselection:`ANet --> Components`."
 msgstr ""
-"本文说明 ANet One 4.9.0 如何与 ANet "
+"本文说明 ANet One 4.9.1 如何与 ANet "
 "系列产品协同工作，以及各项功能的位置、操作步骤与限制。界面名称以简体中文界面为准，路径以「」›「」表示。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:9
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:9
 msgid "Overview"
 msgstr "概述"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:16
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:16
 msgid "Component"
 msgstr "组成部分"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:17
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:647
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:17
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:682
 msgid "Where"
 msgstr "位置"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:18
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:18
 msgid "Role"
 msgstr "作用"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:21
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:21
 msgid "ANet One"
 msgstr "ANet One"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:22
-msgid "Mac"
-msgstr "Mac"
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:22
+msgid "Mac, Windows"
+msgstr "Mac、Windows"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:23
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:23
 msgid ""
 "The desktop workbench. In the main navigation, :guilabel:`Tasks` lists "
 "the sessions, tasks and requests of every agent, and the :guilabel:`ANet`"
@@ -66,15 +66,15 @@ msgid ""
 "approvals."
 msgstr "桌面工作台。主导航中的「任务」列出所有 Agent 的会话、任务与请求，「ANet」页集中显示本机服务、已配对设备与待审批请求。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:26
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:26
 msgid "Local core"
 msgstr "本机核心"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:27
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:27
 msgid "Mac, inside ANet One"
 msgstr "Mac，ANet One 内置"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:28
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:28
 msgid ""
 "A background service (launchd agent ``chat.anet.one.core``) that pairs "
 "and connects cards and phones and runs the local services, local models "
@@ -83,89 +83,92 @@ msgstr ""
 "后台服务（launchd 代理 ``chat.anet.one.core``\\ ），负责卡片与手机的配对和连接、本机服务、本机模型与 anet "
 "节点。仅 macOS。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:31
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:31
 msgid "anet daemon (``anet``)"
 msgstr "anet 守护进程（\\ ``anet``\\ ）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:32
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:32
 msgid "Every computer"
 msgstr "每台电脑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:33
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:33
 msgid ""
 "Provides the ANet network identity (AID) and exchanges signed messages "
-"with other nodes through a hub."
-msgstr "提供 ANet 网络身份（AID），经 hub 与其他节点交换签名消息。"
+"with other nodes, through a hub or directly. ANet One 4.9.1 carries "
+"version 0.4.0 (see 1.2)."
+msgstr "提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。4.9.1 随附 0.4.0 版（见 1.2）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:36
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:36
 msgid "ANet Inbox (``anet-inbox``)"
 msgstr "ANet Inbox（\\ ``anet-inbox``\\ ）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:37
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:37
 msgid "Every computer that runs agents"
 msgstr "Agent 所在的每台电脑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:38
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:38
 msgid ""
 "Connects the agents on the computer with the owner's paired devices, "
 "keeps requests, messages and tasks, and applies the routing policy. ANet "
-"One 4.9.0 carries version 0.3.2 (contract 1.2)."
-msgstr "连接本机 Agent 与本人的已配对设备，保存请求、消息与任务，执行路由策略。4.9.0 随附 0.3.2 版（合同 1.2）。"
+"One 4.9.1 carries version 0.3.2 (contract 1.2); not on Windows."
+msgstr ""
+"连接本机 Agent 与本人的已配对设备，保存请求、消息与任务，执行路由策略。4.9.1 随附 0.3.2 版（合同 1.2）；不用于 "
+"Windows。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:41
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:41
 msgid "hub"
 msgstr "hub"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:42
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:42
 msgid "Network"
 msgstr "网络"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:43
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:43
 msgid "Relays between anet nodes."
 msgstr "anet 节点之间的中转。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:46
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:609
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:46
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:644
 msgid "ANet Card"
 msgstr "ANet Card"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:47
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:47
 msgid "Carried by the owner"
 msgstr "随身"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:48
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:48
 msgid ""
 "Receives requests, notices and results, takes tasks by voice, and calls "
 "the local services on the local network."
 msgstr "接收请求、通知与结果，以语音下达任务；在局域网内调用本机服务。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:51
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:51
 msgid "ANet Hi"
 msgstr "ANet Hi"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:52
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:52
 msgid "iPhone"
 msgstr "iPhone"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:53
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:53
 msgid ""
 "Receives and answers requests, shows sessions and conversations, and "
 "sends messages to agents."
 msgstr "接收并回答请求，查看会话与对话，向 Agent 发送消息。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:56
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:56
 msgid "Claude Code and other agents"
 msgstr "Claude Code 与其他 Agent"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:57
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:57
 msgid "The computer that runs the agent"
 msgstr "Agent 所在电脑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:58
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:58
 msgid "Use ANet Inbox through hooks, an MCP server or the command line."
 msgstr "经 Hook、MCP 服务器或命令行使用 ANet Inbox。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:62
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:62
 msgid ""
 "Mac\n"
 "  ANet One (ANet page)\n"
@@ -195,7 +198,7 @@ msgstr ""
 "  anet 节点 <-- hub --> ANet Hi（iPhone）、ANet Card、其他电脑的 ANet Inbox\n"
 "  本机核心 <-- 局域网 --> ANet Card（调用本机服务）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:75
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:75
 msgid ""
 "ANet One talks only to the local ANet Inbox and the local core; it does "
 "not connect to the anet daemon or a hub directly. ANet Inbox delivers "
@@ -208,7 +211,7 @@ msgstr ""
 "节点与 hub 将请求和消息送达设备与其他电脑，以最先到达的有效回答为准。任务、回答与通知由各台电脑上的 ANet Inbox 保存；ANet "
 "One 只在本机保存会话记录的副本，并受存储上限约束（见 4.6）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:77
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:77
 msgid ""
 "The tabs of the :guilabel:`ANet` page are, in order, "
 ":guilabel:`Overview`, :guilabel:`Routing`, :guilabel:`Computers`, "
@@ -216,33 +219,34 @@ msgid ""
 ":guilabel:`Models`, :guilabel:`Data`, :guilabel:`Diagnostics` and "
 ":guilabel:`Components`. :guilabel:`Devices` to :guilabel:`Diagnostics` "
 "come from the local core; :guilabel:`Components` appears only in the "
-"desktop app on the Mac itself."
+"desktop app on the computer itself, on the Mac and on Windows."
 msgstr ""
-"「ANet」页的标签页依次为「概览」「路由」「电脑」「协作者」「设备」「服务」「模型」「数据」「诊断」「组件」。「设备」至「诊断」由本机核心提供；「组件」只在"
-" Mac 本机的桌面应用中出现。"
+"「ANet」页的标签页依次为「概览」「路由」「电脑」「协作者」「设备」「服务」「模型」「数据」「诊断」「组件」。「设备」至「诊断」由本机核心提供；「组件」只在本机的桌面应用中出现（Mac"
+" 与 Windows）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:82
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:82
 msgid "1. First start: components and the local core"
 msgstr "1. 首次启动：组件与本机核心"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:84
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:84
 msgid ""
 "**Purpose**: install and start the programs that ANet features need, and "
 "show their state."
 msgstr "**用途**\\ ：安装并启动 ANet 功能所需的程序，查看其状态。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:86
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:86
 msgid ""
 "**Where**: the progress notice at first start; :menuselection:`ANet --> "
 "Components`."
 msgstr "**位置**\\ ：首次启动时的进度提示；「ANet」›「组件」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:88
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:143
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:88
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:114
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:178
 msgid "**Steps**"
 msgstr "**操作步骤**"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:90
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:90
 msgid ""
 "Move ANet One to the :guilabel:`Applications` folder and start it. A few "
 "seconds after start, :guilabel:`Installing ANet components: …` and "
@@ -252,14 +256,14 @@ msgstr ""
 "将 ANet One 放入「应用程序」文件夹后启动。启动数秒后显示「正在安装 ANet 组件：…」与「ANet One "
 "正在设置本机服务。」，完成后选择「查看」打开「组件」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:91
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:91
 msgid ""
 "In :guilabel:`Components`, check that :guilabel:`Local core` shows "
 ":guilabel:`Running, version …` and that anet and ANet Inbox show "
 ":guilabel:`Running`."
 msgstr "在「组件」中核对：「本机核心」为「运行中，版本 …」，anet 与 ANet Inbox 显示「正在运行」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:92
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:92
 msgid ""
 "If the local core shows :guilabel:`Running, version …; a permission is "
 "needed`, select :guilabel:`Open System Settings` and turn on ANet One "
@@ -269,7 +273,7 @@ msgstr ""
 "本机核心显示「需要一项权限」时，选择「打开系统设置」，在「系统设置 > 隐私与安全性 > 本地网络」中打开 ANet One "
 "Core，否则同一网络中的卡片无法连接。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:93
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:93
 msgid ""
 "In :menuselection:`ANet --> Services --> Offer on ANet`, check "
 ":guilabel:`Node`. If it is not :guilabel:`Running, registered`, select "
@@ -283,14 +287,14 @@ msgstr ""
 "时填写「节点名称」与「hub 地址」（https 地址），选择「加入 hub 并继续」。hub 按 AID 准入时，将界面给出的一行内容交给 "
 "hub 的运营方，准入后自动完成。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:94
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:94
 msgid ""
 "At the top of :menuselection:`ANet --> Overview`, check the "
 ":guilabel:`Version` and :guilabel:`Node AID` of ANet Inbox and the state "
 "of the :guilabel:`ANet node`."
 msgstr "在「ANet」›「概览」顶部核对 ANet Inbox 的「版本」「节点 AID」与「ANet 节点」的状态。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:96
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:96
 msgid ""
 "**How it works**: ANet One installs the ``anet`` and ``anet-inbox`` "
 "programs it carries into ``~/.local/bin``, then runs ``anet-inbox install"
@@ -304,18 +308,19 @@ msgstr ""
 "Inbox 在节点上声明能力并设为登录时启动。本机核心保留在应用包内，由 launchd "
 "作为当前用户的后台代理运行。每一步都校验文件，失败时恢复原状态。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:98
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:98
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:121
 msgid "**Limits and prerequisites**"
 msgstr "**限制与前提**"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:100
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:100
 msgid ""
 "No administrator rights are needed. An installed copy of the same or a "
 "newer version is not replaced; :guilabel:`Repair` replaces only a copy of"
 " the same version whose files differ from the carried copy."
 msgstr "不需要管理员权限。已安装的相同或更新版本不会被替换；「修复」只替换文件与随附副本不一致的相同版本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:101
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:101
 msgid ""
 ":guilabel:`Install and update ANet components automatically` (on by "
 "default) controls automatic installation; a component removed with "
@@ -324,101 +329,246 @@ msgid ""
 "checked at every start."
 msgstr "「自动安装和更新 ANet 组件」（默认开启）控制自动安装；在「组件」中「卸载」的组件不再自动安装。本机核心不受此开关影响，每次启动都会检查。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:102
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:102
 msgid ""
 "With :guilabel:`Keep running when ANet One is closed` (on by default), "
 "the local core starts at login and keeps serving cards and phones after "
 "ANet One quits."
 msgstr "「ANet One 关闭后继续运行」（默认开启）时，本机核心登录时启动，ANet One 退出后继续为卡片与手机服务。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:103
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:103
 msgid ""
 "The installation creates no node identity; the local core manages the "
 "node in :guilabel:`Services` and :guilabel:`Diagnostics`."
 msgstr "安装步骤不创建节点身份；节点由本机核心在「服务」与「诊断」中管理。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:108
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:108
+msgid "1.1 ANet One on Windows"
+msgstr "1.1 Windows 上的 ANet One"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:110
+msgid ""
+"**Purpose**: use ANet One on a Windows computer and install the anet "
+"daemon there."
+msgstr "**用途**\\ ：在 Windows 电脑上使用 ANet One，并在该电脑上安装 anet 守护进程。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:112
+msgid ""
+"**Where**: the installer ``ANet-One-<version>-win-x64.exe``; "
+":menuselection:`ANet --> Components`."
+msgstr "**位置**\\ ：安装程序 ``ANet-One-<版本>-win-x64.exe``\\ ；「ANet」›「组件」。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:116
+msgid ""
+"Run the installer. It is not signed with a code-signing certificate, so "
+"Microsoft Defender SmartScreen shows :guilabel:`Windows protected your "
+"PC`; select :guilabel:`More info`, check that the file name is the one "
+"downloaded from the release page, and select :guilabel:`Run anyway`. "
+"Compare the SHA-256 checksum of the file with the one published with the "
+"release beforehand: in PowerShell, ``Get-FileHash .\\ANet-"
+"One-<version>-win-x64.exe``."
+msgstr ""
+"运行安装程序。安装程序没有代码签名证书签名，Microsoft Defender SmartScreen 会显示「Windows "
+"已保护你的电脑」；选择「更多信息」，确认文件名与发布页下载的文件一致后，选择「仍要运行」。运行前先将文件的 SHA-256 "
+"校验和与发布页公布的值比对：在 PowerShell 中运行 ``Get-FileHash .\\ANet-"
+"One-<版本>-win-x64.exe``\\ 。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:117
+msgid ""
+"Choose whether to install for the current user only (the default, no "
+"administrator rights; the program goes to ``%LOCALAPPDATA%\\Programs``) "
+"or for all users, and complete the installation."
+msgstr ""
+"选择只为当前用户安装（默认，不需要管理员权限，程序装在 ``%LOCALAPPDATA%\\Programs``\\ "
+"）或为所有用户安装，然后完成安装。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:118
+msgid ""
+"Start ANet One. A few seconds after start, ANet One installs the anet "
+"daemon it carries as ``%LOCALAPPDATA%\\Programs\\anet\\anet.exe``; "
+":menuselection:`ANet --> Components` shows its version and whether it is "
+"running."
+msgstr ""
+"启动 ANet One。启动数秒后，ANet One 将随附的 anet 守护进程安装为 "
+"``%LOCALAPPDATA%\\Programs\\anet\\anet.exe``\\ ；「ANet」›「组件」显示其版本与运行状态。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:119
+msgid ""
+"Create the node identity and start the node in PowerShell, with the full "
+"path or after adding the folder to the user's ``PATH``: ``anet init``, "
+"then ``anet hub-register https://hub.agentnetwork.org.cn --name <name> "
+"--passphrase-later`` and ``anet up --all``. ``anet stop --all`` stops the"
+" node. Alternatively, the official installer of anet (``install.ps1``, "
+"see the anet documentation) performs these steps and also starts the node"
+" at every logon."
+msgstr ""
+"在 PowerShell 中创建节点身份并启动节点（使用完整路径，或先将该文件夹加入用户的 ``PATH``\\ ）：\\ ``anet "
+"init``\\ ，然后 ``anet hub-register https://hub.agentnetwork.org.cn --name "
+"<名称> --passphrase-later`` 与 ``anet up --all``\\ 。\\ ``anet stop --all`` "
+"停止节点。也可以使用 anet 的官方安装程序（\\ ``install.ps1``\\ ，见 anet "
+"文档），它完成上述步骤，并在每次登录时启动节点。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:123
+msgid "Windows 10 version 1809 or later, or Windows 11, on x64."
+msgstr "Windows 10 1809 或更高版本，或 Windows 11，x64。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:124
+msgid ""
+"ANet One on Windows does not create the node identity and does not start "
+"or stop the node. The node keeps its data in ``%USERPROFILE%\\.anet``."
+msgstr ""
+"Windows 上的 ANet One 不创建节点身份，也不启动或停止节点。节点的数据保存在 ``%USERPROFILE%\\.anet``\\"
+" 。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:125
+msgid ""
+"ANet Inbox and the local core do not run on Windows. The parts of ANet "
+"One that depend on them (Tasks of agents through ANet Inbox, routing, "
+"other computers, collaborators, devices, services, models and agent "
+"connections) report that they are not available on this system."
+msgstr ""
+"ANet Inbox 与本机核心不在 Windows 上运行。ANet One 中依赖它们的部分（经 ANet Inbox 的 Agent "
+"任务、路由、其他电脑、协作者、设备、服务、模型与 Agent 连接）显示本系统不提供。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:126
+msgid ""
+"Updates are not installed automatically on Windows: install a newer "
+"version by running its installer, which keeps the settings and data."
+msgstr "Windows 上不自动安装更新：运行新版本的安装程序即可升级，设置与数据保留。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:131
+msgid "1.2 anet 0.4.0"
+msgstr "1.2 anet 0.4.0"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:133
+msgid ""
+"ANet One 4.9.1 carries anet 0.4.0, which changes how the node runs and "
+"stores its data:"
+msgstr "ANet One 4.9.1 随附 anet 0.4.0，它改变了节点的运行方式与数据存储："
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:135
+msgid ""
+"One ``anet`` process per account and anet home runs every identity of "
+"that home. ``anet up --all`` and ``anet stop --all`` start and stop it; "
+"each identity keeps its own data directory, keys and control interface."
+msgstr ""
+"每个账户、每个 anet home 只有一个 ``anet`` 进程，运行该 home 的所有身份。\\ ``anet up --all`` 与 "
+"``anet stop --all`` 启动和停止它；每个身份保留自己的数据目录、密钥与控制接口。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:136
+msgid ""
+"At its first start, anet 0.4.0 converts the store of each identity; anet "
+"0.3 cannot use the converted data afterwards. The conversion needs free "
+"disk space of at least twice the size of the largest store. Before ANet "
+"One replaces anet 0.3 with 0.4.0, it checks that space and, when it is "
+"short, leaves anet 0.3 in place with the step :guilabel:`Check the free "
+"disk space` marked as failed."
+msgstr ""
+"anet 0.4.0 首次启动时转换每个身份的存储；转换后 anet 0.3 "
+"无法再使用这些数据。转换需要至少为最大存储两倍的可用磁盘空间。ANet One 用 0.4.0 替换 anet 0.3 "
+"之前会检查该空间；空间不足时保留 anet 0.3，并将「检查可用磁盘空间」步骤标为失败。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:137
+msgid ""
+"The running node keeps using the previous program until it is restarted. "
+"On the Mac the local core restarts it; elsewhere, run ``anet stop --all``"
+" and then ``anet up --all``."
+msgstr ""
+"运行中的节点在重启前继续使用原程序。在 Mac 上由本机核心重启节点；在其他电脑上运行 ``anet stop --all``\\ ，再运行 "
+"``anet up --all``\\ 。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:138
+msgid ""
+"Delivery directly between nodes (peer-to-peer) is on by default, and each"
+" identity keeps a standby mailbox on another hub (setting "
+"``standby_hubs``; ``[]`` turns it off). The setting ``modules.p2p`` is "
+"removed."
+msgstr ""
+"节点之间的直接投递（点对点）默认开启，每个身份在另一个 hub 上保留备用邮箱（设置 ``standby_hubs``\\ ；设为 ``[]`` "
+"即关闭）。设置 ``modules.p2p`` 已移除。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:143
 msgid "2. Connecting Claude Code and other agents to ANet Inbox"
 msgstr "2. 将 Claude Code 等 Agent 接入 ANet Inbox"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:113
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:148
 msgid "2.1 Agent connections"
 msgstr "2.1 Agent 连接"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:115
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:150
 msgid ""
 "**Purpose**: let Claude Code on this computer hand requests, progress and"
 " results to ANet Inbox and receive the owner's messages."
 msgstr "**用途**\\ ：让本机的 Claude Code 将请求、进度与结果交给 ANet Inbox，并接收本人的消息。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:117
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:152
 msgid ""
 "**Where**: :menuselection:`ANet --> Components --> Agent connections`. "
 "Requires ANet Inbox 0.2.0 or later."
 msgstr "**位置**\\ ：「ANet」›「组件」›「Agent 连接」。需要 ANet Inbox 0.2.0 或更高版本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:124
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:648
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:159
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:683
 msgid "Switch"
 msgstr "开关"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:125
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:160
 msgid "What it does"
 msgstr "作用"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:126
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:161
 msgid "Corresponds to"
 msgstr "对应项"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:129
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:164
 msgid ":guilabel:`Decisions on the paired devices`"
 msgstr "「在已配对的设备上决定」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:130
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:165
 msgid ""
 "Permission requests, questions, plan approvals and single-field requests "
 "of MCP servers go to paired devices; without an answer, Claude Code asks "
 "at the terminal."
 msgstr "权限请求、问题、计划审批及 MCP 服务器的单字段请求发送至已配对设备；未获回答时，Claude Code 在终端中询问。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:131
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:166
 msgid "Hook profile ``decisions``"
 msgstr "Hook Profile ``decisions``"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:134
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:169
 msgid ":guilabel:`Progress and messages`"
 msgstr "「进度与消息」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:135
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:170
 msgid ""
 "Every turn becomes a task with milestones and a result; the owner's "
 "messages reach the session."
 msgstr "每一轮成为带里程碑与结果的任务；本人的消息送达该会话。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:136
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:171
 msgid "Hook profiles ``progress`` and ``messages``"
 msgstr "Hook Profile ``progress``\\ 、\\ ``messages``"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:139
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:174
 msgid ":guilabel:`Tools for the agent`"
 msgstr "「供 Agent 使用的工具」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:140
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:175
 msgid ""
 "Registers the ANet Inbox MCP server for Claude Code (for all projects), "
 "with which the agent sends notices, asks questions and reports tasks "
 "itself."
 msgstr "为 Claude Code 注册 ANet Inbox MCP 服务器（对所有项目），供 Agent 自行发送通知、提问并报告任务。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:141
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:176
 msgid "``anet-inbox mcp``"
 msgstr "``anet-inbox mcp``"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:145
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:180
 msgid "Turn on the switches needed."
 msgstr "打开所需的开关。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:146
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:181
 msgid ""
 "The confirmation dialog (for example :guilabel:`Install the ANet Inbox "
 "hooks`) lists the exact changes ANet Inbox reports: files, profiles, "
@@ -429,14 +579,14 @@ msgstr ""
 "确认对话框（例如「安装 ANet Inbox Hook」）列出 ANet Inbox "
 "报告的确切更改：文件、Profile、是否保留原文件副本、每个移除与添加的条目以及将运行的命令。核对后选择「应用更改」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:147
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:182
 msgid ""
 "If :guilabel:`Partly installed` appears, or a connection does not match "
 "the current ANet Inbox, select :guilabel:`Update hooks` or "
 ":guilabel:`Update MCP registration`."
 msgstr "显示「已部分安装」或连接与当前 ANet Inbox 不一致时，选择「更新 Hook」或「更新 MCP 注册」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:149
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:184
 msgid ""
 "**How it works**: ANet One runs only ANet Inbox's own commands, plans "
 "first and applies after confirmation. It does not edit Claude Code's "
@@ -450,103 +600,103 @@ msgstr ""
 "的设置文件，其他条目保持不变；规划后文件发生变化时不应用，并显示新的更改。等效终端命令为 ``anet-inbox hooks install "
 "claude`` 与 ``anet-inbox mcp install claude``\\ 。更改对此后启动的会话生效。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:154
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:189
 msgid "2.2 What agents send"
 msgstr "2.2 Agent 发送的内容"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:161
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:196
 msgid "Content"
 msgstr "内容"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:162
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:197
 msgid "Source"
 msgstr "来源"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:163
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:198
 msgid "Default delivery"
 msgstr "默认送达规则"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:166
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:201
 msgid "Permission requests"
 msgstr "权限请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:167
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:202
 msgid "Tool calls"
 msgstr "工具调用"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:168
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:203
 msgid ""
 "Always sent. Read-only commands are low risk; file changes and most "
 "commands are medium risk; commands that delete, rewrite history, send "
 "data out, change permissions or touch credentials are high risk."
 msgstr "始终发送。只读命令为低风险，文件修改与多数命令为中风险，删除、改写历史、外发数据、修改权限或涉及凭据的命令为高风险。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:171
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:206
 msgid "Questions, plan approvals, MCP requests"
 msgstr "问题、计划审批、MCP 请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:172
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:207
 msgid "``AskUserQuestion``, ``ExitPlanMode``, MCP servers"
 msgstr "``AskUserQuestion``\\ 、\\ ``ExitPlanMode``\\ 、MCP 服务器"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:173
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:208
 msgid "Sent only when the owner is away from the computer (section 5)."
 msgstr "仅在本人离开电脑时发送（见第 5 节）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:176
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:211
 msgid "Turns"
 msgstr "轮次"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:177
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:212
 msgid "The owner submits a prompt"
 msgstr "本人提交提示"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:178
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:213
 msgid ""
 "Titled with the first line of the prompt; shown on devices only after "
 "running longer than :guilabel:`Session display delay (s)` (120 seconds by"
 " default), on a request, or at a milestone."
 msgstr "标题为提示的第一行；运行超过「会话显示延迟（秒）」（默认 120 秒）、提出请求或到达里程碑时才在设备上显示。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:181
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:216
 msgid "Milestones"
 msgstr "里程碑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:182
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:217
 msgid "An item of the agent's own plan starts"
 msgstr "Agent 自身计划中的一项开始进行"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:183
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:218
 msgid "Shown as :guilabel:`Step n of m`."
 msgstr "显示为「第 n 步，共 m 步」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:186
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:221
 msgid "Results"
 msgstr "结果"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:187
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:222
 msgid "A turn ends or fails"
 msgstr "轮次结束或失败"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:188
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:223
 msgid "The last reply (at most 1,500 bytes)."
 msgstr "最后一条回复（至多 1500 字节）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:191
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:226
 msgid "The owner's messages"
 msgstr "本人的消息"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:192
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:227
 msgid "A device or ANet One"
 msgstr "设备或 ANet One"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:193
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:228
 msgid ""
 "Delivered at the next tool call or when the turn ends; after the turn has"
 " ended, with the next prompt."
 msgstr "下一次工具调用时或轮次结束时送达；轮次已结束时随下一轮提示送达。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:195
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:230
 msgid ""
 "When a request expires or no device can answer it, an interactive session"
 " asks at the Claude Code terminal instead; when ANet Inbox is not "
@@ -556,7 +706,7 @@ msgstr ""
 "请求到期或无设备可回答时，交互式会话改由 Claude Code 在终端中询问；ANet Inbox 未运行时，Claude Code "
 "的行为与未接入时相同。发出的内容先遮盖机密信息，只送达本人的设备。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:197
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:232
 msgid ""
 "**Other agents**: any MCP client can use ``anet-inbox mcp`` as a server, "
 "and scripts can use commands such as ``anet-inbox ask`` and ``anet-inbox "
@@ -565,17 +715,17 @@ msgstr ""
 "**其他 Agent**\\ ：任何 MCP 客户端可将 ``anet-inbox mcp`` 作为服务器使用，脚本可使用 ``anet-"
 "inbox ask``\\ 、\\ ``anet-inbox task start`` 等命令，其任务同样显示在「任务」中。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:202
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:237
 msgid "2.3 ANet One's own sessions"
 msgstr "2.3 ANet One 自身的会话"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:204
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:239
 msgid ""
 "Two switches in :menuselection:`Settings --> General` (on by default) "
 "connect ANet One's own agent to ANet Inbox:"
 msgstr "「设置」›「常规」中的两个开关（默认开启）将 ANet One 自己的 Agent 接入 ANet Inbox："
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:206
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:241
 msgid ""
 ":guilabel:`Route this computer's sessions through ANet Inbox`: sessions "
 "that run for a minute or longer or ask for a decision appear on paired "
@@ -587,7 +737,7 @@ msgstr ""
 "「经 ANet Inbox "
 "路由这台电脑的会话」：运行一分钟及以上或提出决定的会话显示在已配对设备上，其问题与计划审批可在设备上回答，里程碑送达手机与电脑，结束时发送结果；设备发来的消息作为本人的输入进入会话，在设备上取消任务即停止运行。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:207
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:242
 msgid ""
 ":guilabel:`Offer permission requests to my devices through ANet Inbox`: "
 "permission requests also go to paired devices, and the first answer to "
@@ -595,56 +745,56 @@ msgid ""
 "declined."
 msgstr "「经 ANet Inbox 将权限请求发送到您的设备」：权限请求同时发送到已配对设备，以最先到达的回答为准；设备上仅可允许一次或拒绝。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:209
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:244
 msgid "When ANet Inbox is unavailable, sessions are not delayed by it."
 msgstr "ANet Inbox 不可用时，会话不会因此延迟。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:214
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:249
 msgid "3. Pairing devices: ANet Hi and ANet Card"
 msgstr "3. 配对设备：ANet Hi 与 ANet Card"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:219
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:254
 msgid "3.1 ANet Hi on the iPhone"
 msgstr "3.1 iPhone 上的 ANet Hi"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:221
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:256
 msgid ""
 "**Method 1: scan a QR code**. Where: :menuselection:`ANet --> Devices -->"
 " Pair a phone`."
 msgstr "**方式一：扫描二维码**\\ 。位置：「ANet」›「设备」›「配对手机」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:223
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:258
 msgid ""
 "Optionally fill in :guilabel:`Phone name (optional)`, then select "
 ":guilabel:`Create pairing code`."
 msgstr "可填写「手机名称（可选）」，选择「创建配对码」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:224
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:259
 msgid ""
 "Scan the QR code with ANet Hi. The code can be used once, is valid for 5 "
 "minutes, and can be withdrawn with :guilabel:`Withdraw`."
 msgstr "用 ANet Hi 扫描二维码。配对码一次性使用，5 分钟内有效，可「撤回」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:225
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:260
 msgid ""
 "When the state changes to :guilabel:`Used`, the phone appears in the "
 ":guilabel:`Devices` list."
 msgstr "状态变为「已使用」后，手机出现在「设备」列表中。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:227
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:262
 msgid ""
 "The QR code also carries the AID, name and contract version of the local "
 "ANet Inbox; the local core adds the phone to ANet Inbox's device group as"
 " well, so no separate pairing is needed."
 msgstr "该二维码同时带有本机 ANet Inbox 的 AID、名称与合同版本；本机核心将手机一并加入 ANet Inbox 的设备组，无需另行配对。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:229
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:264
 msgid ""
 "**Method 2: pairing text**. For any computer with ANet Inbox, including a"
 " Linux server without ANet One."
 msgstr "**方式二：配对文字**\\ 。适用于任一装有 ANet Inbox 的电脑，包括没有 ANet One 的 Linux 服务器。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:231
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:266
 msgid ""
 "Run ``anet-inbox pair`` on that computer to get a pairing text that "
 "begins with ``anet-inbox:1;``. The pairing window is three minutes, or "
@@ -653,20 +803,20 @@ msgstr ""
 "在该电脑上运行 ``anet-inbox pair``\\ ，得到以 ``anet-inbox:1;`` 开头的配对文字。配对窗口为三分钟，加上 "
 "``--minutes 10`` 时为十分钟。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:232
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:267
 msgid ""
 "Enter the pairing text in ANet Hi (ANet Hi accepts it as text or as a QR "
 "code)."
 msgstr "在 ANet Hi 中输入该配对文字（ANet Hi 接受文字或二维码形式）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:233
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:268
 msgid ""
 "The pairing window closes after one device has paired; each device needs "
 "a new pairing text. The pairing code itself never travels over the "
 "network."
 msgstr "配对窗口在一台设备配对后关闭，每台设备需要新的配对文字。配对码本身不在网络上传送。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:235
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:270
 msgid ""
 "**After pairing**: ANet Hi receives requests, progress and results, "
 "answers requests and sends messages to tasks. As a contract 1.2 device it"
@@ -676,37 +826,37 @@ msgstr ""
 "**配对之后**\\ ：ANet Hi 接收请求、进度与结果，可回答请求并向任务发送消息；作为合同 1.2 "
 "的设备，还可列出会话、阅读精简记录与继续会话（后两项取决于 4.3 与 4.5 所述的开关）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:237
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:272
 msgid ""
 "**Prerequisites**: pairing and all later messages travel through the anet"
 " node and the hub. The computer's node must be registered and running, "
 "and ANet Hi must have joined the hub."
 msgstr "**前提**\\ ：配对与之后的消息经 anet 节点与 hub 送达。电脑的节点须已注册并运行，ANet Hi 须已加入 hub。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:242
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:277
 msgid "3.2 ANet Card"
 msgstr "3.2 ANet Card"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:244
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:279
 msgid "**Where**: :menuselection:`ANet --> Devices --> Pair a card`."
 msgstr "**位置**\\ ：「ANet」›「设备」›「配对卡片」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:246
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:281
 msgid "Select :guilabel:`Open for 3 minutes`."
 msgstr "选择「打开 3 分钟」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:247
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:282
 msgid "Hold A and B together on the card to enter pairing mode."
 msgstr "在卡片上同时按住 A 与 B，进入配对模式。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:248
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:283
 msgid ""
 "ANet One shows the pairing request (:guilabel:`From …`) with a six-digit "
 "pairing code. If it matches the code on the card, select :guilabel:`Codes"
 " match`; otherwise select :guilabel:`Decline`."
 msgstr "ANet One 显示「来自 … 的配对请求」及六位配对码。与卡片上的配对码一致时选择「配对码一致」，否则选择「拒绝」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:250
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:285
 msgid ""
 "**How it works**: after registering the card, the local core synchronizes"
 " it into the local ANet Inbox's device group, so that agents' requests "
@@ -717,7 +867,7 @@ msgstr ""
 "**工作原理**\\ ：本机核心登记卡片后将其同步到本机 ANet Inbox 的设备组，Agent 的请求与结果因此可以到达卡片。固件 "
 "0.6.0 起，卡片声明支持静默请求与语音回答，本机核心据此登记。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:252
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:287
 msgid ""
 ":guilabel:`Settings` on the card's row changes :guilabel:`Name on the "
 "card`, :guilabel:`Read replies aloud`, :guilabel:`Network use`, the "
@@ -725,58 +875,58 @@ msgid ""
 " when it next connects."
 msgstr "卡片行的「设置」可修改「卡片上的名称」「朗读回复」「网络使用」、屏幕与锁定时间及「音量」，在卡片下次连接时送达。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:254
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:289
 msgid ""
 "**Limits**: a card can approve requests up to medium risk; high-risk "
 "requests can only be declined on a card. A request shows at most 3 "
 "options on the card."
 msgstr "**限制**\\ ：卡片至多批准中风险请求，高风险请求在卡片上只能拒绝；卡片上的请求至多显示 3 个选项。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:259
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:294
 msgid "3.3 Viewing and removing paired devices"
 msgstr "3.3 查看与移除已配对设备"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:266
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:301
 msgid "List"
 msgstr "列表"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:267
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:302
 msgid "Contents"
 msgstr "内容"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:268
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:303
 msgid "Removal"
 msgstr "移除方式"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:271
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:759
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:306
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:794
 msgid ":menuselection:`ANet --> Devices`"
 msgstr "「ANet」›「设备」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:272
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:307
 msgid ""
 "Cards and phones paired with the local core, with :guilabel:`Connected`, "
 ":guilabel:`Not connected` and :guilabel:`Last seen`"
 msgstr "与本机核心配对的卡片与手机，以及「已连接」「未连接」与「最近联系」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:273
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:308
 msgid ""
 ":guilabel:`Remove`, then confirm with :guilabel:`Remove device`. The "
 "local core also removes the device from ANet Inbox's device group."
 msgstr "「移除」，再确认「移除设备」。本机核心同时将其移出 ANet Inbox 的设备组。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:276
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:311
 msgid ":menuselection:`ANet --> Overview --> Devices`"
 msgstr "「ANet」›「概览」›「设备」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:277
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:312
 msgid ""
 "All devices in ANet Inbox's device group: :guilabel:`ANet Card`, "
 ":guilabel:`Phone`, :guilabel:`Computer`, :guilabel:`Registrar`, "
 ":guilabel:`Other device`"
 msgstr "ANet Inbox 设备组中的全部设备：「ANet Card」「手机」「电脑」「登记电脑」「其他设备」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:278
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:313
 msgid ""
 "Read only. List them with ``anet-inbox devices`` in a terminal and remove"
 " one with ``anet-inbox devices remove <AID>``."
@@ -784,21 +934,21 @@ msgstr ""
 "只读。在终端中以 ``anet-inbox devices`` 列出，以 ``anet-inbox devices remove <AID>`` "
 "移除。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:280
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:315
 msgid ""
 "Phones paired with a pairing text, and other computers that joined the "
 "local ANet Inbox, appear only in :menuselection:`Overview --> Devices`."
 msgstr "以配对文字配对的手机，以及加入本机 ANet Inbox 的其他电脑，只出现在「概览」›「设备」中。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:285
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:320
 msgid "4. Tasks and sessions"
 msgstr "4. 任务与会话"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:290
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:325
 msgid "4.1 The Tasks page"
 msgstr "4.1 「任务」页"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:292
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:327
 msgid ""
 "**Where**: :guilabel:`Tasks` in the main navigation, also opened with "
 "Command-Shift-T on the Mac and Ctrl+Shift+T on other systems. The badge "
@@ -807,7 +957,7 @@ msgstr ""
 "**位置**\\ ：主导航中的「任务」，也可在 Mac 上按 Command-Shift-T、在其他系统上按 Ctrl+Shift+T "
 "打开。入口上的标记显示所有电脑上等待回答的请求数。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:294
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:329
 msgid ""
 "The list shows the sessions, tasks and requests of every agent on this "
 "computer (ANet One, Claude Code, MCP tools, the command line, the "
@@ -825,7 +975,7 @@ msgstr ""
 "列表显示本机所有 Agent（ANet One、Claude Code、MCP "
 "工具、命令行、调度程序）及已加入的其他电脑的会话、任务与请求，分为「等待您处理」「工作中」「最近」三组，可用「电脑」筛选「全部电脑」「本机」或某台电脑。选中的条目显示在列表旁；窗口较窄时列表与条目依次显示，选择「全部任务」返回列表。方向键在列表中移动，回车键打开条目。任务的状态为「排队中」「运行中」「等待决定」「已完成」「失败」或「已取消」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:296
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:331
 msgid ""
 "A task that is not part of a session shows its timeline and open "
 "requests. A message entered in the message field is sent with "
@@ -838,17 +988,17 @@ msgstr ""
 "不属于会话的任务显示其时间线与未决请求，可在消息输入框中输入后「发送消息」，选择「取消任务」（经确认，已完成的工作不会撤销），在任务结束且有暂存消息时选择「将暂存的消息作为新任务启动（n）」，或对本机"
 " ANet One 的会话选择「打开会话」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:301
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:336
 msgid "4.2 Claude Code sessions"
 msgstr "4.2 Claude Code 会话"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:303
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:338
 msgid ""
 "**Prerequisite**: ANet Inbox 0.3.2 or later on the computer where the "
 "session runs."
 msgstr "**前提**\\ ：会话所在电脑的 ANet Inbox 为 0.3.2 或更高版本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:305
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:340
 msgid ""
 "The turns of one session are merged into one row, and the sessions of the"
 " last seven days are listed, including turns too short to alert devices. "
@@ -865,11 +1015,11 @@ msgstr ""
 "）或「最后回复」，以及最后变化时间。状态为「工作中」「等待您」「空闲」（最后一轮已结束，会话未关闭）「已结束」，或「<电脑> 自 <时间> "
 "起无法连接」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:310
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:345
 msgid "4.3 Session view"
 msgstr "4.3 会话视图"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:312
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:347
 msgid ""
 "**Layout**: a session is one view. Its open requests are at the top, "
 "ready to answer; the conversation follows, divided by turn; the message "
@@ -885,7 +1035,7 @@ msgstr ""
 "轮」、状态、「提示」、里程碑与结果；由运行环境发起的轮次标为「由 Agent "
 "运行环境发起」。「详情」以任务形式打开该轮，「返回会话」回到会话。「显示更早的轮次」与「显示更早的条目」读取更早的内容。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:314
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:349
 msgid ""
 "**Conversation**: the compact transcript of the session: the owner's "
 "prompts, Claude's replies and every tool call (:guilabel:`Running`, "
@@ -900,7 +1050,7 @@ msgstr ""
 "的回复与每次工具调用（「运行中」「已完成」「失败」「已拒绝」）。展开工具行可查看「输入」，文件编辑显示为「更改」；共享工具输出时可查看「输出」，否则显示「未共享输出」。子"
 " Agent 的工作折叠在「子 Agent 的工作（n 条）」下。会话工作中时新条目自动出现。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:316
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:351
 msgid ""
 "**Formatting**: prompts, replies, results, request texts and questions "
 "are shown as formatted text (Markdown), as in ANet One's own "
@@ -913,14 +1063,14 @@ msgstr ""
 "Agent 与其他电脑，原始 HTML 按文本显示，只提供 http 与 https "
 "链接并在系统浏览器中打开，图片不加载（改为显示其地址链接），公式与图表不绘制。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:318
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:353
 msgid ""
 "**Turning on compact transcripts**: they are off by default, and the "
 "conversation then shows one line of explanation with the command that "
 "turns them on. On the computer where the session runs:"
 msgstr "**开启精简记录**\\ ：默认关闭，此时对话处显示一行说明与开启命令。在会话所在的电脑上运行："
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:320
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:355
 msgid ""
 "anet-inbox policy set transcripts compact\n"
 "anet-inbox policy set transcripts_tool_output true   # also share tool "
@@ -929,7 +1079,7 @@ msgstr ""
 "anet-inbox policy set transcripts compact\n"
 "anet-inbox policy set transcripts_tool_output true   # 同时共享工具输出时"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:325
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:360
 msgid ""
 "ANet Inbox reads the content from Claude Code's own transcript file at "
 "request time and masks secrets, keeping no copy; ANet One stores a copy "
@@ -940,79 +1090,79 @@ msgstr ""
 "ANet Inbox 在读取时从 Claude Code 自己的记录文件取得内容并遮盖机密信息，不保留副本；ANet One "
 "只在其会话记录存储中保存副本（见 4.6）。精简记录包含工具读取与输出的内容，宜只在需要的电脑上开启；卡片从不接收。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:330
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:365
 msgid "4.4 Answering requests"
 msgstr "4.4 回答请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:332
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:367
 msgid ""
 "Requests appear in :menuselection:`Overview --> Pending approvals` and in"
 " their task or turn, marked :guilabel:`Low risk`, :guilabel:`Medium risk`"
 " or :guilabel:`High risk`, with an expiry time."
 msgstr "请求显示在「概览」›「待审批请求」及所属任务或轮次中，标有「低风险」「中风险」或「高风险」与到期时间。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:339
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:374
 msgid "Request"
 msgstr "请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:340
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:375
 msgid "How to answer"
 msgstr "回答方式"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:343
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:378
 msgid "Approval, confirmation"
 msgstr "审批、确认"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:344
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:379
 msgid ""
 "One button per option, for example :guilabel:`Allow` and "
 ":guilabel:`Deny`, or :guilabel:`Confirm` and :guilabel:`Cancel`."
 msgstr "每个选项一个按钮，例如「允许」「拒绝」或「确认」「取消」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:347
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:382
 msgid "Question, multiple choice"
 msgstr "问题、多选"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:348
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:383
 msgid ""
 "Choose options, write a :guilabel:`Written answer`, or both, then select "
 ":guilabel:`Send answer`; :guilabel:`Skip` gives no answer."
 msgstr "选择选项、填写「文字回答」或两者兼有，然后「发送回答」；「跳过」表示不作回答。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:351
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:386
 msgid "Several questions"
 msgstr "多个问题"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:352
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:387
 msgid "Answer them one by one, as :guilabel:`Question n of m`."
 msgstr "按「第 n 个问题，共 m 个」逐一回答。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:355
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:390
 msgid "Plan approval"
 msgstr "计划审批"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:356
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:391
 msgid ""
 "Read the plan, then select :guilabel:`Approve plan` or :guilabel:`Keep "
 "planning`."
 msgstr "查看计划文本后选择「批准计划」或「继续规划」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:359
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:394
 msgid "Request of an MCP server"
 msgstr "MCP 服务器的请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:360
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:395
 msgid "A written answer or :guilabel:`Decline`."
 msgstr "文字回答或「拒绝」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:362
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:397
 msgid ""
 ":guilabel:`Allow for the rest of this task` (check box): shown when the "
 "request offers this scope and is below high risk; later requests of the "
 "same kind in this task are then allowed without asking."
 msgstr "「在此任务余下的过程中允许」（复选框）：请求提供此范围且低于高风险时显示，此后此任务中的同类请求直接允许。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:363
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:398
 msgid ""
 ":guilabel:`Allow for this session` (button): shown for requests of Claude"
 " Code sessions that offer this scope and are at most medium risk; later "
@@ -1023,7 +1173,7 @@ msgstr ""
 "「在此会话中允许」（按钮）：Claude Code 会话的请求提供此范围且至多为中风险时显示，此后会话中的同一工具直接允许，shell "
 "命令只允许同一条命令。授权随会话结束终止，可用 ``anet-inbox grants`` 查看。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:364
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:399
 msgid ""
 "Both are offered only on this computer. Allowing a high-risk request "
 "requires selecting :guilabel:`Allow once` again in the :guilabel:`Allow a"
@@ -1031,7 +1181,7 @@ msgid ""
 "be allowed only once and only at low risk."
 msgstr "以上两项只在本机提供。允许高风险请求须在「允许高风险请求」对话框中再次选择「允许一次」。来自他人的电脑的请求仅可一次性允许低风险项。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:366
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:401
 msgid ""
 "The first valid answer to arrive takes effect; a request already decided "
 "on another device shows the outcome, such as :guilabel:`Allowed on …`. An"
@@ -1039,27 +1189,27 @@ msgid ""
 "asks at the terminal instead."
 msgstr "最先到达的有效回答生效，其他设备已决定的请求显示「已在 … 上允许」等结果。请求到期视为拒绝，Claude Code 交互式会话则改在终端中询问。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:371
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:406
 msgid "4.5 Messages to a session and continuing a session"
 msgstr "4.5 向会话发送消息与继续会话"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:373
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:408
 msgid "In :guilabel:`Message to the session` at the bottom of the session view:"
 msgstr "在会话视图底部的「发给会话的消息」中："
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:375
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:410
 msgid ""
 "While the session is :guilabel:`Working` or :guilabel:`Waiting for you`, "
 "the message is delivered at the next tool call or when the turn ends."
 msgstr "会话为「工作中」或「等待您」时，消息在下一次工具调用时或该轮结束时送达。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:376
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:411
 msgid ""
 "While the session is :guilabel:`Idle`, the message waits until the "
 "session starts its next turn at the terminal."
 msgstr "会话为「空闲」时，消息等待会话在终端中开始下一轮。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:377
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:412
 msgid ""
 "When ``resume`` is on at the session's computer and no terminal holds the"
 " session, :guilabel:`Continue on <computer>` is shown: ANet Inbox "
@@ -1070,7 +1220,7 @@ msgstr ""
 "会话所在电脑开启了 ``resume`` 且没有终端占用该会话时，显示「在 <电脑> 上继续」：ANet Inbox 在会话的工作目录中以 "
 "``claude -p --resume`` 在后台继续同一会话，新一轮的请求照常发送到本人的设备。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:379
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:414
 msgid ""
 "Continuing sessions is off by default; it is turned on with ``anet-inbox "
 "policy set resume true`` on the session's computer. If the switch is off,"
@@ -1083,17 +1233,17 @@ msgstr ""
 "开启。开关未开启、会话仍被终端占用或会话已不存在时，请求被拒绝并说明原因。每个会话同时只有一次后台运行，默认至多运行 30 分钟；其中的请求 30"
 " 分钟内未回答即视为拒绝。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:384
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:419
 msgid "4.6 Conversation log storage"
 msgstr "4.6 会话记录存储"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:386
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:421
 msgid ""
 "**Where**: :menuselection:`Settings --> General --> Conversation log "
 "storage`."
 msgstr "**位置**\\ ：「设置」›「常规」›「会话记录存储」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:388
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:423
 msgid ""
 "ANet One keeps a local copy of the conversation logs of this computer and"
 " of the owner's other computers: sessions, turns, compact transcripts and"
@@ -1110,7 +1260,7 @@ msgstr ""
 " <时间>」。副本在后台同步，窗口未打开时同样进行：有进行中轮次的会话，本机每 10 秒、其他电脑每 30 "
 "秒同步一次；最近有变化的会话间隔更长；电脑无法连接时间隔进一步延长。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:390
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:425
 msgid ""
 ":guilabel:`Storage limit`: :guilabel:`Off`, 50, 100, 250, 500 or 1,024 "
 "MB; 100 MB by default. The limit covers the real disk use of the store. "
@@ -1121,13 +1271,13 @@ msgstr ""
 "「存储上限」：「关闭」、50、100、250、500 或 1,024 MB，默认 100 "
 "MB。上限按存储实际占用的磁盘空间计算。达到上限时，最久未更新的会话最先删除。「关闭」停止存储与同步，并删除已存储的记录。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:391
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:426
 msgid ""
 ":guilabel:`Clear stored logs` deletes every stored log; while storage "
 "remains on, the logs are synchronised again from ANet Inbox."
 msgstr "「清除已存储的记录」删除全部已存储的记录；存储保持开启时，记录会从 ANet Inbox 重新同步。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:392
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:427
 msgid ""
 "The store follows each ANet Inbox's transcript switch: the logs of a "
 "computer that does not share transcripts are neither stored nor kept, and"
@@ -1137,66 +1287,66 @@ msgstr ""
 "存储遵从各 ANet Inbox "
 "的精简记录开关：不共享精简记录的电脑，其记录既不存储也不保留；已移除电脑的记录随之删除。删除的文本会被覆盖，所占空间随之释放。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:393
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:428
 msgid ""
 "The limit can be changed, and stored logs cleared, only on the computer "
 "that holds them, not from a phone."
 msgstr "存储上限的修改与已存储记录的清除只能在保存记录的电脑上进行，不能从手机操作。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:395
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:430
 msgid ""
 "The store is a file in ANet One's data directory that only the current "
 "user can read; the setting shows its path. It never leaves this computer."
 msgstr "存储为 ANet One 数据目录中的一个文件，只有当前用户可以读取，其路径显示在该设置中。它不会离开本机。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:400
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:435
 msgid "5. Routing: where requests and notices go"
 msgstr "5. 路由：请求与通知的去向"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:402
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:437
 msgid ""
 "**Purpose**: decide which agent messages each device receives and when. "
 "The policy is kept in ANet Inbox and applies to all agents."
 msgstr "**用途**\\ ：决定各设备在何时接收哪些 Agent 消息。策略保存在 ANet Inbox 中，对所有 Agent 生效。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:404
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:439
 msgid ""
 "**Where**: :menuselection:`ANet --> Routing`. Requires ANet Inbox 0.2.0 "
 "or later."
 msgstr "**位置**\\ ：「ANet」›「路由」。需要 ANet Inbox 0.2.0 或更高版本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:411
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:446
 msgid "Group"
 msgstr "分组"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:412
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:447
 msgid "Settings"
 msgstr "设置内容"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:413
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:448
 msgid "Default"
 msgstr "默认值"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:416
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:451
 msgid ":guilabel:`Devices`"
 msgstr "「设备」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:417
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:452
 msgid ""
 "Whether :guilabel:`Cards`, :guilabel:`Phones` and :guilabel:`Computers` "
 "receive :guilabel:`Decisions`, :guilabel:`Start and end of tasks`, "
 ":guilabel:`Progress` and :guilabel:`Sessions`"
 msgstr "「卡片」「手机」「电脑」是否接收「待决定的请求」「任务开始与结束」「进度」「会话」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:418
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:453
 msgid "Cards receive no progress; everything else is received"
 msgstr "卡片不接收进度，其余接收"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:421
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:456
 msgid ":guilabel:`Agent rules`"
 msgstr "「Agent 规则」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:422
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:457
 msgid ""
 "Matched by thread pattern in order; the first matching rule applies: "
 ":guilabel:`Route this agent`, :guilabel:`Approvals`, :guilabel:`Questions"
@@ -1208,57 +1358,57 @@ msgstr ""
 "按线程模式依次匹配，第一条匹配的规则生效：「路由此 Agent "
 "的消息」「审批」「问题与计划」（「始终」「离开电脑时」「从不」）、「进度」（「里程碑」「全部步骤」「关闭」）、「在卡片上显示任务标题」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:423
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:458
 msgid ""
 "Approvals :guilabel:`Always`, questions and plans :guilabel:`When away "
 "from the computer`, progress :guilabel:`Milestones`"
 msgstr "审批「始终」，问题与计划「离开电脑时」，进度「里程碑」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:426
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:461
 msgid ":guilabel:`Applications`"
 msgstr "「应用」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:427
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:462
 msgid "Claude Code, ANet One, MCP tools, the command line, the scheduler"
 msgstr "Claude Code、ANet One、MCP 工具、命令行、调度程序"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:428
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:463
 msgid "All on"
 msgstr "全部开启"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:431
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:466
 msgid ":guilabel:`Quiet hours`"
 msgstr "「免打扰时段」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:432
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:467
 msgid ""
 "Per device class: :guilabel:`From`, :guilabel:`To` and how "
 ":guilabel:`Requests` are handled (local time zone)"
 msgstr "按设备类别设置「开始」「结束」与「请求」的处理（本机时区）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:433
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:468
 msgid "Cards 22:00 to 07:30, :guilabel:`Hold until the hours end`"
 msgstr "卡片 22:00 至 07:30，「暂缓至时段结束」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:436
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:471
 msgid ":guilabel:`Rate`"
 msgstr "「频率」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:437
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:472
 msgid ""
 "Interval of progress messages; messages with an alert and messages in "
 "total per card per hour"
 msgstr "进度消息间隔；每张卡片每小时带提醒的消息数与消息总数"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:438
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:473
 msgid "Cards 600 s, phones 60 s, computers 10 s; 6 and 30"
 msgstr "卡片 600 秒、手机 60 秒、电脑 10 秒；6 条与 30 条"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:441
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:476
 msgid ":guilabel:`Other`"
 msgstr "「其他」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:442
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:477
 msgid ""
 ":guilabel:`Wake phones for waiting requests`, :guilabel:`Messages to "
 "ended tasks start follow-up tasks`, :guilabel:`Mask secrets`, "
@@ -1266,23 +1416,23 @@ msgid ""
 "(s)`, :guilabel:`Away threshold (s)`"
 msgstr "「有等待中的请求时唤醒手机」「发给已结束任务的消息将启动后续任务」「遮盖机密信息」「会话显示延迟（秒）」「长任务阈值（秒）」「离开判定时长（秒）」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:443
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:478
 msgid "The first three on; all three durations 120 s"
 msgstr "前三项开启，三个时长均为 120 秒"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:446
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:481
 msgid ":guilabel:`Retention`"
 msgstr "「保留期限」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:447
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:482
 msgid "Days kept for messages and ended tasks, and for audit records"
 msgstr "消息与已结束任务、审计记录的保留天数"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:448
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:483
 msgid "30 days, 90 days"
 msgstr "30 天、90 天"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:450
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:485
 msgid ""
 "Thread names: Claude Code uses ``claude:<directory>`` and ANet One "
 "``anet-one:<directory>``; ``*`` matches any characters. A new rule added "
@@ -1295,18 +1445,18 @@ msgstr ""
 "``*`` 匹配任意字符。新规则经「添加规则」排在规则 ``*`` "
 "之前。「保存」只发送已修改的值；「放弃修改」恢复已保存的策略；「恢复默认值」经确认后恢复全部默认值。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:452
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:487
 msgid "**Requests during quiet hours**"
 msgstr "**免打扰时段中的请求**"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:454
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:489
 msgid ""
 ":guilabel:`Hold until the hours end`: delivered when the quiet hours end,"
 " if still undecided; if the request expires before then, that class of "
 "device does not count as able to answer."
 msgstr "「暂缓至时段结束」：时段结束时仍未决定才送达；请求在此之前到期时，该类设备不计为可回答的设备。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:455
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:490
 msgid ""
 ":guilabel:`Deliver without an alert`: delivered silently at once. Cards "
 "with firmware 0.6.0 neither alert nor light the screen, and the request "
@@ -1314,11 +1464,11 @@ msgid ""
 "receive it after the quiet hours."
 msgstr "「送达但不提醒」：立即静默送达。固件 0.6.0 的卡片不发提示、不点亮屏幕，请求计为该 Agent 会话中的未读；固件较早的卡片在时段结束后收到。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:456
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:491
 msgid ":guilabel:`Deliver as usual`: as at any other time."
 msgstr "「照常送达」：与其他时间相同。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:458
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:493
 msgid ""
 "**Voice answers on the card**: from firmware 0.6.0, a question that "
 "accepts a written answer can be answered on the card by holding A and "
@@ -1328,7 +1478,7 @@ msgstr ""
 "**卡片的语音回答**\\ ：固件 0.6.0 起，可用文字回答的问题在卡片上按住 A "
 "说出回答，卡片将转写的文字作为回答发送，录音不保留。高风险的问题不提供语音回答。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:460
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:495
 msgid ""
 "**Presence and away**: when the terminal of a Claude Code session has had"
 " input within :guilabel:`Away threshold (s)`, the owner counts as at the "
@@ -1341,7 +1491,7 @@ msgstr ""
 "会话的终端在「离开判定时长（秒）」内有输入时，本人视为在电脑前，按「离开电脑时」路由的请求留在终端。无终端的后台运行与 ANet One "
 "自身的会话均视为离开。一轮的结果仅在本人离开终端时提醒手机。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:462
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:497
 msgid ""
 "**Fixed rules for cards**: a card receives a start notice only for tasks "
 "it submitted; at completion it is alerted only when it submitted the task"
@@ -1351,7 +1501,7 @@ msgstr ""
 "**卡片的固定规则**\\ "
 "：卡片仅在任务由其提交时收到开始通知；任务完成时，仅当任务由该卡片提交或运行超过「长任务阈值（秒）」时提醒卡片。请求不计入卡片的每小时上限。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:464
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:499
 msgid ""
 "The five switches for the session list, prompts, compact transcripts, "
 "tool output and continuing sessions are not in :guilabel:`Routing`. On "
@@ -1363,11 +1513,11 @@ msgstr ""
 "查看、以 ``anet-inbox policy set`` 设置，可加 ``--class phone`` 或 ``--device "
 "<名称>`` 限定范围。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:469
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:504
 msgid "6. Other computers and collaborators"
 msgstr "6. 其他电脑与协作者"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:471
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:506
 msgid ""
 "**Prerequisites**: ANet Inbox 0.3.0 or later on both sides, and an "
 "initialized, running anet node (0.3.9 or later) on both sides. Reading "
@@ -1377,11 +1527,11 @@ msgstr ""
 "**前提**\\ ：双方 ANet Inbox 为 0.3.0 或更高版本，双方有已初始化并运行的 anet 节点（0.3.9 "
 "或更高版本）。读取另一台电脑的 Claude Code 会话，还需要该电脑的 ANet Inbox 为 0.3.2 或更高版本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:476
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:511
 msgid "6.1 Joining another computer of the owner"
 msgstr "6.1 加入本人的另一台电脑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:478
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:513
 msgid ""
 "**Purpose**: for example, once the Mac has joined the device group of a "
 "Linux server that runs agents, the server's requests, notices, results "
@@ -1390,13 +1540,13 @@ msgstr ""
 "**用途**\\ ：例如 Mac 加入运行 Agent 的 Linux 服务器的设备组后，服务器的请求、通知、结果与任务显示在 Mac 的 "
 "ANet 页中。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:480
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:515
 msgid ""
 "**Where**: :menuselection:`ANet --> Computers --> Add a computer`, then "
 ":guilabel:`My computer`."
 msgstr "**位置**\\ ：「ANet」›「电脑」›「添加电脑」，选择「我的电脑」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:482
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:517
 msgid ""
 "Prepare the other computer (expand :guilabel:`Prepare the other "
 "computer`). A computer with ANet One installs ANet Inbox in "
@@ -1406,7 +1556,7 @@ msgstr ""
 "准备另一台电脑（展开「准备另一台电脑」）。装有 ANet One 的电脑在「组件」中安装 ANet Inbox；没有 ANet One 的 "
 "Linux 电脑按对话框中的命令操作，校验结果为 ``OK`` 时方可继续："
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:484
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:519
 msgid ""
 "curl -fLO https://github.com/ANetResearch/ANet-"
 "Inbox/releases/download/v0.3.2/install.sh\n"
@@ -1428,7 +1578,7 @@ msgstr ""
 "anet-inbox install\n"
 "systemctl --user daemon-reload && systemctl --user enable --now anet-inbox"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:494
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:529
 msgid ""
 "Run ``anet-inbox pair`` on that computer and paste the pairing text into "
 ":guilabel:`Pairing text`. Under :guilabel:`Computer to join`, ANet One "
@@ -1438,13 +1588,13 @@ msgstr ""
 "在那台电脑上运行 ``anet-inbox pair``\\ ，将配对文字粘贴到「配对文字」中。ANet One "
 "在「要加入的电脑」下显示「名称」「AID」与配对窗口的关闭时间，应与那台电脑显示的内容核对。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:496
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:531
 msgid ""
 "Select :guilabel:`Join`. ANet Inbox waits up to 20 seconds for the other "
 "side, then shows :guilabel:`This computer joined …`."
 msgstr "选择「加入」。ANet Inbox 至多等待对方 20 秒，成功后显示「这台电脑已加入 …」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:498
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:533
 msgid ""
 "Select :guilabel:`Check` once for that computer. With it, ANet One "
 "declares to the other side this computer's contract version and its "
@@ -1454,45 +1604,45 @@ msgstr ""
 "对该电脑选择一次「检查」。ANet One 借此向对方声明本机的合同版本以及会话、对话与继续会话功能，读取对方的 Claude Code "
 "会话需要这一声明。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:500
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:535
 msgid ""
 "**How it works**: this computer joins the other computer's device group "
 "as a computer; the other ANet Inbox still decides every request of its "
 "agents, and this computer only provides answers."
 msgstr "**工作原理**\\ ：本机作为一台电脑加入对方的设备组；对方的 ANet Inbox 仍决定其 Agent 的每个请求，本机只提供回答。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:505
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:540
 msgid "6.2 Adding another person's computer"
 msgstr "6.2 添加他人的电脑"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:507
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:542
 msgid ""
 "In :guilabel:`Add a computer`, select :guilabel:`Another person's "
 "computer` and give :guilabel:`AID of this computer` to the other person."
 msgstr "在「添加电脑」中选择「他人的电脑」，将「这台电脑的 AID」交给对方。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:508
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:543
 msgid "The other person creates a collaborator grant for that AID (see 6.4)."
 msgstr "对方为该 AID 创建协作授权（见 6.4）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:509
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:544
 msgid ""
 "Once the grant is in effect, fill in :guilabel:`AID of the other "
 "computer` and :guilabel:`Name`, then select :guilabel:`Add computer`."
 msgstr "授权生效后填写「另一台电脑的 AID」与「名称」，选择「添加电脑」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:511
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:546
 msgid ""
 "**Limits**: requests of that computer can be allowed only once and only "
 "at low risk; what is visible and possible is decided by the other "
 "person's grant; sessions of another person's computer are not read."
 msgstr "**限制**\\ ：该电脑的请求仅可一次性允许低风险项；可见与可做的范围由对方的授权决定；他人电脑的会话不读取。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:516
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:551
 msgid "6.3 Computer list and tasks of other computers"
 msgstr "6.3 电脑列表与其他电脑的任务"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:518
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:553
 msgid ""
 "The :guilabel:`Computers` list shows for each computer its name, "
 ":guilabel:`My computer` or :guilabel:`Another person's computer`, AID, "
@@ -1500,19 +1650,19 @@ msgid ""
 ":guilabel:`Waiting for a decision`, and offers:"
 msgstr "「电脑」列表显示每台电脑的名称、「我的电脑」或「他人的电脑」、AID、加入时间、「未结束的任务」与「等待决定」的数量，并提供："
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:520
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:555
 msgid ""
 ":guilabel:`Check`: reports the other side's ANet Inbox version and "
 "contract, and the contract registered there for this computer."
 msgstr "「检查」：报告对方的 ANet Inbox 版本与合同，以及本机在对方处登记的合同。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:521
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:556
 msgid ""
 ":guilabel:`Refresh tasks`: reads the other side's task list into the "
 "local ANet Inbox's copy."
 msgstr "「刷新任务」：将对方的任务列表读入本机 ANet Inbox 的副本。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:522
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:557
 msgid ""
 ":guilabel:`Remove`: after confirmation, leaves the other side's device "
 "group, deletes the copy kept here, and withdraws answers and messages not"
@@ -1520,7 +1670,7 @@ msgid ""
 "there."
 msgstr "「移除」：经确认后离开对方的设备组，删除本机保存的副本，撤回未送达的回答与消息。对方在其电脑上移除之前仍保留本机。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:524
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:559
 msgid ""
 "Tasks of other computers appear in :guilabel:`Tasks`. Opening one shows "
 "the copy first and then reads it again from the other side (up to 20 "
@@ -1536,73 +1686,73 @@ msgstr ""
 "… 拒绝」等结果。「新任务」可在选定的电脑上新建任务：填写「线程」（留空则用对方的缺省线程）与「任务」，选择「发送任务」。本人其他电脑上的 "
 "Claude Code 会话与本机会话的显示方式相同。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:529
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:564
 msgid "6.4 Collaborator grants"
 msgstr "6.4 协作者授权"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:531
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:566
 msgid ""
 "**Purpose**: allow another person's computer to reach the agents of "
 "selected threads on this computer."
 msgstr "**用途**\\ ：允许他人的电脑访问本机指定线程的 Agent。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:533
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:568
 msgid "**Where**: :menuselection:`ANet --> Collaborators --> Add a collaborator`."
 msgstr "**位置**\\ ：「ANet」›「协作者」›「添加协作者」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:540
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:575
 msgid "Field"
 msgstr "字段"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:541
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:576
 msgid "Rules"
 msgstr "规则"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:544
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:579
 msgid ":guilabel:`AID of the collaborator's computer`"
 msgstr "「协作者电脑的 AID」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:545
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:580
 msgid ""
 "59 characters, beginning with ``bafy``; may not be this computer or a "
 "device in the owner's device group"
 msgstr "59 个字符，以 ``bafy`` 开头；不能是本机或本人设备组中的设备"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:548
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:583
 msgid ":guilabel:`Name of the collaborator`"
 msgstr "「协作者名称」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:549
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:584
 msgid "Required, at most 32 bytes"
 msgstr "必填，至多 32 字节"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:552
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:587
 msgid ":guilabel:`Threads`"
 msgstr "「线程」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:553
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:588
 msgid "1 to 16 thread names, no wildcards"
 msgstr "1 至 16 个线程名，不接受通配符"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:556
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:591
 msgid ":guilabel:`Permissions`"
 msgstr "「权限」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:557
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:592
 msgid ""
 ":guilabel:`View tasks`, :guilabel:`Answer requests`, :guilabel:`Send "
 "messages`, :guilabel:`Give new tasks`; at least one"
 msgstr "「查看任务」「回答请求」「发送消息」「提交新任务」，至少一项"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:560
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:595
 msgid ":guilabel:`Duration`"
 msgstr "「期限」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:561
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:596
 msgid "1, 7, 14 or 30 days"
 msgstr "1、7、14 或 30 天"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:563
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:598
 msgid ""
 "The grant takes effect with :guilabel:`Create grant`. A collaborator can "
 "allow only low-risk requests, once each, and the agent sees the "
@@ -1618,21 +1768,21 @@ msgstr ""
 "AID，或运行页面给出的 ``anet-inbox upstreams add <本机 AID> --name '<名称>' --peer``\\"
 " 。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:568
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:603
 msgid "7. Notifications on the Mac and what each device may allow"
 msgstr "7. Mac 上的通知与各设备的回答权限"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:573
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:608
 msgid "7.1 System notifications"
 msgstr "7.1 系统通知"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:575
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:610
 msgid ""
 "**Where**: :menuselection:`Settings --> General --> Notify about other "
 "agents' requests` and :guilabel:`Task notifications`; both must be on."
 msgstr "**位置**\\ ：「设置」›「常规」›「通知其他 Agent 的请求」与「任务通知」，两者均开启时生效。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:577
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:612
 msgid ""
 "When the ANet One window is not in front, a new request of another agent "
 "or a failed task raises a system notification titled :guilabel:`<Agent> "
@@ -1646,81 +1796,81 @@ msgstr ""
 "的一项任务失败」（其他电脑为「<电脑> 上的 <Agent> …」），正文为至多 120 个字符的摘要，不含详细信息、命令或路径。ANet One"
 " 自身会话的请求由对话本身提示。点击通知在「任务」中打开相应的会话或任务。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:582
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:617
 msgid "7.2 What each device may allow"
 msgstr "7.2 各设备可以允许的范围"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:589
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:624
 msgid "Where the answer is given"
 msgstr "回答位置"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:590
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:625
 msgid "Highest risk that can be allowed"
 msgstr "可允许的最高风险"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:591
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:626
 msgid "Notes"
 msgstr "说明"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:594
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:629
 msgid "ANet One on this computer"
 msgstr "本机 ANet One"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:595
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:600
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:630
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:635
 msgid "High risk"
 msgstr "高风险"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:596
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:631
 msgid ""
 "High risk needs a second confirmation; task and session scopes are "
 "available"
 msgstr "高风险须再次确认；可使用任务与会话范围"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:599
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:634
 msgid "ANet Hi, in the app"
 msgstr "ANet Hi 应用内"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:601
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:636
 msgid "High risk needs a long press; once only"
 msgstr "高风险须长按确认，仅此一次"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:604
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:639
 msgid "ANet Hi, outside the app (notifications)"
 msgstr "ANet Hi 的通知等应用外界面"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:605
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:610
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:640
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:645
 msgid "Medium risk"
 msgstr "中风险"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:606
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:616
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:641
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:651
 msgid "Once only"
 msgstr "仅此一次"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:611
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:646
 msgid "High risk can only be declined"
 msgstr "高风险只能拒绝"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:614
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:649
 msgid "This computer answering another person's computer"
 msgstr "本机回答他人的电脑的请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:615
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:620
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:650
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:655
 msgid "Low risk"
 msgstr "低风险"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:619
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:654
 msgid "A collaborator answering this computer"
 msgstr "协作者回答本机的请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:621
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:656
 msgid "Once per request"
 msgstr "每个请求仅一次"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:623
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:658
 msgid ""
 "Every device can decline. ANet One's own :guilabel:`Mobile remote "
 "control` needs a remote control relay; this release has no relay "
@@ -1730,17 +1880,17 @@ msgstr ""
 "任何设备都可以拒绝。ANet One 自身的「移动端远程控制」需要远程控制中继，本发行版未配置中继，界面不提供该功能；手机上的请求处理由 ANet"
 " Hi 承担。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:628
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:663
 msgid "8. Local services and models"
 msgstr "8. 本机服务与模型"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:630
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:665
 msgid ""
 "**Where**: :menuselection:`ANet --> Services` and :menuselection:`ANet "
 "--> Models` (local core, macOS only)."
 msgstr "**位置**\\ ：「ANet」›「服务」与「ANet」›「模型」（本机核心，仅 macOS）。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:632
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:667
 msgid ""
 ":guilabel:`Services`: :guilabel:`Local inference` (starting and stopping "
 "the local model), :guilabel:`Offer on ANet` (node, hub and :guilabel:`Set"
@@ -1756,7 +1906,7 @@ msgstr ""
 "用户调用的服务，如「语音对话」「对话模型」「语音识别」「个人记忆」。每项可设置开关、「引擎」、「共享范围」（「仅本人卡片」「指定对象」「所有人」）与「限频」，并查看「最近"
 " 24 小时」的调用；涉及个人数据的服务不能向所有人提供。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:633
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:668
 msgid ""
 ":guilabel:`Models`: download and choice of the :guilabel:`Local model`; "
 "keys and models for MiniMax and OpenAI-compatible interfaces under "
@@ -1766,54 +1916,54 @@ msgstr ""
 "「模型」：「本机大模型」的下载与选择；「模型服务商」中填写 MiniMax 与 OpenAI "
 "兼容接口的密钥和模型（密钥只写入、不显示）；「其他引擎」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:635
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:670
 msgid ""
 "The models of ANet One's own conversations are configured in "
 ":menuselection:`Settings --> Model settings` and are unrelated to these."
 msgstr "ANet One 自身对话所用的模型在「设置」›「模型设置」中配置，与此无关。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:640
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:675
 msgid "9. Security and control switches that affect ANet features"
 msgstr "9. 影响 ANet 功能的安全与控制开关"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:649
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:684
 msgid "Effect"
 msgstr "影响"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:652
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:657
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:779
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:687
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:692
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:814
 msgid ":menuselection:`Settings --> General`"
 msgstr "「设置」›「常规」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:653
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:688
 msgid ""
 ":guilabel:`Offer permission requests to my devices through ANet Inbox`, "
 ":guilabel:`Route this computer's sessions through ANet Inbox`, "
 ":guilabel:`Notify about other agents' requests`"
 msgstr "「经 ANet Inbox 将权限请求发送到您的设备」「经 ANet Inbox 路由这台电脑的会话」「通知其他 Agent 的请求」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:654
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:689
 msgid "See 2.3 and 7.1; on by default"
 msgstr "见 2.3 与 7.1，默认开启"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:658
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:693
 msgid ":guilabel:`Conversation log storage`"
 msgstr "「会话记录存储」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:659
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:694
 msgid "See 4.6; 100 MB by default; :guilabel:`Off` stores nothing"
 msgstr "见 4.6，默认 100 MB；「关闭」时不存储任何记录"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:662
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:697
 msgid ":menuselection:`Settings --> Security and control`"
 msgstr "「设置」›「安全与控制」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:663
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:698
 msgid ":guilabel:`Risk classification`"
 msgstr "「风险分级」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:664
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:699
 msgid ""
 "When on, requests of ANet One's agent sent through ANet Inbox for "
 "destructive, outbound or privileged commands are rated high risk and need"
@@ -1825,86 +1975,86 @@ msgstr ""
 "发出的破坏性、外发或特权命令请求评为高风险，在设备上允许须再次确认；关闭后至多为中风险。Claude Code 的请求由 ANet Inbox "
 "分级，不受影响。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:667
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:672
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:677
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:682
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:702
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:707
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:712
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:717
 msgid "Same page"
 msgstr "同上"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:668
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:703
 msgid ":guilabel:`Permission prompts`"
 msgstr "「权限确认」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:669
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:704
 msgid ""
 "When off, tools no longer ask for approval, so no permission requests go "
 "to devices; agents' questions are routed as usual."
 msgstr "关闭后工具不再请求批准，因而没有权限请求发往设备；Agent 的提问照常路由。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:673
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:708
 msgid ":guilabel:`Phone approval of high-risk requests`"
 msgstr "「手机批准高风险请求的限制」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:674
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:709
 msgid "Applies only to mobile remote control, not to ANet Hi."
 msgstr "只作用于移动端远程控制，不影响 ANet Hi。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:678
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:713
 msgid ":guilabel:`Full control`"
 msgstr "「完全由我控制」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:679
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:714
 msgid ""
 "Turns off every protection on the page at once; turning it off again "
 "restores each to its previous setting."
 msgstr "一次关闭本页全部保护；再次关闭后各项恢复原设置。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:683
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:718
 msgid ""
 ":menuselection:`Records on this computer --> Application and agent log "
 "files`"
 msgstr "「本机记录」›「应用与 Agent 日志文件」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:684
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:719
 msgid ""
 "Also decides whether the local core writes logs; the switches for records"
 " on this computer do not affect paired devices."
 msgstr "同时决定本机核心是否写日志；本机记录开关不影响已配对设备。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:687
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:722
 msgid ":menuselection:`ANet --> Routing --> Other`"
 msgstr "「ANet」›「路由」›「其他」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:688
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:723
 msgid ":guilabel:`Mask secrets`"
 msgstr "「遮盖机密信息」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:689
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:724
 msgid "ANet Inbox masks tokens, keys and passwords before storing and delivering."
 msgstr "ANet Inbox 在保存与送达前遮盖令牌、密钥与密码。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:694
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:729
 msgid "10. Troubleshooting"
 msgstr "10. 常见问题"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:701
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:736
 msgid "Problem"
 msgstr "问题"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:702
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:737
 msgid "Symptom"
 msgstr "现象"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:703
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:738
 msgid "Remedy"
 msgstr "处理"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:706
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:741
 msgid "Components not running"
 msgstr "组件未运行"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:707
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:742
 msgid ""
 ":guilabel:`Overview` shows :guilabel:`ANet Inbox is not installed` or "
 ":guilabel:`ANet Inbox does not respond`; other tabs show :guilabel:`The "
@@ -1912,7 +2062,7 @@ msgid ""
 "running`"
 msgstr "「概览」显示「未安装 ANet Inbox」或「ANet Inbox 未响应」；其他标签页显示「本机服务未在运行」；「ANet 节点」为「未运行」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:708
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:743
 msgid ""
 "In :guilabel:`Components`, select :guilabel:`Start` or "
 ":guilabel:`Restart` for the local core. If ANet Inbox is not installed, "
@@ -1926,17 +2076,17 @@ msgstr ""
 "inbox serve``\\ ，或以 ``anet-inbox install --service`` "
 "重新设置登录时启动；节点未运行时在「诊断」中选择「启动节点」。然后在「概览」选择「重新检查」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:711
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:746
 msgid "Phone cannot pair"
 msgstr "手机无法配对"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:712
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:747
 msgid ""
 "After ANet Hi scans the code or takes the pairing text, pairing does not "
 "complete and the code expires"
 msgstr "ANet Hi 扫码或输入配对文字后未完成配对，配对码随后到期"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:713
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:748
 msgid ""
 "Pairing runs through the hub. In :menuselection:`Services --> Offer on "
 "ANet`, check that :guilabel:`Node` is :guilabel:`Running, registered`, "
@@ -1947,17 +2097,17 @@ msgstr ""
 "配对经 hub 进行。在「服务」›「在 ANet 上提供」中确认「节点」为「运行中，已注册」，否则「注册并上线」；在 ANet Hi "
 "中确认手机已连接 hub；然后重新「创建配对码」或重新运行 ``anet-inbox pair``\\ 。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:716
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:751
 msgid "No conversation in a session"
 msgstr "会话中没有对话内容"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:717
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:752
 msgid ""
 ":guilabel:`The compact transcript is off in ANet Inbox on ….` appears, or"
 " tool rows show :guilabel:`Output not shared`"
 msgstr "显示「… 上的 ANet Inbox 已关闭精简记录。」，或工具行显示「未共享输出」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:718
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:753
 msgid ""
 "On the session's computer, run ``anet-inbox policy set transcripts "
 "compact``, and for tool output also ``anet-inbox policy set "
@@ -1969,15 +2119,15 @@ msgstr ""
 "``anet-inbox policy set transcripts_tool_output true``\\ "
 "。显示「不提供会话记录」时，将该电脑的 ANet Inbox 升级到 0.3.2。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:721
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:756
 msgid "The card receives no requests during quiet hours"
 msgstr "卡片在免打扰时段收不到请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:722
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:757
 msgid "No requests reach the card between 22:00 and 07:30"
 msgstr "22:00 至 07:30 之间卡片没有请求"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:723
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:758
 msgid ""
 "By default, cards :guilabel:`Hold until the hours end` in this period. In"
 " :menuselection:`Routing --> Quiet hours`, change the card's "
@@ -1988,17 +2138,17 @@ msgstr ""
 "卡片默认在此时段「暂缓至时段结束」。在「路由」›「免打扰时段」中调整卡片的「开始」「结束」，或将「请求」改为「送达但不提醒」（需固件 "
 "0.6.0）或「照常送达」，然后「保存」。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:726
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:761
 msgid "Another computer is not reachable"
 msgstr "其他电脑无法连接"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:727
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:762
 msgid ""
 ":guilabel:`<computer> not reachable since <time>` or :guilabel:`The other"
 " computer did not answer within 20 seconds.` appears"
 msgstr "显示「<电脑> 自 <时间> 起无法连接」，或「另一台电脑在 20 秒内未应答」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:728
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:763
 msgid ""
 "On that computer, run ``anet-inbox status`` to check that the node and "
 "ANet Inbox are running; then select :guilabel:`Check` and "
@@ -2010,172 +2160,172 @@ msgstr ""
 "正在运行；然后选择「检查」与「刷新任务」。配对窗口已关闭时重新运行 ``anet-inbox pair``\\ "
 "；显示「这台电脑已不属于该电脑。」时重新加入。"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:731
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:766
 msgid "Features and versions"
 msgstr "功能与版本一览"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:738
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:773
 msgid "Feature"
 msgstr "功能"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:739
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:774
 msgid "Where in ANet One"
 msgstr "ANet One 中的位置"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:740
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:775
 msgid "Required versions"
 msgstr "所需组件版本"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:743
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:778
 msgid "Component installation and state"
 msgstr "组件安装与状态"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:744
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:779
 msgid ":menuselection:`ANet --> Components`"
 msgstr "「ANet」›「组件」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:745
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:780
 msgid ""
-"ANet One 4.9.0 carries ANet Inbox 0.3.2 and local core 0.3.3; the local "
-"core runs on macOS only"
-msgstr "4.9.0 随附 ANet Inbox 0.3.2 与本机核心 0.3.3；本机核心仅 macOS"
+"ANet One 4.9.1 carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3;"
+" on Windows anet only (1.1)"
+msgstr "4.9.1 随附 anet 0.4.0、ANet Inbox 0.3.2 与本机核心 0.3.3；Windows 上只有 anet（见 1.1）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:748
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:783
 msgid "Agent connections"
 msgstr "Agent 连接"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:749
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:784
 msgid ":menuselection:`ANet --> Components --> Agent connections`"
 msgstr "「ANet」›「组件」›「Agent 连接」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:750
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:775
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:785
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:810
 msgid "ANet Inbox 0.2.0 or later"
 msgstr "ANet Inbox 0.2.0 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:753
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:788
 msgid "Node registration, local services and models"
 msgstr "节点注册、本机服务与模型"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:754
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:789
 msgid ":menuselection:`ANet --> Services`, :guilabel:`Models`"
 msgstr "「ANet」›「服务」「模型」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:755
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:790
 msgid "Local core (macOS)"
 msgstr "本机核心（macOS）"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:758
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:793
 msgid "Card pairing, phone pairing by QR code"
 msgstr "卡片配对、手机扫码配对"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:760
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:795
 msgid ""
 "Local core; joining ANet Inbox through the QR code needs local core 0.3.2"
 " or later and ANet Inbox 0.2.0 or later"
 msgstr "本机核心；扫码同时加入 ANet Inbox 需本机核心 0.3.2 或更高、ANet Inbox 0.2.0 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:763
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:798
 msgid "Pairing ANet Hi with a pairing text"
 msgstr "以配对文字配对 ANet Hi"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:764
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:799
 msgid "Terminal, ``anet-inbox pair``"
 msgstr "终端 ``anet-inbox pair``"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:765
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:800
 msgid "ANet Inbox"
 msgstr "ANet Inbox"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:768
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:803
 msgid "Pending approvals, permission requests on devices"
 msgstr "待审批请求、权限请求发送到设备"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:769
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:804
 msgid ""
 ":menuselection:`Overview --> Pending approvals`; :menuselection:`Settings"
 " --> General`"
 msgstr "「概览」›「待审批请求」；「设置」›「常规」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:770
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:805
 msgid "ANet Inbox 0.1.0 or later"
 msgstr "ANet Inbox 0.1.0 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:773
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:808
 msgid "Tasks, routing of ANet One sessions, routing policy"
 msgstr "任务、ANet One 会话路由、路由策略"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:774
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:809
 msgid ":guilabel:`Tasks`; :menuselection:`ANet --> Routing`"
 msgstr "「任务」；「ANet」›「路由」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:778
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:813
 msgid "System notifications"
 msgstr "系统通知"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:780
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:815
 msgid "ANet Inbox; notifications of failed tasks need 0.2.0 or later"
 msgstr "ANet Inbox；失败任务的通知需 0.2.0 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:783
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:818
 msgid "Claude Code sessions, :guilabel:`Allow for this session`"
 msgstr "Claude Code 会话、「在此会话中允许」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:784
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:819
 msgid ":guilabel:`Tasks`"
 msgstr "「任务」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:785
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:820
 msgid "ANet Inbox 0.3.2 or later on the session's computer"
 msgstr "会话所在电脑的 ANet Inbox 0.3.2 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:788
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:823
 msgid "Conversation (compact transcript), continuing sessions"
 msgstr "对话（精简记录）、继续会话"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:789
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:824
 msgid "Session view in :guilabel:`Tasks`, :guilabel:`Continue on …`"
 msgstr "「任务」中的会话视图、「在 … 上继续」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:790
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:825
 msgid ""
 "As above, with ``transcripts`` set to ``compact`` and ``resume`` set to "
 "``true``"
 msgstr "同上，且 ``transcripts`` 为 ``compact``\\ 、\\ ``resume`` 为 ``true``"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:793
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:828
 msgid "Other computers, collaborators"
 msgstr "其他电脑、协作者"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:794
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:829
 msgid ":menuselection:`ANet --> Computers`, :guilabel:`Collaborators`"
 msgstr "「ANet」›「电脑」「协作者」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:795
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:830
 msgid "ANet Inbox 0.3.0 or later on both sides; anet node 0.3.9 or later"
 msgstr "双方 ANet Inbox 0.3.0 或更高；anet 节点 0.3.9 或更高"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:798
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:833
 msgid "Conversation log storage"
 msgstr "会话记录存储"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:799
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:834
 msgid ":menuselection:`Settings --> General --> Conversation log storage`"
 msgstr "「设置」›「常规」›「会话记录存储」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:800
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:835
 msgid "ANet One 4.9.0; transcripts shared by the computer's ANet Inbox"
 msgstr "ANet One 4.9.0；所在电脑的 ANet Inbox 共享精简记录"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:803
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:838
 msgid "Silent card requests and voice answers"
 msgstr "卡片静默请求与语音回答"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:804
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:839
 msgid ":menuselection:`ANet --> Routing --> Quiet hours`"
 msgstr "「ANet」›「路由」›「免打扰时段」"
 
-#: ../../../../../../../data/projs/anet-one-guide/docs/anet/guide.rst:805
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:840
 msgid "Card firmware 0.6.0; ANet Inbox 0.3.1 or later; local core 0.3.3 or later"
 msgstr "卡片固件 0.6.0；ANet Inbox 0.3.1 或更高；本机核心 0.3.3 或更高"
 

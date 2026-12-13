@@ -59,7 +59,7 @@ import { anetLinkSessionsMessagesTrTR } from "@/anet-link/messages/sessions/tr-T
 import { anetLinkSessionsMessagesZhCN } from "@/anet-link/messages/sessions/zh-CN.js";
 import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
 import { ANetSessionRow } from "@/anet-link/ui/ANetSessionRow.js";
-import { ANetTranscriptView } from "@/anet-link/ui/ANetTranscriptView.js";
+import { ANetTranscriptView, EntryDetail } from "@/anet-link/ui/ANetTranscriptView.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 
@@ -755,6 +755,34 @@ describe("the conversation view", () => {
     expect(
       diffLinesOf("--- a/main.go\n+++ b/main.go\n@@ -1,2 +1,2 @@\n package main\n-old\n+new\n"),
     ).toEqual([" @@ -1,2 +1,2 @@", " package main", "-old", "+new"]);
+  });
+
+  it("shows bidirectional and zero-width characters of an edit as codes", () => {
+    const hidden = "+if user == \u202Eadmin\u202C {\u200B";
+    const base = controller([]);
+    const html = render(
+      createElement(EntryDetail, {
+        controller: {
+          ...base,
+          details: new Map([
+            [
+              3,
+              {
+                loading: false,
+                reason: null,
+                detail: { diff: `@@ -1 +1 @@\n-if user == admin {\n${hidden}\n` },
+              },
+            ],
+          ]),
+        } as ANetTranscriptController,
+        seq: 3,
+        tool: "Edit",
+      }),
+    );
+    expect(html).toContain('data-testid="anet-transcript-diff"');
+    expect(html).toContain("⟨U+202E⟩");
+    expect(html).toContain("⟨U+200B⟩");
+    expect(html).not.toContain("\u202E");
   });
 });
 

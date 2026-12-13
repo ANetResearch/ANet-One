@@ -359,6 +359,49 @@ describe("the store", () => {
     expect(store.syncStateOf("", old.id).evicted).toBe(false);
   });
 
+  it("restores an evicted session without the rows its batched deletion had not reached", () => {
+    const store = openStore();
+    const stale = session({ id: "s-stale", state: "idle", updated: NOW - 9_000 });
+    store.putSessions("", [stale], NOW);
+    store.putTranscriptPage(
+      "",
+      stale.id,
+      page([1, 2, 3, 4, 5, 6]),
+      { before: null, after: null },
+      NOW,
+    );
+    // The store evicted the session and its batched deletion has removed only some rows so far.
+    const { DatabaseSync } = createRequire(import.meta.url)(
+      "node:sqlite",
+    ) as typeof import("node:sqlite");
+    const raw = new DatabaseSync(join(dir, "anet-inbox", "logs.sqlite"));
+    try {
+      raw.prepare("UPDATE sessions SET evicted = 1, data = NULL WHERE id = ?").run(stale.id);
+      raw.prepare("DELETE FROM entries WHERE session = ? AND seq IN (1, 2, 3)").run(stale.id);
+    } finally {
+      raw.close();
+    }
+    // A changed listing restores it: the leftover entries 4–6 are gone, not shown as a transcript.
+    store.putSessions("", [{ ...stale, updated: NOW + 5 }], NOW);
+    expect(store.syncStateOf("", stale.id).evicted).toBe(false);
+    expect(store.readTranscript("", stale.id, null, 200)?.page.entries ?? []).toEqual([]);
+
+    // The same when new transcript entries arrive for an evicted session.
+    const raw2 = new DatabaseSync(join(dir, "anet-inbox", "logs.sqlite"));
+    try {
+      raw2.prepare("UPDATE sessions SET evicted = 1, data = NULL WHERE id = ?").run(stale.id);
+      raw2
+        .prepare("INSERT INTO entries (inbox, session, seq, data) VALUES ('', ?, 9, ?)")
+        .run(stale.id, JSON.stringify(entry(9)));
+    } finally {
+      raw2.close();
+    }
+    store.putTranscriptPage("", stale.id, page([20, 21]), { before: null, after: null }, NOW);
+    expect(
+      store.readTranscript("", stale.id, null, 200)?.page.entries.map((item) => item.seq),
+    ).toEqual([20, 21]);
+  });
+
   it("leaves no deleted text in the database or its WAL", () => {
     const marker = "MARKER-7f3a9c41-conversation";
     const store = openStore();

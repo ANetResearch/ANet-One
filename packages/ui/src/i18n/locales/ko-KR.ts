@@ -46,6 +46,8 @@ const koKR: Record<string, string> = {
   "anetComponents.uninstall.title": "{name}을(를) 제거하시겠습니까?",
   "anetComponents.uninstall.anet":
     "프로그램이 {path}(으)로 이동됩니다. ~/.anet의 노드 데이터는 유지되며, 실행 중인 데몬은 중지될 때까지 계속 실행됩니다. ANet Inbox와 로컬 코어는 이 데몬에 의존합니다.",
+  "anetComponents.uninstall.anet.windows":
+    "프로그램이 {path}(으)로 이동됩니다. %USERPROFILE%\\.anet의 노드 데이터는 유지되며, 실행 중인 노드는 anet stop --all로 중지될 때까지 계속 실행됩니다.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox가 기능 선언을 철회하고 더 이상 로그인 시 시작되지 않습니다. 프로그램은 {path}(으)로 이동되며 ~/.anet-inbox의 데이터는 유지됩니다.",
   "anetComponents.uninstall.noReinstall": "이후 자동으로 다시 설치되지 않습니다.",
@@ -61,6 +63,7 @@ const koKR: Record<string, string> = {
   "anetComponents.details.show": "단계 표시",
   "anetComponents.details.hide": "단계 숨기기",
   "anetComponents.step.check": "설치된 버전 확인",
+  "anetComponents.step.check-space": "사용 가능한 디스크 공간 확인",
   "anetComponents.step.verify-source": "포함된 파일 검증",
   "anetComponents.step.prepare-target": "대상 폴더 준비",
   "anetComponents.step.copy": "복사",
@@ -92,6 +95,9 @@ const koKR: Record<string, string> = {
   "anetComponents.outcome.done": "완료",
   "anetComponents.outcome.skipped": "건너뜀",
   "anetComponents.outcome.failed": "실패",
+  "anetComponents.code.insufficient-space": "노드 데이터를 변환할 디스크 공간이 부족합니다",
+  "anetComponents.code.converts-data":
+    "노드는 다음 시작 시 데이터를 변환합니다. 변환 후에는 anet 0.3에서 읽을 수 없습니다",
   "anetComponents.code.not-writable": "폴더에 쓸 수 없음",
   "anetComponents.code.checksum-mismatch": "SHA-256 체크섬이 일치하지 않음",
   "anetComponents.code.source-missing": "포함된 파일이 없음",

@@ -45,6 +45,15 @@ function machO(cpu: number): Buffer {
   return header;
 }
 
+function pe(machine: number): Buffer {
+  const header = Buffer.alloc(256);
+  header.write("MZ", 0, "latin1");
+  header.writeUInt32LE(128, 60);
+  header.write("PE\0\0", 128, "latin1");
+  header.writeUInt16LE(machine, 132);
+  return header;
+}
+
 function elf(machine: number): Buffer {
   const header = Buffer.alloc(64);
   header.writeUInt32BE(0x7f454c46, 0);
@@ -231,6 +240,44 @@ describe("ANet components staging", () => {
         "x64",
       ),
     ).toBe(false);
+    expect(await binaryMatchesTarget(await write("g", pe(0x8664)), "win32", "x64")).toBe(true);
+    expect(await binaryMatchesTarget(await write("h", pe(0xaa64)), "win32", "x64")).toBe(false);
+    expect(await binaryMatchesTarget(await write("i", elf(62)), "win32", "x64")).toBe(false);
+  });
+
+  it("stages anet.exe alone for Windows, without an executable bit", async () => {
+    const root = await makeRoot();
+    const input = join(root, "input");
+    const source = join(input, "win32-x64");
+    await mkdir(source, { recursive: true });
+    await writeFile(join(source, "anet.exe"), pe(0x8664), { mode: 0o644 });
+    // ANet Inbox does not run on Windows: an input copy is not carried.
+    await writeFile(join(source, "anet-inbox.exe"), pe(0x8664));
+    await writeFile(join(input, "versions.json"), JSON.stringify({ anet: "0.4.0" }));
+    const out = join(root, "out");
+    const manifest = await stageComponents({
+      inputDir: input,
+      outDir: out,
+      os: "win32",
+      arch: "x64",
+      runVersion: async () => null,
+    });
+    expect(manifest).toMatchObject({ platform: "win32", arch: "x64" });
+    expect(
+      manifest.components.map((item: { id: string; path: string; version: string }) => [
+        item.id,
+        item.path,
+        item.version,
+      ]),
+    ).toEqual([["anet", "anet.exe", "0.4.0"]]);
+    expect((await readdir(out)).sort()).toEqual(["anet.exe", "manifest.json"]);
+    expect(await verifyComponents(out, { os: "win32", arch: "x64" })).toMatchObject({
+      problems: [],
+    });
+    await writeFile(join(source, "anet.exe"), elf(62));
+    await expect(
+      stageComponents({ inputDir: input, outDir: out, os: "win32", arch: "x64" }),
+    ).rejects.toThrow(/not a win32-x64 executable/);
   });
 });
 

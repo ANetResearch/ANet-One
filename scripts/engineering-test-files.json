@@ -257,5 +257,6 @@
   "scripts/test/audit-conversation-session-json-out.test.mjs",
   "packages/shared/test/sessionActivityProtocol.test.ts",
   "packages/services/test/generationPump.test.ts",
-  "packages/anet-one-server-cli/test/taskActivityTracker.test.ts"
+  "packages/anet-one-server-cli/test/taskActivityTracker.test.ts",
+  "packages/desktop/test/nsisUninstallerWithoutWine.test.ts"
 ]

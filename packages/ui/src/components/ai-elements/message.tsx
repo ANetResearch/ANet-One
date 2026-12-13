@@ -1687,6 +1687,32 @@ function extractLinkLabelText(children: ReactNode): string {
   return extractCodeText(children).trim();
 }
 
+function hostOfUrlText(text: string): string | null {
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(text)
+    ? text
+    : /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#]|$)/i.test(text)
+      ? `https://${text}`
+      : null;
+  if (!candidate) return null;
+  try {
+    return new URL(candidate).host.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The host to show beside an untrusted link whose text is itself an address of another host, as in
+ * `[https://github.com/x](https://evil.example)`: the reader then sees where the link really goes.
+ * Null when the text is not an address or names the same host.
+ */
+export function misleadingLinkHostOf(label: string, href: string): string | null {
+  const shown = hostOfUrlText(label.trim());
+  if (!shown) return null;
+  const target = hostOfUrlText(href.trim());
+  return target && target !== shown ? target : null;
+}
+
 function hasFileExtension(pathLeaf: string): boolean {
   return /\.[^./\\]+$/.test(pathLeaf);
 }
@@ -2429,6 +2455,9 @@ export const MessageResponse = memo(
           }
 
           if (isExternalWebHref(resolvedHref) && onOpenExternalUrl) {
+            const targetHost = untrusted
+              ? misleadingLinkHostOf(extractLinkLabelText(children), resolvedHref)
+              : null;
             return (
               <MessageExternalLink
                 className={linkClassName}
@@ -2439,6 +2468,14 @@ export const MessageResponse = memo(
                 <MessageInsideLinkContext.Provider value={true}>
                   {children}
                 </MessageInsideLinkContext.Provider>
+                {targetHost ? (
+                  <span
+                    className="ms-1 text-foreground-subtle"
+                    data-testid="message-link-target-host"
+                  >
+                    ({targetHost})
+                  </span>
+                ) : null}
               </MessageExternalLink>
             );
           }

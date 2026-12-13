@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Latest news
 
+- **2026-12** ANet One 4.9.1: ANet One for Windows on x64 (unsigned installer; carries the anet daemon only), anet 0.4.0 with a disk-space check before its data conversion, invisible characters shown in edits, and the real host shown beside misleading links. Carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3.
 - **2026-12** ANet One 4.9.0: Tasks is its own destination in the navigation, with one view per session (open requests, the conversation by turn, the message field); text from agents and other computers is shown as formatted Markdown, with invisible and direction-changing characters made visible; conversation logs are kept locally within a disk limit (100 MB by default) and synchronised in the background. Carries ANet Inbox 0.3.2.
 - **2026-12** ANet One 4.8.2: Claude Code sessions on the ANet page: turns grouped by session, the prompt and result of each turn, the compact conversation on request (where the computer's ANet Inbox shares it), continuing an ended session, and Allow for this session. Carries ANet Inbox 0.3.2.
 - **2026-12** ANet One 4.8.1: explanations behind information hints, a local core that runs without answering is restarted, quiet requests and spoken answers on cards with firmware 0.6.0. Carries ANet Inbox 0.3.1 and ANet Local 0.3.3.

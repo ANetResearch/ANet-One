@@ -49,6 +49,8 @@ const enUS: Record<string, string> = {
   "anetComponents.uninstall.title": "Uninstall {name}?",
   "anetComponents.uninstall.anet":
     "The program moves to {path}. Node data in ~/.anet is kept, and a running daemon continues until stopped. ANet Inbox and the local core depend on it.",
+  "anetComponents.uninstall.anet.windows":
+    "The program moves to {path}. Node data in %USERPROFILE%\\.anet is kept, and a running node continues until it is stopped with anet stop --all.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox withdraws its capabilities and no longer starts at login. The program is moved to {path}; its data in ~/.anet-inbox is kept.",
   "anetComponents.uninstall.noReinstall": "It is not installed again automatically.",
@@ -64,6 +66,7 @@ const enUS: Record<string, string> = {
   "anetComponents.details.show": "Show steps",
   "anetComponents.details.hide": "Hide steps",
   "anetComponents.step.check": "Check the installed version",
+  "anetComponents.step.check-space": "Check the free disk space",
   "anetComponents.step.verify-source": "Verify the included files",
   "anetComponents.step.prepare-target": "Prepare the target folder",
   "anetComponents.step.copy": "Copy",
@@ -95,6 +98,9 @@ const enUS: Record<string, string> = {
   "anetComponents.outcome.done": "Done",
   "anetComponents.outcome.skipped": "Skipped",
   "anetComponents.outcome.failed": "Failed",
+  "anetComponents.code.insufficient-space": "not enough free disk space to convert the node's data",
+  "anetComponents.code.converts-data":
+    "the node converts its data at its next start; anet 0.3 cannot read it afterwards",
   "anetComponents.code.not-writable": "the folder is not writable",
   "anetComponents.code.checksum-mismatch": "the SHA-256 checksum does not match",
   "anetComponents.code.source-missing": "the included file is missing",
