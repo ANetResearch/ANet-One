@@ -2,7 +2,8 @@
 // ANet components carried by ANet One (specs/anet-components.md).
 //
 // The desktop package carries the anet daemon, ANet Inbox and, on macOS, ANet Local in
-// Contents/Resources/anet-components (resources/anet-components on Linux), with a
+// Contents/Resources/anet-components (resources/anet-components on Linux and Windows; on
+// Windows only anet.exe, since ANet Inbox does not run there), with a
 // manifest that records each component's version, platform, architecture, file name and
 // SHA-256. The Host installs them on first launch and verifies every copy against the
 // manifest.
@@ -14,7 +15,8 @@
 //   refresh  recomputes the SHA-256 values after signing (scripts/mac-presign.sh).
 //   verify   checks a directory against its manifest; with --codesign also the signatures.
 //
-// Input layout: $ANET_ONE_COMPONENTS_DIR/<os>-<arch>/{anet, anet-inbox, ANet Local.app}
+// Input layout: $ANET_ONE_COMPONENTS_DIR/<os>-<arch>/{anet, anet-inbox, ANet Local.app}, and
+// $ANET_ONE_COMPONENTS_DIR/win32-x64/anet.exe for Windows
 // and, when the binaries cannot run on the build host, $ANET_ONE_COMPONENTS_DIR/versions.json
 // ({"anet": "0.3.9", "anet-inbox": "0.1.0"}).
 //
@@ -58,7 +60,7 @@ export const COMPONENTS = [
     file: "anet",
     kind: "binary",
     versionArgs: ["--version"],
-    platforms: ["darwin", "linux"],
+    platforms: ["darwin", "linux", "win32"],
   },
   {
     id: "anet-local",
@@ -75,6 +77,11 @@ export const COMPONENTS = [
     platforms: ["darwin", "linux"],
   },
 ];
+
+/** The file name of a component on a platform: Windows executables end in .exe. */
+export function componentFile(component, os) {
+  return os === "win32" && component.kind === "binary" ? `${component.file}.exe` : component.file;
+}
 
 const VERSION_PATTERN =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -201,8 +208,12 @@ async function readHeader(path, length) {
 
 const MACHO_CPU = { arm64: 0x0100000c, x64: 0x01000007 };
 const ELF_MACHINE = { arm64: 183, x64: 62 };
+const PE_MACHINE = { arm64: 0xaa64, x64: 0x8664 };
 
-/** Whether a binary is an executable for the target: Mach-O on macOS (thin or universal), ELF on Linux. */
+/**
+ * Whether a binary is an executable for the target: Mach-O on macOS (thin or universal), ELF on
+ * Linux, PE (MZ header, PE signature, machine type) on Windows.
+ */
 export async function binaryMatchesTarget(path, os, arch) {
   const header = await readHeader(path, 4096);
   if (header.length < 20) return false;
@@ -226,6 +237,13 @@ export async function binaryMatchesTarget(path, os, arch) {
     if (header.readUInt32BE(0) !== 0x7f454c46) return false;
     const machine = header[5] === 1 ? header.readUInt16LE(18) : header.readUInt16BE(18);
     return machine === ELF_MACHINE[arch];
+  }
+  if (os === "win32") {
+    if (header.toString("latin1", 0, 2) !== "MZ" || header.length < 64) return false;
+    const offset = header.readUInt32LE(60);
+    if (offset + 6 > header.length) return false;
+    if (header.toString("latin1", offset, offset + 4) !== "PE\0\0") return false;
+    return header.readUInt16LE(offset + 4) === PE_MACHINE[arch];
   }
   return false;
 }
@@ -326,7 +344,7 @@ export async function stageComponents({
     await writeManifest(outDir, manifest);
     return manifest;
   }
-  if (os !== "darwin" && os !== "linux") {
+  if (os !== "darwin" && os !== "linux" && os !== "win32") {
     log(`ANet components are not carried on ${os}`);
     await writeManifest(outDir, manifest);
     return manifest;
@@ -341,7 +359,8 @@ export async function stageComponents({
   const hostMatches = process.platform === os && process.arch === arch;
   for (const component of COMPONENTS) {
     if (!component.platforms.includes(os)) continue;
-    const source = join(sourceDir, component.file);
+    const file = componentFile(component, os);
+    const source = join(sourceDir, file);
     const info = await lstat(source).catch(() => null);
     if (!info) {
       log(`${component.id}: ${source} not found; not carried`);
@@ -353,7 +372,9 @@ export async function stageComponents({
       version = await appVersion(source);
     } else {
       if (!info.isFile()) throw new Error(`${source} is not a file`);
-      if ((info.mode & 0o111) === 0) throw new Error(`${source} is not executable`);
+      // Windows has no executable bit; the PE header below identifies the program.
+      if (os !== "win32" && (info.mode & 0o111) === 0)
+        throw new Error(`${source} is not executable`);
       if (checkBinaryFormat && !(await binaryMatchesTarget(source, os, arch))) {
         throw new Error(`${source} is not a ${os}-${arch} executable`);
       }
@@ -371,7 +392,7 @@ export async function stageComponents({
         );
       }
     }
-    const target = join(outDir, component.file);
+    const target = join(outDir, file);
     if (component.kind === "app") {
       await cp(source, target, {
         recursive: true,
@@ -388,7 +409,7 @@ export async function stageComponents({
       version,
       platform: os,
       arch,
-      path: component.file,
+      path: file,
       sha256: await componentDigest(component.kind, target),
     });
     log(`${component.id} ${version} staged`);
@@ -430,7 +451,11 @@ export async function verifyComponents(dir, { os, arch, codesign = false } = {})
   const known = new Map(COMPONENTS.map((component) => [component.id, component]));
   for (const component of manifest.components) {
     const spec = known.get(component.id);
-    if (!spec || spec.kind !== component.kind || spec.file !== component.path) {
+    if (
+      !spec ||
+      spec.kind !== component.kind ||
+      componentFile(spec, component.platform) !== component.path
+    ) {
       problems.push(`${component.id}: unexpected entry`);
       continue;
     }

@@ -28,6 +28,7 @@ import {
 import {
   ANET_COMPONENT_NAMES,
   availabilityMessageOf,
+  uninstallMessageKeyOf,
   componentRowOf,
   coreResultViewOf,
   coreViewOf,
@@ -345,10 +346,7 @@ function UninstallDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {status
-              ? intl.formatMessage(
-                  { id: `anetComponents.uninstall.${status.id}` },
-                  { path: destination },
-                )
+              ? intl.formatMessage({ id: uninstallMessageKeyOf(status) }, { path: destination })
               : null}{" "}
             {intl.formatMessage({ id: "anetComponents.uninstall.noReinstall" })}
           </AlertDialogDescription>

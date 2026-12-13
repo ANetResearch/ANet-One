@@ -44,6 +44,8 @@ const zhCN: Record<string, string> = {
   "anetComponents.uninstall.title": "卸载 {name}？",
   "anetComponents.uninstall.anet":
     "程序将移至 {path}；~/.anet 中的节点数据予以保留，运行中的守护进程在停止前继续运行。ANet Inbox 与本机核心依赖该守护进程。",
+  "anetComponents.uninstall.anet.windows":
+    "程序将移至 {path}；%USERPROFILE%\\.anet 中的节点数据予以保留，运行中的节点继续运行，直到使用 anet stop --all 停止。",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox 将撤回其能力声明，并不再在登录时启动。程序将移至 {path}；~/.anet-inbox 中的数据予以保留。",
   "anetComponents.uninstall.noReinstall": "之后不会再被自动安装。",
@@ -59,6 +61,7 @@ const zhCN: Record<string, string> = {
   "anetComponents.details.show": "显示步骤",
   "anetComponents.details.hide": "隐藏步骤",
   "anetComponents.step.check": "检查已安装的版本",
+  "anetComponents.step.check-space": "检查可用磁盘空间",
   "anetComponents.step.verify-source": "校验随附文件",
   "anetComponents.step.prepare-target": "准备目标文件夹",
   "anetComponents.step.copy": "复制",
@@ -90,6 +93,8 @@ const zhCN: Record<string, string> = {
   "anetComponents.outcome.done": "完成",
   "anetComponents.outcome.skipped": "已跳过",
   "anetComponents.outcome.failed": "失败",
+  "anetComponents.code.insufficient-space": "磁盘可用空间不足，节点无法转换数据",
+  "anetComponents.code.converts-data": "节点下次启动时转换数据；转换后 anet 0.3 无法读取",
   "anetComponents.code.not-writable": "文件夹不可写",
   "anetComponents.code.checksum-mismatch": "SHA-256 校验值不一致",
   "anetComponents.code.source-missing": "随附文件缺失",

@@ -49,6 +49,8 @@ const ptBR: Record<string, string> = {
   "anetComponents.uninstall.title": "Desinstalar {name}?",
   "anetComponents.uninstall.anet":
     "O programa é movido para {path}. Os dados do nó em ~/.anet são mantidos, e um daemon em execução continua até ser interrompido. O ANet Inbox e o núcleo local dependem dele.",
+  "anetComponents.uninstall.anet.windows":
+    "O programa é movido para {path}. Os dados do nó em %USERPROFILE%\\.anet são mantidos, e um nó em execução continua até ser interrompido com anet stop --all.",
   "anetComponents.uninstall.anet-inbox":
     "O ANet Inbox retira suas capacidades e deixa de ser iniciado no login. O programa é movido para {path}; seus dados em ~/.anet-inbox são mantidos.",
   "anetComponents.uninstall.noReinstall": "Ele não é instalado novamente de forma automática.",
@@ -65,6 +67,7 @@ const ptBR: Record<string, string> = {
   "anetComponents.details.show": "Mostrar etapas",
   "anetComponents.details.hide": "Ocultar etapas",
   "anetComponents.step.check": "Verificar a versão instalada",
+  "anetComponents.step.check-space": "Verificar o espaço livre em disco",
   "anetComponents.step.verify-source": "Verificar os arquivos incluídos",
   "anetComponents.step.prepare-target": "Preparar a pasta de destino",
   "anetComponents.step.copy": "Copiar",
@@ -96,6 +99,10 @@ const ptBR: Record<string, string> = {
   "anetComponents.outcome.done": "Concluído",
   "anetComponents.outcome.skipped": "Ignorado",
   "anetComponents.outcome.failed": "Falhou",
+  "anetComponents.code.insufficient-space":
+    "não há espaço livre suficiente em disco para converter os dados do nó",
+  "anetComponents.code.converts-data":
+    "o nó converte seus dados na próxima inicialização; depois disso o anet 0.3 não consegue lê-los",
   "anetComponents.code.not-writable": "não é possível gravar na pasta",
   "anetComponents.code.checksum-mismatch": "a soma de verificação SHA-256 não confere",
   "anetComponents.code.source-missing": "o arquivo incluído está ausente",

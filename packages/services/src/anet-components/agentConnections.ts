@@ -12,7 +12,7 @@ import {
   type ANetHookProfileState,
   type IANetAgentConnectionOperations,
 } from "./agentConnectionContract.js";
-import { componentsSupportedOn, componentTarget, type ANetComponentsLayout } from "./layout.js";
+import { componentSupportedOn, componentTarget, type ANetComponentsLayout } from "./layout.js";
 import type { ANetComponentsCommandResult, ANetComponentsSystem } from "./system.js";
 
 /**
@@ -282,7 +282,8 @@ export function createAgentConnections(options: {
     system.run(binary, args, { timeoutMs, env });
 
   async function read(): Promise<ANetAgentConnections> {
-    if (!componentsSupportedOn(layout.platform)) return unavailableConnections("unsupported", null);
+    if (!componentSupportedOn("anet-inbox", layout.platform))
+      return unavailableConnections("unsupported", null);
     const result = await run(["hooks", "status", "claude", "--json"], STATUS_TIMEOUT_MS);
     if (result.error === "ENOENT") return unavailableConnections("inbox-missing", null);
     if (isUnknownCommand(result)) return unavailableConnections("inbox-too-old", null);
@@ -297,7 +298,8 @@ export function createAgentConnections(options: {
     | { readonly kind: "plan"; readonly plan: ANetAgentConnectionPlan }
     | { readonly kind: "unavailable" | "failed"; readonly detail: string | null }
   > {
-    if (!componentsSupportedOn(layout.platform)) return { kind: "unavailable", detail: null };
+    if (!componentSupportedOn("anet-inbox", layout.platform))
+      return { kind: "unavailable", detail: null };
     // An ANet Inbox without these commands may ignore their flags (0.1.0 serves MCP for any
     // `mcp …`), so a change is planned only when the state reads as available.
     const state = await read();

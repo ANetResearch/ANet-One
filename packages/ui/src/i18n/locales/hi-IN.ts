@@ -46,6 +46,8 @@ const hiIN: Record<string, string> = {
   "anetComponents.uninstall.title": "{name} अनइंस्टॉल करें?",
   "anetComponents.uninstall.anet":
     "प्रोग्राम {path} में ले जाया जाता है। ~/.anet में नोड डेटा रखा जाता है, और चल रहा डेमन रोके जाने तक चलता रहता है। ANet Inbox और स्थानीय कोर इस पर निर्भर हैं।",
+  "anetComponents.uninstall.anet.windows":
+    "प्रोग्राम {path} में ले जाया जाता है। %USERPROFILE%\\.anet में नोड डेटा रखा जाता है, और चल रहा नोड anet stop --all से रोके जाने तक चलता रहता है।",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox अपनी क्षमताएँ वापस लेता है और अब लॉगिन पर शुरू नहीं होता। प्रोग्राम {path} में ले जाया जाता है; ~/.anet-inbox में उसका डेटा रखा जाता है।",
   "anetComponents.uninstall.noReinstall": "इसे फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
@@ -61,6 +63,7 @@ const hiIN: Record<string, string> = {
   "anetComponents.details.show": "चरण दिखाएँ",
   "anetComponents.details.hide": "चरण छिपाएँ",
   "anetComponents.step.check": "इंस्टॉल किया गया संस्करण जाँचें",
+  "anetComponents.step.check-space": "उपलब्ध डिस्क स्थान जाँचें",
   "anetComponents.step.verify-source": "शामिल फ़ाइलें सत्यापित करें",
   "anetComponents.step.prepare-target": "लक्ष्य फ़ोल्डर तैयार करें",
   "anetComponents.step.copy": "कॉपी करें",
@@ -92,6 +95,10 @@ const hiIN: Record<string, string> = {
   "anetComponents.outcome.done": "पूर्ण",
   "anetComponents.outcome.skipped": "छोड़ा गया",
   "anetComponents.outcome.failed": "विफल",
+  "anetComponents.code.insufficient-space":
+    "नोड का डेटा परिवर्तित करने के लिए पर्याप्त डिस्क स्थान उपलब्ध नहीं है",
+  "anetComponents.code.converts-data":
+    "नोड अगली बार शुरू होने पर अपना डेटा परिवर्तित करता है; इसके बाद anet 0.3 इसे नहीं पढ़ सकता",
   "anetComponents.code.not-writable": "फ़ोल्डर में लिखा नहीं जा सकता",
   "anetComponents.code.checksum-mismatch": "SHA-256 चेकसम मेल नहीं खाता",
   "anetComponents.code.source-missing": "शामिल फ़ाइल मौजूद नहीं है",

@@ -19,13 +19,19 @@ import {
   type InstallOutcome,
   type InstallerContext,
 } from "./installSteps.js";
+import { checkDataFormatSpace } from "./anetUpgrade.js";
 import { PREVIOUS_SUFFIX, componentTarget } from "./layout.js";
 import type { ANetComponentManifestEntry } from "./manifest.js";
 import { versionFromOutput } from "./version.js";
 
 /**
- * 可执行文件组件：anet 守护进程与 ANet Inbox，装在 `~/.local/bin`（specs/anet-components.md）。
+ * 可执行文件组件：anet 守护进程与 ANet Inbox，装在 `~/.local/bin`（specs/anet-components.md）；
+ * Windows 上只有 anet.exe，装在 `%LOCALAPPDATA%\Programs\anet`。
  * 不创建身份、不启动守护进程、不写 `~/.anet/config.json`；ANet Inbox 的注册与撤回用它自己的命令。
+ *
+ * Windows 不能覆盖或删除正在运行的程序文件，只能改名：保留上一版本时先把当前文件改名为
+ * `<名称>.anet-one-prev`（正在运行的节点继续使用它，直到本人重启节点），再把新文件改名为目标。
+ * 旧的保留文件仍在运行而删不掉时，改名为 anet 自己的安装程序使用的 `<名称>.old-<毫秒>`，由它日后清理。
  */
 
 const VERSION_ARGS: Readonly<Record<"anet" | "anet-inbox", readonly string[]>> = {
@@ -52,8 +58,31 @@ export async function probeBinary(
   return { installed: true, version, executable, bundleId: null };
 }
 
-async function keepPrevious(target: string, previous: string): Promise<void> {
-  await rm(previous, { recursive: true, force: true });
+/** 腾出保留位置：删除旧的保留文件；Windows 上它仍在运行时改名让开。 */
+async function clearPrevious(
+  context: InstallerContext,
+  target: string,
+  previous: string,
+): Promise<void> {
+  try {
+    await rm(previous, { recursive: true, force: true });
+  } catch (error) {
+    if (context.layout.platform !== "win32") throw error;
+    await rename(previous, `${target}.old-${context.system.now()}`);
+  }
+}
+
+async function keepPrevious(
+  context: InstallerContext,
+  target: string,
+  previous: string,
+): Promise<void> {
+  await clearPrevious(context, target, previous);
+  if (context.layout.platform === "win32") {
+    // 正在运行的 .exe 只能改名；改名后目标位置空出，新文件随后改名进入。
+    await rename(target, previous);
+    return;
+  }
   const info = await lstat(target);
   if (info.isSymbolicLink()) {
     await symlink(await readlink(target), previous);
@@ -110,7 +139,7 @@ async function replaceBinary(
 
   if (hadPrevious) {
     try {
-      await keepPrevious(target, previous);
+      await keepPrevious(context, target, previous);
     } catch (error) {
       await rm(staging, { force: true });
       steps.failed("backup", errorCode(error), errorDetail(error));
@@ -125,6 +154,10 @@ async function replaceBinary(
     await rename(staging, target);
   } catch (error) {
     await rm(staging, { force: true });
+    if (hadPrevious && context.layout.platform === "win32") {
+      // 当前文件已改名为保留文件：放回原名。
+      await rename(previous, target).catch(() => undefined);
+    }
     steps.failed("replace", errorCode(error), errorDetail(error));
     return false;
   }
@@ -232,6 +265,15 @@ export async function installBinary(
 
   if (
     copyNeeded &&
+    entry.id === "anet" &&
+    probe.installed &&
+    !(await checkDataFormatSpace(context.layout.anetHome, probe.version, entry.version, steps))
+  ) {
+    return { outcome: "failed", steps: steps.list };
+  }
+
+  if (
+    copyNeeded &&
     !(await replaceBinary(context, entry, target, previous, probe.installed, steps))
   ) {
     return { outcome: "failed", steps: steps.list };
@@ -284,7 +326,7 @@ export async function uninstallBinary(
   }
   const running = await isRunning(context, await realpath(target).catch(() => target));
   try {
-    await rm(previous, { recursive: true, force: true });
+    await clearPrevious(context, target, previous);
     await rename(target, previous);
   } catch (error) {
     steps.failed("remove", errorCode(error), errorDetail(error));

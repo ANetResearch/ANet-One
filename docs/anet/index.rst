@@ -32,6 +32,7 @@ The fork
    fork/brand
    fork/services
    fork/release
+   fork/windows-release
    fork/sync
 
 :doc:`fork/overview`
@@ -57,6 +58,9 @@ The fork
 
 :doc:`fork/release`
     Signing, notarising and publishing the macOS build.
+
+:doc:`fork/windows-release`
+    Building the unsigned Windows installer on the Linux build host.
 
 :doc:`fork/sync`
     Taking over a new upstream release.

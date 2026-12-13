@@ -5,11 +5,11 @@ export type * from "./agentConnectionContract.js";
 
 /**
  * ANet 组件服务合同（specs/anet-components.md；Agent 连接见 agentConnectionContract.ts）。ANet One 随包
- * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256）。anet 与 ANet Inbox 由桌面
- * 本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。本机核心是 ANet One
- * 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，不安装到 /Applications；
- * 分区可启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只
- * 持久化三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
+ * 携带 anet 守护进程、ANet Inbox 与本机核心（manifest 记录版本与 SHA-256；Windows 只有 anet）。anet 与
+ * ANet Inbox 由桌面本机 Host 安装到本人的目录：首次启动自动安装或升级，「组件」分区可安装、修复、卸载。
+ * 本机核心是 ANet One 的内置部分：留在应用程序包内，由 launchd 按本人的 LaunchAgent 在后台运行，分区可
+ * 启动、停止、重新启动它。已安装组件的事实只读磁盘、进程表、launchd 与核心的本机接口；本服务只持久化
+ * 三项本人选择（自动安装开关、本人卸载过的组件、关闭 ANet One 后本机服务是否继续运行）。
  */
 
 /** 组件标识，也是 manifest 中的 id。anet-local 为本机核心（内置，不可安装或卸载）。 */
@@ -31,10 +31,9 @@ export const ANET_INSTALLABLE_COMPONENT_IDS: readonly ANetInstallableComponentId
 export type ANetComponentKind = "binary" | "app";
 
 /**
- * 本构建是否携带组件：
- * - available：manifest 中有本系统的组件；
+ * 本构建是否携带组件。available：manifest 中有本系统的组件；
  * - not-included：本构建不携带组件（无 manifest，或其中没有本系统的组件）；
- * - unsupported：本系统不安装组件（Windows）；
+ * - unsupported：本系统不安装组件（macOS、Linux 与 Windows 之外）；
  * - invalid：manifest 无法读取或格式不符，detail 给出原因。
  */
 export type ANetComponentsAvailability = "available" | "not-included" | "unsupported" | "invalid";
@@ -101,7 +100,8 @@ export type ANetComponentStepId =
   | "compare"
   | "unload-agent"
   | "remove-agent"
-  | "restore-secrets";
+  | "restore-secrets"
+  | "check-space";
 
 export interface ANetComponentStep {
   readonly step: ANetComponentStepId;

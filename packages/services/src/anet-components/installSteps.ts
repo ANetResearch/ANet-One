@@ -168,12 +168,14 @@ export async function writableDirectory(dir: string, create: boolean): Promise<b
   }
 }
 
+/** Windows 的进程表路径为小写（system.ts），比较前把要找的路径也转成小写。 */
 export function runningOf(
   executables: ReadonlySet<string> | null,
   executable: string | null,
+  platform: NodeJS.Platform = process.platform,
 ): boolean | null {
   if (!executables || !executable) return null;
-  return executables.has(executable);
+  return executables.has(platform === "win32" ? executable.toLowerCase() : executable);
 }
 
 export async function isRunning(
@@ -181,13 +183,23 @@ export async function isRunning(
   executable: string | null,
 ): Promise<boolean> {
   if (!executable) return false;
-  return runningOf(await context.system.listExecutables(), executable) === true;
+  return (
+    runningOf(await context.system.listExecutables(), executable, context.layout.platform) === true
+  );
 }
 
-/** anet 守护进程是否在运行：进程表中有名为 anet 的可执行文件。 */
+/** 路径的最后一段：两种分隔符都认（Windows 的进程表路径用反斜杠）。 */
+function lastSegment(path: string): string {
+  return path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+}
+
+/** anet 守护进程是否在运行：进程表中有名为 anet（Windows 为 anet.exe）的可执行文件。 */
 export function anetDaemonRunning(executables: ReadonlySet<string> | null): boolean {
   if (!executables) return false;
-  for (const path of executables) if (basename(path) === "anet") return true;
+  for (const path of executables) {
+    const name = lastSegment(path);
+    if (name === "anet" || name.toLowerCase() === "anet.exe") return true;
+  }
   return false;
 }
 

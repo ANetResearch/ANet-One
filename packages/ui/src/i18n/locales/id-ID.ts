@@ -48,6 +48,8 @@ const idID: Record<string, string> = {
   "anetComponents.uninstall.title": "Copot {name}?",
   "anetComponents.uninstall.anet":
     "Program dipindahkan ke {path}. Data node di ~/.anet tetap disimpan, dan daemon yang sedang berjalan terus berjalan sampai dihentikan. ANet Inbox dan inti lokal bergantung padanya.",
+  "anetComponents.uninstall.anet.windows":
+    "Program dipindahkan ke {path}. Data node di %USERPROFILE%\\.anet tetap disimpan, dan node yang sedang berjalan terus berjalan sampai dihentikan dengan anet stop --all.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox menarik kapabilitasnya dan tidak lagi dijalankan saat masuk. Program dipindahkan ke {path}; datanya di ~/.anet-inbox tetap disimpan.",
   "anetComponents.uninstall.noReinstall": "Komponen ini tidak dipasang lagi secara otomatis.",
@@ -63,6 +65,7 @@ const idID: Record<string, string> = {
   "anetComponents.details.show": "Tampilkan langkah",
   "anetComponents.details.hide": "Sembunyikan langkah",
   "anetComponents.step.check": "Periksa versi yang terpasang",
+  "anetComponents.step.check-space": "Periksa ruang disk yang tersedia",
   "anetComponents.step.verify-source": "Verifikasi berkas yang disertakan",
   "anetComponents.step.prepare-target": "Siapkan folder tujuan",
   "anetComponents.step.copy": "Salin",
@@ -94,6 +97,9 @@ const idID: Record<string, string> = {
   "anetComponents.outcome.done": "Selesai",
   "anetComponents.outcome.skipped": "Dilewati",
   "anetComponents.outcome.failed": "Gagal",
+  "anetComponents.code.insufficient-space": "ruang disk tidak cukup untuk mengonversi data node",
+  "anetComponents.code.converts-data":
+    "node mengonversi datanya saat dimulai berikutnya; setelah itu anet 0.3 tidak dapat membacanya",
   "anetComponents.code.not-writable": "folder tidak dapat ditulisi",
   "anetComponents.code.checksum-mismatch": "checksum SHA-256 tidak cocok",
   "anetComponents.code.source-missing": "berkas yang disertakan tidak ada",

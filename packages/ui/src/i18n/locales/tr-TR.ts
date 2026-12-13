@@ -47,6 +47,8 @@ const trTR: Record<string, string> = {
   "anetComponents.uninstall.title": "{name} kaldırılsın mı?",
   "anetComponents.uninstall.anet":
     "Program {path} konumuna taşınır. ~/.anet içindeki düğüm verileri korunur ve çalışan arka plan hizmeti durdurulana kadar çalışmaya devam eder. ANet Inbox ve yerel çekirdek buna bağlıdır.",
+  "anetComponents.uninstall.anet.windows":
+    "Program {path} konumuna taşınır. %USERPROFILE%\\.anet içindeki düğüm verileri korunur ve çalışan düğüm anet stop --all ile durdurulana kadar çalışmaya devam eder.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox yeteneklerini geri çeker ve artık oturum açıldığında başlamaz. Program {path} konumuna taşınır; ~/.anet-inbox içindeki verileri korunur.",
   "anetComponents.uninstall.noReinstall": "Otomatik olarak yeniden yüklenmez.",
@@ -62,6 +64,7 @@ const trTR: Record<string, string> = {
   "anetComponents.details.show": "Adımları göster",
   "anetComponents.details.hide": "Adımları gizle",
   "anetComponents.step.check": "Yüklü sürümü denetle",
+  "anetComponents.step.check-space": "Boş disk alanını denetle",
   "anetComponents.step.verify-source": "Dahil edilen dosyaları doğrula",
   "anetComponents.step.prepare-target": "Hedef klasörü hazırla",
   "anetComponents.step.copy": "Kopyala",
@@ -93,6 +96,10 @@ const trTR: Record<string, string> = {
   "anetComponents.outcome.done": "Tamamlandı",
   "anetComponents.outcome.skipped": "Atlandı",
   "anetComponents.outcome.failed": "Başarısız",
+  "anetComponents.code.insufficient-space":
+    "düğüm verilerini dönüştürmek için yeterli boş disk alanı yok",
+  "anetComponents.code.converts-data":
+    "düğüm verilerini bir sonraki başlatmada dönüştürür; ardından anet 0.3 bu verileri okuyamaz",
   "anetComponents.code.not-writable": "klasöre yazılamıyor",
   "anetComponents.code.checksum-mismatch": "SHA-256 sağlama toplamı eşleşmiyor",
   "anetComponents.code.source-missing": "dahil edilen dosya eksik",

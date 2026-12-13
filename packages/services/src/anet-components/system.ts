@@ -23,7 +23,7 @@ export interface ANetComponentsSystem {
     args: readonly string[],
     options: { readonly timeoutMs: number; readonly env: NodeJS.ProcessEnv },
   ): Promise<ANetComponentsCommandResult>;
-  /** 正在运行的可执行文件的绝对路径；无法无副作用地读取时为 null。 */
+  /** 正在运行的可执行文件的绝对路径（Windows 上为小写）；无法无副作用地读取时为 null。 */
   listExecutables(): Promise<ReadonlySet<string> | null>;
   sleep(ms: number): Promise<void>;
   now(): number;
@@ -112,6 +112,48 @@ async function listLinuxExecutables(): Promise<ReadonlySet<string> | null> {
   return paths;
 }
 
+/**
+ * Windows：Windows PowerShell 5.1（每个受支持的 Windows 都带）列出本人进程的可执行文件路径。
+ * 只读，不向任何进程发信号；其他账户的进程没有路径，跳过。路径一律小写，Windows 的路径不区分大小写。
+ * 只传系统目录与本人目录：PowerShell 7 的 PSModulePath 会让 5.1 加载不兼容的模块。
+ */
+async function listWindowsExecutables(): Promise<ReadonlySet<string> | null> {
+  const systemRoot = process.env.SystemRoot?.trim() || "C:\\Windows";
+  const powershell = `${systemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`;
+  const env: NodeJS.ProcessEnv = {
+    SystemRoot: systemRoot,
+    PATH: `${systemRoot}\\System32;${systemRoot}`,
+    PSModulePath: `${systemRoot}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
+  };
+  for (const key of ["USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP"]) {
+    const value = process.env[key];
+    if (value) env[key] = value;
+  }
+  const result = await runCommand(
+    powershell,
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process | ForEach-Object { $_.Path } | Where-Object { $_ }",
+    ],
+    { timeoutMs: 10_000, env },
+  );
+  if (result.code !== 0) return null;
+  return parseWindowsExecutables(result.stdout);
+}
+
+/** PowerShell 输出的每行一个路径：去掉空行，统一小写。 */
+export function parseWindowsExecutables(output: string): ReadonlySet<string> {
+  return new Set(
+    output
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^[A-Za-z]:\\/.test(line) || line.startsWith("\\\\"))
+      .map((line) => line.toLowerCase()),
+  );
+}
+
 export function createDefaultANetComponentsSystem(
   platform: NodeJS.Platform = process.platform,
 ): ANetComponentsSystem {
@@ -122,7 +164,9 @@ export function createDefaultANetComponentsSystem(
         ? listDarwinExecutables()
         : platform === "linux"
           ? listLinuxExecutables()
-          : Promise.resolve(null),
+          : platform === "win32"
+            ? listWindowsExecutables()
+            : Promise.resolve(null),
     sleep: (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms)),
     now: () => Date.now(),
     userId: () => (typeof process.getuid === "function" ? process.getuid() : -1),

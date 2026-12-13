@@ -2,8 +2,8 @@
 macOS releases
 ==============
 
-ANet One is published for macOS on Apple silicon (arm64) only; there is no
-Intel build. Upstream signed and notarised its builds in its own CI, which is
+ANet One is published for macOS on Apple silicon (arm64); there is no
+Intel build. The Windows build is described in :doc:`windows-release`. Upstream signed and notarised its builds in its own CI, which is
 not part of the source tree. The fork signs, notarises and staples on a build
 Mac with the scripts ``scripts/mac-*.sh`` (patch
 ``0040-macos-signing.patch``). The full procedure, the variables and the

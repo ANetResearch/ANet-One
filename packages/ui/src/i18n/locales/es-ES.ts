@@ -50,6 +50,8 @@ const esES: Record<string, string> = {
   "anetComponents.uninstall.title": "¿Desinstalar {name}?",
   "anetComponents.uninstall.anet":
     "El programa se mueve a {path}. Los datos del nodo en ~/.anet se conservan y un daemon en ejecución continúa hasta que se detenga. ANet Inbox y el núcleo local dependen de él.",
+  "anetComponents.uninstall.anet.windows":
+    "El programa se mueve a {path}. Los datos del nodo en %USERPROFILE%\\.anet se conservan y un nodo en ejecución continúa hasta que se detenga con anet stop --all.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox retira sus capacidades y deja de iniciarse al iniciar sesión. El programa se mueve a {path}; sus datos en ~/.anet-inbox se conservan.",
   "anetComponents.uninstall.noReinstall": "No se vuelve a instalar automáticamente.",
@@ -66,6 +68,7 @@ const esES: Record<string, string> = {
   "anetComponents.details.show": "Mostrar pasos",
   "anetComponents.details.hide": "Ocultar pasos",
   "anetComponents.step.check": "Comprobar la versión instalada",
+  "anetComponents.step.check-space": "Comprobar el espacio libre en disco",
   "anetComponents.step.verify-source": "Verificar los archivos incluidos",
   "anetComponents.step.prepare-target": "Preparar la carpeta de destino",
   "anetComponents.step.copy": "Copiar",
@@ -97,6 +100,10 @@ const esES: Record<string, string> = {
   "anetComponents.outcome.done": "Hecho",
   "anetComponents.outcome.skipped": "Omitido",
   "anetComponents.outcome.failed": "Error",
+  "anetComponents.code.insufficient-space":
+    "no hay espacio libre suficiente en disco para convertir los datos del nodo",
+  "anetComponents.code.converts-data":
+    "el nodo convierte sus datos en el próximo inicio; después anet 0.3 no puede leerlos",
   "anetComponents.code.not-writable": "no se puede escribir en la carpeta",
   "anetComponents.code.checksum-mismatch": "la suma de comprobación SHA-256 no coincide",
   "anetComponents.code.source-missing": "falta el archivo incluido",

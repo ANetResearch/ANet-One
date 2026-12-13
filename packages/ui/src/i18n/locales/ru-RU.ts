@@ -47,6 +47,8 @@ const ruRU: Record<string, string> = {
   "anetComponents.uninstall.title": "Удалить {name}?",
   "anetComponents.uninstall.anet":
     "Программа будет перемещена в {path}. Данные узла в ~/.anet сохраняются, а работающий демон продолжает работу до остановки. ANet Inbox и локальное ядро зависят от него.",
+  "anetComponents.uninstall.anet.windows":
+    "Программа будет перемещена в {path}. Данные узла в %USERPROFILE%\\.anet сохраняются, а работающий узел продолжает работу до остановки командой anet stop --all.",
   "anetComponents.uninstall.anet-inbox":
     "ANet Inbox отзывает свои возможности и больше не запускается при входе в систему. Программа будет перемещена в {path}; её данные в ~/.anet-inbox сохраняются.",
   "anetComponents.uninstall.noReinstall": "Повторно автоматически он не устанавливается.",
@@ -63,6 +65,7 @@ const ruRU: Record<string, string> = {
   "anetComponents.details.show": "Показать шаги",
   "anetComponents.details.hide": "Скрыть шаги",
   "anetComponents.step.check": "Проверка установленной версии",
+  "anetComponents.step.check-space": "Проверка свободного места на диске",
   "anetComponents.step.verify-source": "Проверка поставляемых файлов",
   "anetComponents.step.prepare-target": "Подготовка целевой папки",
   "anetComponents.step.copy": "Копирование",
@@ -94,6 +97,10 @@ const ruRU: Record<string, string> = {
   "anetComponents.outcome.done": "Выполнено",
   "anetComponents.outcome.skipped": "Пропущено",
   "anetComponents.outcome.failed": "Ошибка",
+  "anetComponents.code.insufficient-space":
+    "недостаточно свободного места на диске для преобразования данных узла",
+  "anetComponents.code.converts-data":
+    "узел преобразует данные при следующем запуске; после этого anet 0.3 не может их прочитать",
   "anetComponents.code.not-writable": "папка недоступна для записи",
   "anetComponents.code.checksum-mismatch": "контрольная сумма SHA-256 не совпадает",
   "anetComponents.code.source-missing": "поставляемый файл отсутствует",

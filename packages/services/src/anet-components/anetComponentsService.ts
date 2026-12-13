@@ -69,6 +69,8 @@ export interface ANetComponentsServiceOptions {
   readonly arch?: string;
   readonly homeDir?: string;
   readonly applicationsDir?: string;
+  /** Windows 的 `%LOCALAPPDATA%`（测试注入临时目录）。 */
+  readonly localAppDataDir?: string;
   /** 本人选择与安装锁所在目录；缺省为应用配置目录。 */
   readonly stateDir?: string;
   /** 外部命令可继承的环境（只取语言与 Inbox/节点目录变量）；缺省为 process.env。 */
@@ -153,6 +155,8 @@ export function createANetComponentsHost(
     platform,
     homeDir: options.homeDir,
     applicationsDir: options.applicationsDir,
+    localAppDataDir: options.localAppDataDir,
+    env: options.inheritedEnv ?? process.env,
   });
   const system = options.system ?? createDefaultANetComponentsSystem(platform);
   const logger = options.logger ?? createServiceLogger("anet-components");
@@ -245,7 +249,7 @@ export function createANetComponentsHost(
       comparison,
       matchesCarried:
         comparison === "same" && binaryEntry ? await installedMatches(context, binaryEntry) : null,
-      running: probe.installed ? runningOf(executables, probe.executable) : false,
+      running: probe.installed ? runningOf(executables, probe.executable, platform) : false,
       heldBack,
     };
   }

@@ -1,4 +1,14 @@
-import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,6 +27,18 @@ import {
   type ANetComponentsSystem,
 } from "../src/anet-components/system.js";
 import { compareComponentVersions, versionFromOutput } from "../src/anet-components/version.js";
+import {
+  checkDataFormatSpace,
+  crossesDataFormat,
+  largestStore,
+} from "../src/anet-components/anetUpgrade.js";
+import { StepLog, anetDaemonRunning, runningOf } from "../src/anet-components/installSteps.js";
+import {
+  componentCommandEnv,
+  componentTarget,
+  resolveANetComponentsLayout,
+} from "../src/anet-components/layout.js";
+import { parseWindowsExecutables } from "../src/anet-components/system.js";
 import type { ServiceLogger } from "../src/logger/serviceLogger.js";
 
 /* 随包 ANet 组件的安装器（specs/anet-components.md）：anet 与 ANet Inbox。所有安装都在临时 home 目录中
@@ -106,13 +128,17 @@ interface World {
 }
 
 async function makeWorld(
-  platform: "linux" | "darwin",
+  platform: "linux" | "darwin" | "win32",
   carried: { anet?: string; inbox?: string; local?: string },
 ): Promise<World> {
   const root = await mkdtemp(join(tmpdir(), "anet-components-"));
   roots.push(root);
   const home = join(root, "home");
-  const bin = join(home, ".local", "bin");
+  // Windows：anet.exe 装在 %LOCALAPPDATA%\Programs\anet（这里是临时目录）。
+  const localAppData = join(root, "LocalAppData");
+  const bin =
+    platform === "win32" ? join(localAppData, "Programs", "anet") : join(home, ".local", "bin");
+  const exe = platform === "win32" ? ".exe" : "";
   const apps = join(root, "Applications");
   const bundle = join(root, "bundle");
   const state = join(root, "state");
@@ -122,15 +148,15 @@ async function makeWorld(
   const arch = process.arch;
   const components: object[] = [];
   if (carried.anet) {
-    await writeFile(join(bundle, "anet"), fakeBinary("anet", carried.anet), { mode: 0o755 });
+    await writeFile(join(bundle, `anet${exe}`), fakeBinary("anet", carried.anet), { mode: 0o755 });
     components.push({
       id: "anet",
       kind: "binary",
       version: carried.anet,
       platform,
       arch,
-      path: "anet",
-      sha256: await fileDigest(join(bundle, "anet")),
+      path: `anet${exe}`,
+      sha256: await fileDigest(join(bundle, `anet${exe}`)),
     });
   }
   if (carried.local) {
@@ -197,6 +223,7 @@ async function makeWorld(
     arch,
     homeDir: home,
     applicationsDir: apps,
+    localAppDataDir: localAppData,
     stateDir: state,
     inheritedEnv: {},
     system,
@@ -290,7 +317,7 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
     expect(
       (
         await createANetComponentsHost({
-          platform: "win32",
+          platform: "freebsd",
           homeDir: world.home,
           stateDir: world.state,
           logger: SILENT,
@@ -511,5 +538,152 @@ describe.skipIf(isWindows)("ANet components installer (temporary home)", () => {
       outcome: "unavailable",
     });
     expect(world.systemCalls).toEqual([]);
+  });
+});
+
+/* Windows（specs/anet-components.md「Windows」）：只安装 anet.exe，装在 %LOCALAPPDATA%\Programs\anet；
+   ANet Inbox、本机核心与代理连接不提供。这里在 Linux 上模拟 Windows 的目录与规则；正在运行的
+   .exe 不能覆盖这一点只有真实的 Windows 能验证，这里检查替换走的是改名而不是复制。 */
+describe.skipIf(isWindows)("ANet components on Windows (simulated)", () => {
+  it("installs anet.exe per user and offers neither ANet Inbox nor agent connections", async () => {
+    const world = await makeWorld("win32", { anet: "0.4.0" });
+    const status = await world.host.service.getStatus();
+    expect(status.availability).toBe("available");
+    expect(status.core.state).toBe("unsupported");
+    const inbox = status.components.find((item) => item.id === "anet-inbox");
+    expect(inbox).toMatchObject({ supported: false, carriedVersion: null });
+    const activity = await world.host.runAutomatic();
+    expect(activity?.items.map((item) => [item.id, item.state, item.toVersion])).toEqual([
+      ["anet", "done", "0.4.0"],
+    ]);
+    expect(await readdir(world.bin)).toEqual(["anet.exe"]);
+    expect(await statusOf(world, "anet")).toMatchObject({
+      installed: true,
+      installedVersion: "0.4.0",
+      location: join(world.bin, "anet.exe"),
+    });
+    // The version was read from the installed anet.exe (Windows commands receive no HOME).
+    expect(await exists(join(world.home, ".local"))).toBe(false);
+    expect((await world.host.service.getAgentConnections()).availability).toBe("unsupported");
+    await expect(world.host.service.install({ id: "anet-inbox" })).resolves.toMatchObject({
+      outcome: "unavailable",
+    });
+  });
+
+  it("renames the running anet.exe aside instead of overwriting it", async () => {
+    const world = await makeWorld("win32", { anet: "0.4.0" });
+    await mkdir(world.bin, { recursive: true });
+    const old = fakeBinary("anet", "0.3.9");
+    await writeFile(join(world.bin, "anet.exe"), old, { mode: 0o755 });
+    const before = (await stat(join(world.bin, "anet.exe"))).ino;
+    world.running.add(join(world.bin, "anet.exe").toUpperCase().toLowerCase());
+    expect((await statusOf(world, "anet")).running).toBe(true);
+    const result = await world.host.service.install({ id: "anet" });
+    expect(result.outcome).toBe("done");
+    // 同一个文件（inode 不变）改名为保留文件：正在运行的节点继续使用它。
+    expect((await stat(join(world.bin, "anet.exe.anet-one-prev"))).ino).toBe(before);
+    expect(await readFile(join(world.bin, "anet.exe.anet-one-prev"), "utf8")).toBe(old);
+    expect(await fileDigest(join(world.bin, "anet.exe"))).toBe(
+      await fileDigest(join(world.bundle, "anet.exe")),
+    );
+    const uninstall = await world.host.service.uninstall({ id: "anet" });
+    expect(uninstall.outcome).toBe("done");
+    expect(await readdir(world.bin)).toEqual(["anet.exe.anet-one-prev"]);
+  });
+
+  it("gives Windows commands their system directories and nothing else", () => {
+    const layout = resolveANetComponentsLayout({
+      platform: "win32",
+      homeDir: "C:\\Users\\owner",
+      localAppDataDir: "C:\\Users\\owner\\AppData\\Local",
+      env: {},
+    });
+    expect(componentTarget(layout, "anet")).toMatch(/Programs.anet.anet\.exe$/);
+    const env = componentCommandEnv(layout, {
+      SystemRoot: "D:\\Win",
+      USERPROFILE: "C:\\Users\\owner",
+      TEMP: "C:\\Temp",
+      PSModulePath: "C:\\Program Files\\PowerShell\\7\\Modules",
+      OPENAI_API_KEY: "secret",
+    });
+    expect(env.PATH?.split(";")).toEqual([
+      layout.binDir,
+      "D:\\Win\\System32",
+      "D:\\Win",
+      "D:\\Win\\System32\\Wbem",
+      "D:\\Win\\System32\\WindowsPowerShell\\v1.0",
+    ]);
+    expect(env).toMatchObject({ SystemRoot: "D:\\Win", USERPROFILE: "C:\\Users\\owner" });
+    expect(env).not.toHaveProperty("PSModulePath");
+    expect(env).not.toHaveProperty("OPENAI_API_KEY");
+    expect(env).not.toHaveProperty("HOME");
+  });
+
+  it("reads the Windows process list without regard to case", () => {
+    const listed = parseWindowsExecutables(
+      "C:\\Windows\\explorer.exe\r\n\r\nC:\\Users\\Owner\\AppData\\Local\\Programs\\anet\\ANET.EXE\r\nnot a path\r\n",
+    );
+    expect([...listed]).toEqual([
+      "c:\\windows\\explorer.exe",
+      "c:\\users\\owner\\appdata\\local\\programs\\anet\\anet.exe",
+    ]);
+    expect(anetDaemonRunning(listed)).toBe(true);
+    expect(
+      runningOf(listed, "C:\\Users\\Owner\\AppData\\Local\\Programs\\anet\\anet.exe", "win32"),
+    ).toBe(true);
+    expect(anetDaemonRunning(new Set(["/usr/local/bin/anet-inbox"]))).toBe(false);
+  });
+});
+
+/* anet 0.4.0 第一次启动时转换数据（user_version 5，之后 0.3 拒绝该目录）。替换前检查转换所需的空间。 */
+describe.skipIf(isWindows)("anet 0.4.0 data format", () => {
+  async function storeOf(home: string, identity: string | null, bytes: number): Promise<void> {
+    const dir = identity ? join(home, "ids", identity, "interactions") : join(home, "interactions");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "interactions.db"), Buffer.alloc(bytes));
+  }
+
+  it("applies only when an older release is replaced by 0.4.0 or later", () => {
+    expect(crossesDataFormat("0.3.9", "0.4.0")).toBe(true);
+    expect(crossesDataFormat("0.3.9", "0.4.1")).toBe(true);
+    expect(crossesDataFormat("0.4.0", "0.4.1")).toBe(false);
+    expect(crossesDataFormat("0.3.8", "0.3.9")).toBe(false);
+    expect(crossesDataFormat(null, "0.4.0")).toBe(false);
+  });
+
+  it("refuses the replacement when the largest store cannot be converted", async () => {
+    const root = await mkdtemp(join(tmpdir(), "anet-home-"));
+    roots.push(root);
+    await storeOf(root, null, 1000);
+    await storeOf(root, "work", 3000);
+    expect(await largestStore(root)).toBe(3000);
+    const short = new StepLog();
+    expect(await checkDataFormatSpace(root, "0.3.9", "0.4.0", short, async () => 5999)).toBe(false);
+    expect(short.list).toEqual([
+      expect.objectContaining({
+        step: "check-space",
+        outcome: "failed",
+        code: "insufficient-space",
+      }),
+    ]);
+    const enough = new StepLog();
+    expect(await checkDataFormatSpace(root, "0.3.9", "0.4.0", enough, async () => 6000)).toBe(true);
+    expect(enough.list).toEqual([
+      expect.objectContaining({ step: "check-space", outcome: "done", code: "converts-data" }),
+    ]);
+    const same = new StepLog();
+    expect(await checkDataFormatSpace(root, "0.4.0", "0.4.1", same, async () => 0)).toBe(true);
+    expect(same.list).toEqual([]);
+  });
+
+  it("notes the conversion when anet 0.3 is upgraded", async () => {
+    const world = await makeWorld("linux", { anet: "0.4.0" });
+    await mkdir(world.bin, { recursive: true });
+    await writeFile(join(world.bin, "anet"), fakeBinary("anet", "0.3.9"), { mode: 0o755 });
+    await storeOf(join(world.home, ".anet"), null, 4096);
+    const result = await world.host.service.install({ id: "anet" });
+    expect(result.outcome).toBe("done");
+    expect(stepOf(result, "check-space")).toMatchObject({ outcome: "done", code: "converts-data" });
+    expect(stepOf(result, "replace")).toMatchObject({ outcome: "done" });
   });
 });
