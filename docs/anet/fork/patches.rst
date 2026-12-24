@@ -548,3 +548,6 @@ Current patches
        for rows and header, Hold to allow for high-risk approvals, quiet
        window sources, translations, and the removal of 131 unused message
        keys in every locale.
+   * - ``0125-release-5.0.0.patch``
+     - Version 5.0.0 (carries anet 0.4.0, ANet Inbox 0.4.0 and local core
+       0.3.3), release notes, third-party inventory.

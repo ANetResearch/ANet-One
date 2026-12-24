@@ -3,8 +3,8 @@
 project = "ANet One"
 copyright = "2026, ANet Research"
 author = "ANet Research"
-release = "4.9.1"
-version = "4.2"
+release = "5.0.0"
+version = "5.0"
 
 extensions = [
     "sphinx.ext.autosectionlabel",
@@ -16,7 +16,7 @@ exclude_patterns = ["_build", "pages", "locale"]
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
 html_css_files = ["anet.css"]
-html_title = "ANet One 4.2"
+html_title = "ANet One 5.0"
 html_theme_options = {
     "navigation_depth": 3,
     "collapse_navigation": False,
