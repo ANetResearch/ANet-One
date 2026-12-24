@@ -15,6 +15,7 @@ export {
   addANetPageOpenListener,
   addANetTasksOpenListener,
   requestANetPageOpen,
+  requestANetRequestOpen,
   requestANetTasksOpen,
 } from "@/anet-link/app/anetPageNavigation.js";
 export type { ANetPageProps, ANetTasksPageProps } from "@/anet-link/contract.js";

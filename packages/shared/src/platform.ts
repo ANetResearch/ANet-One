@@ -1031,6 +1031,15 @@ export interface IPlatformService {
   /** 注册 `anet-one://share/import?code=...` 导入意图。 */
   onShareImport?(callback: (payload: { shareCode: string }) => void): () => void;
 
+  /**
+   * 注册导航深链回调（ia-spec 2.12.2；仅桌面端），参数是 main 校验过的 anet-one:// 链接。
+   * 没有订阅者时 preload 先缓存，第一个订阅者注册时回放。返回 disposer。
+   */
+  onNavigationLink?(callback: (url: string) => void): () => void;
+
+  /** 注册应用菜单、托盘与 Dock 命令回调（DesktopMenuCommand；仅桌面端）。返回 disposer。 */
+  onMenuCommand?(callback: (command: string) => void): () => void;
+
   /** 通知 main process renderer 已就绪，触发缓存的冷启动 deep link 转发 */
   notifyRendererReady(): void;
 

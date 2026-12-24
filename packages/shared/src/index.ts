@@ -71,11 +71,14 @@ export type {
   ParsedShortcutBinding,
 } from "./shortcutCommands.js";
 export {
+  LEGACY_SHORTCUT_COMMAND_IDS,
   SHORTCUT_COMMANDS,
   getDefaultShortcutBindings,
   isValidShortcutBinding,
+  migrateShortcutOverrides,
   normalizeShortcutKey,
   parseShortcutBinding,
+  resolveCommandMenuAccelerator,
   serializeShortcutBinding,
 } from "./shortcutCommands.js";
 export {
@@ -141,6 +144,7 @@ export * from "./channels.js";
 export * from "./storage.js";
 export * from "./oauth.js";
 export * from "./desktopMenu.js";
+export * from "./navigationLinks.js";
 export * from "./e2e-test-bridge.js";
 export * from "./remoteAssetInstallMode.js";
 export * from "./onboardingRecord.js";

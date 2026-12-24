@@ -526,3 +526,9 @@ Current patches
        features switches reveal the surfaces for coding and expert work and
        are migrated once from the interface mode; the first run offers
        Everyday and Coding (:doc:`../developer-mode`, :doc:`services`).
+   * - ``0121-native-surfaces.patch``
+     - Notifications by kind, with subtasks silent and Done only for work
+       started on this computer; navigation links that open Needs you, a
+       task, a request, the ANet page or a Settings page and never act;
+       shortcuts for Needs you and ANet; the Go menu; the tray and Dock menus
+       with the Needs you count (:doc:`../tasks`).

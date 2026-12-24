@@ -1,4 +1,5 @@
 import { posix, win32 } from "node:path";
+import { isNavigationLinkHost, parseNavigationLink } from "@anet-one/shared";
 import { hasAttachmentFileAssociationExtension } from "../../scripts/attachment-file-associations.mjs";
 
 const DEEP_LINK_SCHEME = "anet-one";
@@ -74,6 +75,17 @@ export function extractShareImportCode(parsedUrl: URL): string | null {
   if (!isShareImportUrl(parsedUrl)) return null;
   const code = parsedUrl.searchParams.get("code")?.trim();
   return code && /^[A-Za-z0-9._~-]{1,512}$/u.test(code) ? code : null;
+}
+
+/** 导航深链（ia-spec 2.12.2）：needs-you、task、request、anet、settings、new；只导航，不带动作。 */
+export function isNavigationLinkUrl(parsedUrl: URL): boolean {
+  return isNavigationLinkHost(parsedUrl);
+}
+
+/** 导航深链的规范文本；不是导航深链或参数不合法时为 null（按未知链接忽略）。 */
+export function extractNavigationLink(parsedUrl: URL): string | null {
+  if (!isNavigationLinkUrl(parsedUrl)) return null;
+  return parseNavigationLink(parsedUrl) ? parsedUrl.toString() : null;
 }
 
 function decodeDeepLinkCandidate(value: string): string | null {
@@ -157,6 +169,10 @@ function isCompleteDeepLinkUrl(value: string): boolean {
 
   if (isShareImportUrl(parsedUrl)) {
     return extractShareImportCode(parsedUrl) !== null;
+  }
+
+  if (isNavigationLinkUrl(parsedUrl)) {
+    return parseNavigationLink(parsedUrl) !== null;
   }
 
   return true;

@@ -193,12 +193,4 @@ export const anetLinkTasksMessagesPtBR: Record<string, string> = {
   "anetLink.notifications.setting": "Notificar sobre solicitações de outros agentes",
   "anetLink.notifications.settingDescription":
     "Notificação do sistema para cada nova solicitação ou tarefa com falha enquanto nenhuma janela do ANet One estiver em primeiro plano.",
-
-  "anetLink.notification.agentUnknown": "Um agente",
-  "anetLink.notification.decision.title": "{agent} está aguardando uma decisão",
-  "anetLink.notification.decision.titleRemote": "{agent} em {computer} está aguardando uma decisão",
-  "anetLink.notification.decision.body": "Abra a solicitação na página ANet.",
-  "anetLink.notification.failed.title": "{agent}: uma tarefa falhou",
-  "anetLink.notification.failed.titleRemote": "{agent} em {computer}: uma tarefa falhou",
-  "anetLink.notification.failed.body": "Abra a tarefa na página ANet.",
 };

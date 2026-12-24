@@ -115,6 +115,12 @@ const openAttachmentPathsCallbacks = new Set<(paths: string[]) => void>();
 const pendingOpenAttachmentPaths: string[][] = [];
 const shareImportCallbacks = new Set<(payload: { shareCode: string }) => void>();
 const pendingShareImports: { shareCode: string }[] = [];
+// 导航深链与菜单命令（ia-spec 2.12.2、2.14）：没有订阅者时先接住，第一个订阅者注册时回放。
+// 菜单命令只留最后一条：窗口刚创建时托盘「需要你」的点击不丢，但不会回放一串旧命令。
+const navigationLinkCallbacks = new Set<(url: string) => void>();
+const pendingNavigationLinks: string[] = [];
+const menuCommandCallbacks = new Set<(command: string) => void>();
+let pendingMenuCommand: string | null = null;
 const MACOS_WINDOW_CONTROLS_BASE_LEFT_PADDING_PX = 96;
 const WINDOWS_WINDOW_CONTROLS_BASE_RIGHT_PADDING_PX = 136;
 const WINDOWS_TITLE_BAR_HEIGHT_PX = 48;
@@ -218,6 +224,25 @@ ipcRenderer.on(PlatformChannels.ShareImport, (_event: unknown, payload: { shareC
     return;
   }
   for (const callback of shareImportCallbacks) callback(payload);
+});
+
+ipcRenderer.on(PlatformChannels.NavigationLink, (_event: unknown, url: string) => {
+  if (typeof url !== "string") return;
+  if (navigationLinkCallbacks.size === 0) {
+    pendingNavigationLinks.push(url);
+    if (pendingNavigationLinks.length > 4) pendingNavigationLinks.shift();
+    return;
+  }
+  for (const callback of navigationLinkCallbacks) callback(url);
+});
+
+ipcRenderer.on(PlatformChannels.MenuCommand, (_event: unknown, command: string) => {
+  if (typeof command !== "string") return;
+  if (menuCommandCallbacks.size === 0) {
+    pendingMenuCommand = command;
+    return;
+  }
+  for (const callback of menuCommandCallbacks) callback(command);
 });
 
 function updateRendererProcessTitle(): void {
@@ -785,6 +810,23 @@ contextBridge.exposeInMainWorld("anetone", {
       if (payload) callback(payload);
     }
     return () => shareImportCallbacks.delete(callback);
+  },
+  onNavigationLink: (callback: (url: string) => void): (() => void) => {
+    navigationLinkCallbacks.add(callback);
+    while (pendingNavigationLinks.length > 0) {
+      const url = pendingNavigationLinks.shift();
+      if (url) callback(url);
+    }
+    return () => navigationLinkCallbacks.delete(callback);
+  },
+  onMenuCommand: (callback: (command: string) => void): (() => void) => {
+    menuCommandCallbacks.add(callback);
+    if (pendingMenuCommand !== null) {
+      const command = pendingMenuCommand;
+      pendingMenuCommand = null;
+      callback(command);
+    }
+    return () => menuCommandCallbacks.delete(callback);
   },
   /** 通知 main process renderer 已就绪 */
   notifyRendererReady: () => ipcRenderer.send(PlatformChannels.RendererReady),

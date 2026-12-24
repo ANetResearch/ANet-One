@@ -99,6 +99,8 @@ export function createDesktopPlatform(options: {
       window.anetone.notifyWebRemoteControlAuthStateChanged(change),
     onPaymentCallback: (callback) => window.anetone.onPaymentCallback(callback),
     onShareImport: (callback) => window.anetone.onShareImport?.(callback) ?? (() => {}),
+    onNavigationLink: (callback) => window.anetone.onNavigationLink?.(callback) ?? (() => {}),
+    onMenuCommand: (callback) => window.anetone.onMenuCommand?.(callback) ?? (() => {}),
     notifyRendererReady: () => window.anetone.notifyRendererReady(),
     showTaskNotification: (payload) => window.anetone.showTaskNotification(payload),
     // 扩展的系统通知（§18.1 H8）：只有桌面实现；Web 与手机远控没有这两个方法，Renderer 按 unsupported 处理。

@@ -6,6 +6,7 @@ import { app, BrowserWindow, dialog } from "electron";
 import type { WebContents } from "electron";
 import { type Locale, PlatformChannels } from "@anet-one/shared";
 import {
+  extractNavigationLink,
   extractWorkspaceOpenPath,
   extractShareImportCode,
   isPaymentCallbackUrl,
@@ -20,6 +21,8 @@ interface DeepLinkWorkspaceGateOptions {
   onWorkspaceOpenBlocked?: (workspacePath: string) => void;
   /** 业务窗口解析器；必须排除 CUA indicator 等 Main 辅助窗口。 */
   resolveApplicationWindow?: () => BrowserWindow | null;
+  /** 导航深链到达时没有业务窗口：创建或显示主窗口（链接先缓存，窗口 ready 后投递）。 */
+  ensureApplicationWindow?: () => void;
 }
 
 export interface ExternalWorkspaceOpenDialogCopy {
@@ -40,6 +43,18 @@ let pendingOpenWorkspaceRequest: {
 const pendingOpenAttachmentRequests: { paths: string[]; targetWebContentsId?: number }[] = [];
 const pendingShareImports: { shareCode: string; targetWebContentsId?: number }[] = [];
 const MAX_PENDING_SHARE_IMPORTS = 8;
+// 导航深链（ia-spec 2.12.2）：目标窗口 renderer 未就绪时缓存，按目标窗口投递；只保留最近几条。
+const pendingNavigationLinks: { url: string; targetWebContentsId?: number }[] = [];
+const MAX_PENDING_NAVIGATION_LINKS = 4;
+
+function enqueuePendingNavigationLink(url: string, targetWebContentsId?: number): void {
+  pendingNavigationLinks.push(
+    targetWebContentsId === undefined ? { url } : { url, targetWebContentsId },
+  );
+  if (pendingNavigationLinks.length > MAX_PENDING_NAVIGATION_LINKS) {
+    pendingNavigationLinks.shift();
+  }
+}
 
 function enqueuePendingShareImport(
   payload: { shareCode: string },
@@ -383,6 +398,32 @@ export function handleDeepLink(
     return false;
   }
 
+  const navigationLink = extractNavigationLink(parsedUrl);
+  if (navigationLink) {
+    // 导航深链只打开界面（Needs you、任务、请求、ANet 页、设置页、新建任务），从不发送或回答；
+    // renderer 再按 ui:native-surfaces 的路由解析一次，未知目标被忽略。
+    const targetWindow = options.resolveApplicationWindow
+      ? options.resolveApplicationWindow()
+      : (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null);
+    if (targetWindow && rendererReadyWebContentsIds.has(targetWindow.webContents.id)) {
+      targetWindow.webContents.send(PlatformChannels.NavigationLink, navigationLink);
+      focusDeepLinkTargetWindow(targetWindow);
+      logger.info("[deep-link] 导航链接路由成功", {
+        windowId: targetWindow.webContents.id,
+        host: parsedUrl.hostname,
+      });
+      return true;
+    }
+    enqueuePendingNavigationLink(navigationLink, targetWindow?.webContents.id);
+    if (targetWindow) {
+      focusDeepLinkTargetWindow(targetWindow);
+    } else {
+      options.ensureApplicationWindow?.();
+    }
+    logger.info("[deep-link] 导航链接等待 renderer ready", { host: parsedUrl.hostname });
+    return true;
+  }
+
   // ANet One 不提供厂商账号登录：旧版本的 anet-one://oauth/callback 链接不再被路由，按未知链接忽略。
   logger.warn("[deep-link] 未识别的链接，已忽略", {
     host: parsedUrl.hostname,
@@ -459,6 +500,15 @@ export function deliverPendingDeepLink(webContents: WebContents): void {
     }
   }
   pendingShareImports.push(...undeliveredShareImports);
+  const undeliveredNavigationLinks: typeof pendingNavigationLinks = [];
+  for (const pending of pendingNavigationLinks.splice(0)) {
+    if (pending.targetWebContentsId == null || pending.targetWebContentsId === webContents.id) {
+      webContents.send(PlatformChannels.NavigationLink, pending.url);
+    } else {
+      undeliveredNavigationLinks.push(pending);
+    }
+  }
+  pendingNavigationLinks.push(...undeliveredNavigationLinks);
   if (pendingPaymentDeepLinkUrl) {
     webContents.send(PlatformChannels.PaymentCallback, pendingPaymentDeepLinkUrl);
     pendingPaymentDeepLinkUrl = null;
@@ -497,5 +547,9 @@ export function clearDeepLinkRoutesForWindow(windowId: number): void {
     if (pendingShareImports[index]!.targetWebContentsId === windowId) {
       pendingShareImports.splice(index, 1);
     }
+  }
+  // 导航链接只是「打开某处」：目标窗口关了就交给下一个 ready 的窗口。
+  for (const pending of pendingNavigationLinks) {
+    if (pending.targetWebContentsId === windowId) delete pending.targetWebContentsId;
   }
 }

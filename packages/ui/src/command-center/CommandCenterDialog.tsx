@@ -1004,8 +1004,8 @@ export const CommandCenterDialog = memo(function CommandCenterDialogComponent({
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={intl.formatMessage({ id: "quickPick.title" })}
-      description={intl.formatMessage({ id: "quickPick.description" })}
+      title={intl.formatMessage({ id: "commandCenter.open" })}
+      description={intl.formatMessage({ id: "nativeSurfaces.search.description" })}
       className={commandCenterDialogClassName}
     >
       <Command shouldFilter={false} loop className={quickPickCommandClassName}>

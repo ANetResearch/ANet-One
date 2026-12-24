@@ -4,9 +4,10 @@ import type { ANetInboxAttention, IANetInboxService } from "@/anet-link/contract
 import { requestANetRequestOpen } from "@/anet-link/app/anetPageNavigation.js";
 import {
   AttentionTargets,
-  attentionCopyOf,
+  attentionSubjectOf,
   isAttentionNotificationId,
 } from "@/anet-link/domain/attention.js";
+import { notificationCopyOf } from "@/native-surfaces/index.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { revealInvisibleText } from "@/components/ai-elements/message.js";
@@ -37,10 +38,10 @@ export function useANetAttentionNotifications(
     let subscription: ReturnType<IANetInboxService["onDidRequestAttention"]> | undefined;
     try {
       subscription = service.onDidRequestAttention((attention) => {
-        const copy = attentionCopyOf(
-          attention,
-          intl.formatMessage({ id: "anetLink.notification.agentUnknown" }),
+        const copy = notificationCopyOf(attentionSubjectOf(attention), (descriptor, values) =>
+          intl.formatMessage(descriptor, values),
         );
+        if (!copy) return;
         const taskId = rememberANetNotification(attention);
         try {
           platform.showTaskNotification({
@@ -48,8 +49,8 @@ export function useANetAttentionNotifications(
             status: attention.kind === "decision" ? "permission_request" : "failed",
             requestId: attention.id,
             // Agents' text with invisible or direction-changing characters is written out visibly.
-            title: revealInvisibleText(intl.formatMessage({ id: copy.titleId }, copy.titleValues)),
-            body: revealInvisibleText(copy.body ?? intl.formatMessage({ id: copy.bodyId })),
+            title: revealInvisibleText(copy.title),
+            body: revealInvisibleText(copy.body),
           });
         } catch (error) {
           logger.warn("[ANet] notification not shown", {

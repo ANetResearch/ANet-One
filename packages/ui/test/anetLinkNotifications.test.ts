@@ -7,10 +7,20 @@ import {
 } from "@/anet-link/app/anetPageNavigation.js";
 import {
   AttentionTargets,
-  attentionCopyOf,
+  attentionSubjectOf,
   attentionNotificationIdOf,
   isAttentionNotificationId,
 } from "@/anet-link/domain/attention.js";
+import { notificationCopyOf } from "@/native-surfaces/index.js";
+import { nativeSurfacesMessagesEnUS } from "@/native-surfaces/messages/en-US.js";
+
+function format(descriptor: { id: string }, values?: Record<string, string | number>): string {
+  let text = nativeSurfacesMessagesEnUS[descriptor.id] ?? descriptor.id;
+  for (const [key, value] of Object.entries(values ?? {})) {
+    text = text.replaceAll(`{${key}}`, String(value));
+  }
+  return text;
+}
 import {
   handleANetNotificationClick,
   rememberANetNotification,
@@ -18,7 +28,7 @@ import {
 
 /* Desktop notifications for other agents' requests (specs/anet-inbox-link.md, "Notifications"):
    the content is the agent, the computer of an upstream Inbox and a summary of at most 120
-   characters; a click opens the request on the ANet page. */
+   characters; a click opens the request's task, or Needs you with the request selected. */
 
 function attention(overrides: Partial<ANetInboxAttention> = {}): ANetInboxAttention {
   return {
@@ -37,32 +47,33 @@ afterEach(() => clearANetPageFocus());
 
 describe("notification content", () => {
   it("names the agent and the summary only", () => {
-    expect(attentionCopyOf(attention(), "An agent")).toEqual({
-      titleId: "anetLink.notification.decision.title",
-      titleValues: { agent: "claude" },
-      body: "Bash: npm publish",
-      bodyId: "anetLink.notification.decision.body",
+    expect(notificationCopyOf(attentionSubjectOf(attention()), format)).toEqual({
+      title: "claude",
+      body: "Request · Bash: npm publish",
     });
   });
 
   it("names the computer of an upstream Inbox and a failed task", () => {
     expect(
-      attentionCopyOf(
-        attention({ kind: "failed", inbox: "aid-2", inboxName: "Studio", agent: null }),
-        "An agent",
+      notificationCopyOf(
+        attentionSubjectOf(
+          attention({ kind: "failed", inbox: "aid-2", inboxName: "Studio", agent: null }),
+        ),
+        format,
       ),
-    ).toMatchObject({
-      titleId: "anetLink.notification.failed.titleRemote",
-      titleValues: { agent: "An agent", computer: "Studio" },
-    });
+    ).toEqual({ title: "An agent · Studio", body: "Failed · Bash: npm publish" });
   });
 
   it("keeps the summary to one line of at most 120 characters", () => {
-    const copy = attentionCopyOf(attention({ summary: `${"界".repeat(200)}\nsecond line` }), "");
-    expect(Array.from(copy.body!)).toHaveLength(120);
-    expect(copy.body!.endsWith("…")).toBe(true);
-    expect(copy.body).not.toContain("\n");
-    expect(attentionCopyOf(attention({ summary: "  " }), "").body).toBeNull();
+    const subject = attentionSubjectOf(attention({ summary: `${"界".repeat(200)}\nsecond line` }));
+    expect(Array.from(subject.detail!)).toHaveLength(120);
+    expect(subject.detail!.endsWith("…")).toBe(true);
+    expect(subject.detail).not.toContain("\n");
+    expect(attentionSubjectOf(attention({ summary: "  " })).detail).toBeNull();
+    // Without a summary the body is the kind alone; the old fixed bodies are gone.
+    expect(notificationCopyOf(attentionSubjectOf(attention({ summary: "" })), format)?.body).toBe(
+      "Request",
+    );
   });
 });
 

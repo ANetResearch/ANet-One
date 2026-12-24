@@ -1,4 +1,5 @@
 import type { ANetInboxAttention } from "@/anet-link/contract.js";
+import type { NotificationSubject } from "@/native-surfaces/contract.js";
 
 /**
  * Desktop notifications for other agents' requests and failed tasks (specs/anet-inbox-link.md,
@@ -10,14 +11,6 @@ import type { ANetInboxAttention } from "@/anet-link/contract.js";
 export const ANET_ATTENTION_NOTIFICATION_PREFIX = "anet-inbox:";
 
 const MAX_SUMMARY_CHARACTERS = 120;
-
-export interface ANetAttentionCopy {
-  readonly titleId: string;
-  readonly titleValues: Record<string, string>;
-  /** The summary, or null when the body is the fixed text of `bodyId`. */
-  readonly body: string | null;
-  readonly bodyId: string;
-}
 
 export function attentionNotificationIdOf(attention: ANetInboxAttention): string {
   return `${ANET_ATTENTION_NOTIFICATION_PREFIX}${attention.inbox}:${attention.id}`;
@@ -34,20 +27,21 @@ function clipCharacters(text: string, max: number): string {
     : `${characters.slice(0, max - 1).join("")}…`;
 }
 
-/** The localisable copy of a notification; `agentFallback` is the localised "An agent". */
-export function attentionCopyOf(
-  attention: ANetInboxAttention,
-  agentFallback: string,
-): ANetAttentionCopy {
-  const agent = attention.agent?.trim() || agentFallback;
-  const remote = attention.inbox !== "";
-  const kind = attention.kind === "decision" ? "decision" : "failed";
+/**
+ * The subject of a notification (ia-spec 2.12.1): titled with the agent (and the computer of an
+ * upstream Inbox), with the body "{kind} · {summary}" or "Failed · {reason}". The copy itself is
+ * written by ui:native-surfaces (notificationCopyOf).
+ */
+export function attentionSubjectOf(attention: ANetInboxAttention): NotificationSubject {
   const summary = clipCharacters(attention.summary, MAX_SUMMARY_CHARACTERS);
+  const remote = attention.inbox !== "";
   return {
-    titleId: `anetLink.notification.${kind}.title${remote ? "Remote" : ""}`,
-    titleValues: remote ? { agent, computer: attention.inboxName || attention.inbox } : { agent },
-    body: summary === "" ? null : summary,
-    bodyId: `anetLink.notification.${kind}.body`,
+    kind: attention.kind === "decision" ? "request" : "failed",
+    source: "inbox",
+    taskTitle: null,
+    agent: attention.agent?.trim() || null,
+    computer: remote ? attention.inboxName || attention.inbox : null,
+    detail: summary === "" ? null : summary,
   };
 }
 

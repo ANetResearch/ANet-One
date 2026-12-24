@@ -63,7 +63,7 @@ import { ANET_ONE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
 import appLogoUrl from "@/assets/brand/anet-smiley-dark.svg";
 import { resolveTheme } from "@/useTheme.js";
 import { WorkspaceShellLayout } from "@/app-shell/WorkspaceShellLayout.js";
-import { requestANetTasksOpen } from "@/anet-link/index.js";
+import { requestANetPageOpen, requestANetTasksOpen } from "@/anet-link/index.js";
 import { useAppChromeState } from "@/app-shell/useAppChromeState.js";
 import { useWorkspaceSessionReload } from "@/app-shell/useWorkspaceSessionReload.js";
 import { useWorkspaceShellLifecycle } from "@/app-shell/useWorkspaceShellLifecycle.js";
@@ -149,6 +149,8 @@ export function App({
   const toggleSidePaneShortcutLabel = useShortcutCommandLabel("toggleSidePane");
   const toggleSidePaneFullViewShortcutLabel = useShortcutCommandLabel("toggleSidePaneFullView");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
+  const openNeedsYouShortcutLabel = useShortcutCommandLabel("openNeedsYou");
+  const openANetShortcutLabel = useShortcutCommandLabel("openANet");
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const supportsEmbeddedBrowser = explicitSupportsEmbeddedBrowser ?? Boolean(isDesktop);
   const { intl, locale, setLocale } = useANetOneIntl();
@@ -1041,8 +1043,12 @@ export function App({
     navigateForward: canTaskNavForward
       ? () => runVisibleWorkspaceCommand(handleTaskNavForward)
       : null,
-    // 任务目的地：由 Shell 的监听切换主视图；本机没有 ANet Inbox 服务时 Shell 不响应。
-    openTasks: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+    // 「需要你」视图（ia-spec 2.13）：不带目标的 requestANetTasksOpen 由 Shell 切到 needs-you。
+    openNeedsYou: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+    // ANet 页（ia-spec 2.13，⇧⌘A）。
+    openANet: () => runVisibleWorkspaceCommand(() => requestANetPageOpen()),
+    // 只有菜单入口（前往 › 自动化，ia-spec 2.14）。
+    openAutomations: () => runVisibleWorkspaceCommand(() => handleOpenAutomations()),
   });
 
   const quickPickCommands = useMemo(
@@ -1059,6 +1065,8 @@ export function App({
           openWorkspace: openWorkspaceShortcutLabel,
           toggleSidebar: toggleSidebarShortcutLabel,
           toggleTerminal: toggleTerminalShortcutLabel,
+          openNeedsYou: openNeedsYouShortcutLabel,
+          openANet: openANetShortcutLabel,
         },
         handlers: {
           createTask: () => runVisibleWorkspaceCommand(() => handleCreateTaskIfWritable()),
@@ -1075,6 +1083,8 @@ export function App({
           switchTheme: handleSwitchTheme,
           openIssueReport: handleOpenIssueReport,
           openProductDocs: handleOpenProductDocs,
+          openNeedsYou: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+          openANet: () => runVisibleWorkspaceCommand(() => requestANetPageOpen()),
           toggleSidebar: () => runVisibleWorkspaceCommand(handleToggleSidebar),
           toggleTerminal: () => runVisibleWorkspaceCommand(handleToggleTerminalIfWritable),
           togglePreview: () => runVisibleWorkspaceCommand(handleToggleBrowser),
@@ -1107,6 +1117,8 @@ export function App({
       handleToggleTerminalIfWritable,
       isSidebarVisible,
       newTaskShortcutLabel,
+      openNeedsYouShortcutLabel,
+      openANetShortcutLabel,
       handleCreateTaskIfWritable,
       onOpenWorkspace,
       runVisibleWorkspaceCommand,

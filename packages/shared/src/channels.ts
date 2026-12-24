@@ -411,6 +411,10 @@ export const PlatformChannels = {
   PaymentCallback: "anet-one:payment-callback",
   /** Main → Renderer：外部分享页请求导入 share code。 */
   ShareImport: "anet-one:share-import",
+  /** Main → Renderer：导航深链（anet-one://needs-you、task、request、anet、settings、new；ia-spec 2.12.2），只打开界面。 */
+  NavigationLink: "anet-one:navigation-link",
+  /** Main → Renderer：应用菜单、托盘或 Dock 里由 renderer 执行的命令（DesktopMenuCommand；ia-spec 2.14）。 */
+  MenuCommand: "anet-one:menu-command",
   /** Renderer → Main：renderer 已就绪，可接收缓存的 deep link */
   RendererReady: "anet-one:renderer-ready",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
@@ -1127,6 +1131,14 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.ShareImport]: {
     request: { shareCode: string };
+    response: void;
+  };
+  [PlatformChannels.NavigationLink]: {
+    request: string;
+    response: void;
+  };
+  [PlatformChannels.MenuCommand]: {
+    request: string;
     response: void;
   };
   [PlatformChannels.RendererReady]: {
