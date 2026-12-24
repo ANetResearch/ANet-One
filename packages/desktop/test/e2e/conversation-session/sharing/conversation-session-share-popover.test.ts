@@ -5,6 +5,7 @@ import {
   sendV4Prompt,
   waitForV4AssistantMessageContaining,
   waitForV4ConversationState,
+  openV4ConversationShare,
 } from "#e2e/helpers/v4-conversation";
 
 // SHARE34：真实 Desktop 入口与 Composer/选择器联动；不通过测试替身发布公开链接。
@@ -30,9 +31,8 @@ describe("E2E_SHARE_POPOVER: 分享浮窗范围确认", () => {
       await waitForV4AssistantMessageContaining(`share-popover-${suffix}`);
       await waitForV4ConversationState((state) => state.state === "idle", "等待已完成轮次");
     }
-    const trigger = await $("[data-testid=conversation-share-trigger]");
-    await trigger.waitForClickable();
-    await trigger.click();
+    // ia-o2: Share is an item of the task menu (ia-spec 2.5.2).
+    await openV4ConversationShare();
     const popover = await $("[data-testid=conversation-share-popover]");
     await popover.waitForDisplayed();
     await $("[data-testid=conversation-share-adjust]").click();
@@ -108,7 +108,7 @@ describe("E2E_SHARE_POPOVER: 分享浮窗范围确认", () => {
     expect(await $("[data-testid=conversation-share-range-summary]").getText()).toContain("1");
     await browser.keys("Escape");
     await popover.waitForDisplayed({ reverse: true });
-    await trigger.click();
+    await openV4ConversationShare();
     await popover.waitForDisplayed();
     await browser.waitUntil(
       async () =>

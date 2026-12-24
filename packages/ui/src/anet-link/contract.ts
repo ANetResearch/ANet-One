@@ -69,6 +69,11 @@ export interface ANetTasksPageProps {
   readonly remoteControl?: boolean;
   /** 打开本机 ANet One 会话的对话（任务详情中「打开对话」）；不提供时不显示该操作。 */
   readonly onOpenSession?: (session: ANetInboxSessionRef) => void;
+  /**
+   * "two-pane" (default): the list and the detail. "detail": one task only, chosen from the sidebar
+   * of the window (ia-spec 2.6.2); the list pane is not rendered.
+   */
+  readonly layout?: "detail" | "two-pane";
 }
 
 /** ANet 页的一个分区。 */

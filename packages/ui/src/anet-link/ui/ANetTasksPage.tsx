@@ -79,7 +79,7 @@ type ANetTaskDetail =
  * The Tasks destination of the workspace navigation (specs/anet-inbox-link.md, "Tasks
  * destination"): on the left the sessions and tasks of every agent on this computer and on the
  * owner's other computers, grouped as Waiting for you, Working and Recent, with the requests that
- * belong to neither; on the right the selected session as one conversation (open requests on top,
+ * belong to neither; on the right the selected session as one conversation (open requests at the end,
  * the compact transcript with a header per turn, the message box at the bottom), or the selected
  * task or request. Narrow widths and the phone show the list and the detail as two levels with a
  * back action. The conversation log store is read first, so the list and the conversations appear
@@ -90,7 +90,9 @@ export function ANetTasksPage({
   active,
   remoteControl = false,
   onOpenSession,
+  layout = "two-pane",
 }: ANetTasksPageProps) {
+  const detailOnly = layout === "detail";
   const { intl } = useANetOneIntl();
   const documentVisible = useDocumentVisible();
   const visible = active && documentVisible;
@@ -411,175 +413,180 @@ export function ANetTasksPage({
       data-testid="anet-tasks-page"
       data-connection={state.connection}
       data-detail={detail?.kind ?? "none"}
+      data-layout={layout}
     >
       <div className="flex min-h-0 flex-1 flex-col @3xl/anet-tasks:flex-row">
-        <div
-          className={cn(
-            "flex min-h-0 w-full flex-1 flex-col gap-2 p-3 @3xl/anet-tasks:w-80 @3xl/anet-tasks:flex-none @3xl/anet-tasks:border-r @3xl/anet-tasks:border-border @5xl/anet-tasks:w-96",
-            detail && "@max-3xl/anet-tasks:hidden",
-          )}
-          data-testid="anet-tasks-list-pane"
-        >
-          <div className="flex min-w-0 items-center gap-2 px-2 pt-1">
-            <h2 className="min-w-0 flex-1 text-ui-lg font-semibold text-foreground">
-              <TitleWithHint hint={intl.formatMessage({ id: "anetLink.tasksPage.description" })}>
-                {intl.formatMessage({ id: "anetLink.tasks.title" })}
-              </TitleWithHint>
-            </h2>
-            {waiting > 0 ? (
-              <Badge
-                variant="secondary"
-                className="tabular-nums"
-                aria-label={intl.formatMessage(
-                  { id: "anetLink.tasksPage.waitingBadge" },
-                  { count: waiting },
-                )}
-                data-testid="anet-tasks-waiting"
-              >
-                {waiting}
-              </Badge>
-            ) : null}
-          </div>
-          {hasComputers ? (
-            <div className="flex min-w-0 items-center gap-2 px-2">
-              <ComputerFilter value={filter} onChange={setFilter} computers={computers} />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setNewTask((current) => ({ open: true, generation: current.generation + 1 }))
-                }
-                data-testid="anet-tasks-new-remote"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                {intl.formatMessage({ id: "anetLink.remoteTasks.newTask" })}
-              </Button>
-            </div>
-          ) : null}
-          {state.offline ? (
-            <div
-              className="flex min-w-0 flex-wrap items-center gap-2 px-2 text-ui-sm text-foreground-subtle"
-              data-testid="anet-tasks-offline"
-            >
-              <span className="min-w-0 flex-1">
-                {intl.formatMessage({ id: "anetLink.tasksPage.offline" })}
-              </span>
-              <Button type="button" variant="ghost" size="sm" onClick={inbox.recheck}>
-                {intl.formatMessage({ id: "anetLink.offline.recheck" })}
-              </Button>
-            </div>
-          ) : null}
+        {detailOnly ? null : (
           <div
-            ref={listRef}
-            className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1"
-            onKeyDown={onListKeyDown}
-            role="navigation"
-            aria-label={intl.formatMessage({ id: "anetLink.tasksPage.listLabel" })}
-            data-testid="anet-tasks-list"
-          >
-            {loading || state.connection === "checking" ? (
-              <div className="flex items-center gap-2 px-2 text-ui-sm text-foreground-subtle">
-                <Spinner className="size-3.5" />
-                {intl.formatMessage({ id: "anetLink.tasks.loading" })}
-              </div>
-            ) : ordered.length === 0 ? (
-              <p
-                className="px-2 text-ui-base text-foreground-subtle"
-                data-testid="anet-tasks-empty"
-              >
-                {intl.formatMessage({
-                  id: supported === false ? "anetLink.tasks.unsupported" : "anetLink.tasks.empty",
-                })}
-              </p>
-            ) : (
-              groups.map((group) => (
-                <section
-                  key={group.id}
-                  data-testid="anet-tasks-group"
-                  data-group={group.id}
-                  aria-label={groupLabel(group.id)}
-                >
-                  <GroupHeading count={group.rows.length}>{groupLabel(group.id)}</GroupHeading>
-                  <ul className="flex flex-col">
-                    {group.rows.map((row) => {
-                      const selected = detail?.key === row.key;
-                      if (row.kind === "session") {
-                        const reach = sources.get(row.computer?.aid ?? "")?.reach ?? null;
-                        return (
-                          <ANetSessionRow
-                            key={row.key}
-                            rowKey={row.key}
-                            selected={selected}
-                            session={row.session}
-                            computer={row.computer}
-                            localName={localName}
-                            status={sessionStatusOf(row.session, reach)}
-                            reach={reach}
-                            nowSeconds={nowSeconds}
-                            onOpen={() => select(row)}
-                          />
-                        );
-                      }
-                      if (row.kind === "task") {
-                        return (
-                          <TaskRow
-                            key={row.key}
-                            rowKey={row.key}
-                            task={row.task}
-                            computer={row.computer}
-                            selected={selected}
-                            nowSeconds={nowSeconds}
-                            onOpen={() => select(row)}
-                          />
-                        );
-                      }
-                      return (
-                        <AskRow
-                          key={row.key}
-                          rowKey={row.key}
-                          ask={row.ask}
-                          selected={selected}
-                          nowSeconds={nowSeconds}
-                          canAllowHighRisk={canAllowHighRisk}
-                          onOpen={() => select(row)}
-                        />
-                      );
-                    })}
-                  </ul>
-                </section>
-              ))
+            className={cn(
+              "flex min-h-0 w-full flex-1 flex-col gap-2 p-3 @3xl/anet-tasks:w-80 @3xl/anet-tasks:flex-none @3xl/anet-tasks:border-r @3xl/anet-tasks:border-border @5xl/anet-tasks:w-96",
+              detail && "@max-3xl/anet-tasks:hidden",
             )}
-            {remote.state.supported === false ? (
-              <p
-                className="px-2 pt-3 text-ui-sm text-foreground-subtle"
-                data-testid="anet-tasks-remote-unsupported"
-              >
-                {intl.formatMessage({ id: "anetLink.remoteTasks.unsupported" })}
-              </p>
+            data-testid="anet-tasks-list-pane"
+          >
+            <div className="flex min-w-0 items-center gap-2 px-2 pt-1">
+              <h2 className="min-w-0 flex-1 text-ui-lg font-semibold text-foreground">
+                <TitleWithHint hint={intl.formatMessage({ id: "anetLink.tasksPage.description" })}>
+                  {intl.formatMessage({ id: "anetLink.tasks.title" })}
+                </TitleWithHint>
+              </h2>
+              {waiting > 0 ? (
+                <Badge
+                  variant="secondary"
+                  className="tabular-nums"
+                  aria-label={intl.formatMessage(
+                    { id: "anetLink.tasksPage.waitingBadge" },
+                    { count: waiting },
+                  )}
+                  data-testid="anet-tasks-waiting"
+                >
+                  {waiting}
+                </Badge>
+              ) : null}
+            </div>
+            {hasComputers ? (
+              <div className="flex min-w-0 items-center gap-2 px-2">
+                <ComputerFilter value={filter} onChange={setFilter} computers={computers} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setNewTask((current) => ({ open: true, generation: current.generation + 1 }))
+                  }
+                  data-testid="anet-tasks-new-remote"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  {intl.formatMessage({ id: "anetLink.remoteTasks.newTask" })}
+                </Button>
+              </div>
             ) : null}
+            {state.offline ? (
+              <div
+                className="flex min-w-0 flex-wrap items-center gap-2 px-2 text-ui-sm text-foreground-subtle"
+                data-testid="anet-tasks-offline"
+              >
+                <span className="min-w-0 flex-1">
+                  {intl.formatMessage({ id: "anetLink.tasksPage.offline" })}
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={inbox.recheck}>
+                  {intl.formatMessage({ id: "anetLink.offline.recheck" })}
+                </Button>
+              </div>
+            ) : null}
+            <div
+              ref={listRef}
+              className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1"
+              onKeyDown={onListKeyDown}
+              role="navigation"
+              aria-label={intl.formatMessage({ id: "anetLink.tasksPage.listLabel" })}
+              data-testid="anet-tasks-list"
+            >
+              {loading || state.connection === "checking" ? (
+                <div className="flex items-center gap-2 px-2 text-ui-sm text-foreground-subtle">
+                  <Spinner className="size-3.5" />
+                  {intl.formatMessage({ id: "anetLink.tasks.loading" })}
+                </div>
+              ) : ordered.length === 0 ? (
+                <p
+                  className="px-2 text-ui-base text-foreground-subtle"
+                  data-testid="anet-tasks-empty"
+                >
+                  {intl.formatMessage({
+                    id: supported === false ? "anetLink.tasks.unsupported" : "anetLink.tasks.empty",
+                  })}
+                </p>
+              ) : (
+                groups.map((group) => (
+                  <section
+                    key={group.id}
+                    data-testid="anet-tasks-group"
+                    data-group={group.id}
+                    aria-label={groupLabel(group.id)}
+                  >
+                    <GroupHeading count={group.rows.length}>{groupLabel(group.id)}</GroupHeading>
+                    <ul className="flex flex-col">
+                      {group.rows.map((row) => {
+                        const selected = detail?.key === row.key;
+                        if (row.kind === "session") {
+                          const reach = sources.get(row.computer?.aid ?? "")?.reach ?? null;
+                          return (
+                            <ANetSessionRow
+                              key={row.key}
+                              rowKey={row.key}
+                              selected={selected}
+                              session={row.session}
+                              computer={row.computer}
+                              localName={localName}
+                              status={sessionStatusOf(row.session, reach)}
+                              reach={reach}
+                              nowSeconds={nowSeconds}
+                              onOpen={() => select(row)}
+                            />
+                          );
+                        }
+                        if (row.kind === "task") {
+                          return (
+                            <TaskRow
+                              key={row.key}
+                              rowKey={row.key}
+                              task={row.task}
+                              computer={row.computer}
+                              selected={selected}
+                              nowSeconds={nowSeconds}
+                              onOpen={() => select(row)}
+                            />
+                          );
+                        }
+                        return (
+                          <AskRow
+                            key={row.key}
+                            rowKey={row.key}
+                            ask={row.ask}
+                            selected={selected}
+                            nowSeconds={nowSeconds}
+                            canAllowHighRisk={canAllowHighRisk}
+                            onOpen={() => select(row)}
+                          />
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))
+              )}
+              {remote.state.supported === false ? (
+                <p
+                  className="px-2 pt-3 text-ui-sm text-foreground-subtle"
+                  data-testid="anet-tasks-remote-unsupported"
+                >
+                  {intl.formatMessage({ id: "anetLink.remoteTasks.unsupported" })}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
+        )}
         <div
           className={cn(
             "flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-4",
-            !detail && "@max-3xl/anet-tasks:hidden",
+            !detail && !detailOnly && "@max-3xl/anet-tasks:hidden",
           )}
           data-testid="anet-tasks-detail-pane"
         >
-          {detail ? (
+          {detail && (!detailOnly || detailBack) ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="@3xl/anet-tasks:hidden"
-                onClick={backToList}
-                data-testid="anet-tasks-back"
-              >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                {intl.formatMessage({ id: "anetLink.tasksPage.back" })}
-              </Button>
+              {detailOnly ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="@3xl/anet-tasks:hidden"
+                  onClick={backToList}
+                  data-testid="anet-tasks-back"
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  {intl.formatMessage({ id: "anetLink.tasksPage.back" })}
+                </Button>
+              )}
               {detailBack ? (
                 <Button
                   type="button"

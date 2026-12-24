@@ -28,7 +28,10 @@ import {
 } from "@/lib/workspaceFileDrag.js";
 import { appendWorkspaceFileMentionToComposer } from "@/lib/workspaceFileComposer.js";
 import { usePromptEditorDragState } from "@/prompt-editor/usePromptEditorDragState.js";
-import { ChatPromptActionMenu } from "@/prompt-editor/ChatPromptActionMenu.js";
+import {
+  ChatPromptActionMenu,
+  type ChatPromptModelMenuOption,
+} from "@/prompt-editor/ChatPromptActionMenu.js";
 import { useComposerToolbarFit } from "@/prompt-editor/useComposerToolbarFit.js";
 
 function runAfterFrame(callback: () => void) {
@@ -91,6 +94,7 @@ export function ChatPromptEditor({
   onDragLeave,
   onDrop,
   excludedSlashCommandNames,
+  modelMenuOptions,
   appSlashCommands,
   extraPlugins,
   enableMentionPanel,
@@ -159,6 +163,8 @@ export function ChatPromptEditor({
   onDragLeave?: DragEventHandler<HTMLDivElement>;
   onDrop?: DragEventHandler<HTMLDivElement>;
   excludedSlashCommandNames?: readonly string[];
+  /** ia-o2: models offered in the [+] menu when the model chip is absent (no Agent details). */
+  modelMenuOptions?: readonly ChatPromptModelMenuOption[] | null;
   /** App 层本地斜杠命令（透传 LexicalChatInput）。 */
   appSlashCommands?: readonly AppSlashCommand[];
   /** mention 面板开关（透传 LexicalChatInput）。 */
@@ -389,6 +395,7 @@ export function ChatPromptEditor({
       <ChatPromptActionMenu
         actionMenuTitle={actionMenuTitle}
         excludedSlashCommandNames={excludedSlashCommandNames}
+        modelOptions={modelMenuOptions ?? undefined}
         attachmentAction={attachmentAction}
         disabled={disabled}
         disabledReason={disabledReason}

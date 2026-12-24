@@ -360,7 +360,9 @@ describe("归档管理", () => {
     await expect(days).toHaveText("7 天后归档");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-checked", "true");
-    expect(JSON.parse(await readFile(join(home, ".anet-one/v2/setting.json"), "utf8"))).toMatchObject({
+    expect(
+      JSON.parse(await readFile(join(home, ".anet-one/v2/setting.json"), "utf8")),
+    ).toMatchObject({
       taskAutoArchiveEnabled: true,
       taskAutoArchiveOlderThanDays: 7,
     });
@@ -716,7 +718,7 @@ describe("归档管理", () => {
       const restored = page.getByTestId("task-item-arm-removed");
       await restored.waitFor();
       await restored.click({ button: "right" });
-      await page.getByRole("menuitem", { name: /^(归档任务|Archive task)$/ }).click();
+      await page.getByRole("menuitem", { name: /^(归档|Archive)$/ }).click();
       await restored.waitFor({ state: "detached" });
       await automations.assertPaused();
       await page.getByTestId("task-settings-button").tap();

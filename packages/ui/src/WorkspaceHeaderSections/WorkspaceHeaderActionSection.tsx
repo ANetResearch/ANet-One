@@ -3,21 +3,18 @@ import { WorkspaceSidePaneToggleButton } from "@/WorkspaceSidePaneToggleButton.j
 import { WorkspaceTerminalToggleButton } from "@/WorkspaceTerminalToggleButton.js";
 import { cn } from "@/components/lib/utils.js";
 import type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
-import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
-import { ConversationShareMenu } from "@/ConversationShareMenu.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import { usePlatform } from "@/hooks/usePlatform.js";
 
 export type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
 
 export function WorkspaceHeaderActionSection({
   variant = "task",
-  activeTaskId,
+  activeTaskId: _activeTaskId,
   readOnlyReason,
   workspaceAbsPath,
   workspaceIdentity,
   remoteTarget,
-  isWebRemoteControl = false,
+  isWebRemoteControl: _isWebRemoteControl = false,
   isDesktop,
   isTerminalOpen,
   isSidePaneOpen,
@@ -26,11 +23,10 @@ export function WorkspaceHeaderActionSection({
   toggleSidePaneShortcutLabel,
   onSelectedEditorChange,
   simplifyForNarrowRemote = false,
-  hideHelpMenu = false,
+  hideHelpMenu: _hideHelpMenu = false,
   showWindowControls = false,
   useWindowsCaptionSpacing = false,
 }: WorkspaceHeaderActionSectionProps) {
-  const platform = usePlatform();
   return (
     <div
       className={cn(
@@ -49,20 +45,10 @@ export function WorkspaceHeaderActionSection({
           onSelectedEditorChange={onSelectedEditorChange}
         />
       ) : null}
-      {/* 分享入口只在本分发配置了分享服务时出现；未配置时不提供入口，也不发出请求。 */}
-      {activeTaskId &&
-      platform.conversationShareAvailable === true &&
-      isDesktop !== false &&
-      !isWebRemoteControl &&
-      remoteTarget?.kind !== "server" ? (
-        <ConversationShareMenu
-          taskId={activeTaskId}
-          useWindowsCaptionSpacing={useWindowsCaptionSpacing}
-        />
-      ) : null}
+      {/* ia-o2: Share moved into the task menu and Help into the sidebar footer and the native Help
+          menu (ia-spec 2.5.1); the header keeps the editor, terminal and side-pane buttons. */}
       {!simplifyForNarrowRemote ? (
         <>
-          {!hideHelpMenu ? <WorkspaceHelpMenuButton isDesktop={Boolean(isDesktop)} /> : null}
           {/* Bugfix: 远程控制移动端头部空间过窄，终端入口在这里会和核心操作争抢宽度。 */}
           <WorkspaceTerminalToggleButton
             isTerminalOpen={isTerminalOpen}

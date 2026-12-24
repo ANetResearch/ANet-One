@@ -1255,9 +1255,8 @@ export async function clickV4DeleteSession() {
   const row = $(`[data-testid="${TID_TASK_ITEM}-${sessionId}"]`);
   await row.waitForDisplayed({ timeout: 15000 });
   await row.click({ button: "right" });
-  const archive = $(
-    '//*[@role="menuitem" and (normalize-space(.)="归档任务" or normalize-space(.)="Archive task")]',
-  );
+  // ia-o2: the task menu's items carry stable test ids; the labels follow ia-spec 6.4.
+  const archive = $('[role="menuitem"][data-testid="task-menu-archive"]');
   await archive.waitForDisplayed({ timeout: 15000 });
   await archive.click();
   await row.waitForExist({ reverse: true, timeout: 15000 });
@@ -1652,9 +1651,7 @@ export async function renameV4Session(title: string) {
   const row = $(`[data-testid="${TID_TASK_ITEM}-${sessionId}"]`);
   await row.waitForDisplayed({ timeout: 15000 });
   await row.click({ button: "right" });
-  const rename = $(
-    '//*[@role="menuitem" and (normalize-space(.)="重命名任务" or normalize-space(.)="Rename task")]',
-  );
+  const rename = $('[role="menuitem"][data-testid="task-menu-rename"]');
   await rename.waitForDisplayed({ timeout: 15000 });
   await rename.click();
   const input = $('[role="dialog"] input');
@@ -2737,4 +2734,27 @@ export async function waitForV4RowAttachments(
     { timeout, timeoutMsg: "user 行没有渲染出附件簇（TID_V4_ROW_ATTACHMENTS）" },
   );
   return text;
+}
+
+/**
+ * Opens the share popover of the open task. Share is an item of the header's task menu
+ * (ia-spec 2.5.2); the popover anchors to the task menu trigger.
+ */
+export async function openV4ConversationShare(): Promise<void> {
+  const trigger = $('[data-testid="workspace-more-button"]');
+  await trigger.waitForClickable({ timeout: 15_000 });
+  await trigger.click();
+  const share = $('[role="menuitem"][data-testid="task-menu-share"]');
+  await share.waitForDisplayed({ timeout: 15_000, timeoutMsg: "任务菜单没有分享项" });
+  await share.click();
+}
+
+/** Closes the share popover with Escape, as the owner does (the task menu only opens it). */
+export async function closeV4ConversationShare(): Promise<void> {
+  await browser.keys("Escape");
+  await $('[data-testid="conversation-share-popover"]').waitForDisplayed({
+    reverse: true,
+    timeout: 15_000,
+    timeoutMsg: "分享浮窗没有关闭",
+  });
 }

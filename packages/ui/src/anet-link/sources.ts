@@ -58,3 +58,8 @@ export {
   type ANetAskRow,
   type ANetTaskListRow,
 } from "@/anet-link/domain/taskList.js";
+export {
+  remoteNewTaskOutcomeOf,
+  sendANetRemoteNewTask,
+  type ANetRemoteNewTaskOutcome,
+} from "@/anet-link/app/remoteNewTask.js";

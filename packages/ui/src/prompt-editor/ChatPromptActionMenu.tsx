@@ -9,7 +9,7 @@ import { getSessionMentionWorkspaceScope } from "@/mentions/mentionPanelRouting.
 import { useChatViewActiveTaskProvider } from "@/v4/activeTaskProvider.js";
 import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { EditorState } from "lexical";
-import { GoalIcon, Info, PaperclipIcon, PlusIcon, Workflow } from "lucide-react";
+import { Check, GoalIcon, Info, PaperclipIcon, PlusIcon, Workflow } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
@@ -32,6 +32,15 @@ const QUICK_COMMANDS = {
 } as const;
 type QuickCommand = keyof typeof QUICK_COMMANDS;
 
+/** ia-o2: a model of the [+] menu, offered when the model chip is absent (ia-spec 2.7). */
+export interface ChatPromptModelMenuOption {
+  readonly key: string;
+  readonly label: string;
+  readonly description: string;
+  readonly selected: boolean;
+  readonly onSelect: () => void;
+}
+
 export function ChatPromptActionMenu({
   actionMenuTitle,
   attachmentAction,
@@ -44,6 +53,7 @@ export function ChatPromptActionMenu({
   container,
   showPlugins,
   excludedSlashCommandNames,
+  modelOptions = [],
 }: {
   actionMenuTitle: string;
   attachmentAction?: {
@@ -61,6 +71,7 @@ export function ChatPromptActionMenu({
   container: HTMLElement | null;
   showPlugins: boolean;
   excludedSlashCommandNames?: readonly string[];
+  modelOptions?: readonly ChatPromptModelMenuOption[];
 }) {
   const { intl } = useANetOneIntl();
   const [open, setOpen] = useState(false);
@@ -121,6 +132,7 @@ export function ChatPromptActionMenu({
   const options = [
     ...(attachmentAction ? [{ disabled: false }] : []),
     ...quickCommands.map(() => ({ disabled: false })),
+    ...modelOptions.map(() => ({ disabled: false })),
     ...mentionItems,
   ];
   const sections: MentionPanelSection[] = [
@@ -167,6 +179,28 @@ export function ChatPromptActionMenu({
       ],
     },
     {
+      id: "models",
+      title: intl.formatMessage({ id: "chat.toolbar.combined.models" }),
+      emptyText: "",
+      options: modelOptions.map((model) => ({
+        id: model.key,
+        label: model.label,
+        description: model.description,
+        content: (
+          <>
+            <Check
+              className={model.selected ? "size-4 shrink-0" : "invisible size-4 shrink-0"}
+              aria-hidden
+            />
+            <span className="truncate text-ui-base font-medium">{model.label}</span>
+            <span className="ml-auto truncate text-ui-sm text-foreground-subtle">
+              {model.description}
+            </span>
+          </>
+        ),
+      })),
+    },
+    {
       id: "plugins",
       title: plugins.title,
       emptyText: plugins.emptyText,
@@ -191,13 +225,20 @@ export function ChatPromptActionMenu({
         content: <ContextMentionOptionContent item={item} workspacePath={workspacePath} />,
       })),
     })),
-  ].filter((section) => section.id !== "add" || section.options.length > 0);
+  ].filter(
+    (section) => (section.id !== "add" && section.id !== "models") || section.options.length > 0,
+  );
 
   const selectOption = (index: number) => {
     if (disabled || !options[index] || options[index].disabled) return;
     setOpen(false);
     if (attachmentAction && index === 0) {
       attachmentAction.onSelect();
+      return;
+    }
+    const modelIndex = index - attachmentCount - quickCommands.length;
+    if (modelIndex >= 0 && modelIndex < modelOptions.length) {
+      modelOptions[modelIndex]?.onSelect();
       return;
     }
     const command = quickCommands[index - attachmentCount];
@@ -209,7 +250,7 @@ export function ChatPromptActionMenu({
           label: `/${command}`,
           description: "",
         })
-      : mentionItems[index - attachmentCount - quickCommands.length];
+      : mentionItems[index - attachmentCount - quickCommands.length - modelOptions.length];
     if (!item) return;
     restoreEditorFocusRef.current = true;
     inputApiRef.current?.insertMention(item, selectionStateRef.current);

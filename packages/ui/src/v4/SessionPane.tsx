@@ -165,6 +165,8 @@ import { projectPendingGuideQueue } from "@/v4/pendingGuideProjection.js";
 import { PendingCommandRecoveryBanner } from "@/v4/PendingCommandRecoveryBanner.js";
 import { AgentRuntimeExitBanner, useAgentRuntimeExitNotice } from "@/v4/AgentRuntimeExitBanner.js";
 import { ComposerStatusRow, ConversationStatusPanel } from "@/v4/ConversationStatusPanel.js";
+import { usePublishTaskLiveFacts, useTaskStopRequests } from "@/task-screen/index.js";
+import { V4RequestFocusAnchor } from "@/v4/V4RequestFocusAnchor.js";
 import { SessionSubscriptionErrorPanel } from "@/v4/SessionSubscriptionErrorPanel.js";
 import { ConversationTimeline } from "@/v4/ConversationTimeline.js";
 import type { ConversationLatestTurnSummary } from "@/v4/conversationTimelineLiveTail.js";
@@ -4643,6 +4645,27 @@ export function SessionPane({
   // CLI V4 projection 是 running/count/manifest 的唯一权威；renderer 不再在 spawn
   // 事件后另发查询拼接第二份状态，避免并发 child 的 in-flight refresh 丢更新。
   const subagents = snapshot?.subagents ?? EMPTY_SUBAGENT_PROJECTION;
+  // ── ia-o2: the header of this window reads the task's live state, and its task menu's Stop
+  // reaches this pane (ia-spec 2.5) ──
+  usePublishTaskLiveFacts(
+    isDraft || selectionSideChat ? null : (snapshot?.sessionId ?? null),
+    snapshot
+      ? {
+          phase: snapshot.control.phase,
+          pendingInteractions: snapshot.pendingInteractions.length,
+          queuedOrSubtaskWorking:
+            (snapshot.queue.autoDrain && snapshot.queue.items.length > 0) ||
+            subagents.running.length > 0,
+          pauseReason: snapshot.queue.autoDrain ? null : (snapshot.queue.pauseReason ?? null),
+          changedFiles: snapshot.latestFileChanges?.fileChanges?.files ?? 0,
+        }
+      : null,
+  );
+  useTaskStopRequests(
+    isDraft || selectionSideChat ? null : (snapshot?.sessionId ?? null),
+    handleStopFromButton,
+  );
+  // ── end ia-o2 ──
   useEffect(() => {
     const next = new Map(
       [...pendingSubagentStopsRef.current].filter(([, pending]) => {
@@ -5431,20 +5454,26 @@ export function SessionPane({
       {/* Bugfix: v4 权限/问答等待态只是 runtime 的阻塞交互，必须和 composer
           共享 timeline bottom dock；渲染在 SessionPane 外层会脱离主列宽度并挤占下半屏。 */}
       {effectiveSessionId && snapshot?.sessionId === effectiveSessionId ? (
-        <V4InteractionDialogs
+        // ia-o2: a request opened from Needs you scrolls into view (ia-spec 4.1 T3).
+        <V4RequestFocusAnchor
           key="conversation-interactions"
-          resolveRecentScope={resolveRecentScope}
           sessionId={effectiveSessionId}
-          workspacePath={workspacePath}
-          workspaceIdentity={workspaceIdentity}
-          remoteSessionId={remoteSessionId ?? undefined}
-          isWebRemoteControl={compactForRemoteControl}
-          provider={provider}
-          snapshot={snapshot}
-          onPlanInteractionAccepted={
-            compactForRemoteControl ? handleMobilePlanInteractionAccepted : undefined
-          }
-        />
+          openRequestIds={snapshot.pendingInteractions.map((entry) => entry.interactionId)}
+        >
+          <V4InteractionDialogs
+            resolveRecentScope={resolveRecentScope}
+            sessionId={effectiveSessionId}
+            workspacePath={workspacePath}
+            workspaceIdentity={workspaceIdentity}
+            remoteSessionId={remoteSessionId ?? undefined}
+            isWebRemoteControl={compactForRemoteControl}
+            provider={provider}
+            snapshot={snapshot}
+            onPlanInteractionAccepted={
+              compactForRemoteControl ? handleMobilePlanInteractionAccepted : undefined
+            }
+          />
+        </V4RequestFocusAnchor>
       ) : null}
       {/* 阻塞交互只隐藏编辑器；队列是已接纳输入，必须仍可管理。
           独立展示时抵消队列衔接输入框的负边距，不改变原命令或数据归属。 */}

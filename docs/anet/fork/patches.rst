@@ -508,3 +508,9 @@ Current patches
        the other computers grouped by state, project or task group, the
        destinations Automations and ANet, one back history per window, and the
        Dock count from Needs you (:doc:`../tasks`).
+   * - ``0118-task-screen-run-on.patch``
+     - The task screen and the task menu: the place line with the task
+       state, finished turns folded into one sentence, one menu for the
+       header and the rows, Stop and send with steering, the requests of a
+       task of another computer after its conversation, and Run on for the
+       owner's other computers in New task (:doc:`../tasks`).

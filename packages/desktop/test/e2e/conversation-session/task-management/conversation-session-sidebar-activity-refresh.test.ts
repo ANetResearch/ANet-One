@@ -48,9 +48,7 @@ describe("TSL40：完整桌面连续输出不重复读取侧栏目录", () => {
     await waitForV4Pane((pane) => !pane.canStop, "Stop 未完成", 30_000);
     await browser.waitUntil(async () => !(await $(selector).$("svg.animate-spin").isExisting()));
     await $(selector).click({ button: "right" });
-    const rename = $(
-      '//*[@role="menuitem" and (normalize-space(.)="重命名任务" or normalize-space(.)="Rename task")]',
-    );
+    const rename = $('[role="menuitem"][data-testid="task-menu-rename"]');
     await rename.waitForDisplayed();
     await rename.click();
     const input = $('[role="dialog"] input');

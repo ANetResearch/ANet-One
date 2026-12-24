@@ -43,6 +43,10 @@ import {
 } from "@/anet-link/ui/ANetTranscriptView.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 import { revealInvisibleText } from "@/components/ai-elements/message.js";
+import {
+  ANetMessagesNotAllowedLine,
+  ANetNotSharedLine,
+} from "@/anet-link/ui/ANetSessionPaneParts.js";
 
 /** Near the bottom of the scrolled turns, in pixels. */
 const EDGE_PX = 48;
@@ -335,39 +339,14 @@ export function ANetSessionPane({
           </div>
         ) : null}
       </header>
-      {openAsks.length > 0 ? (
-        <ul
-          className="flex max-h-[45%] min-h-0 shrink-0 flex-col gap-2 overflow-y-auto"
-          data-testid="anet-session-asks"
-        >
-          {openAsks.map((ask) => (
-            <li
-              key={`${ask.inbox}:${ask.id}`}
-              className="rounded-lg border border-border px-3 py-3"
-              data-testid="anet-session-ask"
-            >
-              <ANetAskItem
-                ask={ask}
-                view={describeAsk(ask, nowSeconds, {
-                  canAllowHighRisk,
-                  peer: computer?.peer === true,
-                })}
-                nowSeconds={nowSeconds}
-                busy={inbox.answering.has(ask.id)}
-                remoteControl={remoteControl}
-                showSource={false}
-                onSubmit={(target, input) =>
-                  void submit(target, input).then((answered) => answered && void sessions.refresh())
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <div className="flex min-h-0 flex-1 flex-col" data-testid="anet-session-conversation">
         {transcriptNotice ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <ANetTranscriptNoticeLine notice={transcriptNotice} computer={computerName} />
+            {transcriptNotice === "off" ? (
+              <ANetNotSharedLine />
+            ) : (
+              <ANetTranscriptNoticeLine notice={transcriptNotice} computer={computerName} />
+            )}
             <div
               ref={turnsScroller}
               className="min-h-0 flex-1 overflow-y-auto pr-1"
@@ -432,6 +411,36 @@ export function ANetSessionPane({
           />
         )}
       </div>
+      {/* ia-o2: the requests of the task come at the end of its conversation (ia-spec 2.6.2). */}
+      {openAsks.length > 0 ? (
+        <ul
+          className="flex max-h-[45%] min-h-0 shrink-0 flex-col gap-2 overflow-y-auto"
+          data-testid="anet-session-asks"
+        >
+          {openAsks.map((ask) => (
+            <li
+              key={`${ask.inbox}:${ask.id}`}
+              className="rounded-lg border border-border px-3 py-3"
+              data-testid="anet-session-ask"
+            >
+              <ANetAskItem
+                ask={ask}
+                view={describeAsk(ask, nowSeconds, {
+                  canAllowHighRisk,
+                  peer: computer?.peer === true,
+                })}
+                nowSeconds={nowSeconds}
+                busy={inbox.answering.has(ask.id)}
+                remoteControl={remoteControl}
+                showSource={false}
+                onSubmit={(target, input) =>
+                  void submit(target, input).then((answered) => answered && void sessions.refresh())
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {session && composer.kind !== "none" ? (
         <div className="flex shrink-0 flex-col gap-2 border-t border-border pt-3">
           <div className="flex items-end gap-2">
@@ -515,6 +524,7 @@ export function ANetSessionPane({
           ) : null}
         </div>
       ) : null}
+      {session && composer.kind === "none" ? <ANetMessagesNotAllowedLine /> : null}
     </section>
   );
 }

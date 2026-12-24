@@ -65,6 +65,11 @@ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
+// ia-o2: without Agent details the model is chosen in the [+] menu (ia-spec 2.7, 2.10.2).
+import {
+  composerModelMenuOptionsOf,
+  type ComposerModelMenuOption,
+} from "@/v4/composer/composerModelMenu.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -132,6 +137,13 @@ export interface V4ComposerToolbarProps {
   onSendCompressionCommand?: (command: string) => void;
   /** 模型按钮上的一次性引导气泡；设置页覆盖工作区时不显示。 */
   modelGuide?: ModelConfigSelectGuide | null;
+  /**
+   * ia-o2: "chip" shows the model chip (Agent details); "menu" leaves it out and publishes the
+   * models for the composer's [+] menu through `onModelMenuChange`. The context usage, the load
+   * error and the empty-configuration entry stay in both.
+   */
+  modelChoice?: "chip" | "menu";
+  onModelMenuChange?: (options: readonly ComposerModelMenuOption[] | null) => void;
 }
 
 /** 模型 / 思考深度 / context usage 簇（渲染在发送键左侧，与旧 UI 同位）。 */
@@ -159,7 +171,10 @@ function V4ComposerModelControlsImpl({
   onSendCompressionCommand,
   onRecoverCustomModelSelection,
   modelGuide = null,
+  modelChoice = "chip",
+  onModelMenuChange,
 }: V4ComposerToolbarProps) {
+  const modelChipShown = modelChoice === "chip";
   const { intl, locale } = useANetOneIntl();
   const displayProvider = provider ?? ANET_ONE_AGENT_PROVIDER;
   // 配置面读取：workspace 缺省目录（taskId=null），不读旧会话态。
@@ -527,11 +542,17 @@ function V4ComposerModelControlsImpl({
     isWebRemoteControl && isMobileViewport
       ? "w-40 min-w-0 max-w-(--radix-dropdown-menu-content-available-width)"
       : undefined;
+  // ia-o2: without the chip, the model and effort shortcuts do nothing (ia-spec 2.10.2).
   useToolbarShortcutBindings({
-    hasAnyOption: Boolean(modelOption) || Boolean(thoughtOption),
+    hasAnyOption: modelChipShown && (Boolean(modelOption) || Boolean(thoughtOption)),
     toolbarDisabled:
-      disabled || recoveryPending || connectionSwitch.pending || modelSelectionPending,
+      !modelChipShown ||
+      disabled ||
+      recoveryPending ||
+      connectionSwitch.pending ||
+      modelSelectionPending,
     modelMenuDisabled:
+      !modelChipShown ||
       disabled ||
       recoveryPending ||
       connectionSwitch.pending ||
@@ -543,6 +564,38 @@ function V4ComposerModelControlsImpl({
     onCycleThoughtLevel: handleCycleThoughtLevel,
     onCycleSessionMode: noop,
   });
+
+  // ia-o2: the models of the [+] menu when the chip is absent.
+  const modelMenuOptions = useMemo(
+    () =>
+      modelChipShown ||
+      disabled ||
+      modelSelectionState.status !== "ready" ||
+      connectionSwitch.pending ||
+      modelSelectionPending
+        ? null
+        : composerModelMenuOptionsOf(modelSelectGroups, normalizedModelValue, (value) => {
+            void handleModelValueChange(value);
+          }),
+    [
+      modelChipShown,
+      disabled,
+      modelSelectionState.status,
+      connectionSwitch.pending,
+      modelSelectionPending,
+      modelSelectGroups,
+      normalizedModelValue,
+      handleModelValueChange,
+    ],
+  );
+  useEffect(() => {
+    if (!onModelMenuChange) return;
+    onModelMenuChange(modelMenuOptions);
+  }, [modelMenuOptions, onModelMenuChange]);
+  useEffect(() => {
+    if (!onModelMenuChange) return;
+    return () => onModelMenuChange(null);
+  }, [onModelMenuChange]);
 
   return (
     <>
@@ -613,9 +666,11 @@ function V4ComposerModelControlsImpl({
           data-testid="chat-model-select-trigger"
           onClick={handleOpenModelProviderSettings}
         >
-          {manageModelsLabel}
+          {modelChipShown
+            ? manageModelsLabel
+            : intl.formatMessage({ id: "taskScreen.addModelServiceAction" })}
         </Button>
-      ) : modelMenuVisible ? (
+      ) : modelChipShown && modelMenuVisible ? (
         <ModelConfigSelect
           key={JSON.stringify([
             workspaceIdentity?.trim() || workspacePath,

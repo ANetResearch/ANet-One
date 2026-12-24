@@ -472,7 +472,8 @@ describe("虚拟项目手机 shared-host 导航", () => {
       await page.getByTestId("sidebar-view-menu").waitFor();
       expect(
         await page.evaluate(
-          () => JSON.parse(localStorage.getItem("anet-one-project-sidebar-preferences") ?? "{}").view,
+          () =>
+            JSON.parse(localStorage.getItem("anet-one-project-sidebar-preferences") ?? "{}").view,
         ),
       ).toBe("timeline");
       await page.getByTestId("sidebar-view-menu").tap();
@@ -1004,7 +1005,7 @@ describe("虚拟项目手机 shared-host 导航", () => {
         });
       }
       await taskRow.click({ button: "right" });
-      await page.getByRole("menuitem", { name: /^(置顶任务|Pin task)$/ }).click();
+      await page.getByRole("menuitem", { name: /^(置顶|Pin)$/ }).click();
       await page.getByTestId(`task-files-${createdTaskId}`).waitFor();
       await page.getByTestId(`task-files-${createdTaskId}`).click();
       // 文件入口已迁至右侧标签；旧侧栏 panel 不再挂载，但文件与 workspace 断言保持原义。
