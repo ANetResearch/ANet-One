@@ -35,7 +35,7 @@ and Coding tools, with a baseline that keeps Advanced features on. Tests
 for the review follow-ups, the window sources, Needs you, the task screen
 parts, the publisher and the tray and Dock.
 
-Files: 239 modified, 8 added; 2 removed files are listed in remove.txt
+Files: 238 modified, 8 added; 2 removed files are listed in remove.txt
 ---
 diff --git a/packages/client/src/globals.d.ts b/packages/client/src/globals.d.ts
 index 2d0bbd64..5ddd90d7 100644

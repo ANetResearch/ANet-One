@@ -21,7 +21,7 @@ renames. The documentation (task states, the guide, tasks, computers,
 control, Advanced features and developer mode, release notes) is part of
 the fork's own files.
 
-Files: 41 modified, 3 added; 0 removed files are listed in remove.txt
+Files: 39 modified, 2 added; 0 removed files are listed in remove.txt
 ---
 diff --git a/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-python-resource.test.ts b/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-python-resource.test.ts
 index 66bf75db..44e06baa 100644
