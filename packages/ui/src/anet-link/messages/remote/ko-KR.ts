@@ -247,4 +247,8 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
     "설치된 ANet Inbox는 협업자 기능을 제공하지 않습니다.",
   "anetLink.collaborators.refusal.remote_read_only": "권한은 컴퓨터 자체에서 만들고 취소합니다.",
   "anetLink.collaborators.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
+  "anetLink.computers.acceptWork": "{name}의 에이전트로부터 작업 받기",
+  "anetLink.computers.acceptWorkHint":
+    "해당 컴퓨터의 에이전트가 여기에서 하위 작업을 시작할 수 있습니다. 기본값은 꺼짐입니다.",
+  "anetLink.computers.acceptWorkFailed": "설정을 변경할 수 없습니다.",
 };

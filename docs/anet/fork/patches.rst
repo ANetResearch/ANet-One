@@ -486,3 +486,8 @@ Current patches
        sessions, a mailbox, limits for working agents, and the tools
        ListComputers, brief, notify and subscribe (:doc:`../developer-mode`,
        :doc:`services`).
+   * - ``0114-inbox-contract-1.3.patch``
+     - ANet One on ANet Inbox contract 1.3: registration with the project
+       names, work started by a device or another computer, transcript copies,
+       window presence, delegation and the switch that accepts work from
+       another computer (``specs/anet-inbox-link.md``, :doc:`services`).

@@ -230,4 +230,7 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.collaborators.refusal.unsupported": "已安装的 ANet Inbox 不提供协作者功能。",
   "anetLink.collaborators.refusal.remote_read_only": "授权须在电脑本机上创建和撤销。",
   "anetLink.collaborators.refusal.other": "ANet Inbox 拒绝了该请求（{reason}）。",
+  "anetLink.computers.acceptWork": "接受来自 {name} 上智能体的工作",
+  "anetLink.computers.acceptWorkHint": "那台电脑上的智能体可在此开始子任务。默认关闭。",
+  "anetLink.computers.acceptWorkFailed": "无法更改该设置。",
 };

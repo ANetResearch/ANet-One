@@ -256,4 +256,8 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "Grants are made and revoked on the computer itself.",
   "anetLink.collaborators.refusal.other": "ANet Inbox refused the request ({reason}).",
+  "anetLink.computers.acceptWork": "Accept work from agents on {name}",
+  "anetLink.computers.acceptWorkHint":
+    "Agents on that computer may start subtasks here. Off by default.",
+  "anetLink.computers.acceptWorkFailed": "The setting could not be changed.",
 };

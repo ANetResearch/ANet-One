@@ -13,6 +13,7 @@ import { createServiceDescriptor } from "../descriptors.js";
 
 import type { IANetInboxGrantOperations } from "./grantContract.js";
 import type { IANetInboxLogStoreOperations } from "./logStoreContract.js";
+import type { IANetInboxOneOperations } from "./oneContract.js";
 import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
@@ -91,6 +92,19 @@ export {
   type ANetInboxPeerMay,
   type IANetInboxGrantOperations,
 } from "./grantContract.js";
+export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+  IANetInboxOneOperations,
+} from "./oneContract.js";
 export {
   ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
   ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
@@ -160,7 +174,8 @@ export interface IANetInboxService
     IANetInboxRemoteTaskOperations,
     IANetInboxGrantOperations,
     IANetInboxSessionOperations,
-    IANetInboxLogStoreOperations {
+    IANetInboxLogStoreOperations,
+    IANetInboxOneOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;

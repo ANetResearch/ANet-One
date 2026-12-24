@@ -33,6 +33,7 @@ import {
 } from "./inboxWire.js";
 import type { ANetInboxGrantBody } from "./grantContract.js";
 import { ANET_ONE_INBOX_CONTRACT, ANET_ONE_INBOX_FEATURES } from "./sessionContract.js";
+import { createANetInboxOneApi, type ANetInboxOneApi } from "./oneClient.js";
 import { wireResumeSentSchema, type WireResumeSent } from "./sessionWire.js";
 import {
   wireGrantSchema,
@@ -125,7 +126,8 @@ export class ANetInboxApiError extends Error {
   }
 }
 
-export interface ANetInboxClient {
+/** The local interface; contract 1.3 for ANet One in ANetInboxOneApi (oneClient.ts). */
+export interface ANetInboxClient extends ANetInboxOneApi {
   /** GET /v1/status */
   status(): Promise<WireStatus>;
   /** GET /v1/devices */
@@ -387,6 +389,7 @@ export function createANetInboxClient(options: {
   }
 
   return {
+    ...createANetInboxOneApi(call, timeoutMs),
     status: () => call("GET", "/v1/status", undefined, wireStatusSchema),
     devices: async () => (await call("GET", "/v1/devices", undefined, wireDevicesSchema)).devices,
     panel: () => call("GET", "/v1/panel", undefined, wirePanelSchema),

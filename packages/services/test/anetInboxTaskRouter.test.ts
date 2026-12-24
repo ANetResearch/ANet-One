@@ -703,3 +703,40 @@ describe("compatibility and failures", () => {
     expect(logger.debug).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("work the contract 1.3 link took from the Inbox", () => {
+  it("uses the linked task: no task of its own, owner messages followed, no finish", async () => {
+    await inbox.start();
+    inbox.tasks.set("t-linked", {
+      id: "t-linked",
+      state: "working",
+      provisional: false,
+      ended: false,
+      sourceRef: "",
+      inputs: [],
+      result: null,
+    });
+    let linked: string | null = "t-linked";
+    const { router, sendOwnerMessage } = createRouter({
+      linkedTaskOf: () => linked,
+    });
+    router.sessionsChanged(WORKSPACE, [summary("running")]);
+    await waitFor(() => inbox.calls("GET", /\/inbound$/).length >= 1);
+    expect(inbox.calls("POST", "/v1/agent/tasks")).toHaveLength(0);
+    expect(router.currentTaskIdOf({ ...WORKSPACE, sessionId: "sess-1" })).toBe("t-linked");
+    expect(router.sessionOfTask("t-linked")).toMatchObject({
+      sessionId: "sess-1",
+    });
+    inbox.message("t-linked", "Use the stable channel.");
+    await waitFor(() => sendOwnerMessage.mock.calls.length === 1);
+    router.sessionsChanged(WORKSPACE, [summary("completedSuccess")]);
+    await settle(200);
+    // The link finishes the task with the session's result, not the router.
+    expect(inbox.calls("POST", /\/finish$/)).toHaveLength(0);
+    expect(router.currentTaskIdOf({ ...WORKSPACE, sessionId: "sess-1" })).toBeNull();
+    // A later run of the session is a task of its own again.
+    linked = null;
+    router.sessionsChanged(WORKSPACE, [summary("running")]);
+    await waitFor(() => inbox.calls("POST", "/v1/agent/tasks").length === 1);
+  });
+});

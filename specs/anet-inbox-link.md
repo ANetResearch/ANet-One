@@ -748,6 +748,84 @@ all" adds expired and revoked grants, each state told in words. Scope grants cre
   other grant needs it.
 - With ANet Inbox 0.2.0 the tab states that the installed Inbox does not offer collaborators.
 
+## Contract 1.3: ANet One on the Inbox
+
+ANet Inbox 0.4.0 serves contract 1.3, with a local interface for ANet One
+(`docs/reference/local-api.rst` of ANet Inbox, sections "ANet One (1.3)" and "Computers and
+delegations (1.3)"). The Host's link (`createANetInboxOneLink`, `svc:anet-inbox/oneLink.ts`)
+uses it; with an Inbox of contract 1.2 (0.3.x) nothing of this section happens and ANet One
+behaves as 4.9.1.
+
+- **Capability.** The Inbox's status names the contract and its features (`live`, `presence`,
+  `start`, `delegate`). The link checks it at start, every minute, and when the setting "Route
+  this computer's sessions through ANet Inbox" changes. With the setting off the link registers
+  nothing and, if the Inbox still has ANet One registered, unregisters it once
+  (`POST /v1/one/bye`): tasks started on devices then go to the Inbox's other agents.
+- **Registration.** `POST /v1/one/hello` with ANet One's version when the link starts, and
+  again whenever the Inbox reports that it is not registered.
+- **Projects (decision D8).** The folder *ANet Tasks* first, then the projects opened or worked
+  in within 30 days, newest first, at most 200 (`POST /v1/one/projects`; at start and every 10
+  minutes when the list changed). Keys are the project ids, or a hash when an id is not a
+  token; names only, never paths. The folder is `~/Documents/ANet Tasks`, created (owner only)
+  when work names it; it is opened as a project with the existing "open folder" rule. Its name
+  is shown as *ANet 任务* in Chinese; the folder keeps its English name.
+- **Work from devices and other computers (6.5, 6.6).** A waiting read of `GET /v1/one/work`
+  takes each task routed to ANet One. The link creates a session in the requested project
+  (or *ANet Tasks*) with the text, or with a delegated brief preceded by its origin ("Subtask
+  from <computer>", "Part of the task: <title>"), links it (`POST /v1/one/work/{id}/session`)
+  and marks its origin: the device's name, or the delegating computer and its task. The Host
+  reserves the session id (`createSession.sessionId`) and the origin is recorded before the
+  command is sent, so that the task routing never sees the new session running without its
+  task; a session that cannot be created loses its origin again. The origin is kept in `<app config>/anet-inbox/work-origins.json` (owner only, at most 500 sessions) and
+  is read with `getWorkOrigin`, for the rule "Done notifies the device that started it" (the
+  Inbox delivers the result to that device; the desktop's own notices may read the origin). The
+  task routing uses the linked task as the session's task: questions, plan approvals and the
+  owner's messages follow it, and the router does not declare a task of its own. When the
+  session's run ends, the link finishes the task with its final reply (at most 4,000
+  characters) as `done`, `failed` or `cancelled`, also while routing is switched off. A finish
+  the Inbox did not record (no Inbox, a transport or server error) is tried again with a growing
+  delay; a refusal (the task has ended already) closes the work. Work that was open when ANet
+  One stopped is looked up when the link becomes active: with a runtime for its workspace the
+  sessions index decides; without one the project store's state finishes it (`done`, `failed`,
+  or `cancelled` when the run stopped with ANet One or the session was deleted). After the work
+  ends the session's later turns follow the task routing again. A project that is no longer
+  listed, or a session that cannot be created, finishes the task as failed with a sentence that
+  says so. A session that runs a delegated subtask does not delegate again (`one_hop`).
+- **Copies of sessions (5.5, decision D2).** Only while the Inbox reports `transcripts` (a
+  device may read transcripts): sessions are published with title, project name, state,
+  outcome and the task of the latest turn; entries are the compact entries of contract 1.2
+  (the owner's input, replies, tool calls with a label and their input, subagents, files; no
+  reasoning, hooks or markers; messages from other sessions and the brief of a delegated
+  subtask are events that name their origin, never the owner's input), 4,000 characters of text and 16 KiB of each detail, a tool's
+  output only with `tool_output`. The first copy and every new log epoch send the tail of the
+  conversation (at most 400 rows) with `full`; later copies send the entries that changed, each
+  with a new revision, and the row ids removed by an edit or a retry; when more rows were added
+  than the tail holds, the copy reads back to the last row it sent, or sends everything again.
+  Absence from the sessions index is not deletion: a session absent for a minute is looked up
+  by id in the runtime's persisted facts (sessions reconcile), and only a session confirmed
+  deleted loses its copy; without a runtime nothing is deleted. The Inbox keys of published
+  sessions are kept apart from the copies, so that a deletion is reported also after a copy was
+  forgotten. At most 100 sessions are tracked; when transcripts
+  are switched on the 10 most recent sessions of each workspace active within 7 days are copied,
+  the others when they next change.
+- **Presence (6.3).** Each window reports whether it is shown and focused and the task it shows
+  (`reportPresence`); the Host sends `POST /v1/one/presence` when this changes and every 60
+  seconds while a window is visible. A window silent for 150 seconds counts as gone. The task is
+  named by its Inbox session key or task id; a remote workspace's task is not named.
+- **Accept work from agents on a computer (decision D4).** `listOwnerComputers` and
+  `setAcceptWork` read and set the Inbox's per-computer switch, off by default. The Computers
+  tab shows it in the row of each of the owner's own computers the Inbox knows; the phone sees
+  it read-only, and the Host refuses a change from the phone (`remote_read_only`).
+- **Delegation (6.6, sending side).** `delegateTask({computer, brief, title?, project?, role?,
+  notify?, session, id?})` publishes the delegating session first, then sends
+  `POST /v1/delegations` with the session and its current task as parent. The answer is the
+  delegation (`sent`) or the Inbox's refusal (`unknown_computer`, `not_supported`, `bad_brief`,
+  `too_large`, `bad_session`, `one_hop`, ...). Changes of delegations sent from this computer
+  arrive as `onDidChangeDelegation` (a waiting read of `GET /v1/delegations` while anyone
+  listens or a delegation is open). The runtime's `CreateSession` with a computer calls
+  `delegateTask` and delivers the final state to the delegating session. The phone cannot
+  delegate.
+
 ## Acceptance
 
 1. Client tests against a fake HTTP server on a Unix socket: paths, methods and bodies of

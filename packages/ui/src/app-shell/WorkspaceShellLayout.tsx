@@ -82,6 +82,7 @@ import {
   useANetWaitingCount,
   useANetAttentionNotifications,
   useANetInboxService,
+  useANetInboxPresence,
   useANetPermissionAnswerNotices,
   type ANetPageSection,
 } from "@/anet-link/index.js";
@@ -1274,6 +1275,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // 其他 Agent 的待决定请求与失败的任务：窗口没有焦点时显示系统通知，点击打开该请求。
   const taskNotificationEnabled = useANetOneStore((s) => s.notificationEnabled);
   useANetAttentionNotifications(anetInboxService, platform, taskNotificationEnabled);
+  // ANet Inbox 1.3 presence: this window and the task it shows (none for a remote workspace).
+  useANetInboxPresence(
+    anetInboxService,
+    activeTaskId && !workspaceRemoteSessionId
+      ? {
+          workspacePath: workspaceAbsPath,
+          workspaceIdentity,
+          sessionId: activeTaskId,
+        }
+      : null,
+    !isWebRemoteControlShell,
+  );
   // ANet 页概览之后的本机核心分区（specs/anet-local-core-link.md）：设备、服务、模型、数据、诊断；
   // 没有本机核心的系统只有服务。手机远控时只读。
   const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });

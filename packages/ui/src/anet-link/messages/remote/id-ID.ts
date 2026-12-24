@@ -258,4 +258,8 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "Izin dibuat dan dicabut di komputer itu sendiri.",
   "anetLink.collaborators.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
+  "anetLink.computers.acceptWork": "Terima pekerjaan dari agen di {name}",
+  "anetLink.computers.acceptWorkHint":
+    "Agen di komputer tersebut dapat memulai subtugas di sini. Nonaktif secara bawaan.",
+  "anetLink.computers.acceptWorkFailed": "Pengaturan tidak dapat diubah.",
 };

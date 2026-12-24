@@ -252,4 +252,8 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "İzinler bilgisayarın kendisinde oluşturulur ve iptal edilir.",
   "anetLink.collaborators.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
+  "anetLink.computers.acceptWork": "{name} üzerindeki ajanlardan iş kabul et",
+  "anetLink.computers.acceptWorkHint":
+    "O bilgisayardaki ajanlar burada alt görev başlatabilir. Varsayılan olarak kapalı.",
+  "anetLink.computers.acceptWorkFailed": "Ayar değiştirilemedi.",
 };

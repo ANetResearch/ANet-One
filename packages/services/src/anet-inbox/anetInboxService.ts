@@ -44,6 +44,8 @@ import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPat
 import type { WirePanel, WirePanelItem } from "./inboxWire.js";
 import { createGrantOperations } from "./grantOperations.js";
 import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
+import type { ANetInboxOneLink } from "./oneLink.js";
+import { createOneOperations } from "./oneOperations.js";
 import { createSessionOperations } from "./sessionOperations.js";
 import {
   createLogStoreOperations,
@@ -101,6 +103,11 @@ export interface ANetInboxServiceOptions {
    * 与展开的工具条目顺带写入；移除电脑后删除它的记录。缺省没有存储，读取为空。
    */
   logStore?: ANetInboxLogStore;
+  /**
+   * Contract 1.3 link (createANetInboxOneLink): copies of sessions, work from devices and other
+   * computers, presence and delegation. Without it the 1.3 operations only read and switch.
+   */
+  oneLink?: ANetInboxOneLink;
 }
 
 async function defaultSocketExists(socketPath: string): Promise<boolean> {
@@ -673,6 +680,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     ...createGrantOperations(withInbox),
     ...sessionOperations,
     ...createLogStoreOperations(logStore),
+    ...createOneOperations(withInbox, options.oneLink ?? null),
     onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,

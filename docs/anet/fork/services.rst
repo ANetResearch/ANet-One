@@ -135,6 +135,27 @@ and the map from ANet Inbox tasks to sessions. Nothing in it leaves the
 computer. Held messages are deleted after 7 days, subscriptions that have not
 changed for 30 days and task links after 30 days.
 
+With ANet Inbox 0.4.0 or later (contract 1.3), ANet One registers with the
+computer's ANet Inbox and gives it, over the same Unix socket:
+
+* its version;
+* the names of the projects opened or worked in within 30 days, at most 200,
+  with tokenised identifiers and never their paths, at start and every 10
+  minutes when the list has changed;
+* while the Inbox's policy shares transcripts, copies of the task
+  conversations in the entry form of contract 1.2: no reasoning, tool output
+  only when that policy allows it, texts of at most 4,000 characters;
+* while a window is visible, whether it is focused and which task it shows,
+  on each change and every 60 seconds; phone remote control and remote
+  projects report nothing.
+
+What ANet Inbox passes on to the owner's devices and computers follows its own
+policy. Work that a paired device or another computer starts here runs in the
+chosen project or in ``~/Documents/ANet Tasks`` (mode 700, created when first
+needed), and its origin is kept in ``<application configuration
+directory>/anet-inbox/work-origins.json`` (mode 600, at most 500 entries).
+With ANet Inbox 0.3 only the status is read.
+
 .. _service-addresses:
 
 Service addresses

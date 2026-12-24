@@ -243,4 +243,7 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
     "इंस्टॉल किया गया ANet Inbox सहयोगी सुविधा उपलब्ध नहीं कराता।",
   "anetLink.collaborators.refusal.remote_read_only": "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं।",
   "anetLink.collaborators.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
+  "anetLink.computers.acceptWork": "{name} पर एजेंटों से काम स्वीकार करें",
+  "anetLink.computers.acceptWorkHint": "उस कंप्यूटर के एजेंट यहाँ उप-कार्य शुरू कर सकते हैं। डिफ़ॉल्ट रूप से बंद।",
+  "anetLink.computers.acceptWorkFailed": "सेटिंग बदली नहीं जा सकी।",
 };

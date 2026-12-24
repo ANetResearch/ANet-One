@@ -439,6 +439,19 @@ export type {
   ANetInboxUpstream,
   ANetInboxVerdict,
 } from "./anet-inbox/index.js";
+// ANet Inbox contract 1.3 (specs/anet-inbox-link.md, "Contract 1.3: ANet One on the Inbox").
+export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+} from "./anet-inbox/index.js";
 export {
   IExtensionGrantsService,
   IExtensionsService,

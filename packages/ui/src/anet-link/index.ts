@@ -8,6 +8,7 @@ export {
   useANetAttentionNotifications,
 } from "@/anet-link/ui/ANetAttentionNotifications.js";
 export { useANetInboxService } from "@/anet-link/app/useANetInboxService.js";
+export { useANetInboxPresence } from "@/anet-link/app/useANetInboxPresence.js";
 export {
   addANetPageOpenListener,
   addANetTasksOpenListener,

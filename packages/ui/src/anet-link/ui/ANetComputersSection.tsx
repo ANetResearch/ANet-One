@@ -24,6 +24,11 @@ import {
   type ANetComputersController,
 } from "@/anet-link/app/useANetComputers.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
+import {
+  useANetAcceptWork,
+  type ANetAcceptWorkController,
+} from "@/anet-link/app/useANetAcceptWork.js";
+import { ANetAcceptWorkSwitch } from "@/anet-link/ui/ANetAcceptWorkSwitch.js";
 import { computerRefusalMessageId, sortComputersForDisplay } from "@/anet-link/domain/computers.js";
 import { shortAid } from "@/anet-link/domain/devices.js";
 import { ANetAddComputerDialog } from "@/anet-link/ui/ANetAddComputerDialog.js";
@@ -104,6 +109,7 @@ function ComputerRow({
   nowSeconds,
   remoteControl,
   controller,
+  acceptWork,
   onRemove,
 }: {
   computer: ANetInboxComputer;
@@ -111,6 +117,7 @@ function ComputerRow({
   nowSeconds: number;
   remoteControl: boolean;
   controller: ANetComputersController;
+  acceptWork: ANetAcceptWorkController;
   onRemove: () => void;
 }) {
   const { intl } = useANetOneIntl();
@@ -173,6 +180,14 @@ function ComputerRow({
           {activity ? <ActivityLine activity={activity} /> : null}
         </div>
       </div>
+      {computer.peer ? null : (
+        <ANetAcceptWorkSwitch
+          aid={computer.aid}
+          name={computer.name}
+          controller={acceptWork}
+          readOnly={remoteControl}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button
           type="button"
@@ -233,6 +248,7 @@ export function ANetComputersSection({
 }) {
   const { intl } = useANetOneIntl();
   const controller = useANetComputers(service, active);
+  const acceptWork = useANetAcceptWork(service, active);
   const nowSeconds = useNowSeconds(15_000, active);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ANetInboxComputer | null>(null);
@@ -320,6 +336,7 @@ export function ANetComputersSection({
                   nowSeconds={nowSeconds}
                   remoteControl={remoteControl}
                   controller={controller}
+                  acceptWork={acceptWork}
                   onRemove={() => setRemoving(computer)}
                 />
               ))}

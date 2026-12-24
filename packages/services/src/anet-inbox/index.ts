@@ -26,6 +26,17 @@ export {
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
 export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+  IANetInboxOneOperations,
   ANetInboxLogStoreClearResult,
   ANetInboxLogStoreStatus,
   ANetInboxStoredSessionDetail,

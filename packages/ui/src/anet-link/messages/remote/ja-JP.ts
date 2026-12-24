@@ -265,4 +265,8 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "許可の作成と取り消しはコンピューター本体で行います。",
   "anetLink.collaborators.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
+  "anetLink.computers.acceptWork": "{name} のエージェントからの作業を受け付ける",
+  "anetLink.computers.acceptWorkHint":
+    "そのコンピューターのエージェントがここでサブタスクを開始できます。既定ではオフです。",
+  "anetLink.computers.acceptWorkFailed": "設定を変更できませんでした。",
 };

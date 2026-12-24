@@ -155,6 +155,31 @@ export function scopeANetInboxServiceForRemoteControl(
       reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
       status: { ...(await service.getLogStoreStatus()), readOnly: true },
     }),
+    // Contract 1.3: reading is allowed; the switch "Accept work from agents on" and delegation are
+    // made on the computer only; the phone is not a window of this computer (no presence).
+    getOneStatus: () => service.getOneStatus(),
+    listOwnerComputers: () => service.listOwnerComputers(),
+    setAcceptWork: async () => ({
+      state: "connected",
+      result: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+      },
+    }),
+    delegateTask: async () => ({
+      state: "connected",
+      result: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+      },
+    }),
+    getDelegation: (request) => service.getDelegation(request),
+    cancelDelegation: async () => ({ state: "connected", delegation: null }),
+    reportPresence: async () => ({ ok: false }),
+    getWorkOrigin: (request) => service.getWorkOrigin(request),
+    onDidChangeDelegation: Event.None,
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。

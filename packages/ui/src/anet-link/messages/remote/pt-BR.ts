@@ -259,4 +259,8 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "As autorizações são criadas e revogadas no próprio computador.",
   "anetLink.collaborators.refusal.other": "O ANet Inbox recusou a solicitação ({reason}).",
+  "anetLink.computers.acceptWork": "Aceitar trabalho de agentes em {name}",
+  "anetLink.computers.acceptWorkHint":
+    "Os agentes desse computador podem iniciar subtarefas aqui. Desativado por padrão.",
+  "anetLink.computers.acceptWorkFailed": "Não foi possível alterar a configuração.",
 };

@@ -92,6 +92,12 @@ export interface ANetInboxTaskRouterOptions {
     load(): readonly { readonly taskId: string; readonly session: ANetInboxSessionRef }[];
     save(taskId: string, session: ANetInboxSessionRef): void;
   };
+  /**
+   * Contract 1.3: the open task the link took from the Inbox for this session (work started on a
+   * device or delegated by another computer). The router uses it as the session's task: no task of
+   * its own, shown at once, and finished by the link with the session's result.
+   */
+  linkedTaskOf?(target: ANetInboxSessionTarget): string | null;
   resolveSocket?: () => ANetInboxSocketLocation;
   createClient?: (socketPath: string) => ANetInboxClient;
   socketExists?: (socketPath: string) => Promise<boolean>;
@@ -132,6 +138,8 @@ export interface ANetInboxTaskRouter {
   taskIdFor(target: ANetInboxSessionTarget): Promise<string | null>;
   /** The session behind a task this router created (Tasks destination: open the conversation). */
   sessionOfTask(taskId: string): ANetInboxSessionRef | null;
+  /** The task of a session the router knows now, without creating one (presence, copies). */
+  currentTaskIdOf(target: ANetInboxSessionTarget): string | null;
   /** A device answered a question or a plan approval of a session. */
   readonly onDidAnswer: Event<ANetInboxInteractionAnswer>;
   /** Stops every poll, withdraws open requests and ends open tasks, on a best-effort basis. */
@@ -282,6 +290,25 @@ export function createANetInboxTaskRouter(
       inboundRunning: false,
     };
     session.task = task;
+    // Work the link took from the Inbox already has its task, shown on the devices.
+    const linked = options.linkedTaskOf?.(session.target) ?? null;
+    if (linked) {
+      task.id = linked;
+      task.linked = true;
+      const linkedRef: ANetInboxSessionRef = {
+        workspacePath: session.target.workspacePath,
+        workspaceIdentity: session.target.workspaceIdentity ?? null,
+        sessionId: session.target.sessionId,
+      };
+      taskSessions.set(linked, linkedRef);
+      try {
+        options.taskLinks?.save(linked, linkedRef);
+      } catch (error) {
+        noteFailure("task map", error);
+      }
+      markVisible(session, task);
+      return Promise.resolve(linked);
+    }
     task.creating = (async () => {
       const connection = await inbox();
       if (!connection || task.ended) return null;
@@ -449,6 +476,8 @@ export function createANetInboxTaskRouter(
     if (!task || task.ended) return;
     task.ended = true;
     stopTimers(task);
+    // The link finishes the task it took, with the session's result.
+    if (task.linked) return;
     void (async () => {
       const id = task.id ?? (task.creating ? await task.creating : null);
       if (!id) return;
@@ -763,6 +792,10 @@ export function createANetInboxTaskRouter(
     },
     sessionOfTask(taskId) {
       return taskSessions.get(taskId) ?? null;
+    },
+    currentTaskIdOf(target) {
+      const task = sessions.get(sessionKeyOf(target))?.task;
+      return task && !task.ended ? task.id : null;
     },
     onDidAnswer: answered.event,
     dispose() {

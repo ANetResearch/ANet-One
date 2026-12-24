@@ -254,4 +254,8 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "Разрешения создаются и отзываются на самом компьютере.",
   "anetLink.collaborators.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
+  "anetLink.computers.acceptWork": "Принимать работу от агентов на {name}",
+  "anetLink.computers.acceptWorkHint":
+    "Агенты на этом компьютере могут запускать здесь подзадачи. По умолчанию выключено.",
+  "anetLink.computers.acceptWorkFailed": "Не удалось изменить параметр.",
 };

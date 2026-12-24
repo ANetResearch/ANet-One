@@ -416,6 +416,9 @@ import {
   type ANetInboxLogSync,
   type ANetInboxPermissionBridge,
   type ANetInboxTaskRouter,
+  createANetInboxOneHostPorts,
+  createANetInboxOneLink,
+  type ANetInboxOneLink,
 } from "./anet-inbox/node.js";
 import { logStoreLimitMbOf } from "./anet-inbox/index.js";
 import { readBotGroupRuntimeSnapshot } from "./anet-one-agent/groupRuntimeSnapshot.js";
@@ -2105,6 +2108,9 @@ export function createLocalServices(options: {
   // 本机 Agent 协调器（spec-base 5.3）：订阅与通知、信箱、任务映射、创建排队与工作上限。只属于这台
   // 电脑，与 Inbox 服务同在桌面本机 Host 与独立 Server 上；数据库打不开时不创建，会话控制照旧。
   let agentHostInbox: IANetInboxService | undefined;
+  // ANet Inbox contract 1.3 (Inbox 0.4.0): created below with the Inbox service; the router takes
+  // the work the link took from the Inbox as the session's task.
+  let anetInboxOneLink: ANetInboxOneLink | undefined;
   const agentHostCoordinator: AgentHostCoordinator | undefined = anetInboxHosted
     ? createHostAgentCoordinator({
         agent: () => anetOneAgentService,
@@ -2114,6 +2120,7 @@ export function createLocalServices(options: {
     : undefined;
   const anetInboxTaskRouter: ANetInboxTaskRouter | undefined = anetInboxHosted
     ? createANetInboxTaskRouter({
+        linkedTaskOf: (target) => anetInboxOneLink?.linkedTaskOf(target) ?? null,
         // 任务映射存在协调器的 task_links 中，Host 重启后仍能从任务找到会话。
         ...(agentHostCoordinator
           ? {
@@ -2881,8 +2888,48 @@ export function createLocalServices(options: {
       limitBytes: 0,
     });
     anetInboxLogStore = logStore;
+    // ANet Inbox contract 1.3 (spec-base 5.5, 6.3, 6.5, 6.6): copies of this computer's sessions
+    // while a device may read transcripts, projects and work from devices and other computers,
+    // desktop presence and delegation. Off with an Inbox older than 0.4.0 or with routing off.
+    anetInboxOneLink = createANetInboxOneLink({
+      version: ANET_ONE_VERSION,
+      readSettings: async () => {
+        const settings = await settingService.get();
+        return {
+          enabled: settings.anetInboxTaskRoutingEnabled !== false,
+          locale: settings.locale ?? null,
+        };
+      },
+      ...createANetInboxOneHostPorts({
+        readTree: (params) => projectService.readTree(params),
+        openFolderProject: (folderPath, name) =>
+          projectService.saveProject({
+            reuseExistingRoot: true,
+            roots: [folderPath],
+            name,
+          }),
+        ...(anetOneAgentService.reconcileSessionsIndexV4
+          ? {
+              reconcileSessions: (workspace, sessionIds) =>
+                anetOneAgentService.reconcileSessionsIndexV4!({
+                  ...workspace,
+                  sessionIds: [...sessionIds],
+                }),
+            }
+          : {}),
+        prepareSession: (projectId) => prepareProjectExecution(projectId),
+        sendCommand: (params) => anetOneAgentService.sendConversationCommandV4(params),
+        readSnapshot: (target) => readBotGroupRuntimeSnapshot(anetOneAgentService, target),
+        readRowsRange: (params) => anetOneAgentService.conversationRowsRangeV4(params),
+      }),
+      ...(anetInboxTaskRouter
+        ? { taskOf: (target) => anetInboxTaskRouter.currentTaskIdOf(target) }
+        : {}),
+      originsPath: join(resolveAppConfigDir(), "anet-inbox", "work-origins.json"),
+    });
     const inboxService = createANetInboxService({
       logStore,
+      oneLink: anetInboxOneLink,
       ...(anetInboxPermissionBridge
         ? { permissionAnswers: anetInboxPermissionBridge.onDidAnswer }
         : {}),
@@ -2928,6 +2975,10 @@ export function createLocalServices(options: {
       if (event.keys.includes("anetInboxLogStoreLimitMb")) void applyLogStoreLimit();
     });
     logSync.start();
+    anetInboxOneLink.start();
+    settingService.onDidUpdate((event) => {
+      if (event.keys.includes("anetInboxTaskRoutingEnabled")) anetInboxOneLink?.refresh();
+    });
     // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只属于这台电脑，规则相同。
     services.register(IANetLocalService, createANetLocalService());
   }
@@ -2948,10 +2999,11 @@ export function createLocalServices(options: {
             agentService: anetOneAgentService,
             target,
             subscriberScope: "anet-inbox-task-router",
-            // 任务路由与协调器读同一个观察器。
+            // 任务路由、协调器与 Inbox 1.3 链接读同一个观察器。
             onSessionsChange: (sessions) => {
               anetInboxTaskRouter?.sessionsChanged(target, sessions);
               agentHostCoordinator?.sessionsChanged(target, sessions);
+              anetInboxOneLink?.sessionsChanged(target, sessions);
             },
           });
           anetInboxSessionObservers.set(event.workspaceKey, observer);
@@ -2973,6 +3025,7 @@ export function createLocalServices(options: {
         for (const observer of anetInboxSessionObservers.values()) observer.dispose();
         anetInboxSessionObservers.clear();
         anetInboxTaskRouter?.dispose();
+        anetInboxOneLink?.dispose();
         anetInboxPermissionBridge?.dispose();
       },
     });
