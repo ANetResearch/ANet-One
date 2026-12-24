@@ -1,6 +1,6 @@
-import { Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { Plus, ShieldCheck, Trash2, User } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import type { ANetInboxGrant, IANetInboxService } from "@/anet-link/contract.js";
+import type { ANetInboxGrant } from "@/anet-link/contract.js";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.js";
-import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
+import { InfoHint } from "@/components/InfoHint.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import {
   Dialog,
@@ -37,10 +36,7 @@ import { Switch } from "@/components/ui/switch.js";
 import { Textarea } from "@/components/ui/textarea.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
-import {
-  useANetCollaborators,
-  type ANetCollaboratorsController,
-} from "@/anet-link/app/useANetCollaborators.js";
+import type { ANetCollaboratorsController } from "@/anet-link/app/useANetCollaborators.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import {
   ANET_GRANT_DURATIONS,
@@ -58,8 +54,16 @@ import {
   type ANetGrantForm,
 } from "@/anet-link/domain/collaborators.js";
 import { shortAid } from "@/anet-link/domain/devices.js";
-import { ANetCommandBlock } from "@/anet-link/ui/ANetAddComputerDialog.js";
 import { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
+import { ANetDetailField, ANetDetailPanel } from "@/anet-link/ui/ANetDetailPanel.js";
+import {
+  ANetCommandLine,
+  ANetMutedLine,
+  ANetPageSection,
+  ANetRow,
+  ANetRowList,
+  useANetDate,
+} from "@/anet-link/ui/ANetPageParts.js";
 
 function refusalText(intl: IntlInstance, reason: string | null): string {
   return intl.formatMessage({ id: grantRefusalMessageId(reason) }, { reason: reason ?? "unknown" });
@@ -344,116 +348,155 @@ function ANetGrantDialog({
   );
 }
 
-function GrantRow({
-  grant,
-  remoteControl,
-  onRevoke,
-}: {
-  grant: ANetInboxGrant;
-  remoteControl: boolean;
-  onRevoke: () => void;
-}) {
+/** The line of a collaborator's row: what they may do, and until when or since when not. */
+function useGrantLine(): (grant: ANetInboxGrant) => string {
   const { intl } = useANetOneIntl();
-  const dateTime = useDateTime();
-  return (
-    <li
-      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0"
-      data-testid="anet-grant"
-      data-state={grant.state}
-    >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <Users className="size-4 shrink-0 text-foreground-subtle" aria-hidden="true" />
-        <span className="min-w-0 truncate text-ui-base font-medium text-foreground">
-          {grant.label}
-        </span>
-        <span className="flex min-w-0 items-center gap-1 font-mono text-ui-sm text-foreground-subtle">
-          {shortAid(grant.aid)}
-          <ANetCopyButton
-            value={grant.aid}
-            copyLabelId="anetLink.computers.copyAid"
-            copiedLabelId="anetLink.computers.aidCopied"
-            testId="anet-grant-copy-aid"
-          />
-        </span>
-        <span className="ml-auto text-ui-sm text-foreground-subtle" data-testid="anet-grant-state">
-          {grant.state === "active"
-            ? intl.formatMessage(
-                { id: "anetLink.collaborators.state.active" },
-                { time: dateTime(grant.until) },
-              )
-            : grant.state === "expired"
-              ? intl.formatMessage(
-                  { id: "anetLink.collaborators.state.expired" },
-                  { time: dateTime(grant.until) },
-                )
-              : intl.formatMessage(
-                  { id: "anetLink.collaborators.state.revoked" },
-                  { time: dateTime(grant.revoked ?? grant.until) },
-                )}
-        </span>
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage({ id: "anetLink.collaborators.threads" })}
-        </span>
-        {grant.threads.map((thread) => (
-          <Badge key={thread} variant="outline" className="font-mono">
-            {thread}
-          </Badge>
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage(
-            { id: "anetLink.collaborators.mayList" },
-            {
-              may: grant.may
-                .map((entry) => intl.formatMessage({ id: mayMessageId(entry) }))
-                .join(", "),
-            },
-          )}
-        </span>
-        {grant.state === "active" && !remoteControl ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onRevoke}
-            data-testid="anet-grant-revoke"
-          >
-            <Trash2 className="size-3.5" aria-hidden="true" />
-            {intl.formatMessage({ id: "anetLink.collaborators.revoke" })}
-          </Button>
-        ) : null}
-      </div>
-    </li>
-  );
+  const date = useANetDate();
+  return (grant) => {
+    const may = grant.may
+      .map((entry) => intl.formatMessage({ id: mayMessageId(entry) }))
+      .join(", ");
+    const when =
+      grant.state === "active"
+        ? grant.until > 0
+          ? intl.formatMessage({ id: "anetPage.collaboratorUntil" }, { date: date(grant.until) })
+          : null
+        : intl.formatMessage(
+            { id: "anetPage.collaboratorEnded" },
+            { date: date(grant.revoked ?? grant.until) },
+          );
+    return [may, when].filter(Boolean).join(" · ");
+  };
 }
 
 /**
- * Collaborators (specs/anet-inbox-link.md, "Collaborators"): the grants that let another person's
- * computer work with the agents of named threads on this computer, for at most 30 days. Grants are
- * made and revoked only on this computer; mobile remote control shows them read-only.
+ * Collaborators (ia-spec 2.8.1; specs/anet-inbox-link.md, "Collaborators"): the grants that let
+ * another person's computer work with the agents of named threads on this computer, for at most
+ * 30 days. A row opens the collaborator panel. Grants are made and revoked only on this computer;
+ * on the phone the section only reads.
  */
 export function ANetCollaboratorsSection({
-  service,
-  active,
+  controller,
+  grants: known,
+  stale,
+  selected,
   remoteControl,
+  onOpen,
 }: {
-  service: IANetInboxService;
-  active: boolean;
+  controller: ANetCollaboratorsController;
+  /** The grants last read; kept while ANet does not answer (null: never read). */
+  grants: readonly ANetInboxGrant[] | null;
+  /** ANet does not answer: the page shows its last content as possibly out of date. */
+  stale: boolean;
+  selected: string | null;
   remoteControl: boolean;
+  onOpen: (id: string) => void;
 }) {
   const { intl } = useANetOneIntl();
-  const controller = useANetCollaborators(service, active);
+  const grantLine = useGrantLine();
   const [formOpen, setFormOpen] = useState(false);
-  const [revoking, setRevoking] = useState<ANetInboxGrant | null>(null);
   const showAllId = useId();
   const { load } = controller;
-  const grants = load.kind === "ready" ? sortGrantsForDisplay(load.grants) : [];
-  const activeCount = grants.filter((grant) => grant.state === "active").length;
+  const grants = useMemo(() => (known ? sortGrantsForDisplay(known) : []), [known]);
+  const canAdd = load.kind === "ready" && !remoteControl;
+  const unavailable = known === null && (stale || load.kind === "offline");
 
-  const revoke = async (grant: ANetInboxGrant) => {
+  return (
+    <ANetPageSection
+      section="collaborators"
+      title={intl.formatMessage({ id: "anetPage.collaborators" })}
+      action={
+        canAdd ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setFormOpen(true)}
+            data-testid="anet-collaborators-add"
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            {intl.formatMessage({ id: "anetPage.addCollaborator" })}
+          </Button>
+        ) : null
+      }
+    >
+      {load.kind === "unsupported" ? (
+        <ANetMutedLine testId="anet-collaborators-unsupported">
+          {intl.formatMessage({ id: "anetLink.collaborators.unsupported" })}
+        </ANetMutedLine>
+      ) : unavailable ? (
+        <ANetMutedLine testId="anet-collaborators-unavailable">
+          {intl.formatMessage({ id: "anetPage.unavailable" })}
+        </ANetMutedLine>
+      ) : known === null ? (
+        <ANetMutedLine loading>{intl.formatMessage({ id: "anetPage.loading" })}</ANetMutedLine>
+      ) : grants.length === 0 ? (
+        <ANetMutedLine testId="anet-collaborators-empty">
+          {intl.formatMessage({ id: "anetPage.collaboratorsEmpty" })}
+        </ANetMutedLine>
+      ) : (
+        <ANetRowList testId="anet-collaborators">
+          {grants.map((grant) => (
+            <ANetRow
+              key={grant.id}
+              icon={User}
+              title={grant.label}
+              line={grantLine(grant)}
+              selected={selected === grant.id}
+              onOpen={() => onOpen(grant.id)}
+              testId="anet-grant"
+              data={{ "data-state": grant.state }}
+            />
+          ))}
+        </ANetRowList>
+      )}
+      {load.kind === "ready" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!remoteControl && controller.ownAid ? (
+            <ANetCommandLine
+              commands={[collaboratorCommandOf(controller.ownAid, controller.ownName ?? "")]}
+              testId="anet-collaborators-command"
+            />
+          ) : (
+            <span />
+          )}
+          <span className="flex items-center gap-2">
+            <Label htmlFor={showAllId} className="text-ui-sm text-foreground-subtle">
+              {intl.formatMessage({ id: "anetPage.showEnded" })}
+            </Label>
+            <Switch
+              id={showAllId}
+              checked={controller.showAll}
+              onCheckedChange={controller.setShowAll}
+              data-testid="anet-collaborators-show-all"
+            />
+          </span>
+        </div>
+      ) : null}
+      {remoteControl ? null : (
+        <ANetGrantDialog open={formOpen} onOpenChange={setFormOpen} controller={controller} />
+      )}
+    </ANetPageSection>
+  );
+}
+
+/** The collaborator panel (ia-spec 2.8.2): today's grant details and Revoke. */
+export function ANetCollaboratorDetail({
+  grant,
+  controller,
+  remoteControl,
+  onClose,
+}: {
+  grant: ANetInboxGrant;
+  controller: ANetCollaboratorsController;
+  remoteControl: boolean;
+  onClose: () => void;
+}) {
+  const { intl } = useANetOneIntl();
+  const dateTime = useDateTime();
+  const [revoking, setRevoking] = useState(false);
+
+  const revoke = async () => {
     const outcome = await controller.revoke(grant.id);
     if (outcome.kind === "failed") {
       toast(intl.formatMessage({ id: "anetLink.collaborators.actionFailed" }));
@@ -467,124 +510,90 @@ export function ANetCollaboratorsSection({
     );
   };
 
+  const stateText =
+    grant.state === "active"
+      ? intl.formatMessage(
+          { id: "anetLink.collaborators.state.active" },
+          { time: dateTime(grant.until) },
+        )
+      : grant.state === "expired"
+        ? intl.formatMessage(
+            { id: "anetLink.collaborators.state.expired" },
+            { time: dateTime(grant.until) },
+          )
+        : intl.formatMessage(
+            { id: "anetLink.collaborators.state.revoked" },
+            { time: dateTime(grant.revoked ?? grant.until) },
+          );
+
   return (
-    <Card data-testid="anet-collaborators" data-load={load.kind}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TitleWithHint hint={intl.formatMessage({ id: "anetLink.collaborators.description" })}>
-            {intl.formatMessage({ id: "anetLink.collaborators.title" })}
-          </TitleWithHint>
-          {activeCount > 0 ? (
-            <Badge variant="secondary" className="tabular-nums">
-              {activeCount}
-            </Badge>
-          ) : null}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {load.kind === "unsupported" ? (
-          <p className="text-ui-base text-foreground-subtle">
-            {intl.formatMessage({ id: "anetLink.collaborators.unsupported" })}
-          </p>
-        ) : load.kind === "offline" ? (
-          <p className="text-ui-base text-foreground-subtle">
-            {intl.formatMessage({ id: "anetLink.collaborators.offline" })}
-          </p>
-        ) : load.kind === "loading" ? (
-          <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
-            <Spinner className="size-3.5" />
-            {intl.formatMessage({ id: "anetLink.collaborators.loading" })}
-          </div>
-        ) : (
-          <>
-            {remoteControl ? (
-              <p
-                className="text-ui-sm text-foreground-subtle"
-                data-testid="anet-collaborators-read-only"
-              >
-                {intl.formatMessage({ id: "anetLink.collaborators.readOnly" })}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {controller.ownAid ? (
-                  <section className="flex min-w-0 flex-col gap-2">
-                    <h3 className="text-ui-base font-medium text-foreground">
-                      <TitleWithHint
-                        hint={intl.formatMessage({ id: "anetLink.collaborators.theirSide.text" })}
-                      >
-                        {intl.formatMessage({ id: "anetLink.collaborators.theirSide.title" })}
-                      </TitleWithHint>
-                    </h3>
-                    <ANetCommandBlock
-                      commands={[
-                        collaboratorCommandOf(controller.ownAid, controller.ownName ?? ""),
-                      ]}
-                      testId="anet-collaborators-command"
-                    />
-                  </section>
-                ) : null}
-                <div>
-                  <Button
-                    type="button"
-                    onClick={() => setFormOpen(true)}
-                    data-testid="anet-collaborators-add"
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    {intl.formatMessage({ id: "anetLink.collaborators.add" })}
-                  </Button>
-                </div>
-              </div>
-            )}
-            <div className="flex items-center justify-end gap-2">
-              <Label htmlFor={showAllId} className="text-ui-sm text-foreground-subtle">
-                {intl.formatMessage({ id: "anetLink.collaborators.showAll" })}
-              </Label>
-              <Switch
-                id={showAllId}
-                checked={controller.showAll}
-                onCheckedChange={controller.setShowAll}
-                data-testid="anet-collaborators-show-all"
-              />
-            </div>
-            {grants.length === 0 ? (
-              <p className="text-ui-base text-foreground-subtle">
-                {intl.formatMessage({
-                  id: controller.showAll
-                    ? "anetLink.collaborators.emptyAll"
-                    : "anetLink.collaborators.empty",
-                })}
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border">
-                {grants.map((grant) => (
-                  <GrantRow
-                    key={grant.id}
-                    grant={grant}
-                    remoteControl={remoteControl}
-                    onRevoke={() => setRevoking(grant)}
-                  />
-                ))}
-              </ul>
-            )}
-          </>
+    <ANetDetailPanel
+      title={grant.label}
+      subtitle={stateText}
+      onClose={onClose}
+      testId="anet-collaborator-detail"
+    >
+      <dl className="flex flex-col gap-3">
+        <ANetDetailField label={intl.formatMessage({ id: "anetDetail.id" })}>
+          <span className="min-w-0 truncate font-mono text-ui-sm" title={grant.aid}>
+            {shortAid(grant.aid)}
+          </span>
+          <ANetCopyButton
+            value={grant.aid}
+            copyLabelId="anetDetail.copyId"
+            copiedLabelId="anetDetail.idCopied"
+            testId="anet-grant-copy-aid"
+            compact
+          />
+        </ANetDetailField>
+      </dl>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="text-ui-sm text-foreground-subtle">
+          {intl.formatMessage({ id: "anetLink.collaborators.threads" })}
+        </span>
+        {grant.threads.map((thread) => (
+          <Badge key={thread} variant="outline" className="font-mono">
+            {thread}
+          </Badge>
+        ))}
+      </div>
+      <p className="text-ui-sm text-foreground-subtle">
+        {intl.formatMessage(
+          { id: "anetLink.collaborators.mayList" },
+          {
+            may: grant.may
+              .map((entry) => intl.formatMessage({ id: mayMessageId(entry) }))
+              .join(", "),
+          },
         )}
-      </CardContent>
-      {remoteControl ? null : (
-        <ANetGrantDialog open={formOpen} onOpenChange={setFormOpen} controller={controller} />
-      )}
-      <AlertDialog open={revoking !== null} onOpenChange={(open) => !open && setRevoking(null)}>
+      </p>
+      {grant.state === "active" && !remoteControl ? (
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setRevoking(true)}
+            data-testid="anet-grant-revoke"
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            {intl.formatMessage({ id: "anetLink.collaborators.revoke" })}
+          </Button>
+        </div>
+      ) : null}
+      <AlertDialog open={revoking} onOpenChange={setRevoking}>
         <AlertDialogContent data-testid="anet-grant-revoke-confirm">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {intl.formatMessage(
                 { id: "anetLink.collaborators.revokeConfirm.title" },
-                { name: revoking?.label ?? "" },
+                { name: grant.label },
               )}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {intl.formatMessage(
                 { id: "anetLink.collaborators.revokeConfirm.description" },
-                { name: revoking?.label ?? "" },
+                { name: grant.label },
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -594,9 +603,8 @@ export function ANetCollaboratorsSection({
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                const grant = revoking;
-                setRevoking(null);
-                if (grant) void revoke(grant);
+                setRevoking(false);
+                void revoke();
               }}
               data-testid="anet-grant-revoke-confirm-action"
             >
@@ -605,6 +613,6 @@ export function ANetCollaboratorsSection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </ANetDetailPanel>
   );
 }

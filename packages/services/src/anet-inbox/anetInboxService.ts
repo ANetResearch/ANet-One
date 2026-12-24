@@ -46,6 +46,7 @@ import { createGrantOperations } from "./grantOperations.js";
 import { createComputerOperations, createRemoteTaskOperations } from "./remoteOperations.js";
 import type { ANetInboxOneLink } from "./oneLink.js";
 import { createOneOperations } from "./oneOperations.js";
+import { createPairingOperations } from "./pairingOperations.js";
 import { createSessionOperations } from "./sessionOperations.js";
 import {
   createLogStoreOperations,
@@ -685,5 +686,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
     onDidRequestAttention: attention.event,
+    // ANet page: pairing, device removal and the accept switch (ia-spec 2.8.2, 2.8.3).
+    ...createPairingOperations(withInbox),
   };
 }

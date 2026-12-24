@@ -1,10 +1,10 @@
 # anet-services
 
-ANet 页本机核心的分区（`specs/anet-local-core-link.md`）：设备、服务、模型、数据、诊断。经本机 Host 的 `IANetLocalService` 读写本机核心。分区通过 `anet-link` 的扩展点 `ANetPageSection` 接入，概览不变。
+本机核心的分区（`specs/anet-local-core-link.md`）：服务、模型、数据、诊断（由「设置 › ANet」挂载），以及 ANet 页中本机核心的设备。经本机 Host 的 `IANetLocalService` 读写本机核心。
 
-- `useANetLocalSections({ readOnly? })`：返回交给 `ANetPage` 的 `sections`，顺序为设备、服务、模型、数据、诊断；本机 Host 报告 `unsupported`（没有本机核心的系统）时只有服务，由它说明一次本机服务只在 macOS 上提供；连接未声明 `anetLocalService` 能力时为空列表。`readOnly` 用于手机远控。
+- `useANetLocalDevicesExtension({ readOnly? })`：交给 `ANetPage` 的 `sections.localDevices`（`anet-link` 的 `ANetPageLocalDevices`，ia-spec 2.8）：本机核心的设备并入「设备」，设备面板中的改名、卡片设置与撤销（`ANetLocalDeviceControls`），以及「配对设备」的 ANet Card 标签页（`ANetLocalCardPairing`，手机远控没有）。没有本机核心（Host 报告 `unsupported`）或连接未声明 `anetLocalService` 能力时为 undefined。
 - `useANetLocalService()`：窗口 base attachment 上的 `IANetLocalService`，没有时为 null。
-- 分区组件 `ANetLocalDevicesSection`、`ANetServicesSection`、`ANetModelsSection`、`ANetLocalDataSection`、`ANetLocalDiagnosticsSection`，参数均为 `{ service, active, readOnly? }`。`active` 为页面可见、窗口可见且为当前分区。
+- 分区组件 `ANetServicesSection`、`ANetModelsSection`、`ANetLocalDataSection`、`ANetLocalDiagnosticsSection`，参数均为 `{ service, active, readOnly? }`。`active` 为页面可见、窗口可见且为当前分区。
 - `domain/`：纯函数——读取节奏与变化通知（`polling.ts`）、应答归约（`state.ts`）、服务列表的范围、授权、限额、确认与拒绝文案（`services.ts`）、本机推理与节点的显示（`inference.ts`）、设备行、倒计时、二维码图片与卡片设置（`devices.ts`）、服务商密钥的提交与校验（`providers.ts`）、数据与诊断的显示（`diagnostics.ts`）。
 - `app/useANetLocal.ts`：分区状态的唯一所有者。可见时按分区读取所需数据；核心提供变化通知时保持一个长轮询，有变化即重读本分区；隐藏即停；每类读取串行，旧应答按序号丢弃。
 - `messages/`：十种界面语言的文案表，由 `i18n/locales` 展开并入。

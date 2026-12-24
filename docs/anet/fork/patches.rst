@@ -514,3 +514,9 @@ Current patches
        header and the rows, Stop and send with steering, the requests of a
        task of another computer after its conversation, and Run on for the
        owner's other computers in New task (:doc:`../tasks`).
+   * - ``0119-anet-page.patch``
+     - The ANet page without tabs: This computer, Computers, Devices and
+       Collaborators in one column with a detail panel per row, the setup
+       states, Pair a device with a QR code for ANet Hi and the card pairing
+       for ANet Card; pending approvals move to Needs you and the settings of
+       ANet to Settings (:doc:`../computers`).

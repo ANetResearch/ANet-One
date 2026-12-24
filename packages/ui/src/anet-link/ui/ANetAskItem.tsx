@@ -1,8 +1,6 @@
 import { Monitor, Shield, ShieldAlert, TriangleAlert, Users } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
-import { Badge } from "@/components/ui/badge.js";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
@@ -10,14 +8,11 @@ import type { ANetAnswerInput, ANetInboxController } from "@/anet-link/app/useAN
 import { answerFormKindOf, isComposedForm } from "@/anet-link/domain/answerForms.js";
 import {
   answerFeedbackOf,
-  describeAsk,
-  sortAsksForDisplay,
   type ANetAskOutcome,
   type ANetAskView,
 } from "@/anet-link/domain/asks.js";
 import { ANetAnswerForm } from "@/anet-link/ui/ANetAnswerForm.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
-import { useANetPageFocus } from "@/anet-link/app/anetPageNavigation.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 import { hasInvisible, revealInvisibleText } from "@/components/ai-elements/message.js";
 
@@ -217,109 +212,4 @@ export function useANetAnswerSubmit(
     if (feedback) toast(intl.formatMessage({ id: feedback.id }, feedback.values));
     return outcome.result.outcome !== "refused";
   };
-}
-
-/**
- * 待决请求：可操作的在前；每个请求按其表单回答（合同 1.1 的问题、多选、多题、计划与确认）；
- * 允许高风险请求须经确认对话框（回答带 hold）。手机远控上高风险请求只能拒绝
- * （specs/anet-inbox-link.md「Mobile remote control」）。
- */
-export function ANetApprovalsSection({
-  asks,
-  nowSeconds,
-  controller,
-  canAllowHighRisk = true,
-  remoteControl = false,
-  peerInboxes,
-}: {
-  asks: readonly ANetInboxAsk[] | null;
-  nowSeconds: number;
-  controller: Pick<ANetInboxController, "answer" | "answering">;
-  /** 手机远控为 false：高风险请求只显示详情与「拒绝」，并说明允许须在何处进行。 */
-  canAllowHighRisk?: boolean;
-  /** 手机远控：不提供「本任务内允许」。 */
-  remoteControl?: boolean;
-  /** 另一个人的电脑（协作授权的上游）的 AID：其请求只能允许低风险的，且只一次。 */
-  peerInboxes?: ReadonlySet<string>;
-}) {
-  const { intl } = useANetOneIntl();
-  const submit = useANetAnswerSubmit(controller);
-  const rows = useMemo(
-    () =>
-      asks
-        ? sortAsksForDisplay(asks, nowSeconds).map((ask) => ({
-            ask,
-            view: describeAsk(ask, nowSeconds, {
-              canAllowHighRisk,
-              peer: ask.inbox !== "" && peerInboxes?.has(ask.inbox) === true,
-            }),
-          }))
-        : null,
-    [asks, nowSeconds, canAllowHighRisk, peerInboxes],
-  );
-  const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
-  // A notification's click for a request without a task: bring the request into view.
-  const [focus, clearFocus] = useANetPageFocus();
-  const list = useRef<HTMLUListElement | null>(null);
-  useEffect(() => {
-    if (!focus || focus.taskId || rows === null) return;
-    const key = `${focus.inbox}:${focus.id}`;
-    const item = Array.from(list.current?.children ?? []).find(
-      (child) => child instanceof HTMLElement && child.dataset.askKey === key,
-    );
-    if (item instanceof HTMLElement) {
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      item.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-      item.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
-    }
-    clearFocus();
-  }, [clearFocus, focus, rows]);
-
-  return (
-    <Card data-testid="anet-approvals">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          {intl.formatMessage({ id: "anetLink.approvals.title" })}
-          {openCount > 0 ? (
-            <Badge variant="secondary" className="tabular-nums">
-              {openCount}
-            </Badge>
-          ) : null}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {rows === null ? (
-          <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
-            <Spinner className="size-3.5" />
-            {intl.formatMessage({ id: "anetLink.approvals.loading" })}
-          </div>
-        ) : rows.length === 0 ? (
-          <p className="text-ui-base text-foreground-subtle">
-            {intl.formatMessage({ id: "anetLink.approvals.empty" })}
-          </p>
-        ) : (
-          <ul ref={list} className="flex flex-col divide-y divide-border">
-            {rows.map(({ ask, view }) => (
-              <li
-                key={`${ask.inbox}:${ask.id}`}
-                data-ask-key={`${ask.inbox}:${ask.id}`}
-                className="py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
-                data-testid="anet-ask"
-                data-phase={view.phase}
-              >
-                <ANetAskItem
-                  ask={ask}
-                  view={view}
-                  nowSeconds={nowSeconds}
-                  busy={controller.answering.has(ask.id)}
-                  remoteControl={remoteControl}
-                  onSubmit={(target, input) => void submit(target, input)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
 }

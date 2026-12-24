@@ -32,7 +32,7 @@ import {
 } from "@/anet-link/domain/sessions.js";
 import { sessionOpenAsksOf } from "@/anet-link/domain/taskList.js";
 import { isTaskMessageValid, taskAppOf } from "@/anet-link/domain/tasks.js";
-import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetAskItem.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { ANetSessionComputer } from "@/anet-link/ui/ANetSessionRow.js";
 import { ANetSessionStatusLabel, useClockTime } from "@/anet-link/ui/ANetSessionStatus.js";

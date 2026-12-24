@@ -1,19 +1,24 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { ANetInboxSessionRef, IANetInboxService } from "@anet-one/services";
 
 /** 界面层经本合同取得 Inbox 服务的数据类型，不直接依赖服务包。 */
 export type {
   ANetInboxComputer,
+  ANetInboxComputerAccept,
+  ANetInboxComputerAcceptResult,
   ANetInboxComputerCheck,
   ANetInboxComputerRef,
   ANetInboxAsk,
   ANetInboxAskOutcome,
   ANetInboxAttention,
   ANetInboxDevice,
+  ANetInboxDeviceRemoveResult,
   ANetInboxGrant,
   ANetInboxIdentity,
   ANetInboxLogStoreStatus,
   ANetInboxOffline,
+  ANetInboxPairing,
+  ANetInboxPairingResult,
   ANetInboxPanel,
   ANetInboxPermissionAnswer,
   ANetInboxRemoteTask,
@@ -35,8 +40,8 @@ export type {
 } from "@anet-one/services";
 
 /**
- * anet-link 模块合同：主导航「ANet」页（specs/anet-inbox-link.md）。
- * Shell 只负责入口与主视图切换；页面状态由 useANetInbox 唯一持有，界面不落盘（会话记录存储由 Host 持有）。
+ * anet-link 模块合同：主导航「ANet」页（ia-spec 2.8）。Shell 只负责入口与主视图切换；页面状态由页面的
+ * hook 持有，界面不落盘（会话记录存储由 Host 持有）。
  */
 export interface ANetPageProps {
   /** 本机 Host 的 ANet Inbox 服务（useANetInboxService 的返回值）。 */
@@ -44,16 +49,58 @@ export interface ANetPageProps {
   /** 工作区可见：主视图为 ANet、未被设置页覆盖、所在标签页激活。窗口隐藏由页面自己判断。 */
   readonly active: boolean;
   /**
-   * 手机远控：高风险请求只显示详情与「拒绝」，并说明可在电脑或本人设备上允许。
-   * Host 对手机 attachment 同样拒绝这类回答；界面只是不提供无效操作。
+   * 手机远控：页面只读（配对、移除、添加与开关不提供）。Host 对手机 attachment 同样拒绝这些修改；
+   * 界面只是不提供无效操作。
    */
   readonly remoteControl?: boolean;
   /**
-   * 概览之后的分区（扩展点）：服务与模型（anet-services 的 useANetLocalSections）、组件等由各自的
-   * 模块提供，按数组顺序排在概览之后。没有分区时页面只显示概览，不显示分区切换。
-   * 所选分区由本窗口的分区导航保存（requestANetPageOpen 可指定分区），本窗口没有该分区时显示概览。
+   * Extensions of the page provided by other modules: devices of the ANet local core and the ANet
+   * Card pairing (anet-services), and the installation of ANet (anet-components). The prop keeps
+   * its historical name; the page has no tabs any more (ia-spec 2.8.1).
    */
-  readonly sections?: readonly ANetPageSection[];
+  readonly sections?: ANetPageExtensions;
+}
+
+/** Extensions of the ANet page (each absent where its module has no service). */
+export interface ANetPageExtensions {
+  /** Devices that the ANet local core knows, merged into Devices by device id (ia-spec 2.8.1). */
+  readonly localDevices?: ANetPageLocalDevices;
+  /**
+   * Sets up ANet on a computer without ANet Inbox (ia-spec 2.8.4): installs the components and
+   * resolves true when they were installed. Absent where the components service does not exist.
+   */
+  readonly setUp?: () => Promise<boolean>;
+}
+
+/** A device of the ANet local core, as the Devices section needs it. */
+export interface ANetLocalDeviceSummary {
+  /** The local core's id of the device. */
+  readonly id: string;
+  /** The device's node AID; "" when the core does not give it. */
+  readonly aid: string;
+  readonly kind: "card" | "phone" | "other";
+  readonly name: string;
+  readonly online: boolean;
+  /** Unix seconds; null when never seen. */
+  readonly lastSeen: number | null;
+  /** When it was paired, Unix seconds; null when unknown. */
+  readonly pairedAt: number | null;
+}
+
+/** What anet-services contributes to the ANet page. */
+export interface ANetPageLocalDevices {
+  /**
+   * Reads the local core's devices while active and reports them (null while unknown, or when the
+   * core does not answer). Renders nothing.
+   */
+  readonly Reader: ComponentType<{
+    readonly active: boolean;
+    readonly onDevices: (devices: readonly ANetLocalDeviceSummary[] | null) => void;
+  }>;
+  /** The controls of one local-core device in the detail panel: rename, card settings, revoke. */
+  readonly renderDetail: (id: string) => ReactNode;
+  /** The content of the ANet Card tab of Pair a device; null where cards cannot be paired. */
+  readonly renderCardPairing: ((active: boolean) => ReactNode) | null;
 }
 
 /**
@@ -74,14 +121,4 @@ export interface ANetTasksPageProps {
    * of the window (ia-spec 2.6.2); the list pane is not rendered.
    */
   readonly layout?: "detail" | "two-pane";
-}
-
-/** ANet 页的一个分区。 */
-export interface ANetPageSection {
-  /** 稳定标识（"services"、"models"、"components" 等），用于选中状态、深链与 data-testid。 */
-  readonly id: string;
-  /** 分区标签（已本地化）。 */
-  readonly label: string;
-  /** 分区内容。active：页面可见、窗口可见且为当前分区；为 false 时分区应停止读取。 */
-  readonly render: (active: boolean) => ReactNode;
 }

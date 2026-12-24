@@ -350,7 +350,7 @@ describe("opening the Tasks destination", () => {
     requestANetRequestOpen({ id: "a-1", inbox: SERVER.aid, taskId: "t-7" });
     expect(tasksOpened).toHaveBeenCalledTimes(2);
     expect(getANetPageFocus()).toMatchObject({ id: "a-1", inbox: SERVER.aid, taskId: "t-7" });
-    requestANetPageOpen("components");
+    requestANetPageOpen("computers");
     expect(pageOpened).toHaveBeenCalledTimes(1);
     stopTasks();
     stopPage();

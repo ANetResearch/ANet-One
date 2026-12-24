@@ -60,7 +60,13 @@ function errorText(error: unknown): string {
  * - 回答期间该请求的按钮停用，直到面板刷新反映新状态。
  * - 不保存任何 Inbox 数据到磁盘；状态只存在于页面打开期间。
  */
-export function useANetInbox(service: IANetInboxService, active: boolean): ANetInboxController {
+export function useANetInbox(
+  service: IANetInboxService,
+  active: boolean,
+  /** panel: false reads only the status and the devices (the ANet page shows no requests). */
+  options: { readonly panel?: boolean } = {},
+): ANetInboxController {
+  const readPanel = options.panel !== false;
   const documentVisible = useDocumentVisible();
   const [state, dispatch] = useReducer(reduceANetView, INITIAL_ANET_VIEW_STATE);
   const [answering, setAnswering] = useState<ReadonlySet<string>>(() => new Set());
@@ -123,7 +129,7 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
     let disposed = false;
     for (const kind of POLL_KINDS) {
       const interval = plan[kind];
-      if (interval === null) continue;
+      if (interval === null || (kind === "panel" && !readPanel)) continue;
       const arm = (delay: number) => {
         const timer = setTimeout(() => {
           timers.delete(timer);
@@ -146,7 +152,7 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
     };
-  }, [pollingClass, read]);
+  }, [pollingClass, read, readPanel]);
 
   const answer = useCallback(
     async (

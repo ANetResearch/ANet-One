@@ -113,3 +113,12 @@ export type {
   ANetInboxUpstream,
   ANetInboxVerdict,
 } from "./contract.js";
+// ANet page: pairing, device removal and the accept switch (ia-spec 2.8.2, 2.8.3).
+export { ANET_INBOX_PAIRING_MAX_MINUTES } from "./contract.js";
+export type {
+  ANetInboxComputerAccept,
+  ANetInboxComputerAcceptResult,
+  ANetInboxDeviceRemoveResult,
+  ANetInboxPairing,
+  ANetInboxPairingResult,
+} from "./contract.js";

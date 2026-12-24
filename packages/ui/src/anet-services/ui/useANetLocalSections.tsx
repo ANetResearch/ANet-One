@@ -1,52 +1,64 @@
-import { useMemo } from "react";
-import type { ANetPageSection } from "@/anet-link/contract.js";
-import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useEffect, useMemo } from "react";
+import type { ANetLocalDeviceSummary, ANetPageLocalDevices } from "@/anet-link/contract.js";
+import type { ANetLocalDevice, IANetLocalService } from "@/anet-services/contract.js";
+import { useANetLocal } from "@/anet-services/app/useANetLocal.js";
 import { useANetLocalCoreSupport } from "@/anet-services/app/useANetLocalCoreSupport.js";
 import { useANetLocalService } from "@/anet-services/app/useANetLocalService.js";
-import { ANetLocalDataSection } from "@/anet-services/ui/ANetLocalDataSection.js";
-import { ANetLocalDevicesSection } from "@/anet-services/ui/ANetLocalDevicesSection.js";
-import { ANetLocalDiagnosticsSection } from "@/anet-services/ui/ANetLocalDiagnosticsSection.js";
-import { ANetModelsSection } from "@/anet-services/ui/ANetModelsSection.js";
-import { ANetServicesSection } from "@/anet-services/ui/ANetServicesSection.js";
+import {
+  ANetLocalCardPairing,
+  ANetLocalDeviceControls,
+} from "@/anet-services/ui/ANetLocalDevicesSection.js";
+
+/** A device of the local core as the ANet page's Devices section needs it. */
+export function localDeviceSummaryOf(device: ANetLocalDevice): ANetLocalDeviceSummary {
+  return {
+    id: device.id,
+    aid: device.aid,
+    kind: device.kind === "card" ? "card" : device.kind === "phone" ? "phone" : "other",
+    name: device.name || device.displayName || device.id,
+    online: device.online,
+    lastSeen: device.lastSeen,
+    pairedAt: device.enrolledAt,
+  };
+}
 
 /**
- * ANet 页中本机核心的分区（交给 ANetPage 的 sections），顺序为设备、服务、模型、数据、诊断。
- * 本机 Host 没有本机核心服务时为空列表。没有本机核心的系统（macOS 之外）只有「服务」一个分区，
- * 由它说明一次本机服务只在 macOS 上提供；设备、模型、数据与诊断不出现。readOnly（手机远控）时
- * 各分区只读。
+ * What the ANet local core adds to the ANet page (ia-spec 2.8): its devices, merged into Devices;
+ * their controls in the device panel; and the ANet Card tab of Pair a device. The sections that
+ * left the page (services, models, data, diagnostics) are mounted in Settings > ANet. Without a
+ * local core (systems other than macOS) there is no extension. readOnly (phone remote control):
+ * the controls only read and cards are not paired.
  */
-export function useANetLocalSections(
+export function useANetLocalDevicesExtension(
   options: { readonly readOnly?: boolean } = {},
-): readonly ANetPageSection[] {
+): ANetPageLocalDevices | undefined {
   const service = useANetLocalService();
   const support = useANetLocalCoreSupport(service);
-  const { intl } = useANetOneIntl();
   const readOnly = options.readOnly === true;
   return useMemo(() => {
-    if (!service) return [];
-    const section = (id: string, render: ANetPageSection["render"]): ANetPageSection => ({
-      id,
-      label: intl.formatMessage({ id: `anetServices.section.${id}` }),
-      render,
-    });
-    const services = section("services", (active) => (
-      <ANetServicesSection service={service} active={active} readOnly={readOnly} />
-    ));
-    if (support !== "supported") return [services];
-    return [
-      section("devices", (active) => (
-        <ANetLocalDevicesSection service={service} active={active} readOnly={readOnly} />
-      )),
-      services,
-      section("models", (active) => (
-        <ANetModelsSection service={service} active={active} readOnly={readOnly} />
-      )),
-      section("data", (active) => (
-        <ANetLocalDataSection service={service} active={active} readOnly={readOnly} />
-      )),
-      section("diagnostics", (active) => (
-        <ANetLocalDiagnosticsSection service={service} active={active} readOnly={readOnly} />
-      )),
-    ];
-  }, [intl, readOnly, service, support]);
+    if (!service || support !== "supported") return undefined;
+    return {
+      Reader: createLocalDevicesReader(service, readOnly),
+      renderDetail: (id: string) => (
+        <ANetLocalDeviceControls service={service} id={id} readOnly={readOnly} />
+      ),
+      renderCardPairing: readOnly
+        ? null
+        : (active: boolean) => <ANetLocalCardPairing service={service} active={active} />,
+    };
+  }, [readOnly, service, support]);
+}
+
+function createLocalDevicesReader(
+  service: IANetLocalService,
+  readOnly: boolean,
+): ANetPageLocalDevices["Reader"] {
+  return function ANetLocalDevicesReader({ active, onDevices }) {
+    const controller = useANetLocal(service, { section: "devices", active, readOnly });
+    const devices = controller.state.devices;
+    useEffect(() => {
+      onDevices(devices ? devices.devices.map(localDeviceSummaryOf) : null);
+    }, [devices, onDevices]);
+    return null;
+  };
 }

@@ -84,14 +84,11 @@ import {
   useANetInboxService,
   useANetInboxPresence,
   useANetPermissionAnswerNotices,
-  type ANetPageSection,
+  useANetSettingsOpenHandler,
+  type ANetPageExtensions,
 } from "@/anet-link/index.js";
-import { useANetLocalSections } from "@/anet-services/index.js";
-import {
-  ANetComponentsNotice,
-  ANetComponentsSection,
-  useANetComponentsService,
-} from "@/anet-components/index.js";
+import { useANetLocalDevicesExtension } from "@/anet-services/index.js";
+import { ANetComponentsNotice, useANetComponentsService } from "@/anet-components/index.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
@@ -1299,29 +1296,28 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       : null,
     !isWebRemoteControlShell,
   );
-  // ANet 页概览之后的本机核心分区（specs/anet-local-core-link.md）：设备、服务、模型、数据、诊断；
-  // 没有本机核心的系统只有服务。手机远控时只读。
-  const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });
-  // 组件分区（specs/anet-components.md）排在最后，只在提供组件服务的本机桌面 Host 出现；
-  // 其他 Host 与手机远控没有这个分区，而不是显示空分区。
+  // ANet 页（ia-spec 2.8）：本机核心的设备并入「设备」，卡片配对在「配对设备」中；没有本机核心的系统
+  // 没有这一扩展。「设置 ANet」经组件服务依次安装 ANet 与 ANet Inbox。手机远控时只读、不安装。
+  const anetLocalDevices = useANetLocalDevicesExtension({ readOnly: isWebRemoteControlShell });
   const anetComponentsService = useANetComponentsService();
-  const anetComponentsLabel = intl.formatMessage({ id: "anetComponents.title" });
-  const anetSections = useMemo<readonly ANetPageSection[]>(
-    () =>
-      anetComponentsService && !isWebRemoteControlShell
-        ? [
-            ...anetLocalSections,
-            {
-              id: "components",
-              label: anetComponentsLabel,
-              render: (active: boolean) => (
-                <ANetComponentsSection service={anetComponentsService} active={active} />
-              ),
-            },
-          ]
-        : anetLocalSections,
-    [anetComponentsLabel, anetComponentsService, anetLocalSections, isWebRemoteControlShell],
+  const anetSections = useMemo<ANetPageExtensions>(
+    () => ({
+      localDevices: anetLocalDevices,
+      setUp:
+        anetComponentsService && !isWebRemoteControlShell
+          ? async () => {
+              for (const id of ["anet", "anet-inbox"] as const) {
+                const reply = await anetComponentsService.install({ id });
+                if (reply.outcome !== "done" && reply.outcome !== "unchanged") return false;
+              }
+              return true;
+            }
+          : undefined,
+    }),
+    [anetComponentsService, anetLocalDevices, isWebRemoteControlShell],
   );
+  // 路由、服务、组件与诊断在「设置 › ANet」（ia-spec 2.8.5）：requestANetPageOpen 的旧分区经此打开设置。
+  useANetSettingsOpenHandler(!isWebRemoteControlShell);
   const showANetMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet");
   }, [onWorkspaceMainViewChange]);

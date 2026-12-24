@@ -12,6 +12,12 @@ import { createServiceDescriptor } from "../descriptors.js";
  */
 
 import type { IANetInboxGrantOperations } from "./grantContract.js";
+import type {
+  ANetInboxComputerAccept,
+  ANetInboxComputerAcceptResult,
+  ANetInboxDeviceRemoveResult,
+  ANetInboxPairingResult,
+} from "./pairingContract.js";
 import type { IANetInboxLogStoreOperations } from "./logStoreContract.js";
 import type { IANetInboxOneOperations } from "./oneContract.js";
 import type {
@@ -106,6 +112,14 @@ export type {
   IANetInboxOneOperations,
 } from "./oneContract.js";
 export {
+  ANET_INBOX_PAIRING_MAX_MINUTES,
+  type ANetInboxComputerAccept,
+  type ANetInboxComputerAcceptResult,
+  type ANetInboxDeviceRemoveResult,
+  type ANetInboxPairing,
+  type ANetInboxPairingResult,
+} from "./pairingContract.js";
+export {
   ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
   ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
   ANET_INBOX_LOG_STORE_MAX_LIMIT_MB,
@@ -194,6 +208,33 @@ export interface IANetInboxService
    * 离开时停止；设置「其他 Agent 的请求显示系统通知」关闭时不触发。
    */
   readonly onDidRequestAttention: Event<ANetInboxAttention>;
+  // ---- ANet page: pairing, device removal and the accept switch (ia-spec 2.8.2, 2.8.3)
+  /**
+   * Opens a pairing window of 1–10 minutes (`POST /v1/pair`) and returns the text for the QR code.
+   * Refused on the phone's restricted instance (remote_read_only).
+   */
+  openPairing(
+    minutes: number,
+  ): Promise<ANetInboxReply<{ readonly result: ANetInboxPairingResult }>>;
+  /** Removes a device from the owner's group (`POST /v1/devices/remove`). Refused on the phone. */
+  removeDevice(
+    id: string,
+  ): Promise<ANetInboxReply<{ readonly result: ANetInboxDeviceRemoveResult }>>;
+  /**
+   * The owner's other computers with the switch "Accept subtasks from {name}" (`GET /v1/computers`,
+   * ANet Inbox 0.4); `supported: false` with an older Inbox.
+   */
+  listComputerAccept(): Promise<
+    ANetInboxReply<{
+      readonly supported: boolean;
+      readonly computers: readonly ANetInboxComputerAccept[];
+    }>
+  >;
+  /** Turns the switch on or off (`POST /v1/computers/accept`, decision D4). Refused on the phone. */
+  setComputerAccept(
+    computer: string,
+    accept: boolean,
+  ): Promise<ANetInboxReply<{ readonly result: ANetInboxComputerAcceptResult }>>;
 }
 
 /** 手机远控经 Host 回答时 Host 给出的拒绝原因：高风险请求只能在电脑或本人设备上允许。 */

@@ -184,5 +184,20 @@ export function scopeANetInboxServiceForRemoteControl(
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。
     onDidRequestAttention: Event.None,
+    // ANet page: pairing, removing a device and the accept switch change who reaches this
+    // computer; they are made on the computer only. The list of switches is read as usual.
+    openPairing: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
+    }),
+    removeDevice: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
+    }),
+    listComputerAccept: () => service.listComputerAccept(),
+    setComputerAccept: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
+    }),
   };
 }

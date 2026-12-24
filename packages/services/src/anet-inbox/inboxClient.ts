@@ -36,6 +36,13 @@ import { ANET_ONE_INBOX_CONTRACT, ANET_ONE_INBOX_FEATURES } from "./sessionContr
 import { createANetInboxOneApi, type ANetInboxOneApi } from "./oneClient.js";
 import { wireResumeSentSchema, type WireResumeSent } from "./sessionWire.js";
 import {
+  wireComputerAcceptListSchema,
+  wireComputerAcceptSchema,
+  wirePairSchema,
+  type WireComputerAccept,
+  type WirePair,
+} from "./pairingWire.js";
+import {
   wireGrantSchema,
   wireGrantsSchema,
   wireHelloSchema,
@@ -241,6 +248,15 @@ export interface ANetInboxClient extends ANetInboxOneApi {
   createGrant(body: ANetInboxGrantBody): Promise<WireGrant>;
   /** POST /v1/grants/revoke */
   revokeGrant(body: { id: string }): Promise<void>;
+  // ---- ANet page: pairing, device removal, accept switch (ia-spec 2.8.2, 2.8.3)
+  /** POST /v1/pair: opens a pairing window of `minutes` (1–10). */
+  openPair(body: { minutes: number }): Promise<WirePair>;
+  /** POST /v1/devices/remove */
+  removeDevice(body: { aid: string }): Promise<void>;
+  /** GET /v1/computers (ANet Inbox 0.4) */
+  computerAcceptList(): Promise<WireComputerAccept[]>;
+  /** POST /v1/computers/accept (ANet Inbox 0.4) */
+  setComputerAccept(body: { computer: string; accept: boolean }): Promise<WireComputerAccept>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -560,5 +576,14 @@ export function createANetInboxClient(options: {
     revokeGrant: async (body) => {
       await call("POST", "/v1/grants/revoke", body, wireOkSchema);
     },
+    // ---- ANet page: pairing, device removal, accept switch (ia-spec 2.8.2, 2.8.3)
+    openPair: (body) => call("POST", "/v1/pair", body, wirePairSchema),
+    removeDevice: async (body) => {
+      await call("POST", "/v1/devices/remove", body, wireOkSchema);
+    },
+    computerAcceptList: async () =>
+      (await call("GET", "/v1/computers", undefined, wireComputerAcceptListSchema)).computers ?? [],
+    setComputerAccept: (body) =>
+      call("POST", "/v1/computers/accept", body, wireComputerAcceptSchema),
   };
 }

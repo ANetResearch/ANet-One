@@ -1,208 +1,328 @@
-import { ListChecks } from "lucide-react";
-import { useMemo } from "react";
-import { TitleWithHint } from "@/components/InfoHint.js";
-import { Badge } from "@/components/ui/badge.js";
+import { Link2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type {
+  ANetInboxDevice,
+  ANetInboxGrant,
+  ANetInboxIdentity,
+  ANetLocalDeviceSummary,
+  ANetPageProps,
+} from "@/anet-link/contract.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import { useProtectionEnabled } from "@/hooks/useProtectionEnabled.js";
-import { StatusDot } from "@/settings/StatusDot.js";
-import type { ANetPageProps } from "@/anet-link/contract.js";
-import { ANET_OVERVIEW_SECTION, currentANetPageSection } from "@/anet-link/domain/sections.js";
-import { canSurfaceAllowHighRisk } from "@/anet-link/domain/asks.js";
-import { requestANetTasksOpen, useANetPageSection } from "@/anet-link/app/anetPageNavigation.js";
+import {
+  clearANetPageScrollRequest,
+  clearANetPairRequest,
+  useANetPageScrollRequest,
+  useANetPairRequest,
+} from "@/anet-link/app/anetPageNavigation.js";
+import { useANetCollaborators } from "@/anet-link/app/useANetCollaborators.js";
+import { useANetComputerAccept } from "@/anet-link/app/useANetComputerAccept.js";
+import { useANetComputers } from "@/anet-link/app/useANetComputers.js";
 import { useANetInbox } from "@/anet-link/app/useANetInbox.js";
 import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
-import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
-import { ANetApprovalsSection } from "@/anet-link/ui/ANetApprovalsSection.js";
-import { ANetCollaboratorsSection } from "@/anet-link/ui/ANetCollaboratorsSection.js";
-import { ANetComputersSection } from "@/anet-link/ui/ANetComputersSection.js";
-import { ANetConnectionSection } from "@/anet-link/ui/ANetConnectionSection.js";
-import { ANetConversationsSection } from "@/anet-link/ui/ANetConversationsSection.js";
-import { ANetDevicesSection } from "@/anet-link/ui/ANetDevicesSection.js";
-import { ANetOfflineNotice } from "@/anet-link/ui/ANetOfflineNotice.js";
-import { ANetRoutingSection } from "@/anet-link/ui/ANetRoutingSection.js";
-import { waitingRequestCount } from "@/anet-link/domain/taskList.js";
+import {
+  anetSetupStateOf,
+  mergeComputers,
+  thisComputerSummaryOf,
+} from "@/anet-link/domain/anetPage.js";
+import { mergeDevices } from "@/anet-link/domain/devices.js";
+import { anetPageSectionElementId } from "@/anet-link/domain/sections.js";
+import {
+  ANetCollaboratorDetail,
+  ANetCollaboratorsSection,
+} from "@/anet-link/ui/ANetCollaboratorsSection.js";
+import { ANetAddComputerDialog } from "@/anet-link/ui/ANetAddComputerDialog.js";
+import { ANetComputerDetail, ANetComputersSection } from "@/anet-link/ui/ANetComputersSection.js";
+import {
+  ANetThisComputerDetail,
+  ANetThisComputerRow,
+} from "@/anet-link/ui/ANetConnectionSection.js";
+import { ANetDetailPanel } from "@/anet-link/ui/ANetDetailPanel.js";
+import { ANetDeviceDetail, ANetDevicesSection } from "@/anet-link/ui/ANetDevicesSection.js";
+import { ANetSetupNotice, ANetStaleNotice } from "@/anet-link/ui/ANetOfflineNotice.js";
+import { ANetMutedLine, ANetPageSection } from "@/anet-link/ui/ANetPageParts.js";
+import { ANetPairDialog } from "@/anet-link/ui/ANetPairDialog.js";
 
-/** The Routing, Computers and Collaborators tabs follow the overview; other sections come after. */
-const ANET_ROUTING_SECTION = "routing";
-const ANET_COMPUTERS_SECTION = "computers";
-const ANET_COLLABORATORS_SECTION = "collaborators";
+/** What the detail panel shows. */
+type Selection =
+  | { readonly kind: "this" }
+  | { readonly kind: "computer"; readonly aid: string }
+  | { readonly kind: "device"; readonly key: string }
+  | { readonly kind: "collaborator"; readonly id: string };
 
-/** 有待决请求时每秒更新到期时间，否则每 15 秒更新「最近联系」。 */
-const NOW_TICK_WITH_ASKS_MS = 1_000;
-const NOW_TICK_MS = 15_000;
-
-/**
- * 任务已是导航中独立的目的地（「Tasks destination」）：概览只留一张卡片，说明有几个请求等待本人，
- * 并打开任务。
- */
-function TasksLinkCard({ waiting }: { waiting: number }) {
-  const { intl } = useANetOneIntl();
-  return (
-    <Card data-testid="anet-tasks-link">
-      <CardHeader className="flex flex-row flex-wrap items-center gap-3">
-        <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-          <TitleWithHint hint={intl.formatMessage({ id: "anetLink.tasksPage.linkDescription" })}>
-            {intl.formatMessage({ id: "anetLink.tasks.title" })}
-          </TitleWithHint>
-          {waiting > 0 ? (
-            <Badge variant="secondary" className="tabular-nums">
-              {waiting}
-            </Badge>
-          ) : null}
-        </CardTitle>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => requestANetTasksOpen()}
-          data-testid="anet-tasks-link-open"
-        >
-          <ListChecks className="size-4" aria-hidden="true" />
-          {intl.formatMessage({ id: "anetLink.tasksPage.open" })}
-        </Button>
-      </CardHeader>
-    </Card>
-  );
+/** The last answer of the Inbox, kept while it does not answer so the page can show it as stale. */
+function useLastKnown<T>(value: T | null, keep: boolean): T | null {
+  const [last, setLast] = useState<T | null>(value);
+  useEffect(() => {
+    if (value !== null) setLast(value);
+    else if (!keep) setLast(null);
+  }, [keep, value]);
+  return value ?? (keep ? last : null);
 }
 
 /**
- * 主导航「ANet」页（specs/anet-inbox-link.md）：概览为连接状态、本人设备、待决请求、任务入口、会话；
- * 「路由」分区为本人的路由开关；「电脑」分区为本机加入的其他电脑与「添加电脑」；「协作者」分区为协作授权；sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
- * 只有可见的分区读取数据：切到其他分区时概览停止轮询。所选分区由本窗口的分区导航保存，离开本页再回来
- * 时保持；深链与提示可打开指定分区。手机远控同样显示本页，窄屏下各区块纵向排列。
+ * The ANet page (ia-spec 2.8): no tabs; This computer, Computers, Devices and Collaborators in one
+ * column at most 880 px wide, Pair a device in the header, and the detail panel at the right. The
+ * page shows the connection only when its content may be stale. Without ANet Inbox it shows the
+ * setup states of 2.8.4. Requests are in Needs you; the settings of ANet are in Settings > ANet.
  */
-export function ANetPage({ service, active, remoteControl = false, sections = [] }: ANetPageProps) {
+export function ANetPage({ service, active, remoteControl = false, sections }: ANetPageProps) {
   const { intl } = useANetOneIntl();
   const documentVisible = useDocumentVisible();
-  const [chosen, choose] = useANetPageSection();
-  const current = currentANetPageSection(chosen, [
-    ANET_ROUTING_SECTION,
-    ANET_COMPUTERS_SECTION,
-    ANET_COLLABORATORS_SECTION,
-    ...sections.map((section) => section.id),
-  ]);
-  const overviewActive = active && current === ANET_OVERVIEW_SECTION;
-  const controller = useANetInbox(service, overviewActive);
+  const visible = active && documentVisible;
+  const extensions = sections ?? {};
+  const controller = useANetInbox(service, active, { panel: false });
   const { state } = controller;
-  const hasOpenAsks = (state.panel?.asks.length ?? 0) > 0;
-  const nowSeconds = useNowSeconds(
-    hasOpenAsks ? NOW_TICK_WITH_ASKS_MS : NOW_TICK_MS,
-    overviewActive && state.connection === "connected",
+  const setup = anetSetupStateOf(state.connection);
+  const stale = setup === "not-responding";
+  const reading = visible && (setup === "ready" || stale);
+
+  const identity = useLastKnown<ANetInboxIdentity>(state.identity, stale);
+  const inboxDevices = useLastKnown<readonly ANetInboxDevice[]>(state.devices, stale);
+  const computers = useANetComputers(service, reading);
+  const collaborators = useANetCollaborators(service, reading);
+  const accept = useANetComputerAccept(service, reading);
+  const [localDevices, setLocalDevices] = useState<readonly ANetLocalDeviceSummary[] | null>(null);
+  const LocalReader = extensions.localDevices?.Reader ?? null;
+
+  // While the Inbox does not answer (or one of its reads fails), the last answer stays on the
+  // page under the stale notice; what was never read says that it is not available (2.8.4).
+  const upstreams = useLastKnown(
+    computers.load.kind === "ready" ? computers.load.computers : null,
+    stale || computers.load.kind === "offline",
+  );
+  const grants = useLastKnown<readonly ANetInboxGrant[]>(
+    collaborators.load.kind === "ready" ? collaborators.load.grants : null,
+    stale || collaborators.load.kind === "offline",
+  );
+  const selfAid = identity?.aid ?? null;
+  const computerRows = useMemo(
+    () => mergeComputers(upstreams ?? [], inboxDevices, accept.computers, selfAid),
+    [accept.computers, inboxDevices, selfAid, upstreams],
+  );
+  const deviceRows = useMemo(
+    () => mergeDevices(inboxDevices, localDevices),
+    [inboxDevices, localDevices],
+  );
+  const summary = thisComputerSummaryOf(deviceRows.length, grants);
+  const computersKnown = upstreams !== null || computers.load.kind === "unsupported";
+  const computersLoading = !computersKnown && !stale && computers.load.kind === "loading";
+
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [pairing, setPairing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const close = () => setSelection(null);
+
+  // A request for a section scrolls the page to it (requestANetPageOpen, ia-spec 2.8.5).
+  const scrollRequest = useANetPageScrollRequest();
+  useEffect(() => {
+    if (!active || !scrollRequest || scrollRequest.serial <= 0 || setup !== "ready") return;
+    const element = document.getElementById(anetPageSectionElementId(scrollRequest.section));
+    if (!element) return;
+    clearANetPageScrollRequest(scrollRequest.serial);
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    element.scrollIntoView?.({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  }, [active, scrollRequest, setup]);
+
+  // `anet-one://anet/pair` opens Pair a device (ia-spec 2.12.2) once the page knows ANet answers;
+  // without ANet, while it does not answer and on the phone the request only opens the page.
+  const pairRequest = useANetPairRequest();
+  useEffect(() => {
+    if (!active || pairRequest === 0 || setup === "checking") return;
+    clearANetPairRequest(pairRequest);
+    if (setup === "ready" && !remoteControl) setPairing(true);
+  }, [active, pairRequest, remoteControl, setup]);
+
+  // A row that disappeared (removed here or elsewhere) closes its panel.
+  const selectedComputer =
+    selection?.kind === "computer"
+      ? (computerRows.find((row) => row.aid === selection.aid) ?? null)
+      : null;
+  const selectedDevice =
+    selection?.kind === "device"
+      ? (deviceRows.find((row) => row.key === selection.key) ?? null)
+      : null;
+  const selectedGrant =
+    selection?.kind === "collaborator"
+      ? (grants?.find((grant) => grant.id === selection.id) ?? null)
+      : null;
+
+  const header = (
+    <div className="flex min-w-0 items-center justify-between gap-3">
+      <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
+        {intl.formatMessage({ id: "anetPage.title" })}
+      </h2>
+      {setup === "ready" && !remoteControl ? (
+        <Button type="button" onClick={() => setPairing(true)} data-testid="anet-pair">
+          <Link2 className="size-4" aria-hidden="true" />
+          {intl.formatMessage({ id: "anetPage.pairDevice" })}
+        </Button>
+      ) : null}
+    </div>
   );
 
-  // Security and control「Phone approval of high-risk requests」关闭时，手机也可确认允许高风险请求；
-  // Host 按同一开关决定是否转交（scopeANetInboxServiceForRemoteControl）。
-  const remoteHighRiskRestricted = useProtectionEnabled("remoteHighRiskApproval");
-  const canAllowHighRisk = canSurfaceAllowHighRisk({
-    remoteControl,
-    remoteHighRiskApprovalRestricted: remoteHighRiskRestricted,
-  });
-  const upstreams = state.panel?.upstreams;
-  const peerInboxes = useMemo(
-    () =>
-      new Set(
-        (upstreams ?? []).filter((upstream) => upstream.peer).map((upstream) => upstream.aid),
-      ),
-    [upstreams],
-  );
-  const overview =
-    state.connection === "checking" ? (
-      <Card data-testid="anet-checking">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StatusDot tone="muted" spinning />
-            {intl.formatMessage({ id: "anetLink.connection.checking" })}
-          </CardTitle>
-        </CardHeader>
-      </Card>
-    ) : state.offline ? (
-      <ANetOfflineNotice offline={state.offline} onRecheck={controller.recheck} />
-    ) : (
+  let body;
+  if (setup === "checking") {
+    body = (
+      <ANetMutedLine loading testId="anet-checking">
+        {intl.formatMessage({ id: "anetPage.checking" })}
+      </ANetMutedLine>
+    );
+  } else if (setup === "not-set-up" || setup === "unavailable") {
+    body = (
+      <ANetSetupNotice
+        state={setup}
+        setUp={remoteControl ? null : (extensions.setUp ?? null)}
+        onRecheck={controller.recheck}
+      />
+    );
+  } else {
+    body = (
       <>
-        <ANetConnectionSection identity={state.identity} />
-        <ANetDevicesSection devices={state.devices} nowSeconds={nowSeconds} />
-        <ANetApprovalsSection
-          asks={state.panel?.asks ?? null}
-          nowSeconds={nowSeconds}
-          controller={controller}
-          canAllowHighRisk={canAllowHighRisk}
+        {stale ? <ANetStaleNotice onRecheck={controller.recheck} /> : null}
+        <ANetPageSection
+          section="overview"
+          title={intl.formatMessage({ id: "anetPage.thisComputer" })}
+        >
+          {identity ? (
+            <ANetThisComputerRow
+              identity={identity}
+              stale={stale}
+              summary={summary}
+              selected={selection?.kind === "this"}
+              onOpen={() => setSelection({ kind: "this" })}
+            />
+          ) : stale ? (
+            <ANetMutedLine testId="anet-this-computer-unavailable">
+              {intl.formatMessage({ id: "anetPage.unavailable" })}
+            </ANetMutedLine>
+          ) : (
+            <ANetMutedLine loading>{intl.formatMessage({ id: "anetPage.loading" })}</ANetMutedLine>
+          )}
+        </ANetPageSection>
+        <ANetComputersSection
+          rows={computerRows}
+          loading={computersLoading}
+          unavailable={!computersKnown && !computersLoading}
+          controller={computers}
+          selected={selection?.kind === "computer" ? selection.aid : null}
           remoteControl={remoteControl}
-          peerInboxes={peerInboxes}
+          onOpen={(aid) => setSelection({ kind: "computer", aid })}
+          onAdd={computers.load.kind === "ready" && !stale ? () => setAdding(true) : null}
         />
-        <TasksLinkCard waiting={waitingRequestCount(state.panel?.asks ?? [], nowSeconds)} />
-        <ANetConversationsSection
-          panel={state.panel}
-          devices={state.devices}
-          selfAid={state.identity?.aid ?? null}
-          nowSeconds={nowSeconds}
-          send={controller.send}
+        <ANetDevicesSection
+          rows={deviceRows}
+          loading={inboxDevices === null && !stale}
+          unavailable={inboxDevices === null && stale}
+          selected={selection?.kind === "device" ? selection.key : null}
+          onOpen={(key) => setSelection({ kind: "device", key })}
+        />
+        <ANetCollaboratorsSection
+          controller={collaborators}
+          grants={grants}
+          stale={stale}
+          selected={selection?.kind === "collaborator" ? selection.id : null}
+          remoteControl={remoteControl || stale}
+          onOpen={(id) => setSelection({ kind: "collaborator", id })}
         />
       </>
     );
+  }
+
+  let panel = null;
+  if (setup === "ready" || stale) {
+    if (selection?.kind === "this" && identity) {
+      panel = (
+        <ANetDetailPanel
+          title={identity.name}
+          subtitle={intl.formatMessage({ id: "anetPage.thisComputer" })}
+          onClose={close}
+          testId="anet-this-computer-detail"
+        >
+          <ANetThisComputerDetail identity={identity} />
+        </ANetDetailPanel>
+      );
+    } else if (selectedComputer) {
+      panel = (
+        <ANetComputerDetail
+          key={selectedComputer.aid}
+          row={selectedComputer}
+          service={service}
+          controller={computers}
+          accept={accept}
+          remoteControl={remoteControl || stale}
+          onClose={close}
+        />
+      );
+    } else if (selectedDevice) {
+      panel = (
+        <ANetDeviceDetail
+          key={selectedDevice.key}
+          row={selectedDevice}
+          service={service}
+          remoteControl={remoteControl || stale}
+          localControls={
+            selectedDevice.local && extensions.localDevices
+              ? extensions.localDevices.renderDetail(selectedDevice.local.id)
+              : null
+          }
+          onRemoved={() => {
+            close();
+            controller.recheck();
+          }}
+          onClose={close}
+        />
+      );
+    } else if (selectedGrant) {
+      panel = (
+        <ANetCollaboratorDetail
+          key={selectedGrant.id}
+          grant={selectedGrant}
+          controller={collaborators}
+          remoteControl={remoteControl || stale}
+          onClose={close}
+        />
+      );
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-6" data-testid="anet-page" data-connection={state.connection}>
-      <h2 className="text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
-        <TitleWithHint hint={intl.formatMessage({ id: "anetLink.description" })}>
-          {intl.formatMessage({ id: "anetLink.title" })}
-        </TitleWithHint>
-      </h2>
-      <Tabs value={current} onValueChange={choose} className="gap-6">
-        <TabsList className="max-w-full overflow-x-auto" data-testid="anet-sections">
-          <TabsTrigger value={ANET_OVERVIEW_SECTION} data-testid="anet-section-overview">
-            {intl.formatMessage({ id: "anetLink.section.overview" })}
-          </TabsTrigger>
-          <TabsTrigger value={ANET_ROUTING_SECTION} data-testid="anet-section-routing">
-            {intl.formatMessage({ id: "anetLink.section.routing" })}
-          </TabsTrigger>
-          <TabsTrigger value={ANET_COMPUTERS_SECTION} data-testid="anet-section-computers">
-            {intl.formatMessage({ id: "anetLink.section.computers" })}
-          </TabsTrigger>
-          <TabsTrigger value={ANET_COLLABORATORS_SECTION} data-testid="anet-section-collaborators">
-            {intl.formatMessage({ id: "anetLink.section.collaborators" })}
-          </TabsTrigger>
-          {sections.map((section) => (
-            <TabsTrigger
-              key={section.id}
-              value={section.id}
-              data-testid={`anet-section-${section.id}`}
-            >
-              {section.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={ANET_OVERVIEW_SECTION} className="flex flex-col gap-6">
-          {overview}
-        </TabsContent>
-        <TabsContent value={ANET_ROUTING_SECTION}>
-          <ANetRoutingSection
+    <div
+      className="flex min-w-0 items-start gap-6"
+      data-testid="anet-page"
+      data-connection={state.connection}
+    >
+      <div className="flex w-full max-w-[880px] min-w-0 flex-1 flex-col gap-6">
+        {header}
+        {remoteControl && (setup === "ready" || stale) ? (
+          <p className="-mt-4 text-ui-sm text-foreground-subtle" data-testid="anet-read-only">
+            {intl.formatMessage({ id: "anetPage.readOnly" })}
+          </p>
+        ) : null}
+        {body}
+      </div>
+      {panel}
+      {LocalReader && (setup === "ready" || stale) ? (
+        <LocalReader active={visible} onDevices={setLocalDevices} />
+      ) : null}
+      {/* The dialogs stay mounted while ANet briefly stops answering: only the owner closes them. */}
+      {!remoteControl ? (
+        <>
+          <ANetPairDialog
+            open={pairing}
+            onOpenChange={setPairing}
             service={service}
-            active={active && documentVisible && current === ANET_ROUTING_SECTION}
-            remoteControl={remoteControl}
+            offline={setup !== "ready"}
+            renderCardPairing={extensions.localDevices?.renderCardPairing ?? null}
           />
-        </TabsContent>
-        <TabsContent value={ANET_COMPUTERS_SECTION}>
-          <ANetComputersSection
-            service={service}
-            active={active && documentVisible && current === ANET_COMPUTERS_SECTION}
-            remoteControl={remoteControl}
+          <ANetAddComputerDialog
+            open={adding}
+            onOpenChange={setAdding}
+            controller={computers}
+            computers={upstreams ?? []}
           />
-        </TabsContent>
-        <TabsContent value={ANET_COLLABORATORS_SECTION}>
-          <ANetCollaboratorsSection
-            service={service}
-            active={active && documentVisible && current === ANET_COLLABORATORS_SECTION}
-            remoteControl={remoteControl}
-          />
-        </TabsContent>
-        {sections.map((section) => (
-          <TabsContent key={section.id} value={section.id}>
-            {section.render(active && documentVisible && current === section.id)}
-          </TabsContent>
-        ))}
-      </Tabs>
+        </>
+      ) : null}
     </div>
   );
 }

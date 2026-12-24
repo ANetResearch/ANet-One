@@ -53,8 +53,8 @@ export type {
 } from "@anet-one/services";
 
 /**
- * anet-services 模块合同：ANet 页中本机核心的分区（specs/anet-local-core-link.md）——设备、服务、
- * 模型、数据、诊断。分区由 useANetLocalSections 提供给 ANetPage 的 sections；每个分区的状态由
+ * anet-services 模块合同：本机核心的分区（specs/anet-local-core-link.md）——服务、模型、数据、诊断
+ * 在「设置 › ANet」；设备由 useANetLocalDevicesExtension 并入 ANet 页的「设备」。每个分区的状态由
  * useANetLocal 唯一持有，核心的数据不落盘，每次修改之后显示核心读回的值。服务商密钥只写不读：
  * 发送之后不留在界面状态中。
  */

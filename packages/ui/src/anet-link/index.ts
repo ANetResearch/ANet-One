@@ -14,9 +14,33 @@ export {
   requestANetPageOpen,
   requestANetTasksOpen,
 } from "@/anet-link/app/anetPageNavigation.js";
-export type { ANetPageProps, ANetPageSection, ANetTasksPageProps } from "@/anet-link/contract.js";
+export type { ANetPageProps, ANetTasksPageProps } from "@/anet-link/contract.js";
 export { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
 export { isOwnInboxAsk } from "@/anet-link/domain/taskList.js";
 // Lane ia-o1: the answer controls of a Needs you card and the pending task target.
 export { ANetRequestAnswer } from "@/anet-link/ui/ANetRequestAnswer.js";
 export { useANetPageFocus, useANetTasksTarget } from "@/anet-link/app/anetPageNavigation.js";
+// ANet page (ia-spec 2.8, lane ia-o3): the page's inputs from other modules, the links that lead
+// out of it (Settings > ANet, New task on a computer, a computer's tasks) and the setup state.
+export type {
+  ANetLocalDeviceSummary,
+  ANetPageExtensions,
+  ANetPageLocalDevices,
+} from "@/anet-link/contract.js";
+export {
+  addANetSettingsOpenListener,
+  addNewTaskOnListener,
+  addShowComputerTasksListener,
+  requestANetSettingsOpen,
+  requestNewTaskOn,
+  requestShowComputerTasks,
+  type ANetComputerTarget,
+} from "@/anet-link/app/anetPageNavigation.js";
+export { useANetSettingsOpenHandler } from "@/anet-link/app/useANetSettingsOpenHandler.js";
+export { anetSetupStateOf, type ANetSetupState } from "@/anet-link/domain/anetPage.js";
+export {
+  ANET_PAGE_SECTIONS,
+  anetPageDestinationOf,
+  type ANetPageDestination,
+  type ANetSettingsPageId,
+} from "@/anet-link/domain/sections.js";
