@@ -1,0 +1,838 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="zh-CN" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANet One 功能说明：ANet 系列功能 &mdash; ANet One guide</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/anet.css?v=f018549a" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=55795b44"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/translations.js?v=beaddf03"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="索引" href="genindex.html" />
+    <link rel="search" title="搜索" href="search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            ANet One
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="搜索文档" aria-label="搜索文档" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="导航菜单">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">ANet One 功能说明：ANet 系列功能</a><ul>
+<li><a class="reference internal" href="#overview">概述</a></li>
+<li><a class="reference internal" href="#the-three-places-new-task-and-the-four-states">三个位置、新建任务与四种状态</a></li>
+<li><a class="reference internal" href="#first-start-components-and-the-local-core">1. 首次启动：组件与本地核心</a><ul>
+<li><a class="reference internal" href="#anet-one-on-windows">1.1 Windows 上的 ANet One</a></li>
+<li><a class="reference internal" href="#anet-0-4-0">1.2 anet 0.4.0</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#connecting-claude-code-and-other-agents-to-anet-inbox">2. 将 Claude Code 等智能体接入 ANet Inbox</a><ul>
+<li><a class="reference internal" href="#agent-connections">2.1 智能体连接</a></li>
+<li><a class="reference internal" href="#what-agents-send">2.2 智能体发送的内容</a></li>
+<li><a class="reference internal" href="#anet-one-s-own-sessions">2.3 ANet One 自身的会话</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pairing-devices-anet-hi-and-anet-card">3. 配对设备：ANet Hi 与 ANet Card</a><ul>
+<li><a class="reference internal" href="#anet-hi-on-the-iphone">3.1 iPhone 上的 ANet Hi</a></li>
+<li><a class="reference internal" href="#anet-card">3.2 ANet Card</a></li>
+<li><a class="reference internal" href="#viewing-and-removing-paired-devices">3.3 查看与移除已配对设备</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tasks-and-sessions">4. 任务与会话</a><ul>
+<li><a class="reference internal" href="#tasks-and-needs-you">4.1 任务与“需要你”</a></li>
+<li><a class="reference internal" href="#claude-code-sessions">4.2 Claude Code 会话</a></li>
+<li><a class="reference internal" href="#session-view">4.3 会话视图</a></li>
+<li><a class="reference internal" href="#answering-requests">4.4 回答请求</a></li>
+<li><a class="reference internal" href="#messages-to-a-session-and-continuing-a-session">4.5 向会话发送消息与继续会话</a></li>
+<li><a class="reference internal" href="#conversation-log-storage">4.6 任务记录存储</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#routing-where-requests-and-notices-go">5. 路由：请求与通知的去向</a></li>
+<li><a class="reference internal" href="#other-computers-and-collaborators">6. 其他电脑与协作者</a><ul>
+<li><a class="reference internal" href="#joining-another-computer-of-the-owner">6.1 加入本人的另一台电脑</a></li>
+<li><a class="reference internal" href="#adding-another-person-s-computer">6.2 添加他人的电脑</a></li>
+<li><a class="reference internal" href="#computer-list-and-tasks-of-other-computers">6.3 电脑列表与其他电脑的任务</a></li>
+<li><a class="reference internal" href="#collaborator-grants">6.4 协作者授权</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#notifications-on-the-mac-and-what-each-device-may-allow">7. Mac 上的通知与各设备的回答权限</a><ul>
+<li><a class="reference internal" href="#system-notifications">7.1 系统通知</a></li>
+<li><a class="reference internal" href="#what-each-device-may-allow">7.2 各设备可以允许的范围</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#local-services-and-models">8. 本地服务与模型</a></li>
+<li><a class="reference internal" href="#security-and-control-switches-that-affect-anet-features">9. 影响 ANet 功能的安全与控制开关</a></li>
+<li><a class="reference internal" href="#troubleshooting">10. 常见问题</a></li>
+<li><a class="reference internal" href="#features-and-versions">功能与版本一览</a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="移动版导航菜单" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">ANet One</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content style-external-links">
+          <div role="navigation" aria-label="页面导航">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">ANet One 功能说明：ANet 系列功能</li>
+  <li class="wy-breadcrumbs-aside">
+    <a href="../en/guide.html" hreflang="en">English</a>
+  </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="anet-one-guide-anet-features">
+<span id="anet-guide"></span><h1>ANet One 功能说明：ANet 系列功能<a class="headerlink" href="#anet-one-guide-anet-features" title="Link to this heading"></a></h1>
+<p>本文说明 ANet One 5.0.1 如何与 ANet 系列产品协同工作，以及各项功能的位置、操作步骤与限制。界面名称以简体中文界面为准，路径以「」›「」表示。</p>
+<section id="overview">
+<h2>概述<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>组成部分</p></th>
+<th class="head"><p>位置</p></th>
+<th class="head"><p>作用</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ANet One</p></td>
+<td><p>Mac、Windows</p></td>
+<td><p>桌面工作台。侧边栏有三个位置：「任务」，一个列表汇集这台电脑和本人其他电脑上的任务；「需要你」，汇集所有等待本人处理的请求；「ANet」页，包括这台电脑、其他电脑、已配对设备与协作者。</p></td>
+</tr>
+<tr class="row-odd"><td><p>本地核心</p></td>
+<td><p>Mac，ANet One 内置</p></td>
+<td><p>后台服务（launchd 代理 <code class="docutils literal notranslate"><span class="pre">chat.anet.one.core</span></code>），负责卡片与手机的配对和连接、本地服务、本地模型与 anet 节点。仅 macOS。</p></td>
+</tr>
+<tr class="row-even"><td><p>anet 守护进程（<code class="docutils literal notranslate"><span class="pre">anet</span></code>）</p></td>
+<td><p>每台电脑</p></td>
+<td><p>提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。5.0.1 随附 0.4.0 版（见 1.2）。</p></td>
+</tr>
+<tr class="row-odd"><td><p>ANet Inbox（<code class="docutils literal notranslate"><span class="pre">anet-inbox</span></code>）</p></td>
+<td><p>智能体所在的每台电脑</p></td>
+<td><p>连接这台电脑上的智能体与本人的已配对设备，保存请求、消息与任务，执行路由策略。5.0.1 随附 0.4.1 版（合同 1.3）；不用于 Windows。</p></td>
+</tr>
+<tr class="row-even"><td><p>hub</p></td>
+<td><p>网络</p></td>
+<td><p>anet 节点之间的中转。</p></td>
+</tr>
+<tr class="row-odd"><td><p>ANet Card</p></td>
+<td><p>随身</p></td>
+<td><p>接收请求、通知与结果，以语音下达任务；在局域网内调用本地服务。</p></td>
+</tr>
+<tr class="row-even"><td><p>ANet Hi</p></td>
+<td><p>iPhone</p></td>
+<td><p>接收并回答请求，查看会话与对话，向智能体发送消息。</p></td>
+</tr>
+<tr class="row-odd"><td><p>Claude Code 与其他智能体</p></td>
+<td><p>智能体所在电脑</p></td>
+<td><p>经 Hook、MCP 服务器或命令行使用 ANet Inbox。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Mac
+  ANet One（ANet 页）
+    +-- 本地套接字 --&gt; ANet Inbox
+    +-- 本地接口 ----&gt; 本地核心（卡片网关、本地服务、本地模型）
+  Claude Code、其他智能体
+    +-- Hook / MCP / 命令行 --&gt; ANet Inbox
+  ANet Inbox、本地核心
+    +-- 共用 --&gt; anet 节点
+
+网络
+  anet 节点 &lt;-- hub --&gt; ANet Hi（iPhone）、ANet Card、其他电脑的 ANet Inbox
+  本地核心 &lt;-- 局域网 --&gt; ANet Card（调用本地服务）
+</pre></div>
+</div>
+<p>ANet One 只与这台电脑的 ANet Inbox 和本地核心通信，不直接连接 anet 守护进程或 hub。ANet Inbox 经 anet 节点与 hub 将请求和消息送达设备与其他电脑，以最先到达的有效回答为准。任务、回答与通知由各台电脑上的 ANet Inbox 保存；ANet One 只在这台电脑上保存任务记录的副本，并受存储上限约束（见 4.6）。</p>
+<p>「ANet」页不再分标签页，而是在一栏中依次显示四个部分：「这台电脑」「电脑」「设备」「协作者」。ANet 的设置位于「设置」的「ANet」分组：「共享」「送达」「服务」「组件」「诊断」。各页仅在其所依赖的服务存在时列出：「共享」与「送达」需要 ANet Inbox，「服务」与「诊断」由本地核心提供，「组件」只在这台电脑的桌面应用中出现（macOS 与 Linux）。</p>
+</section>
+<section id="the-three-places-new-task-and-the-four-states">
+<span id="the-three-places"></span><h2>三个位置、新建任务与四种状态<a class="headerlink" href="#the-three-places-new-task-and-the-four-states" title="Link to this heading"></a></h2>
+<p><strong>侧边栏</strong>，从上到下：</p>
+<ol class="arabic simple">
+<li><p>「新建任务」（Mac 上按 Command-N，其他系统按 Ctrl+N）与「搜索」（Command-K、Ctrl+K），可查找任务、项目、设置与命令。</p></li>
+<li><p>「需要你」，显示未处理请求的数量。其下最多五行，按请求时间由早到晚排列：每个有未处理请求的任务一行，每个不属于任何任务的请求一行。数量为零时名称变浅，不显示数字。</p></li>
+<li><p>「任务」：一个列表汇集这台电脑和本人其他电脑上的任务，分为「进行中」与「最近」。「显示选项」可按状态、项目或任务分组排列，并按电脑筛选。</p></li>
+<li><p>「自动化」与「ANet」。ANet 不可用时，该入口显示「未设置」「不可用」（Windows）或「未响应」。</p></li>
+<li><p>底部为「设置」与「帮助」。</p></li>
+</ol>
+<p>每段对话都是一个任务。智能体不单独占一个位置：任务在这台电脑或其他电脑上启动的智能体是子任务，显示在该任务内。</p>
+<p><strong>新建任务与运行位置</strong>：「新建任务」打开一个空任务，焦点位于消息输入框。输入框下方的项目菜单选择这台电脑上的项目。本人已加入其他电脑时，旁边的「运行位置」在「其他电脑」下列出这些电脑，并记住上次的选择。提供项目列表的电脑（ANet Inbox 协议 1.3）会列出其项目；未响应的电脑显示为「未响应」，不可选择。任务发送到其他电脑后，会有一条消息说明对方是否接受；被接受的任务在「任务」中打开，被拒绝时说明原因。</p>
+<p><strong>四种状态</strong>：每个任务处于四种状态之一，以图标显示在列表和任务标题栏中。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>状态</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>「需要你」</p></td>
+<td><p>任务或其某个子任务有未处理的请求。</p></td>
+</tr>
+<tr class="row-odd"><td><p>「进行中」</p></td>
+<td><p>某一轮正在运行、有消息排队等待运行，或有子任务正在进行。</p></td>
+</tr>
+<tr class="row-even"><td><p>「未完成」</p></td>
+<td><p>最后一轮因错误结束、被停止或被中断。发送新消息即可继续工作时，该行显示「可继续」。</p></td>
+</tr>
+<tr class="row-odd"><td><p>「已完成」</p></td>
+<td><p>其他情况：最后一轮正常结束。</p></td>
+</tr>
+</tbody>
+</table>
+<p>已完成或未完成的任务在变化后尚未打开时为未读，标题以粗体显示。只有打开任务才会清除未读，任务菜单中的「标记为未读」可再次设为未读。程序坞、任务栏与托盘上的数字统计「需要你」中的请求，从不统计未读任务。完整规则见 ANet One 文档中的“任务词汇与状态”一页，任务列表与任务界面见“任务与路由”一页。</p>
+</section>
+<section id="first-start-components-and-the-local-core">
+<span id="id1"></span><h2>1. 首次启动：组件与本地核心<a class="headerlink" href="#first-start-components-and-the-local-core" title="Link to this heading"></a></h2>
+<p><strong>用途</strong>：安装并启动 ANet 功能所需的程序，查看其状态。</p>
+<p><strong>位置</strong>：首次启动时的进度提示；「设置」›「ANet」›「组件」。</p>
+<p><strong>操作步骤</strong></p>
+<ol class="arabic simple">
+<li><p>将 ANet One 放入「应用程序」文件夹后启动。启动数秒后显示「正在安装 ANet 组件：…」与「ANet One 正在设置本地服务。」，完成后选择「查看」打开「组件」。</p></li>
+<li><p>在「组件」中核对：「本地核心」为「运行中，版本 …」，anet 与 ANet Inbox 显示「正在运行」。</p></li>
+<li><p>本地核心显示「需要一项权限」时，选择「打开系统设置」，在「系统设置 &gt; 隐私与安全性 &gt; 本地网络」中打开 ANet One Core，否则同一网络中的卡片无法连接。</p></li>
+<li><p>在「设置」›「ANet」›「服务」›「在 ANet 上提供」中查看「节点」。不是「运行中，已注册」时选择「注册并上线」；需要加入 hub 时填写「节点名称」与「hub 地址」（https 地址），选择「加入 hub 并继续」。hub 按 AID 准入时，将界面给出的一行内容交给 hub 的运营方，准入后自动完成。</p></li>
+<li><p>在「ANet」›「这台电脑」中核对这台电脑的版本、「ID」与「网络」。「节点 AID」显示在「设置」›「ANet」›「服务」中。</p></li>
+</ol>
+<p><strong>工作原理</strong>：ANet One 将随附的 <code class="docutils literal notranslate"><span class="pre">anet</span></code> 与 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span></code> 安装到 <code class="docutils literal notranslate"><span class="pre">~/.local/bin</span></code>，再运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">install</span> <span class="pre">--service</span> <span class="pre">--yes</span></code>，由 ANet Inbox 在节点上声明能力并设为登录时启动。本地核心保留在应用包内，由 launchd 作为当前用户的后台代理运行。每一步都校验文件，失败时恢复原状态。</p>
+<p><strong>限制与前提</strong></p>
+<ul class="simple">
+<li><p>不需要管理员权限。已安装的相同或更新版本不会被替换；「修复」只替换文件与随附副本不一致的相同版本。</p></li>
+<li><p>「自动安装和更新 ANet 组件」（默认开启）控制自动安装；在「组件」中「卸载」的组件不再自动安装。本地核心不受此开关影响，每次启动都会检查。</p></li>
+<li><p>「ANet One 关闭后继续运行」（默认开启）时，本地核心登录时启动，ANet One 退出后继续为卡片与手机服务。</p></li>
+<li><p>安装步骤不创建节点身份；节点由本地核心在「设置」›「ANet」›「服务」与「设置」›「ANet」›「诊断」中管理。</p></li>
+</ul>
+<section id="anet-one-on-windows">
+<span id="id2"></span><h3>1.1 Windows 上的 ANet One<a class="headerlink" href="#anet-one-on-windows" title="Link to this heading"></a></h3>
+<p><strong>用途</strong>：在 Windows 电脑上使用 ANet One，并在该电脑上安装 anet 守护进程。</p>
+<p><strong>位置</strong>：安装程序 <code class="docutils literal notranslate"><span class="pre">ANet-One-&lt;版本&gt;-win-x64.exe</span></code>。</p>
+<p><strong>操作步骤</strong></p>
+<ol class="arabic simple">
+<li><p>运行安装程序。安装程序没有代码签名证书签名，Microsoft Defender SmartScreen 会显示「Windows 已保护你的电脑」；选择「更多信息」，确认文件名与发布页下载的文件一致后，选择「仍要运行」。运行前先将文件的 SHA-256 校验和与发布页公布的值比对：在 PowerShell 中运行 <code class="docutils literal notranslate"><span class="pre">Get-FileHash</span> <span class="pre">.\ANet-One-&lt;版本&gt;-win-x64.exe</span></code>。</p></li>
+<li><p>选择只为当前用户安装（默认，不需要管理员权限，程序装在 <code class="docutils literal notranslate"><span class="pre">%LOCALAPPDATA%\Programs</span></code>）或为所有用户安装，然后完成安装。</p></li>
+<li><p>启动 ANet One。启动数秒后，ANet One 将随附的 anet 守护进程安装为 <code class="docutils literal notranslate"><span class="pre">%LOCALAPPDATA%\Programs\anet\anet.exe</span></code>。Windows 上不提供「设置」中的「组件」页，「ANet」页说明 ANet 暂不支持 Windows。</p></li>
+<li><p>在 PowerShell 中创建节点身份并启动节点（使用完整路径，或先将该文件夹加入用户的 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>）：<code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">init</span></code>，然后 <code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">hub-register</span> <span class="pre">https://hub.agentnetwork.org.cn</span> <span class="pre">--name</span> <span class="pre">&lt;名称&gt;</span> <span class="pre">--passphrase-later</span></code> 与 <code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">up</span> <span class="pre">--all</span></code>。<code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">stop</span> <span class="pre">--all</span></code> 停止节点。也可以使用 anet 的官方安装程序（<code class="docutils literal notranslate"><span class="pre">install.ps1</span></code>，见 anet 文档），它完成上述步骤，并在每次登录时启动节点。</p></li>
+</ol>
+<p><strong>限制与前提</strong></p>
+<ul class="simple">
+<li><p>Windows 10 1809 或更高版本，或 Windows 11，x64。</p></li>
+<li><p>Windows 上的 ANet One 不创建节点身份，也不启动或停止节点。节点的数据保存在 <code class="docutils literal notranslate"><span class="pre">%USERPROFILE%\.anet</span></code>。</p></li>
+<li><p>ANet Inbox 与本地核心不在 Windows 上运行。ANet One 中依赖它们的部分（经 ANet Inbox 的智能体任务、路由、其他电脑、协作者、设备、服务、模型与智能体连接）显示本系统不提供。</p></li>
+<li><p>Windows 上不自动安装更新：运行新版本的安装程序即可升级，设置与数据保留。</p></li>
+</ul>
+</section>
+<section id="anet-0-4-0">
+<span id="anet-040"></span><h3>1.2 anet 0.4.0<a class="headerlink" href="#anet-0-4-0" title="Link to this heading"></a></h3>
+<p>ANet One 4.9.1 及更高版本随附 anet 0.4.0，它改变了节点的运行方式与数据存储：</p>
+<ul class="simple">
+<li><p>每个账户、每个 anet home 只有一个 <code class="docutils literal notranslate"><span class="pre">anet</span></code> 进程，运行该 home 的所有身份。<code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">up</span> <span class="pre">--all</span></code> 与 <code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">stop</span> <span class="pre">--all</span></code> 启动和停止它；每个身份保留自己的数据目录、密钥与控制接口。</p></li>
+<li><p>anet 0.4.0 首次启动时转换每个身份的存储；转换后 anet 0.3 无法再使用这些数据。转换需要至少为最大存储两倍的可用磁盘空间。ANet One 用 0.4.0 替换 anet 0.3 之前会检查该空间；空间不足时保留 anet 0.3，并将「检查可用磁盘空间」步骤标为失败。</p></li>
+<li><p>运行中的节点在重启前继续使用原程序。在 Mac 上由本地核心重启节点；在其他电脑上运行 <code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">stop</span> <span class="pre">--all</span></code>，再运行 <code class="docutils literal notranslate"><span class="pre">anet</span> <span class="pre">up</span> <span class="pre">--all</span></code>。</p></li>
+<li><p>节点之间的直接投递（点对点）默认开启，每个身份在另一个 hub 上保留备用邮箱（设置 <code class="docutils literal notranslate"><span class="pre">standby_hubs</span></code>；设为 <code class="docutils literal notranslate"><span class="pre">[]</span></code> 即关闭）。设置 <code class="docutils literal notranslate"><span class="pre">modules.p2p</span></code> 已移除。</p></li>
+</ul>
+</section>
+</section>
+<section id="connecting-claude-code-and-other-agents-to-anet-inbox">
+<span id="id3"></span><h2>2. 将 Claude Code 等智能体接入 ANet Inbox<a class="headerlink" href="#connecting-claude-code-and-other-agents-to-anet-inbox" title="Link to this heading"></a></h2>
+<section id="agent-connections">
+<span id="id4"></span><h3>2.1 智能体连接<a class="headerlink" href="#agent-connections" title="Link to this heading"></a></h3>
+<p><strong>用途</strong>：让这台电脑的 Claude Code 将请求、进度与结果交给 ANet Inbox，并接收本人的消息。</p>
+<p><strong>位置</strong>：「设置」›「ANet」›「组件」›「智能体连接」。需要 ANet Inbox 0.2.0 或更高版本。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>开关</p></th>
+<th class="head"><p>作用</p></th>
+<th class="head"><p>对应项</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>「在已配对的设备上决定」</p></td>
+<td><p>权限请求、问题、计划审批及 MCP 服务器的单字段请求发送至已配对设备；未获回答时，Claude Code 在终端中询问。</p></td>
+<td><p>Hook Profile <code class="docutils literal notranslate"><span class="pre">decisions</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>「进度与消息」</p></td>
+<td><p>每一轮成为带里程碑与结果的任务；本人的消息送达该会话。</p></td>
+<td><p>Hook Profile <code class="docutils literal notranslate"><span class="pre">progress</span></code>、<code class="docutils literal notranslate"><span class="pre">messages</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>「供智能体使用的工具」</p></td>
+<td><p>为 Claude Code 注册 ANet Inbox MCP 服务器（对所有项目），供智能体自行发送通知、提问并报告任务。</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">mcp</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>操作步骤</strong></p>
+<ol class="arabic simple">
+<li><p>打开所需的开关。</p></li>
+<li><p>确认对话框（例如「安装 ANet Inbox Hook」）列出 ANet Inbox 报告的确切更改：文件、Profile、是否保留原文件副本、每个移除与添加的条目以及将运行的命令。核对后选择「应用更改」。</p></li>
+<li><p>显示「已部分安装」或连接与当前 ANet Inbox 不一致时，选择「更新 Hook」或「更新 MCP 注册」。</p></li>
+</ol>
+<p><strong>工作原理</strong>：ANet One 只运行 ANet Inbox 自身的命令，先规划、确认后执行，不直接编辑 Claude Code 的设置文件，其他条目保持不变；规划后文件发生变化时不应用，并显示新的更改。等效终端命令为 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">hooks</span> <span class="pre">install</span> <span class="pre">claude</span></code> 与 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">mcp</span> <span class="pre">install</span> <span class="pre">claude</span></code>。更改对此后启动的会话生效。</p>
+</section>
+<section id="what-agents-send">
+<span id="id5"></span><h3>2.2 智能体发送的内容<a class="headerlink" href="#what-agents-send" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>内容</p></th>
+<th class="head"><p>来源</p></th>
+<th class="head"><p>默认送达规则</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>权限请求</p></td>
+<td><p>工具调用</p></td>
+<td><p>始终发送。只读命令为低风险，文件修改与多数命令为中风险，删除、改写历史、外发数据、修改权限或涉及凭据的命令为高风险。</p></td>
+</tr>
+<tr class="row-odd"><td><p>问题、计划审批、MCP 请求</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AskUserQuestion</span></code>、<code class="docutils literal notranslate"><span class="pre">ExitPlanMode</span></code>、MCP 服务器</p></td>
+<td><p>仅在本人离开电脑时发送（见第 5 节）。</p></td>
+</tr>
+<tr class="row-even"><td><p>轮次</p></td>
+<td><p>本人提交提示</p></td>
+<td><p>标题为提示的第一行；运行超过「会话显示延迟（秒）」（默认 120 秒）、提出请求或到达里程碑时才在设备上显示。</p></td>
+</tr>
+<tr class="row-odd"><td><p>里程碑</p></td>
+<td><p>智能体自身计划中的一项开始进行</p></td>
+<td><p>显示为「第 n 步，共 m 步」。</p></td>
+</tr>
+<tr class="row-even"><td><p>结果</p></td>
+<td><p>轮次结束或失败</p></td>
+<td><p>最后一条回复（至多 1500 字节）。</p></td>
+</tr>
+<tr class="row-odd"><td><p>本人的消息</p></td>
+<td><p>设备或 ANet One</p></td>
+<td><p>下一次工具调用时或轮次结束时送达；轮次已结束时随下一轮提示送达。</p></td>
+</tr>
+</tbody>
+</table>
+<p>请求到期或无设备可回答时，交互式会话改由 Claude Code 在终端中询问；ANet Inbox 未运行时，Claude Code 的行为与未接入时相同。发出的内容先遮盖机密信息，只送达本人的设备。</p>
+<p><strong>其他智能体</strong>：任何 MCP 客户端可将 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">mcp</span></code> 作为服务器使用，脚本可使用 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">ask</span></code>、<code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">task</span> <span class="pre">start</span></code> 等命令，其任务同样显示在「任务」中。</p>
+</section>
+<section id="anet-one-s-own-sessions">
+<span id="anet-ones-own-sessions"></span><h3>2.3 ANet One 自身的会话<a class="headerlink" href="#anet-one-s-own-sessions" title="Link to this heading"></a></h3>
+<p>「设置」›「ANet」›「共享」中的两个开关（默认开启）将 ANet One 自己的智能体接入 ANet Inbox：</p>
+<ul class="simple">
+<li><p>「经 ANet 路由这台电脑的任务」：运行一分钟及以上或提出决定的任务显示在已配对设备上，其问题与计划审批可在设备上回答，里程碑送达手机与电脑，结束时发送结果；设备发来的消息作为本人的输入进入任务，在设备上取消任务即停止运行。</p></li>
+<li><p>「经 ANet 将权限请求发送到你的设备」：审批同时发送到已配对设备，以最先到达的回答为准；设备上仅可允许一次或拒绝。</p></li>
+</ul>
+<p>ANet Inbox 不可用时，任务不会因此延迟。</p>
+</section>
+</section>
+<section id="pairing-devices-anet-hi-and-anet-card">
+<span id="id6"></span><h2>3. 配对设备：ANet Hi 与 ANet Card<a class="headerlink" href="#pairing-devices-anet-hi-and-anet-card" title="Link to this heading"></a></h2>
+<section id="anet-hi-on-the-iphone">
+<span id="id7"></span><h3>3.1 iPhone 上的 ANet Hi<a class="headerlink" href="#anet-hi-on-the-iphone" title="Link to this heading"></a></h3>
+<p><strong>方式一：扫描二维码</strong>。位置：「ANet」›「配对设备」›「ANet Hi」。</p>
+<ol class="arabic simple">
+<li><p>在 ANet Hi 中打开「ANet」›「配对电脑」，扫描二维码。二维码 10 分钟后失效；「复制配对文本」以文本形式复制同一配对码。</p></li>
+<li><p>二维码失效后，选择「显示新的二维码」。</p></li>
+<li><p>手机配对完成后，对话框显示「&lt;名称&gt; 已配对。」，手机出现在「设备」中。选择「完成」。</p></li>
+</ol>
+<p>配对码由这台电脑的 ANet Inbox 生成，并将手机加入其设备组。「命令行」显示等效命令 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span> <span class="pre">--minutes</span> <span class="pre">10</span></code>。ANet Inbox 未响应时不显示「配对设备」。</p>
+<p><strong>方式二：配对文字</strong>。适用于任一装有 ANet Inbox 的电脑，包括没有 ANet One 的 Linux 服务器。</p>
+<ol class="arabic simple">
+<li><p>在该电脑上运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span></code>，得到以 <code class="docutils literal notranslate"><span class="pre">anet-inbox:1;</span></code> 开头的配对文字。配对窗口为三分钟，加上 <code class="docutils literal notranslate"><span class="pre">--minutes</span> <span class="pre">10</span></code> 时为十分钟。</p></li>
+<li><p>在 ANet Hi 中输入该配对文字（ANet Hi 接受文字或二维码形式）。</p></li>
+<li><p>配对窗口在一台设备配对后关闭，每台设备需要新的配对文字。配对码本身不在网络上传送。</p></li>
+</ol>
+<p><strong>配对之后</strong>：ANet Hi 接收请求、进度与结果，可回答请求并向任务发送消息；作为合同 1.2 的设备，还可列出会话、阅读精简记录与继续会话（后两项取决于 4.3 与 4.5 所述的开关）。</p>
+<p><strong>前提</strong>：配对与之后的消息经 anet 节点与 hub 送达。电脑的节点须已注册并运行，ANet Hi 须已加入 hub。</p>
+</section>
+<section id="anet-card">
+<span id="id8"></span><h3>3.2 ANet Card<a class="headerlink" href="#anet-card" title="Link to this heading"></a></h3>
+<p><strong>位置</strong>：「ANet」›「配对设备」›「ANet Card」。该标签页仅在本地核心运行时出现。</p>
+<ol class="arabic simple">
+<li><p>选择「打开 3 分钟」。</p></li>
+<li><p>在卡片上同时按住 A 与 B，进入配对模式。</p></li>
+<li><p>ANet One 显示「来自 … 的配对请求」及六位配对码。与卡片上的配对码一致时选择「配对码一致」，否则选择「拒绝」。</p></li>
+</ol>
+<p><strong>工作原理</strong>：本地核心登记卡片后将其同步到这台电脑上的 ANet Inbox 的设备组，智能体的请求与结果因此可以到达卡片。固件 0.6.0 起，卡片声明支持静默请求与语音回答，本地核心据此登记。</p>
+<p>卡片的详情面板（在「设备」中选择其所在行）可修改「卡片上的名称」「朗读回复」「网络使用」、屏幕与锁定时间及「音量」，在卡片下次连接时送达。</p>
+<p><strong>限制</strong>：卡片至多批准中风险请求，高风险请求在卡片上只能拒绝；卡片上的请求至多显示 3 个选项。</p>
+</section>
+<section id="viewing-and-removing-paired-devices">
+<span id="id9"></span><h3>3.3 查看与移除已配对设备<a class="headerlink" href="#viewing-and-removing-paired-devices" title="Link to this heading"></a></h3>
+<p>「ANet」›「设备」将每台已配对设备列出一次：ANet Inbox 设备组中的手机与卡片，以及与本地核心配对的卡片与手机，按设备合并。每行显示设备名称及其接收的内容，例如「ANet Hi · 接收请求和结果」。其他电脑列在「电脑」中，不在此处。</p>
+<p>选择一行即在页面右侧打开详情面板（窄窗口中为全宽面板），显示配对时间、按送达规则得出的「接收：…」与「可读取：…」、卡片的本地核心控制项，以及「命令行」。「移除」只确认一次，例如「移除 iPhone？它将不再接收这台电脑的请求和结果。」，然后从 ANet Inbox 与本地核心中移除该设备。按 Esc 或选择「关闭」关闭面板。</p>
+</section>
+</section>
+<section id="tasks-and-sessions">
+<span id="id10"></span><h2>4. 任务与会话<a class="headerlink" href="#tasks-and-sessions" title="Link to this heading"></a></h2>
+<section id="tasks-and-needs-you">
+<span id="the-tasks-page"></span><h3>4.1 任务与“需要你”<a class="headerlink" href="#tasks-and-needs-you" title="Link to this heading"></a></h3>
+<p><strong>位置</strong>：侧边栏中的「任务」与「需要你」。「需要你」也可在 Mac 上按 Command-Shift-T、在其他系统上按 Ctrl+Shift+T 打开；其数字统计这台电脑和本人其他电脑上的未处理请求，也是程序坞、任务栏与托盘上显示的数字。</p>
+<p>任务列表包括这台电脑上 ANet One 的任务、ANet Inbox 报告的 Claude Code 会话与其他智能体的任务，以及本人其他电脑上的任务，每个任务一行，显示状态、位置与项目。其他电脑的任务在主区域打开，显示其对话，未处理的请求位于末尾；该电脑接受发给此任务的消息时显示消息输入框。不属于任何任务的请求只列在「需要你」中。</p>
+<p>「需要你」中每个未处理请求一张卡片，按时间由早到晚排列。来自 ANet Inbox 的请求直接在卡片上回答；这台电脑上任务的请求提供「打开任务」，打开该任务并显示该请求，请求位于其对话下方。回答后卡片显示「已回复。」并移除。没有待处理的请求时，页面显示「没有需要你处理的事项。」</p>
+</section>
+<section id="claude-code-sessions">
+<span id="id11"></span><h3>4.2 Claude Code 会话<a class="headerlink" href="#claude-code-sessions" title="Link to this heading"></a></h3>
+<p><strong>前提</strong>：会话所在电脑的 ANet Inbox 为 0.3.2 或更高版本。</p>
+<p>同一会话的各轮合并为一行，列出最近七天的会话，包括时间过短、未提醒设备的轮次。每行显示标题（第一条提示的第一行）、位置（这台电脑显示为「这台电脑」）与项目，以及最后变化时间。会话处于四种状态之一：等待中或有未处理请求时为「需要你」，工作中为「进行中」，因错误结束或被取消为「未完成」，空闲或正常结束为「已完成」。未响应的电脑显示为「未响应」。</p>
+</section>
+<section id="session-view">
+<span id="id12"></span><h3>4.3 会话视图<a class="headerlink" href="#session-view" title="Link to this heading"></a></h3>
+<p><strong>布局</strong>：会话显示为一个任务界面。先是按轮次分隔的对话；未处理的请求位于末尾，可直接回答；底部是消息输入框。每一轮以标题开始，显示「第 n 轮」、状态、「提示」、里程碑与结果；由运行环境发起的轮次标为「由智能体运行环境发起」。「详情」以任务形式打开该轮，「返回会话」回到会话。「显示更早的轮次」与「显示更早的条目」读取更早的内容。</p>
+<p><strong>对话</strong>：会话的精简记录，包括本人的提示、Claude 的回复与每次工具调用（「运行中」「已完成」「失败」「已拒绝」）。展开工具行可查看「输入」，文件编辑显示为「更改」；共享工具输出时可查看「输出」，否则显示「未共享输出」。子任务的工作折叠为启动它的那一轮下的一行。会话工作中时新条目自动出现。</p>
+<p><strong>格式</strong>：提示、回复、结果、请求文本与问题按格式化文本（Markdown）显示，与 ANet One 自身的对话相同。由于这些文本来自智能体与其他电脑，原始 HTML 按文本显示，只提供 http 与 https 链接并在系统浏览器中打开，图片不加载（改为显示其地址链接），公式与图表不绘制。</p>
+<p><strong>开启精简记录</strong>：默认关闭，此时对话处显示一行说明与开启命令。在会话所在的电脑上运行：</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>anet-inbox<span class="w"> </span>policy<span class="w"> </span><span class="nb">set</span><span class="w"> </span>transcripts<span class="w"> </span>compact
+anet-inbox<span class="w"> </span>policy<span class="w"> </span><span class="nb">set</span><span class="w"> </span>transcripts_tool_output<span class="w"> </span><span class="nb">true</span><span class="w">   </span><span class="c1"># 同时共享工具输出时</span>
+</pre></div>
+</div>
+<p>ANet Inbox 在读取时从 Claude Code 自己的记录文件取得内容并遮盖机密信息，不保留副本；ANet One 只在其任务记录存储中保存副本（见 4.6）。精简记录包含工具读取与输出的内容，宜只在需要的电脑上开启；卡片从不接收。</p>
+</section>
+<section id="answering-requests">
+<span id="id13"></span><h3>4.4 回答请求<a class="headerlink" href="#answering-requests" title="Link to this heading"></a></h3>
+<p>请求显示在「需要你」中及所属任务的末尾，标有「低风险」「中风险」或「高风险」与到期时间。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>请求</p></th>
+<th class="head"><p>回答方式</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>审批、确认</p></td>
+<td><p>每个选项一个按钮，例如「允许」「拒绝」或「确认」「取消」。</p></td>
+</tr>
+<tr class="row-odd"><td><p>问题、多选</p></td>
+<td><p>选择选项、填写「文字回答」或两者兼有，然后「发送回答」；「跳过」表示不作回答。</p></td>
+</tr>
+<tr class="row-even"><td><p>多个问题</p></td>
+<td><p>按「第 n 个问题，共 m 个」逐一回答。</p></td>
+</tr>
+<tr class="row-odd"><td><p>计划审批</p></td>
+<td><p>查看计划文本后选择「批准计划」或「继续规划」。</p></td>
+</tr>
+<tr class="row-even"><td><p>MCP 服务器的请求</p></td>
+<td><p>文字回答或「拒绝」。</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>「在此任务余下的过程中允许」（复选框）：请求提供此范围且低于高风险时显示，此后此任务中的同类请求直接允许。</p></li>
+<li><p>「在此会话中允许」（按钮）：Claude Code 会话的请求提供此范围且至多为中风险时显示，此后会话中的同一工具直接允许，shell 命令只允许同一条命令。授权随会话结束终止，可用 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">grants</span></code> 查看。</p></li>
+<li><p>以上两项只在这台电脑上提供。允许高风险请求时，须在「允许高风险请求」对话框中再次选择「允许一次」。在 ANet Hi 中，高风险请求只提供「按住以允许」：按住按钮 0.6 秒即允许一次。来自他人电脑的请求仅可一次性允许低风险项。</p></li>
+</ul>
+<p>最先到达的有效回答生效，其他设备已决定的请求显示「已在 … 上允许」等结果。请求到期视为拒绝，Claude Code 交互式会话则改在终端中询问。</p>
+</section>
+<section id="messages-to-a-session-and-continuing-a-session">
+<span id="id14"></span><h3>4.5 向会话发送消息与继续会话<a class="headerlink" href="#messages-to-a-session-and-continuing-a-session" title="Link to this heading"></a></h3>
+<p>在会话视图底部的「发给会话的消息」中：</p>
+<ul class="simple">
+<li><p>会话为「进行中」或「需要你」时，消息在下一次工具调用时或该轮结束时送达。</p></li>
+<li><p>会话为「已完成」且尚未关闭时，消息等待会话在终端中开始下一轮。</p></li>
+<li><p>会话所在电脑开启了 <code class="docutils literal notranslate"><span class="pre">resume</span></code> 且没有终端占用该会话时，显示「在 &lt;电脑&gt; 上继续」：ANet Inbox 在会话的工作目录中以 <code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">-p</span> <span class="pre">--resume</span></code> 在后台继续同一会话，新一轮的请求照常发送到本人的设备。</p></li>
+</ul>
+<p>继续会话默认关闭，在会话所在的电脑上以 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">policy</span> <span class="pre">set</span> <span class="pre">resume</span> <span class="pre">true</span></code> 开启。开关未开启、会话仍被终端占用或会话已不存在时，请求被拒绝并说明原因。每个会话同时只有一次后台运行，默认至多运行 30 分钟；其中的请求 30 分钟内未回答即视为拒绝。</p>
+</section>
+<section id="conversation-log-storage">
+<span id="id15"></span><h3>4.6 任务记录存储<a class="headerlink" href="#conversation-log-storage" title="Link to this heading"></a></h3>
+<p><strong>位置</strong>：「设置」›「ANet」›「共享」›「任务记录存储」。</p>
+<p>ANet One 在这台电脑上保存这台电脑与本人其他电脑的任务记录副本，包括会话、轮次、精简记录与已查看过的工具详情。因此会话可以立即打开，在其所在电脑无法连接时仍可阅读，此时标明「截至 &lt;时间&gt;」。副本在后台同步，窗口未打开时同样进行：有进行中轮次的会话，这台电脑每 10 秒、其他电脑每 30 秒同步一次；最近有变化的会话间隔更长；电脑无法连接时间隔进一步延长。</p>
+<ul class="simple">
+<li><p>「存储上限」：「关闭」、50、100、250、500 或 1,024 MB，默认 100 MB。上限按存储实际占用的磁盘空间计算。达到上限时，最久未更新的会话最先删除。「关闭」停止存储与同步，并删除已存储的记录。</p></li>
+<li><p>「清除已存储的记录」删除全部已存储的记录；存储保持开启时，记录会从 ANet Inbox 重新同步。</p></li>
+<li><p>存储遵从各 ANet Inbox 的精简记录开关：不共享精简记录的电脑，其记录既不存储也不保留；已移除电脑的记录随之删除。删除的文本会被覆盖，所占空间随之释放。</p></li>
+<li><p>存储上限的修改与已存储记录的清除只能在保存记录的电脑上进行，不能从手机操作。</p></li>
+</ul>
+<p>存储为 ANet One 数据目录中的一个文件，只有当前用户可以读取，其路径显示在该设置中。它不会离开这台电脑。</p>
+</section>
+</section>
+<section id="routing-where-requests-and-notices-go">
+<span id="id16"></span><h2>5. 路由：请求与通知的去向<a class="headerlink" href="#routing-where-requests-and-notices-go" title="Link to this heading"></a></h2>
+<p><strong>用途</strong>：决定各设备在何时接收哪些智能体消息。策略保存在 ANet Inbox 中，对所有智能体生效。</p>
+<p><strong>位置</strong>：「设置」›「ANet」›「送达」。需要 ANet Inbox 0.2.0 或更高版本。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>分组</p></th>
+<th class="head"><p>设置内容</p></th>
+<th class="head"><p>默认值</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>「设备」</p></td>
+<td><p>「卡片」「手机」「电脑」是否接收「待决定的请求」「任务开始与结束」「进度」「会话」</p></td>
+<td><p>卡片不接收进度，其余接收</p></td>
+</tr>
+<tr class="row-odd"><td><p>「智能体规则」（开启「智能体详情」时）</p></td>
+<td><p>按线程模式依次匹配，第一条匹配的规则生效：「路由此智能体的消息」「审批」「问题与计划」（「始终」「离开电脑时」「从不」）、「进度」（「里程碑」「全部步骤」「关闭」）、「在卡片上显示任务标题」</p></td>
+<td><p>审批「始终」，问题与计划「离开电脑时」，进度「里程碑」</p></td>
+</tr>
+<tr class="row-even"><td><p>「应用」</p></td>
+<td><p>Claude Code、ANet One、MCP 工具、命令行、调度程序</p></td>
+<td><p>全部开启</p></td>
+</tr>
+<tr class="row-odd"><td><p>「免打扰时段」</p></td>
+<td><p>按设备类别设置「开始」「结束」与「请求」的处理（本地时区）</p></td>
+<td><p>卡片 22:00 至 07:30，「暂缓至时段结束」</p></td>
+</tr>
+<tr class="row-even"><td><p>「频率」</p></td>
+<td><p>进度消息间隔；每张卡片每小时带提醒的消息数与消息总数</p></td>
+<td><p>卡片 600 秒、手机 60 秒、电脑 10 秒；6 条与 30 条</p></td>
+</tr>
+<tr class="row-odd"><td><p>「其他」</p></td>
+<td><p>「有等待中的请求时唤醒手机」「发给已结束任务的消息将启动后续任务」「遮盖机密信息」「会话显示延迟（秒）」「长任务阈值（秒）」「离开判定时长（秒）」</p></td>
+<td><p>前三项开启，三个时长均为 120 秒</p></td>
+</tr>
+<tr class="row-even"><td><p>「保留期限」</p></td>
+<td><p>消息与已结束任务、审计记录的保留天数</p></td>
+<td><p>30 天、90 天</p></td>
+</tr>
+</tbody>
+</table>
+<p>线程名称：Claude Code 为 <code class="docutils literal notranslate"><span class="pre">claude:&lt;目录&gt;</span></code>，ANet One 为 <code class="docutils literal notranslate"><span class="pre">anet-one:&lt;目录&gt;</span></code>，<code class="docutils literal notranslate"><span class="pre">*</span></code> 匹配任意字符。新规则经「添加规则」排在规则 <code class="docutils literal notranslate"><span class="pre">*</span></code> 之前。「保存」只发送已修改的值；「放弃修改」恢复已保存的策略；「恢复默认值」经确认后恢复全部默认值。</p>
+<p><strong>免打扰时段中的请求</strong></p>
+<ul class="simple">
+<li><p>「暂缓至时段结束」：时段结束时仍未决定才送达；请求在此之前到期时，该类设备不计为可回答的设备。</p></li>
+<li><p>「送达但不提醒」：立即静默送达。固件 0.6.0 的卡片不发提示、不点亮屏幕，请求计为该智能体会话中的未读；固件较早的卡片在时段结束后收到。</p></li>
+<li><p>「照常送达」：与其他时间相同。</p></li>
+</ul>
+<p><strong>卡片的语音回答</strong>：固件 0.6.0 起，可用文字回答的问题在卡片上按住 A 说出回答，卡片将转写的文字作为回答发送，录音不保留。高风险的问题不提供语音回答。</p>
+<p><strong>在场与离开</strong>：Claude Code 会话的终端在「离开判定时长（秒）」内有输入时，本人视为在电脑前，按「离开电脑时」路由的请求留在终端。自 ANet One 5.0.1 起，在 macOS 上，屏幕未锁定且键盘或指针在同一时长内有操作时，本人同样视为在电脑前；这对该电脑上的所有智能体生效，且 ANet One 的窗口仅在本人在电脑前时才视为显示中。无终端的后台运行视为离开；ANet One 未报告本人在电脑前时，ANet One 自身的会话同样视为离开。一轮的结果仅在本人离开电脑时提醒手机。</p>
+<p><strong>卡片的固定规则</strong>：卡片仅在任务由其提交时收到开始通知；任务完成时，仅当任务由该卡片提交或运行超过「长任务阈值（秒）」时提醒卡片。请求不计入卡片的每小时上限。</p>
+<p>会话列表、提示、精简记录、工具输出与继续会话五项开关不在「路由策略」中，在智能体所在电脑上以 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">policy</span></code> 查看、以 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">policy</span> <span class="pre">set</span></code> 设置，可加 <code class="docutils literal notranslate"><span class="pre">--class</span> <span class="pre">phone</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">&lt;名称&gt;</span></code> 限定范围。</p>
+</section>
+<section id="other-computers-and-collaborators">
+<span id="id17"></span><h2>6. 其他电脑与协作者<a class="headerlink" href="#other-computers-and-collaborators" title="Link to this heading"></a></h2>
+<p><strong>前提</strong>：双方 ANet Inbox 为 0.3.0 或更高版本，双方有已初始化并运行的 anet 节点（0.3.9 或更高版本）。读取另一台电脑的 Claude Code 会话，还需要该电脑的 ANet Inbox 为 0.3.2 或更高版本。</p>
+<section id="joining-another-computer-of-the-owner">
+<span id="id18"></span><h3>6.1 加入本人的另一台电脑<a class="headerlink" href="#joining-another-computer-of-the-owner" title="Link to this heading"></a></h3>
+<p><strong>用途</strong>：例如 Mac 加入运行智能体的 Linux 服务器的设备组后，服务器的任务显示在 Mac 的任务列表中，其请求显示在「需要你」中。</p>
+<p><strong>位置</strong>：「ANet」›「电脑」›「添加电脑」，选择「我的电脑」。</p>
+<ol class="arabic">
+<li><p>准备另一台电脑（展开「准备另一台电脑」）。装有 ANet One 的电脑在「组件」中安装 ANet Inbox；没有 ANet One 的 Linux 电脑按对话框中的命令操作，校验结果为 <code class="docutils literal notranslate"><span class="pre">OK</span></code> 时方可继续：</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>curl<span class="w"> </span>-fLO<span class="w"> </span>https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.1/install.sh
+curl<span class="w"> </span>-fLO<span class="w"> </span>https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.1/SHA256SUMS
+sha256sum<span class="w"> </span>--check<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS
+less<span class="w"> </span>install.sh
+sh<span class="w"> </span>install.sh
+anet-inbox<span class="w"> </span>install
+systemctl<span class="w"> </span>--user<span class="w"> </span>daemon-reload<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>anet-inbox
+</pre></div>
+</div>
+</li>
+<li><p>在那台电脑上运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span></code>，将配对文字粘贴到「配对文字」中。ANet One 在「要加入的电脑」下显示「名称」「AID」与配对窗口的关闭时间，应与那台电脑显示的内容核对。</p></li>
+<li><p>选择「加入」。ANet Inbox 至多等待对方 20 秒，成功后显示「这台电脑已加入 …」。</p></li>
+<li><p>对该电脑选择一次「检查」。ANet One 借此向对方声明这台电脑的合同版本以及会话、对话与继续会话功能，读取对方的 Claude Code 会话需要这一声明。</p></li>
+</ol>
+<p><strong>工作原理</strong>：这台电脑以电脑身份加入对方的设备组；对方的 ANet Inbox 仍决定其智能体的每个请求，这台电脑只提供回答。</p>
+</section>
+<section id="adding-another-person-s-computer">
+<span id="adding-another-persons-computer"></span><h3>6.2 添加他人的电脑<a class="headerlink" href="#adding-another-person-s-computer" title="Link to this heading"></a></h3>
+<ol class="arabic simple">
+<li><p>在「添加电脑」中选择「他人的电脑」，将「这台电脑的 AID」交给对方。</p></li>
+<li><p>对方为该 AID 创建协作授权（见 6.4）。</p></li>
+<li><p>授权生效后填写「另一台电脑的 AID」与「名称」，选择「添加电脑」。</p></li>
+</ol>
+<p><strong>限制</strong>：该电脑的请求仅可一次性允许低风险项；可见与可做的范围由对方的授权决定；他人电脑的会话不读取。</p>
+</section>
+<section id="computer-list-and-tasks-of-other-computers">
+<span id="id19"></span><h3>6.3 电脑列表与其他电脑的任务<a class="headerlink" href="#computer-list-and-tasks-of-other-computers" title="Link to this heading"></a></h3>
+<p>ANet 页的「电脑」部分显示每台电脑及其状态，例如「已连接 · 2 个任务进行中」或「自 09:12 起未响应」。选择一行即打开其详情面板，其中提供「在&lt;名称&gt;上新建任务」（运行位置设为该电脑的新建任务）、「显示其任务」（按该电脑筛选任务列表），以及：</p>
+<ul class="simple">
+<li><p>「检查」：报告对方的 ANet Inbox 版本与合同，以及这台电脑在对方处登记的合同。</p></li>
+<li><p>「刷新任务」：将对方的任务列表读入这台电脑上的 ANet Inbox 的副本。</p></li>
+<li><p>「接受来自&lt;名称&gt;的子任务」：默认关闭，只对本人自己的电脑提供。开启后，该电脑上的智能体可以在这台电脑上启动子任务；这台电脑的保护措施与审批仍然适用。两台电脑都需要 ANet Inbox 0.4.0 或更高版本。</p></li>
+<li><p>「移除」：确认一次（「移除 Mac mini？其任务仍保留在 Mac mini 上。这台电脑将不再接收它的请求。」）后离开对方的设备组，删除这台电脑保存的副本，撤回未送达的回答与消息。对方在其电脑上移除之前仍保留这台电脑。</p></li>
+</ul>
+<p>其他电脑的任务是任务列表中的行，以该电脑为位置。打开时先显示副本，再从对方重新读取（至多 20 秒）。回答与消息排队发往对方，并显示「已送达」「被 … 拒绝」等结果。在其他电脑上新建任务，使用「新建任务」与「运行位置」（见 <a class="reference internal" href="#the-three-places-new-task-and-the-four-states">三个位置、新建任务与四种状态</a>）。本人其他电脑上的 Claude Code 会话与这台电脑上的会话显示方式相同。</p>
+</section>
+<section id="collaborator-grants">
+<span id="id20"></span><h3>6.4 协作者授权<a class="headerlink" href="#collaborator-grants" title="Link to this heading"></a></h3>
+<p><strong>用途</strong>：允许他人的电脑访问这台电脑指定线程的智能体。</p>
+<p><strong>位置</strong>：「ANet」›「协作者」›「添加协作者」。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>规则</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>「协作者电脑的 AID」</p></td>
+<td><p>59 个字符，以 <code class="docutils literal notranslate"><span class="pre">bafy</span></code> 开头；不能是这台电脑或本人设备组中的设备</p></td>
+</tr>
+<tr class="row-odd"><td><p>「协作者名称」</p></td>
+<td><p>必填，至多 32 字节</p></td>
+</tr>
+<tr class="row-even"><td><p>「线程」</p></td>
+<td><p>1 至 16 个线程名，不接受通配符</p></td>
+</tr>
+<tr class="row-odd"><td><p>「权限」</p></td>
+<td><p>「查看任务」「回答请求」「发送消息」「提交新任务」，至少一项</p></td>
+</tr>
+<tr class="row-even"><td><p>「期限」</p></td>
+<td><p>1、7、14 或 30 天</p></td>
+</tr>
+</tbody>
+</table>
+<p>选择「创建授权」后生效。协作者仅可一次性允许低风险请求，其消息在智能体处标明为协作者的话语。「撤销」经确认后立即终止授权，撤回待投递的内容。对方由协作者在 ANet One 中添加这台电脑的 AID，或运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">upstreams</span> <span class="pre">add</span> <span class="pre">&lt;这台电脑的</span> <span class="pre">AID&gt;</span> <span class="pre">--name</span> <span class="pre">'&lt;名称&gt;'</span> <span class="pre">--peer</span></code>。</p>
+</section>
+</section>
+<section id="notifications-on-the-mac-and-what-each-device-may-allow">
+<span id="id21"></span><h2>7. Mac 上的通知与各设备的回答权限<a class="headerlink" href="#notifications-on-the-mac-and-what-each-device-may-allow" title="Link to this heading"></a></h2>
+<section id="system-notifications">
+<span id="id22"></span><h3>7.1 系统通知<a class="headerlink" href="#system-notifications" title="Link to this heading"></a></h3>
+<p><strong>位置</strong>：「设置」›「通知」：「显示通知」，以及针对其他电脑与智能体的「其他电脑的请求和未完成任务」。</p>
+<p>ANet One 窗口不在前台时，其他智能体或电脑的新请求或未完成的任务会发出系统通知，标题为任务标题；不属于任何任务的请求以智能体名称为标题。正文说明类型并附至多 120 个字符的摘要，例如「审批 · &lt;摘要&gt;」，不含详情、命令或路径。这台电脑上任务的请求由「需要你」控制，未完成的任务由「未完成的任务」控制，完成的任务由「这台电脑发起的任务完成时」控制。子任务从不发送通知。点击通知即打开任务，并显示所通知的请求，请求位于对话下方；不属于任何任务的请求打开「需要你」并选中该请求。</p>
+</section>
+<section id="what-each-device-may-allow">
+<span id="id23"></span><h3>7.2 各设备可以允许的范围<a class="headerlink" href="#what-each-device-may-allow" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>回答位置</p></th>
+<th class="head"><p>可允许的最高风险</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>这台电脑上的 ANet One</p></td>
+<td><p>高风险</p></td>
+<td><p>高风险须再次确认；可使用任务与会话范围</p></td>
+</tr>
+<tr class="row-odd"><td><p>ANet Hi 应用内</p></td>
+<td><p>高风险</p></td>
+<td><p>高风险须长按确认，仅此一次</p></td>
+</tr>
+<tr class="row-even"><td><p>ANet Hi 的通知等应用外界面</p></td>
+<td><p>中风险</p></td>
+<td><p>仅此一次</p></td>
+</tr>
+<tr class="row-odd"><td><p>ANet Card</p></td>
+<td><p>中风险</p></td>
+<td><p>高风险只能拒绝</p></td>
+</tr>
+<tr class="row-even"><td><p>这台电脑回答他人的电脑的请求</p></td>
+<td><p>低风险</p></td>
+<td><p>仅此一次</p></td>
+</tr>
+<tr class="row-odd"><td><p>协作者回答这台电脑的请求</p></td>
+<td><p>低风险</p></td>
+<td><p>每个请求仅一次</p></td>
+</tr>
+</tbody>
+</table>
+<p>任何设备都可以拒绝。ANet One 自身的「移动端远程控制」需要远程控制中继，本发行版未配置中继，界面不提供该功能；手机上的请求处理由 ANet Hi 承担。</p>
+</section>
+</section>
+<section id="local-services-and-models">
+<span id="id24"></span><h2>8. 本地服务与模型<a class="headerlink" href="#local-services-and-models" title="Link to this heading"></a></h2>
+<p><strong>位置</strong>：「设置」›「ANet」›「服务」与「设置」›「ANet」›「服务」›「服务使用的模型」（本地核心，仅 macOS）。</p>
+<ul class="simple">
+<li><p>「服务」：「本地推理」（本地大模型的启动与停止）、「在 ANet 上提供」（节点、Hub 与「注册并上线」），以及卡片与其他 ANet 用户调用的服务，如「语音对话」「对话模型」「语音识别」「个人记忆」。每项可设置开关、「引擎」、「共享范围」（「仅本人卡片」「指定对象」「所有人」）与「限频」，并查看「最近 24 小时」的调用；涉及个人数据的服务不能向所有人提供。</p></li>
+<li><p>「模型」：「本地大模型」的下载与选择；「模型服务商」中填写 MiniMax 与 OpenAI 兼容接口的密钥和模型（密钥只写入、不显示）；「其他引擎」。</p></li>
+</ul>
+<p>ANet One 自身任务所用的模型在「设置」›「模型」中配置，与此无关。</p>
+</section>
+<section id="security-and-control-switches-that-affect-anet-features">
+<span id="id25"></span><h2>9. 影响 ANet 功能的安全与控制开关<a class="headerlink" href="#security-and-control-switches-that-affect-anet-features" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>位置</p></th>
+<th class="head"><p>开关</p></th>
+<th class="head"><p>影响</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>「设置」›「ANet」›「共享」；「设置」›「通知」</p></td>
+<td><p>「经 ANet 将权限请求发送到你的设备」「经 ANet 路由这台电脑的任务」；「其他电脑的请求和未完成任务」</p></td>
+<td><p>见 2.3 与 7.1，默认开启</p></td>
+</tr>
+<tr class="row-odd"><td><p>「设置」›「ANet」›「共享」</p></td>
+<td><p>「任务记录存储」</p></td>
+<td><p>见 4.6，默认 100 MB；「关闭」时不存储任何记录</p></td>
+</tr>
+<tr class="row-even"><td><p>「设置」›「安全与控制」</p></td>
+<td><p>「风险分级」</p></td>
+<td><p>开启时，ANet One 的智能体经 ANet Inbox 发出的破坏性、外发或特权命令请求评为高风险，在设备上允许须再次确认；关闭后至多为中风险。Claude Code 的请求由 ANet Inbox 分级，不受影响。</p></td>
+</tr>
+<tr class="row-odd"><td><p>同上</p></td>
+<td><p>「权限确认」</p></td>
+<td><p>关闭后工具不再请求批准，因而没有权限请求发往设备；智能体的提问照常路由。</p></td>
+</tr>
+<tr class="row-even"><td><p>同上</p></td>
+<td><p>「手机批准高风险请求的限制」</p></td>
+<td><p>只作用于移动端远程控制，不影响 ANet Hi。</p></td>
+</tr>
+<tr class="row-odd"><td><p>同上</p></td>
+<td><p>「完全由我控制」</p></td>
+<td><p>一次关闭本页全部保护；再次关闭后各项恢复原设置。</p></td>
+</tr>
+<tr class="row-even"><td><p>同上</p></td>
+<td><p>「这台电脑上的记录」›「应用与智能体日志文件」</p></td>
+<td><p>同时决定本地核心是否写日志；这台电脑记录开关不影响已配对设备。</p></td>
+</tr>
+<tr class="row-odd"><td><p>「设置」›「ANet」›「送达」›「其他」</p></td>
+<td><p>「遮盖机密信息」</p></td>
+<td><p>ANet Inbox 在保存与送达前遮盖令牌、密钥与密码。</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="troubleshooting">
+<span id="id26"></span><h2>10. 常见问题<a class="headerlink" href="#troubleshooting" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>现象</p></th>
+<th class="head"><p>处理</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>组件未运行</p></td>
+<td><p>侧边栏的「ANet」入口显示「未设置」或「未响应」；ANet 页显示「ANet 未响应，以下信息可能不是最新的。」；「设置」›「ANet」中的各页显示「本地服务未在运行」</p></td>
+<td><p>在「设置」›「ANet」›「组件」中对本地核心选择「启动」或「重新启动」；ANet Inbox 未安装时选择「安装」，已安装但「未运行」时在终端运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">serve</span></code>，或以 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">install</span> <span class="pre">--service</span></code> 重新设置登录时启动；节点未运行时在「设置」›「ANet」›「诊断」中选择「启动节点」。没有 ANet Inbox 的电脑上，ANet 页中的「设置 ANet」会安装它。</p></td>
+</tr>
+<tr class="row-odd"><td><p>手机无法配对</p></td>
+<td><p>ANet Hi 扫码或输入配对文字后未完成配对，配对码随后到期</p></td>
+<td><p>配对经 hub 进行。在「设置」›「ANet」›「服务」›「在 ANet 上提供」中确认「节点」为「运行中，已注册」，否则「注册并上线」；在 ANet Hi 中确认手机已连接 hub；然后重新打开「配对设备」，或选择「显示新的二维码」，或重新运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span></code>。</p></td>
+</tr>
+<tr class="row-even"><td><p>会话中没有对话内容</p></td>
+<td><p>显示「… 上的 ANet Inbox 已关闭精简记录。」，或工具行显示「未共享输出」</p></td>
+<td><p>在会话所在电脑上运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">policy</span> <span class="pre">set</span> <span class="pre">transcripts</span> <span class="pre">compact</span></code>，需要工具输出时再运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">policy</span> <span class="pre">set</span> <span class="pre">transcripts_tool_output</span> <span class="pre">true</span></code>。显示「不提供任务记录」时，将该电脑的 ANet Inbox 升级到 0.3.2。</p></td>
+</tr>
+<tr class="row-odd"><td><p>卡片在免打扰时段收不到请求</p></td>
+<td><p>22:00 至 07:30 之间卡片没有请求</p></td>
+<td><p>卡片默认在此时段「暂缓至时段结束」。在「送达」›「免打扰时段」中调整卡片的「开始」「结束」，或将「请求」改为「送达但不提醒」（需固件 0.6.0）或「照常送达」，然后「保存」。</p></td>
+</tr>
+<tr class="row-even"><td><p>其他电脑无法连接</p></td>
+<td><p>显示「&lt;电脑&gt; 自 &lt;时间&gt; 起无法连接」，或「另一台电脑在 20 秒内未应答」</p></td>
+<td><p>在那台电脑上运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">status</span></code>，确认节点与 ANet Inbox 正在运行；然后选择「检查」与「刷新任务」。配对窗口已关闭时重新运行 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span></code>；显示「这台电脑已不属于该电脑。」时重新加入。</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="features-and-versions">
+<h2>功能与版本一览<a class="headerlink" href="#features-and-versions" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>功能</p></th>
+<th class="head"><p>ANet One 中的位置</p></th>
+<th class="head"><p>所需组件版本</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>组件安装与状态</p></td>
+<td><p>「设置」›「ANet」›「组件」</p></td>
+<td><p>5.0.1 随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3；Windows 上只有 anet（见 1.1）</p></td>
+</tr>
+<tr class="row-odd"><td><p>智能体连接</p></td>
+<td><p>「设置」›「ANet」›「组件」›「智能体连接」</p></td>
+<td><p>ANet Inbox 0.2.0 或更高</p></td>
+</tr>
+<tr class="row-even"><td><p>节点注册、本地服务与模型</p></td>
+<td><p>「设置」›「ANet」›「服务」「服务使用的模型」</p></td>
+<td><p>本地核心（macOS）</p></td>
+</tr>
+<tr class="row-odd"><td><p>卡片配对、手机扫码配对</p></td>
+<td><p>「ANet」›「配对设备」；「ANet」›「设备」</p></td>
+<td><p>ANet Hi：提供本地配对接口的 ANet Inbox；ANet Card：本地核心</p></td>
+</tr>
+<tr class="row-even"><td><p>以配对文字配对 ANet Hi</p></td>
+<td><p>终端 <code class="docutils literal notranslate"><span class="pre">anet-inbox</span> <span class="pre">pair</span></code></p></td>
+<td><p>ANet Inbox</p></td>
+</tr>
+<tr class="row-odd"><td><p>需要你、设备上的审批</p></td>
+<td><p>「需要你」；「设置」›「ANet」›「共享」</p></td>
+<td><p>ANet Inbox 0.1.0 或更高</p></td>
+</tr>
+<tr class="row-even"><td><p>任务、ANet One 任务路由、送达策略</p></td>
+<td><p>「任务」；「设置」›「ANet」›「送达」</p></td>
+<td><p>ANet Inbox 0.2.0 或更高</p></td>
+</tr>
+<tr class="row-odd"><td><p>系统通知</p></td>
+<td><p>「设置」›「通知」</p></td>
+<td><p>ANet Inbox；失败任务的通知需 0.2.0 或更高</p></td>
+</tr>
+<tr class="row-even"><td><p>Claude Code 会话、「在此会话中允许」</p></td>
+<td><p>「任务」</p></td>
+<td><p>会话所在电脑的 ANet Inbox 0.3.2 或更高</p></td>
+</tr>
+<tr class="row-odd"><td><p>对话（精简记录）、继续会话</p></td>
+<td><p>会话的任务界面、「在 … 上继续」</p></td>
+<td><p>同上，且 <code class="docutils literal notranslate"><span class="pre">transcripts</span></code> 为 <code class="docutils literal notranslate"><span class="pre">compact</span></code>、<code class="docutils literal notranslate"><span class="pre">resume</span></code> 为 <code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>其他电脑、协作者</p></td>
+<td><p>「ANet」›「电脑」「协作者」</p></td>
+<td><p>双方 ANet Inbox 0.3.0 或更高；anet 节点 0.3.9 或更高</p></td>
+</tr>
+<tr class="row-odd"><td><p>在另一台电脑的项目中运行，在另一台电脑上运行子任务</p></td>
+<td><p>「新建任务」「运行位置」；「ANet」›「电脑」「接受来自&lt;名称&gt;的子任务」</p></td>
+<td><p>两台电脑均需 ANet Inbox 0.4.0 或更高（合同 1.3）</p></td>
+</tr>
+<tr class="row-even"><td><p>任务记录存储</p></td>
+<td><p>「设置」›「ANet」›「共享」›「任务记录存储」</p></td>
+<td><p>ANet One 4.9.0；所在电脑的 ANet Inbox 共享精简记录</p></td>
+</tr>
+<tr class="row-odd"><td><p>卡片静默请求与语音回答</p></td>
+<td><p>「设置」›「ANet」›「送达」›「免打扰时段」</p></td>
+<td><p>卡片固件 0.6.0；ANet Inbox 0.3.1 或更高；本地核心 0.3.3 或更高</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; 版权所有 2026, ANet Research。</p>
+  </div>
+
+  利用 <a href="https://www.sphinx-doc.org/">Sphinx</a> 构建，使用的 
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">主题</a>
+    由 <a href="https://readthedocs.org">Read the Docs</a> 开发.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
