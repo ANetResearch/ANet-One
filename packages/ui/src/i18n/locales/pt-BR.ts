@@ -2357,6 +2357,7 @@ const ptBR: Record<string, string> = {
   "subagentDirectory.status.failed": "Falhou",
   "subagentDirectory.status.cancelled": "Cancelado",
   "subagentDirectory.status.lost": "Perdido",
+  "subagentDirectory.status.interrupted": "Interrompido",
   "workflowDirectory.title": "Execuções de workflow",
   "workflowDirectory.running": "Em execução",
   "workflowDirectory.runningEmpty": "Nenhum workflow em execução",

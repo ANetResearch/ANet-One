@@ -1388,6 +1388,51 @@ describe("v4 原生 sendText：held choice 裁决（catalog B06/B07）", () => {
     expect(app.sendInput).toHaveBeenCalled();
   });
 
+  it("restart-paused queue + keepQueueAndSend: the new message runs, then the kept items drain", async () => {
+    const calls: string[] = [];
+    const app = makeApp({
+      clearQueueItems: vi.fn().mockResolvedValue(0),
+      setQueueAutoDrain: vi.fn().mockImplementation(async (autoDrain: boolean) => {
+        calls.push(`autoDrain:${autoDrain}`);
+      }),
+    });
+    app.sendInput.mockImplementationOnce(async () => {
+      calls.push("send");
+      return { completion: Promise.resolve({}), kind: "started_turn", turnId: "turn-1" };
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getInputRoutingMode: () => "choice",
+      getQueuePauseReason: () => "restart",
+    });
+    await new V4CommandExecutor(host).execute(
+      envelope("sendText", { text: "continue", heldQueueDisposition: "keepQueueAndSend" }),
+    );
+    await settle();
+    expect(app.clearQueueItems).not.toHaveBeenCalled();
+    expect(calls).toEqual(["send", "autoDrain:true"]);
+    expect(host.legacyMutations).toContain("queue_auto_drain_resumed");
+  });
+
+  it("queue paused by the owner + keepQueueAndSend keeps the queue paused", async () => {
+    const app = makeApp({
+      clearQueueItems: vi.fn().mockResolvedValue(0),
+      setQueueAutoDrain: vi.fn().mockResolvedValue(undefined),
+    });
+    const record = makeRecord({ app });
+    const host = makeHost(record, {
+      getInputRoutingMode: () => "choice",
+      getQueuePauseReason: () => "stopped",
+    });
+    await new V4CommandExecutor(host).execute(
+      envelope("sendText", { text: "new", heldQueueDisposition: "keepQueueAndSend" }),
+    );
+    await settle();
+    expect(app.sendInput).toHaveBeenCalled();
+    expect(app.setQueueAutoDrain).not.toHaveBeenCalled();
+    expect(host.legacyMutations).not.toContain("queue_auto_drain_resumed");
+  });
+
   it("held 确认绑定 queueItemId 集合：跨端增删后拒绝旧确认且不清空/发送", async () => {
     const app = makeApp({ clearQueueItems: vi.fn().mockResolvedValue(0) });
     const record = makeRecord({ app });

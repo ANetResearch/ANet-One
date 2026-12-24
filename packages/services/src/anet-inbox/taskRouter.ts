@@ -77,8 +77,21 @@ export interface ANetInboxTaskRouterOptions {
   ): Promise<boolean>;
   /** Stops the session's run (v4 stop). */
   stopSession(target: ANetInboxSessionTarget): Promise<void>;
+  /**
+   * Drops the owner's messages that wait to be delivered to the session (the coordinator's burst
+   * window), called when the owner cancels the task so that they do not start a new turn after it.
+   */
+  discardPendingMessages?(target: ANetInboxSessionTarget): number;
   /** The session's plan (conversation snapshot), or null when it cannot be read. */
   readPlan?(target: ANetInboxSessionTarget): Promise<readonly PlanItem[] | null>;
+  /**
+   * Durable store of the task map (the coordinator's task_links): the map is loaded once at start
+   * and every task this router creates is saved, so sessionOfTask survives a restart of the Host.
+   */
+  taskLinks?: {
+    load(): readonly { readonly taskId: string; readonly session: ANetInboxSessionRef }[];
+    save(taskId: string, session: ANetInboxSessionRef): void;
+  };
   resolveSocket?: () => ANetInboxSocketLocation;
   createClient?: (socketPath: string) => ANetInboxClient;
   socketExists?: (socketPath: string) => Promise<boolean>;
@@ -156,6 +169,11 @@ export function createANetInboxTaskRouter(
   const sessions = new Map<string, SessionEntry>();
   const asks = new Map<string, AskEntry>();
   const taskSessions = new Map<string, ANetInboxSessionRef>();
+  try {
+    for (const link of options.taskLinks?.load() ?? []) taskSessions.set(link.taskId, link.session);
+  } catch (error) {
+    logger.debug(undefined, `ANet Inbox task routing: task map: ${failureOf(error)}`);
+  }
   let contractCheck: { readonly at: number; readonly supported: boolean } | null = null;
   let sweepTimer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
@@ -273,11 +291,17 @@ export function createANetInboxTaskRouter(
         );
         noteSuccess("task");
         task.id = created.id;
-        taskSessions.set(created.id, {
+        const link: ANetInboxSessionRef = {
           workspacePath: session.target.workspacePath,
           workspaceIdentity: session.target.workspaceIdentity ?? null,
           sessionId: session.target.sessionId,
-        });
+        };
+        taskSessions.set(created.id, link);
+        try {
+          options.taskLinks?.save(created.id, link);
+        } catch (error) {
+          noteFailure("task map", error);
+        }
         if (created.provisional === false) markVisible(session, task);
         else scheduleVisible(session, task);
         return created.id;
@@ -382,6 +406,11 @@ export function createANetInboxTaskRouter(
             // The owner cancelled the task on a device or in the Tasks destination.
             task.ended = true;
             stopTimers(task);
+            try {
+              options.discardPendingMessages?.(session.target);
+            } catch (error) {
+              noteFailure("message", error);
+            }
             if (session.lifecycle === "running") {
               await options.stopSession(session.target).catch((error: unknown) => {
                 noteFailure("stop", error);

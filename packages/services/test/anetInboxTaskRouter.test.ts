@@ -389,6 +389,24 @@ describe("task lifecycle", () => {
     expect(inbox.calls("POST", "/v1/turns")).toHaveLength(0);
   });
 
+  it("saves the task map to the durable store and loads it after a restart", async () => {
+    await inbox.start();
+    const saved: { taskId: string; session: unknown }[] = [];
+    const { router } = createRouter({
+      taskLinks: { load: () => [], save: (taskId, session) => saved.push({ taskId, session }) },
+    });
+    router.sessionsChanged(WORKSPACE, [summary("running")]);
+    await waitFor(() => saved.length === 1);
+    const taskId = saved[0]!.taskId;
+    expect(router.sessionOfTask(taskId)).toEqual(saved[0]!.session);
+    router.dispose();
+    // 重启后的路由从存储读回映射：任务仍能找到会话。
+    const restarted = createRouter({
+      taskLinks: { load: () => saved as never, save: () => undefined },
+    }).router;
+    expect(restarted.sessionOfTask(taskId)).toEqual(saved[0]!.session);
+  });
+
   it("reports a failed and a stopped run", async () => {
     await inbox.start();
     const { router } = createRouter();
@@ -560,7 +578,15 @@ describe("questions and plan approvals", () => {
 describe("owner messages, cancellation and milestones", () => {
   it("delivers a message from a device and stops the session when the task is cancelled", async () => {
     await inbox.start();
-    const { router, sendOwnerMessage, stopSession } = createRouter();
+    const order: string[] = [];
+    const discardPendingMessages = vi.fn(() => {
+      order.push("discard");
+      return 0;
+    });
+    const stopSession = vi.fn(async () => {
+      order.push("stop");
+    });
+    const { router, sendOwnerMessage } = createRouter({ discardPendingMessages, stopSession });
     router.sessionsChanged(WORKSPACE, [summary("running")]);
     // A request names the task, which shows it.
     const taskId = await router.taskIdFor({ ...WORKSPACE, sessionId: "sess-1" });
@@ -574,6 +600,12 @@ describe("owner messages, cancellation and milestones", () => {
     );
     inbox.cancel(taskId!);
     await waitFor(() => stopSession.mock.calls.length === 1);
+    // Messages still waiting in the burst window are dropped before the stop, so they do not
+    // start a new turn on the cancelled task.
+    expect(order).toEqual(["discard", "stop"]);
+    expect(discardPendingMessages).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "sess-1" }),
+    );
     // The run stops; the task the owner cancelled is not finished again.
     router.sessionsChanged(WORKSPACE, [summary("completedInterrupted")]);
     await settle();

@@ -468,7 +468,7 @@ export function SettingsPage({
   const [messageStreamShowReasoning, setMessageStreamShowReasoning] = useState(true);
   const [messageStreamShowTodos, setMessageStreamShowTodos] = useState(false);
   const [anetOneInteractionBehavior, setANetOneInteractionBehavior] =
-    useState<ANetOneInteractionBehavior>("queue");
+    useState<ANetOneInteractionBehavior>("guide");
   const [defaultHomeDir, setDefaultHomeDir] = useState("");
   const [hostPlatform, setHostPlatform] = useState("");
 
@@ -570,7 +570,7 @@ export function SettingsPage({
     }
     setMessageStreamShowReasoning(sharedSettings.messageStreamShowReasoning ?? true);
     setMessageStreamShowTodos(sharedSettings.messageStreamShowTodos ?? false);
-    setANetOneInteractionBehavior(sharedSettings.anetOneInteractionBehavior ?? "queue");
+    setANetOneInteractionBehavior(sharedSettings.anetOneInteractionBehavior ?? "guide");
     setReceivePreviewUpdates(sharedSettings.receivePreviewUpdates ?? false);
     setAutoDownloadAndInstallUpdates(sharedSettings.autoDownloadAndInstallUpdates ?? false);
   }, [sharedSettings]);

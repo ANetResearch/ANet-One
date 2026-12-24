@@ -1,5 +1,7 @@
 import { PLUGIN_DISCOVERY_INPUT } from "@anet-one/contracts";
 import { parseRuntimeInputPresentation } from "@anet-one/contracts";
+import type { SessionInputRecord } from "@anet-one/contracts";
+import { BACKGROUND_NOTIFICATION_INPUT_KIND, HELD_ON_RESUME_REASON } from "../held-inputs.js";
 import {
   unpublishedPermissionGrants,
   recoverPendingPermissionGrant,
@@ -64,6 +66,8 @@ function hasSteerInput(request: Pick<TurnSteerInput, "attachments" | "input" | "
   return (
     request.input.trim().length > 0 ||
     Boolean(request.attachments?.length) ||
+    // 恢复时重新入队的仅附件输入：附件引用在 intent 里，提升时由 Host 重新映射。
+    Boolean(request.intent?.attachmentRefs?.length) ||
     Boolean(request.intent?.conversationQuotes?.length)
   );
 }
@@ -1240,6 +1244,8 @@ export async function setQueueAutoDrain(
   this: AgentRuntimeInternal,
   options: {
     autoDrain: boolean;
+    /** restart：恢复时保留下来的队列（暂停到本人发消息或继续）。 */
+    reason?: "restart";
     traceContext: TraceContext;
   },
 ): Promise<void> {
@@ -1255,7 +1261,10 @@ export async function setQueueAutoDrain(
   const event = createSessionEvent(
     SessionEventType.QueueAutoDrainChanged,
     this.sessionId,
-    { autoDrain: options.autoDrain },
+    {
+      autoDrain: options.autoDrain,
+      ...(!options.autoDrain && options.reason ? { reason: options.reason } : {}),
+    },
     { traceId: options.traceContext.traceId },
   );
   await this.appendEvent(event, options.traceContext);
@@ -1587,76 +1596,142 @@ export async function discardPendingInput(
   });
 }
 
-export async function discardPersistedPendingSteerInputs(
+/**
+ * 恢复时保留已接纳的输入（spec-base 5.1「Work survives resume」）。
+ *
+ * 修复前：resume 把账本里残留的 admitted 全部收口为 discarded/session_resumed，本人与设备排进队列的
+ * 消息、后台 Agent 已送达但未读的通知都随重启消失。现在：
+ * - 本人、设备与其他会话的输入保持 admitted，以同一 id 重新进入会话队列，队列暂停（pauseReason
+ *   restart）：不自动投递（重启规则：启动时不自动重放），本人发消息或选择继续时按序投递，也可撤回；
+ * - 未读的后台通知保持 admitted，记在 runtime 上，随下一次投递成批送达（见 turn-loop）；
+ * - compact 等维护命令与无法重建的记录仍收口为 discarded，留痕不静默。
+ * 同进程重建（事件日志仍在）时，旧轮次的排队项先以 held_on_resume 摘出投影，再以同一 id 重新入队；
+ * 账本不因这一步改状态（events.ts）。
+ */
+export async function holdPersistedPendingInputsOnResume(
   this: AgentRuntimeInternal,
   traceContext: TraceContext,
-): Promise<number> {
-  // （重启不保留队列）：先清扫账本残留 admitted——事件日志是
-  // 内存的，崩溃后投影里什么都没有，账本是唯一痕迹（含 background wake：后台
-  // 子进程随 CLI 重启已死，其未消费通知不可恢复）。留痕（discarded/session_resumed）
-  // 不静默，用户/诊断可查「这条输入去哪了」。
+): Promise<{ heldInputs: number; heldNotices: number }> {
+  let admitted: SessionInputRecord[] = [];
   try {
-    const admitted =
+    admitted =
       (await this.sessionStore?.listSessionInputs?.({
         sessionID: this.sessionId,
         status: "admitted",
       })) ?? [];
-    for (const record of admitted) {
-      await this.sessionStore?.settleSessionInput?.({
-        id: record.id,
-        sessionID: this.sessionId,
-        status: "discarded",
-        reason: "session_resumed",
-      });
-    }
   } catch (error) {
-    this.logger?.warn("Failed to sweep admitted session inputs on resume", {
+    this.logger?.warn("Failed to read admitted session inputs on resume", {
       ...traceContextToLogContext(traceContext),
       errorMessage: error instanceof Error ? error.message : String(error),
-      event: "session_input.resume_sweep_failed",
+      event: "session_input.resume_read_failed",
       module: "core.runtime",
       status: "failed",
     });
   }
+  admitted.sort((left, right) => left.admittedSequence - right.admittedSequence);
 
+  // 同进程重建：事件日志里旧轮次的排队项先摘出，下面以同一 id 重新入队（编辑锁属于旧 runtime，不保留）。
   const projection = await this.rebuildProjection();
-  const pendingInputs = projection.pendingSteerInputs;
-  if (pendingInputs.length === 0) return 0;
-
   const pendingByTurn = new Map<TurnId, PendingSteerInputInfo[]>();
-  for (const pendingInput of pendingInputs) {
+  for (const pendingInput of projection.pendingSteerInputs) {
     const group = pendingByTurn.get(pendingInput.targetTurnId) ?? [];
     group.push(pendingInput);
     pendingByTurn.set(pendingInput.targetTurnId, group);
   }
-
   for (const [targetTurnId, group] of pendingByTurn) {
     const pendingInputIds = group.map((item) => item.pendingInputId);
     const event = createSessionEvent(
       SessionEventType.TurnSteerDiscarded,
       this.sessionId,
-      {
-        pendingInputIds,
-        reason: "session_resumed",
-        targetTurnId,
-      },
-      {
-        traceId: traceContext.traceId,
-        turnId: targetTurnId,
-      },
+      { pendingInputIds, reason: HELD_ON_RESUME_REASON, targetTurnId },
+      { traceId: traceContext.traceId, turnId: targetTurnId },
     );
     await this.appendEvent(event, traceContext);
-    this.logger?.debug("Turn steer discarded", {
-      ...traceContextToLogContext(traceContext),
-      discardedCount: group.length,
-      event: "turn.steer.discarded",
-      module: "core.runtime",
-      pendingInputIds,
-      reason: "session_resumed",
-      status: "completed",
-      targetTurnId,
-    });
   }
 
-  return pendingInputs.length;
+  const notices = admitted.filter((record) => record.kind === BACKGROUND_NOTIFICATION_INPUT_KIND);
+  const inputs = admitted.filter((record) => record.kind !== BACKGROUND_NOTIFICATION_INPUT_KIND);
+  const restorable = inputs.filter(isRestorableInput);
+  const dropped = inputs.filter((record) => !isRestorableInput(record));
+  for (const record of dropped) {
+    await settleOnResume(this, record, "session_resumed", traceContext);
+  }
+
+  let heldInputs = 0;
+  if (restorable.length > 0) {
+    // 先暂停再入队：入队后 Host 的自动续跑读到的已是暂停的队列。
+    await this.setQueueAutoDrain({ autoDrain: false, reason: "restart", traceContext });
+    for (const record of restorable) {
+      const intent = intentOf(record);
+      const result = await this.enqueueDeferredInput({
+        input: record.payload.text,
+        pendingInputId: record.id,
+        inputId: intent?.sourceCommandId ?? record.id,
+        delivery: "queue",
+        ...(record.kind === "sendGoalCommand" ? { commandKind: "sendGoalCommand" as const } : {}),
+        ...(intent ? { intent: { ...intent, admittedDelivery: "queue" as const } } : {}),
+        traceContext,
+      });
+      if (result.kind === "queued") heldInputs += 1;
+      else await settleOnResume(this, record, "session_resumed", traceContext);
+    }
+  }
+
+  this.pendingRestoredBackgroundNotices = notices
+    .filter((record) => typeof record.payload.text === "string" && record.payload.text.trim())
+    .map((record) => ({ id: record.id, text: record.payload.text }));
+  this.logger?.info?.("Admitted inputs kept across resume", {
+    ...traceContextToLogContext(traceContext),
+    droppedCount: dropped.length,
+    event: "session_input.resume_held",
+    heldInputCount: heldInputs,
+    heldNoticeCount: this.pendingRestoredBackgroundNotices.length,
+    module: "core.runtime",
+  });
+  return { heldInputs, heldNotices: this.pendingRestoredBackgroundNotices.length };
+}
+
+function intentOf(record: SessionInputRecord): TurnInputIntentMetadata | undefined {
+  const intent = record.payload.intent;
+  return intent && typeof intent === "object" && !Array.isArray(intent)
+    ? (intent as TurnInputIntentMetadata)
+    : undefined;
+}
+
+/** 维护命令（compact）不跨重启保留；有正文、附件或引用的输入才重新入队。 */
+function isRestorableInput(record: SessionInputRecord): boolean {
+  if (record.kind === "compact") return false;
+  if (record.kind !== "sendText" && record.kind !== "sendGoalCommand") return false;
+  const text = typeof record.payload.text === "string" ? record.payload.text : "";
+  const intent = intentOf(record);
+  return (
+    text.trim().length > 0 ||
+    Boolean(intent?.attachmentRefs?.length) ||
+    Boolean(intent?.conversationQuotes?.length)
+  );
+}
+
+async function settleOnResume(
+  runtime: AgentRuntimeInternal,
+  record: SessionInputRecord,
+  reason: string,
+  traceContext: TraceContext,
+): Promise<void> {
+  try {
+    await runtime.sessionStore?.settleSessionInput?.({
+      id: record.id,
+      sessionID: runtime.sessionId,
+      status: "discarded",
+      reason,
+    });
+  } catch (error) {
+    runtime.logger?.warn("Failed to settle session input on resume", {
+      ...traceContextToLogContext(traceContext),
+      errorMessage: error instanceof Error ? error.message : String(error),
+      event: "session_input.resume_settle_failed",
+      module: "core.runtime",
+      pendingInputId: record.id,
+      status: "failed",
+    });
+  }
 }

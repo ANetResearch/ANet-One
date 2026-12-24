@@ -12,11 +12,17 @@ import {
   appSetSessionArchivedInputSchema,
   appSetSessionPinnedInputSchema,
   listProjectsResultSchema,
+  appListComputersInputSchema,
+  listComputersResultSchema,
   type AppSearchScope,
   type AppSessionControl,
   type AppSessionControlDependencies,
 } from "#session-control/contract/app";
-import { appWaitSessionsInputSchema } from "#session-control/contract/observation";
+import {
+  appWaitSessionsInputSchema,
+  waitSessionsResultSchema,
+  type WaitSessionsResult,
+} from "#session-control/contract/observation";
 import {
   mutationResultSchema,
   openSessionResultSchema,
@@ -41,7 +47,10 @@ import {
   assertOutputAuthorized,
   assertOutputScope,
   assertOutputSession,
+  assertScope,
   projectScope,
+  sameOperation,
+  sameSession,
   scopeAllows,
   sessionScope,
 } from "#session-control/domain/reference-scope";
@@ -53,6 +62,7 @@ import {
   resolveTarget,
 } from "#session-control/application/common/boundary";
 import { waitForOperations } from "#session-control/application/common/wait";
+import { isOperationSettled } from "#session-control/domain/operation-outcome";
 
 export type {
   AppSessionControl,
@@ -65,6 +75,10 @@ function assertSearchScope(search: AppSearchScope, grants: readonly AccessGrant<
     throw new SessionControlError("invalid_output", "Owner returned an unauthorized search scope");
 }
 
+/** 订阅时操作已经结束：不再等待通知。 */
+const ALREADY_SETTLED =
+  "It has already finished; its result is in operations. Later turns of that session will be notified.";
+
 export function createAppSessionControl(ports: AppSessionControlDependencies): AppSessionControl {
   const accessSession = (
     ctx: AppTrustedContext,
@@ -75,6 +89,54 @@ export function createAppSessionControl(ports: AppSessionControlDependencies): A
     ctx: AppTrustedContext,
     input: T,
   ) => resolveTarget(ctx, input, (sessionId) => ports.sessions.resolveSession(ctx, sessionId));
+  /** WaitSessions subscribe：与等待同样授权，立即返回，通知由订阅端口稍后投递。 */
+  async function subscribeTo(
+    ctx: AppTrustedContext,
+    operations: { session: AppSessionRef; sessionId: string; commandId: string }[],
+  ) {
+    if (ctx.caller === "client" || !ports.subscriptions)
+      throw new SessionControlError(
+        "unavailable",
+        "Notices are not available here. Call WaitSessions without subscribe.",
+      );
+    for (const [index, operation] of operations.entries()) {
+      assertScope(ctx, sessionScope(operation.session), operation.session);
+      if (sameSession(operation.session, ctx.rootSession))
+        throw new SessionControlError("self_wait", "Cannot subscribe to the calling root session");
+      if (operations.slice(0, index).some((earlier) => sameOperation(earlier, operation)))
+        throw new SessionControlError("invalid_input", "Duplicate operation reference");
+    }
+    const grants = await Promise.all(
+      operations.map((operation) => accessSession(ctx, "waitSessions", operation.session)),
+    );
+    const { feedback } = await ports.subscriptions.subscribe(
+      ctx,
+      operations.map((operation) => operation.session),
+      grants,
+    );
+    assertActive(ctx);
+    // 订阅之后读一次当前状态：已经结束（或已在等待本人）的操作不会再有通知，结果直接给出。
+    // 先订阅再读，结束得正好在两者之间的回合仍会通知，不会落空。
+    const baseline = await waitForOperations<AppSessionRef, AppScope>(
+      ctx,
+      { operations, mode: "all", timeoutMs: 0 },
+      ports,
+    );
+    assertActive(ctx);
+    const settled = baseline.operations.filter((snapshot) => isOperationSettled(snapshot.status));
+    const all = settled.length === operations.length;
+    const result: WaitSessionsResult<AppSessionRef> = {
+      status: all ? "completed" : "subscribed",
+      operations: baseline.operations,
+      feedback: all
+        ? ALREADY_SETTLED
+        : settled.length > 0
+          ? `${feedback} ${settled.length} of them already finished; their results are in operations.`
+          : feedback,
+    };
+    parseOutput(waitSessionsResultSchema, result);
+    return result;
+  }
   return {
     async listProjects(ctx, raw) {
       const input = parseInput(appListProjectsInputSchema, raw);
@@ -198,7 +260,19 @@ export function createAppSessionControl(ports: AppSessionControlDependencies): A
           return { ...resolved, sessionId: resolved.session.sessionId };
         }),
       );
+      if (parsed.subscribe) return subscribeTo(ctx, operations);
       return waitForOperations<AppSessionRef, AppScope>(ctx, { ...parsed, operations }, ports);
+    },
+    async listComputers(ctx, raw) {
+      parseInput(appListComputersInputSchema, raw);
+      assertActive(ctx);
+      if (!ports.computers) return { computers: [] };
+      const result = parseOutput(
+        listComputersResultSchema,
+        await ports.computers.listComputers(ctx),
+      );
+      assertActive(ctx);
+      return result;
     },
     async interruptSession(ctx, raw) {
       const input = await target(ctx, parseInput(appInterruptSessionInputSchema, raw));

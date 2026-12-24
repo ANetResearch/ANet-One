@@ -2735,12 +2735,19 @@ export class ConversationV4Gateway {
    */
   private commandTurn(key: { sessionId: string | null; commandId: string }) {
     if (key.sessionId === null) return undefined;
-    const header = this.publishers
-      .get(key.sessionId)
-      ?.getSnapshot()
-      .rows.window.find(
-        (row) => row.kind === "turnHeader" && row.sourceCommandId === key.commandId,
+    const rows = this.publishers.get(key.sessionId)?.getSnapshot().rows.window;
+    if (!rows) return undefined;
+    let header = rows.find(
+      (row) => row.kind === "turnHeader" && row.sourceCommandId === key.commandId,
+    );
+    // 并入当前工作（guide）的输入不开新回合：它的回答属于读到它的那个回合。
+    if (!header) {
+      const guided = rows.find(
+        (row) => row.kind === "userInput" && row.guided && row.sourceCommandId === key.commandId,
       );
+      if (guided)
+        header = rows.find((row) => row.kind === "turnHeader" && row.turnId === guided.turnId);
+    }
     return header?.kind === "turnHeader"
       ? { turnId: header.turnId, state: header.state }
       : undefined;
@@ -2813,6 +2820,10 @@ export class ConversationV4Gateway {
     sessionId: string,
   ): "startNow" | "enqueue" | "guide" | "reject" | "choice" | null {
     return this.publishers.get(sessionId)?.getSnapshot().inputRouting.mode ?? null;
+  }
+
+  getQueuePauseReason(sessionId: string): "stopped" | "manual" | "error" | "restart" | null {
+    return this.publishers.get(sessionId)?.getSnapshot().queue.pauseReason ?? null;
   }
 
   getSessionFollowupMode(sessionId: string): "queue" | "guide" | null {

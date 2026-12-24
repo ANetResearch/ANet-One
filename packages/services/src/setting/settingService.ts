@@ -11,6 +11,7 @@ import {
   formatLogPrefix,
   formatZodError,
   RECORDS_OFF_MIGRATION_VERSION,
+  INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION,
   hasLegacyIncompatiblePersistedLocale,
   toPersistedSettingsLocaleFields,
   USER_INSTRUCTIONS_MAX_BYTES,
@@ -126,7 +127,9 @@ function shouldPersistSettingsMigrations(rawValue: unknown): boolean {
     raw.taskAutoArchiveResetVersion !== 1 ||
     // docs/anet/control.rst「Records on this computer」：升级时关闭一次全部记录，标记必须落盘，
     // 否则下次读取仍会重置用户之后打开的开关。
-    raw.recordsOffMigrationVersion !== RECORDS_OFF_MIGRATION_VERSION
+    raw.recordsOffMigrationVersion !== RECORDS_OFF_MIGRATION_VERSION ||
+    // 决定 D3：缺省改为并入当前工作；标记必须落盘，否则本人之后选的 queue 会被再次改回。
+    raw.interactionBehaviorJoinMigrationVersion !== INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION
   );
 }
 

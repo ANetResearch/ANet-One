@@ -2443,7 +2443,11 @@ function seedE2EStartupState(specs: string[] = []) {
               // 运行中再改 setting.json 会被 app 启动态写回覆盖，导致实际仍跑 queue。
               anetOneInteractionBehavior: "guide",
             }
-          : {}),
+          : {
+              // 产品缺省已改为 guide（决定 D3）；既有用例按此前的缺省 queue 录制，这里显式保持。
+              anetOneInteractionBehavior: "queue",
+            }),
+        interactionBehaviorJoinMigrationVersion: 1,
         // Records on this computer（docs/anet/control.rst）：产品缺省全部关闭。E2E 依赖 worker 专属的
         // 运行日志、用量统计与调试快照来定性失败，这里显式打开这三项（模型 I/O 记录保持产品缺省）。
         records: {

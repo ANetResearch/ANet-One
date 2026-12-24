@@ -4831,11 +4831,13 @@ export class ProductProjection {
   // setAutoDrain：queue.autoDrain 授权位翻转。autoDrain 影响 held 派生
   // （heldQueueInputRequiresChoice）与 A 区可用性 → 走 queuePatch 统一重算。
   private onQueueAutoDrainChanged(event: SessionEvent): ConversationDelta[] {
-    const payload = event.payload as { autoDrain?: boolean };
+    const payload = event.payload as { autoDrain?: boolean; reason?: string };
     const autoDrain = payload.autoDrain ?? true;
+    // restart：恢复时保留下来的暂停队列（spec-base 5.1）；其余暂停是本人的手动暂停。
+    const pauseReason = payload.reason === "restart" ? "restart" : "manual";
     if (
       this.snapshot.queue.autoDrain === autoDrain &&
-      (autoDrain || this.snapshot.queue.pauseReason === "manual")
+      (autoDrain || this.snapshot.queue.pauseReason === pauseReason)
     ) {
       return [];
     }
@@ -4843,7 +4845,7 @@ export class ProductProjection {
     if (autoDrain) {
       delete queue.pauseReason;
     } else {
-      queue.pauseReason = "manual";
+      queue.pauseReason = pauseReason;
     }
     return [
       {

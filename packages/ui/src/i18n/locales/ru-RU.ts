@@ -1898,6 +1898,7 @@ const ruRU: Record<string, string> = {
   "subagentDirectory.status.failed": "Ошибка",
   "subagentDirectory.status.cancelled": "Отменён",
   "subagentDirectory.status.lost": "Потерян",
+  "subagentDirectory.status.interrupted": "Прервано",
   "workflowDirectory.title": "Запуски рабочих процессов",
   "workflowDirectory.running": "Выполняются",
   "workflowDirectory.runningEmpty": "Нет выполняющихся рабочих процессов",

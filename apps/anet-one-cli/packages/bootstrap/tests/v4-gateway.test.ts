@@ -3737,6 +3737,63 @@ describe("commands/query 回合状态（header 在尾窗之外）", () => {
     expect(query.results[1]?.turn).toBeUndefined();
     expect(query.results[2]?.turn).toBeUndefined();
   });
+
+  it("answers a message that joined the current work with the turn that read it", async () => {
+    const host = makeHost();
+    const gateway = makeGateway(host);
+    const log = new EventLog();
+    gateway.ingest("session-1", sessionCreated(log));
+    gateway.ingest(
+      "session-1",
+      log.push(
+        SessionEventType.TurnStarted,
+        { turnNumber: 1, input: "first", inputId: "command-first" },
+        { turnId: "turn-1" },
+      ),
+    );
+    gateway.ingest(
+      "session-1",
+      log.push(
+        SessionEventType.TurnSteerDrained,
+        {
+          pendingInputIds: ["pi-1"],
+          targetTurnId: "turn-1",
+          injectedMessageIds: ["message-guided"],
+          drainedInputs: [
+            {
+              pendingInputId: "pi-1",
+              messageId: "message-guided",
+              text: "also check April",
+              delivery: "guide",
+              intent: {
+                sourceCommandId: "command-guided",
+                queueItemId: "pi-1",
+                clientId: "agent",
+                kind: "sendText",
+                admissionSeq: 2,
+                admittedAt: 2,
+                requestedDelivery: "guide",
+                admittedDelivery: "guide",
+              },
+            },
+          ],
+        },
+        { turnId: "turn-1" },
+      ),
+    );
+    const running = await gateway.queryCommands({
+      commands: [{ sessionId: "session-1", commandId: "command-guided" }],
+    });
+    expect(running.results[0]?.turn).toEqual({ turnId: expect.any(String), state: "running" });
+    gateway.ingest("session-1", turnComplete(log, "turn-1"));
+    const done = await gateway.queryCommands({
+      commands: [{ sessionId: "session-1", commandId: "command-guided" }],
+    });
+    expect(done.results[0]?.turn).toEqual({
+      turnId: expect.any(String),
+      state: "completedSuccess",
+    });
+  });
 });
 
 // R-19（10 §4.2.3）：config 种子接线——ensurePublisher 创建即注入、hydration 收尾补注，

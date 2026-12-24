@@ -143,18 +143,30 @@ export const cliWaitSessionsInputSchema = Object.assign(
   }),
   { tool: waitToolInputSchema },
 );
+/** App 位置的 subscribe：立即返回，目标完成、失败或等待本人时通知稍后到达（spec-base 5.4）。 */
+const subscribeShape = {
+  subscribe: z
+    .boolean()
+    .optional()
+    .describe(
+      "true returns at once and delivers a notice later, when each session finishes, fails or needs the owner. Operations that already finished are returned as they are, with no notice. Use it instead of a long wait.",
+    ),
+};
 export const appWaitSessionsInputSchema = Object.assign(
   z.strictObject({
     operations: z.array(waitTarget(appSessionRefSchema)).min(1).max(100),
     ...waitOptionsShape,
+    ...subscribeShape,
   }),
-  { tool: waitToolInputSchema },
+  { tool: waitToolInputSchema.extend(subscribeShape) },
 );
 export type CliWaitSessionsInput = z.input<typeof cliWaitSessionsInputSchema>;
 export type AppWaitSessionsInput = z.input<typeof appWaitSessionsInputSchema>;
 export const waitSessionsResultSchema = z.strictObject({
-  status: z.enum(["completed", "timed_out", "cancelled", "unknown"]),
+  // subscribed：subscribe 为 true 时立即返回，不观察快照。
+  status: z.enum(["completed", "timed_out", "cancelled", "unknown", "subscribed"]),
   operations: z.array(operationSnapshotSchema),
+  feedback: z.string().max(1024).optional(),
 });
 export type WaitSessionsResult<R extends SessionRef = SessionRef> = Omit<
   z.infer<typeof waitSessionsResultSchema>,

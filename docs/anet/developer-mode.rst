@@ -1829,6 +1829,10 @@ Tool descriptions
      - SetSessionPinned description
      - ``core/src/tool/session-control/index.ts``
      - None
+   * - ``tool.session-control.list-computers``
+     - ListComputers description
+     - ``core/src/tool/session-control/index.ts``
+     - None
    * - ``tool.session-control.instructions``
      - Session control usage instructions
      - ``core/src/tool/session-control/index.ts``

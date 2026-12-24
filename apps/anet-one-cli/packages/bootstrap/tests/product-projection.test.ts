@@ -6784,6 +6784,31 @@ describe("fork / modelChange marker", () => {
     expect(snapshot.inputRouting.reasonCode).toBe("heldQueueInputRequiresChoice");
   });
 
+  it("恢复后保留的输入：队列以 restart 原因暂停，本人发送消息前不自动投递（spec-base 5.1）", () => {
+    const log = new EventLog();
+    log.push(SessionEventType.SessionCreated, { mode: "default", contextWindow: 200_000 });
+    log.push(SessionEventType.TurnStarted, { turnNumber: 1, input: "跑" }, { turnId: "t1" });
+    log.push(
+      SessionEventType.TurnComplete,
+      { response: "", tokenCount: 0, toolCallCount: 0, duration: 0, resultType: "success" },
+      { turnId: "t1" },
+    );
+    // 新 runtime 恢复：先暂停，再以原 id 重新入队。
+    log.push(SessionEventType.QueueAutoDrainChanged, { autoDrain: false, reason: "restart" });
+    log.push(SessionEventType.TurnSteerQueued, {
+      pendingInputId: "held_1",
+      input: "重启前接纳的输入",
+      inputPreview: "重启前接纳的输入",
+      inputSize: 24,
+      queueLength: 1,
+    });
+    const { projection } = runAll(log.events);
+    const snapshot = projection.getSnapshot();
+    expect(snapshot.queue).toMatchObject({ autoDrain: false, pauseReason: "restart" });
+    expect(snapshot.queue.items).toHaveLength(1);
+    expect(snapshot.inputRouting.mode).toBe("choice");
+  });
+
   it("B：Stop 保留队列时记录 stopped 原因；恢复后清除暂停原因", () => {
     const log = new EventLog();
     log.push(SessionEventType.SessionCreated, { mode: "default", contextWindow: 200_000 });

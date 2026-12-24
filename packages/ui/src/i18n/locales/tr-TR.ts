@@ -2342,6 +2342,7 @@ const trTR: Record<string, string> = {
   "subagentDirectory.status.failed": "Başarısız",
   "subagentDirectory.status.cancelled": "İptal edildi",
   "subagentDirectory.status.lost": "Kayboldu",
+  "subagentDirectory.status.interrupted": "Kesintiye uğradı",
   "workflowDirectory.title": "İş akışı çalıştırmaları",
   "workflowDirectory.running": "Çalışan iş akışları",
   "workflowDirectory.runningEmpty": "Çalışan iş akışı yok",

@@ -120,6 +120,21 @@ With no provider configured and no address set, a build from source makes no
 network request of its own at startup; the released macOS build makes only the
 update check.
 
+.. _agent-coordination:
+
+Agents, ANet Inbox and other computers
+======================================
+
+The Host that runs ANet Inbox's link on this computer (the desktop
+application, or a standalone server) coordinates its agents in
+``<application configuration directory>/agent-host/coordinator.sqlite``
+(directory mode 700, file mode 600): which sessions follow which, the
+messages waiting for a session, the creations waiting for a free place (at
+most four working subtasks per task and eight working agents per computer)
+and the map from ANet Inbox tasks to sessions. Nothing in it leaves the
+computer. Held messages are deleted after 7 days, subscriptions that have not
+changed for 30 days and task links after 30 days.
+
 .. _service-addresses:
 
 Service addresses

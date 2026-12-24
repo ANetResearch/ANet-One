@@ -7,7 +7,10 @@ import type {
 import type { ConversationInputSource } from "@anet-one/shared/anet-one-protocol-v4";
 import type { IProjectService, ProjectTree } from "#src/project/contract.js";
 import type { IANetOneTaskService } from "#src/index.js";
-import type { IANetOneAgentService, ANetOneAgentWorkspaceTarget } from "#src/anet-one-agent/anetOneAgent.js";
+import type {
+  IANetOneAgentService,
+  ANetOneAgentWorkspaceTarget,
+} from "#src/anet-one-agent/anetOneAgent.js";
 import type { IModelSelectionService } from "#src/model-provider/providerFacadeServices.js";
 import type { IWindowControllerService } from "#src/window-controller/windowController.js";
 
@@ -110,6 +113,10 @@ export interface AppControlServiceDependencies {
   prepareCreation?: (input: {
     projectId: string;
   }) => Promise<import("#src/project/contract.js").ProjectDirectories>;
+  /** 本机协调器（只在这台电脑的 Host 上）：工作上限、订阅、信箱与电脑。 */
+  agentHost?: import("#src/app-control/agentHostPort.js").AppControlAgentHostPort;
+  /** 本人的设置「运行中继续输入」（决定 D3）：新会话的 followupMode。 */
+  readFollowupMode?: () => Promise<"queue" | "guide">;
   /**
    * 按创建命令只读查回执，不带 workspace；重试时主目录可能已变，回执及其任务目录是唯一事实源。
    * 无回执返回空数组；不预留、不分配身份。

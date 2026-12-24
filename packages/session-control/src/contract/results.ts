@@ -48,7 +48,13 @@ export type ReadSessionResult<R extends SessionRef = SessionRef> =
       nextCursor?: string;
     };
 export const admissionSchema = z.enum(["accepted", "rejected", "unknown"]);
-export const deliverySchema = z.enum(["start_now", "queued", "none", "unknown"]);
+// joined：收件人正在工作，消息并入当前工作（下一步读到）。
+export const deliverySchema = z.enum(["start_now", "queued", "joined", "none", "unknown"]);
+/** 发件人看到的一句话：发生了什么、是否需要再做什么。 */
+const feedbackSchema = z
+  .string()
+  .max(1024)
+  .describe("One sentence that states what happened. Follow it; do not repeat the request.");
 export const sendToSessionResultSchema = z
   .strictObject({
     // 规格 0.14：重试身份由回执给出，模型不发明 id。
@@ -60,6 +66,7 @@ export const sendToSessionResultSchema = z
     admission: admissionSchema,
     delivery: deliverySchema,
     reason: z.string().optional(),
+    feedback: feedbackSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (!validDelivery(value.admission, value.delivery))
@@ -70,7 +77,12 @@ function validDelivery(
   delivery: z.infer<typeof deliverySchema>,
 ): boolean {
   if (admission === "accepted")
-    return delivery === "start_now" || delivery === "queued" || delivery === "unknown";
+    return (
+      delivery === "start_now" ||
+      delivery === "queued" ||
+      delivery === "joined" ||
+      delivery === "unknown"
+    );
   if (admission === "rejected") return delivery === "none";
   return delivery === "unknown";
 }
@@ -84,12 +96,14 @@ export const createSessionResultSchema = z
     requestId: identifierSchema.describe(
       "This request's identity. Pass it as `retryOf` only if you must retry this exact request.",
     ),
-    creation: z.enum(["created", "rejected", "unknown"]),
+    // queued：超过工作上限，创建已排队（spec-base 5.4，D5）；开始时创建者收到通知。
+    creation: z.enum(["created", "queued", "rejected", "unknown"]),
     firstInput: admissionSchema,
     delivery: deliverySchema,
     session: sessionRefSchema.optional(),
     operation: operationRefSchema.optional(),
     reason: z.string().optional(),
+    feedback: feedbackSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (!validDelivery(value.firstInput, value.delivery))
@@ -103,6 +117,11 @@ export const createSessionResultSchema = z
       });
     if (value.operation && !value.session)
       ctx.addIssue({ code: "custom", message: "Operation requires session" });
+    if (value.creation === "queued" && (value.session || value.operation || !value.feedback))
+      ctx.addIssue({
+        code: "custom",
+        message: "A queued creation has no session yet and must explain itself",
+      });
   });
 // operation 与 schema（operationRefSchema）一致带 sessionId：facade 按 schema 解析输出，类型曾少写这一项，
 // 扩展的能力表按 schema 推导返回类型时对不上（P3c）。

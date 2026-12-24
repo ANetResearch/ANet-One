@@ -11,6 +11,7 @@ import {
 } from "@anet-one/contracts";
 import {
   createExploreSubagentPort,
+  isInterruptedSubagentRun,
   readSubagentRunMetadata,
   type ExploreSubagentPortOptions,
   type ExploreSubagentRuntimeRequest,
@@ -48,7 +49,10 @@ function sendRequest(agentId: string, sessionId: SessionId = PARENT_SESSION) {
 
 // 上一代 runtime 留下一个子代理；running 表示进程崩溃时它还在跑，metadata.json 停在 running。
 // 返回它的输出文件：真实运行里结算把它写进父 transcript 的 Agent part。
-async function leaveAgent(kind: "completed" | "failed" | "stopped" | "running", agentId: string) {
+async function leaveAgent(
+  kind: "completed" | "failed" | "stopped" | "running" | "shutdown",
+  agentId: string,
+) {
   const outputRootDir = await mkdtemp(join(tmpdir(), "anet-one-subagent-cold-resume-"));
   const runExploreAgent: ExploreSubagentPortOptions["runExploreAgent"] = async (request, opts) => {
     await request.onSessionReady?.();
@@ -78,6 +82,8 @@ async function leaveAgent(kind: "completed" | "failed" | "stopped" | "running", 
   } else {
     await port.start?.(run);
     if (kind === "stopped") await port.stopTask?.(agentId, { initiator: "user" });
+    // shutdown：runtime 关闭（退出、重启）时 close() 对仍在运行的 Agent 发起的同一个停止。
+    if (kind === "shutdown") await port.stopTask?.(agentId, { reason: "shutdown" });
   }
   return { agentId, outputFile: join(outputRootDir, PARENT_SESSION, agentId, "output.txt") };
 }
@@ -119,6 +125,27 @@ function nextPort(
 const BEFORE_THIS_PROCESS = performance.timeOrigin - 1_000;
 
 describe("SendMessage after a cold resume", () => {
+  it("records a stop by the runtime shutdown as an interruption that can continue", async () => {
+    const previous = await leaveAgent("shutdown", "agent_cold_shutdown");
+    const metadata = await readSubagentRunMetadata(previous);
+    expect(metadata).toMatchObject({ status: "stopped", stopReason: "shutdown" });
+    expect(isInterruptedSubagentRun(metadata)).toBe(true);
+
+    // 本人停止不是中断：没有 stopReason。
+    const stopped = await leaveAgent("stopped", "agent_cold_user_stop");
+    const userStop = await readSubagentRunMetadata(stopped);
+    expect(userStop?.stopReason).toBeUndefined();
+    expect(isInterruptedSubagentRun(userStop)).toBe(false);
+
+    // 子代理保留它的会话：一条 SendMessage 就在后台继续。
+    const { port, resumed } = nextPort(previous, 0);
+    const result = await port.sendMessage!(sendRequest(previous.agentId));
+    expect(result).toMatchObject({ status: "success", delivery: "resumed_background" });
+    expect(resumed[0]).toMatchObject({ resumeFromStore: true });
+    expect((await port.waitForTask?.(previous.agentId))?.status).toBe("completed");
+    await port.close!();
+  });
+
   it.each([
     ["completed", "completed", 0],
     ["failed", "failed", 0],

@@ -2248,6 +2248,7 @@ const hiIN: Record<string, string> = {
   "subagentDirectory.status.failed": "विफल",
   "subagentDirectory.status.cancelled": "रद्द",
   "subagentDirectory.status.lost": "गुम",
+  "subagentDirectory.status.interrupted": "बाधित",
   "workflowDirectory.title": "वर्कफ़्लो रन",
   "workflowDirectory.running": "चल रहे",
   "workflowDirectory.runningEmpty": "कोई वर्कफ़्लो नहीं चल रहा है",

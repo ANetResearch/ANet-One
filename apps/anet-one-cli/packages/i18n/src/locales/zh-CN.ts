@@ -133,6 +133,7 @@ Slash Commands:
           failed: "失败",
           cancelled: "已取消",
           lost: "失联",
+          interrupted: "已中断",
         },
       },
       api: {

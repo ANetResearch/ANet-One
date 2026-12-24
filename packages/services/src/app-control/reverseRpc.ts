@@ -85,6 +85,11 @@ async function dispatch(
         context,
         appControlProtocol.setSessionPinned.params.parse(value).input,
       );
+    case "listComputers":
+      return service.control.listComputers(
+        context,
+        appControlProtocol.listComputers.params.parse(value).input,
+      );
   }
 }
 

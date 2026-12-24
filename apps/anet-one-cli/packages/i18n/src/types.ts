@@ -76,7 +76,14 @@ export interface TuiCopy {
       pendingMain: string;
       ended(count: number): string;
       status: Record<
-        "running" | "waiting" | "blocked" | "success" | "failed" | "cancelled" | "lost",
+        | "running"
+        | "waiting"
+        | "blocked"
+        | "success"
+        | "failed"
+        | "cancelled"
+        | "lost"
+        | "interrupted",
         string
       >;
     };

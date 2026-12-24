@@ -21,6 +21,7 @@ import type {
 } from "../deps.js";
 import { titleFromInput, slugify, projectIdFromDirectory } from "../helpers/index.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import { HELD_ON_RESUME_REASON } from "../held-inputs.js";
 import { buildPersistedConversationInputIntent } from "./input-intent-persistence.js";
 import { recordToolUsageFromEvent } from "./usage-observability.js";
 import { persistRuntimeModelSelection } from "./turn-model.js";
@@ -414,6 +415,8 @@ async function persistDurableSessionEvent(
     // 保持 admitted，随后由 persistUserPrompt 原子置 promoted；若进程先退出，恢复清扫
     // 会把它明确置 discarded/session_resumed。
     if (payload.reason === "promoted") return;
+    // held_on_resume：恢复时旧轮次的排队项摘出投影后以同一 id 重新入队，账本保持 admitted（spec-base 5.1）。
+    if (payload.reason === HELD_ON_RESUME_REASON) return;
     // session_resumed=重启不保留队列（裁决，留痕不静默）；其余用户动作归 cancelled。
     const status = payload.reason === "session_resumed" ? "discarded" : "cancelled";
     for (const pendingInputId of payload.pendingInputIds) {

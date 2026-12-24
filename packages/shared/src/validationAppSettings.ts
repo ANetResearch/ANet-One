@@ -218,6 +218,24 @@ function migrateRemoteBoundaryIntroAcknowledgement(value: unknown): unknown {
   };
 }
 
+/**
+ * 决定 D3 的一次性升级步骤（setting.json 的 interactionBehaviorJoinMigrationVersion）。设置总是带着
+ * 缺省值整份写入，而此前的缺省是 queue，所以磁盘上的 queue 无法区分「本人选过」与「从未选过」；
+ * 按决定一律视为从未选过，改为 guide。标记写入后不再改动，本人之后选的 queue 保持不变。
+ */
+export const INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION = 1 as const;
+export function migrateInteractionBehaviorJoinDefault(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const raw = value as Record<string, unknown>;
+  if (raw.interactionBehaviorJoinMigrationVersion === INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION)
+    return value;
+  return {
+    ...raw,
+    anetOneInteractionBehavior: "guide",
+    interactionBehaviorJoinMigrationVersion: INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION,
+  };
+}
+
 function migrateTaskAutoArchiveReset(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const raw = value as Record<string, unknown>;
@@ -539,7 +557,12 @@ const appSettingsObjectSchema = z.object({
   messageStreamShowReasoning: z.boolean().default(true),
   messageStreamShowReasoningMigrationInitialized: z.boolean().default(true),
   messageStreamShowTodos: z.boolean().default(false),
-  anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.default("queue"),
+  // 决定 D3：运行中发来的消息缺省并入当前工作（guide）。升级时由 migrateInteractionBehaviorJoinDefault
+  // 改一次并写入标记，之后不再改动本人的选择。
+  anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.default("guide"),
+  interactionBehaviorJoinMigrationVersion: z
+    .literal(INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION)
+    .default(INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION),
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
   pluginAutoRecommendationEnabled: z.boolean().default(false),
   // docs/anet/control.rst：缺省（新装与升级）全部开启；损坏的值按全部开启读取，不让整份设置失效。
@@ -602,7 +625,9 @@ export const appSettingsSchema = z.preprocess(
                 migrateLegacyWorkspaceSession(
                   migrateLegacyBuiltinAgentCliProviders(
                     migrateRemoteBoundaryIntroAcknowledgement(
-                      migrateTaskAutoArchiveReset(migrateRecordsOffOnUpgrade(value)),
+                      migrateTaskAutoArchiveReset(
+                        migrateInteractionBehaviorJoinDefault(migrateRecordsOffOnUpgrade(value)),
+                      ),
                     ),
                   ),
                 ),

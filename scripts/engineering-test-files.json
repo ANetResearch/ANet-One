@@ -184,6 +184,8 @@
   "packages/services/test/anetComponentsService.test.ts",
   "packages/services/test/anetComponentsAgentConnections.test.ts",
   "packages/services/test/agentRuntimeIdTaskRows.test.ts",
+  "packages/services/test/agentHostCoordinator.test.ts",
+  "packages/services/test/appControlExecution.test.ts",
   "packages/services/test/anetInboxClient.test.ts",
   "packages/services/test/anetInboxService.test.ts",
   "packages/services/test/anetInboxPermissionAsk.test.ts",

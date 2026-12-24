@@ -479,3 +479,10 @@ Current patches
        entries.
    * - ``0112-release-4.9.1.patch``
      - Version 4.9.1 (carries anet 0.4.0), release notes, third-party inventory.
+   * - ``0113-agent-host-coordinator.patch``
+     - Work survives a restart: held queues, one notice, interrupted
+       subagents that can continue. A message to a working task joins the
+       current work. The agent host coordinator: subscriptions between
+       sessions, a mailbox, limits for working agents, and the tools
+       ListComputers, brief, notify and subscribe (:doc:`../developer-mode`,
+       :doc:`services`).

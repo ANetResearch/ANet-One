@@ -1858,6 +1858,7 @@ const koKR: Record<string, string> = {
   "subagentDirectory.status.failed": "실패",
   "subagentDirectory.status.cancelled": "취소됨",
   "subagentDirectory.status.lost": "유실됨",
+  "subagentDirectory.status.interrupted": "중단됨",
   "workflowDirectory.title": "워크플로 실행",
   "workflowDirectory.running": "실행 중",
   "workflowDirectory.runningEmpty": "실행 중인 워크플로가 없습니다",

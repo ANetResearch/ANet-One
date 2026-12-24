@@ -1207,6 +1207,22 @@ modules:
     layers:
       adapters: .
     owner: anet
+  # agent-host：本机 Agent 协调器——订阅与通知、信箱、任务映射、创建排队与工作上限（spec-base 5.3）
+  - id: agent-host
+    roots:
+      - packages/services/src/agent-host
+    managed: true
+    requires:
+      - rpc
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/agent-host/index.ts
+      - packages/services/src/agent-host/contract.ts
+      - packages/services/src/agent-host/node.ts
+    layers:
+      adapters: .
+    owner: anet
   # lieflat：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）
   - id: lieflat
     roots:

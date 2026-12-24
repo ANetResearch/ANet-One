@@ -70,7 +70,9 @@ const DirectoryRow = memo(function DirectoryRow({
           avatarIndex={undefined}
           name={item.subagentType}
           status={faceStatus}
-          idle={item.status === "cancelled" || item.status === "lost"}
+          idle={
+            item.status === "cancelled" || item.status === "lost" || item.status === "interrupted"
+          }
           showCompletionMark={item.status === "success"}
           color={configuredColor ? SUBAGENT_WORKFLOW_COLOR[configuredColor] : undefined}
           className="size-5"

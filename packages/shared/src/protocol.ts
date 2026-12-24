@@ -373,6 +373,8 @@ export interface AppSettings {
   messageStreamShowTodos?: boolean;
   /** ANet One 运行中继续输入时，是排队到下一轮，还是引导到下一次工具调用后运行 */
   anetOneInteractionBehavior?: ANetOneInteractionBehavior;
+  /** 决定 D3 的一次性升级步骤已执行（见 migrateInteractionBehaviorJoinDefault）。 */
+  interactionBehaviorJoinMigrationVersion?: 1;
   /** Agent 提问五分钟无人回答时是否允许自动继续；缺失按开启兼容旧配置。 */
   askUserQuestionAutoResolutionEnabled?: boolean;
   /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */

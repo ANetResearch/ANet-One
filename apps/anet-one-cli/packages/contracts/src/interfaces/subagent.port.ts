@@ -82,6 +82,11 @@ export interface SubagentStopOptions {
    * 后台 agent 的 killed 通知据此写 "was stopped by ANet One" / "by user" / "was stopped"。
    */
   initiator?: "user" | "model";
+  /**
+   * shutdown：runtime 关闭（退出、重启）时统一停止。metadata.json 记下它，下一代进程把这次停止报告为
+   * 「被重启中断、可继续」（interrupted），而不是本人或模型的停止（spec-base 5.1）。
+   */
+  reason?: "shutdown";
   signal?: AbortSignal;
 }
 

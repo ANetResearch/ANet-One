@@ -91,9 +91,20 @@ export function operationSnapshotFromFacts(
   ownerTurn?: CommandQueryTurn,
 ): OperationSnapshot<AppSessionRef> {
   const base = { operation, epoch: snapshot.logEpoch, revision: snapshot.seq };
-  const row = snapshot.rows.window.find(
-    (item) => item.kind === "turnHeader" && item.sourceCommandId === operation.commandId,
+  // 并入当前工作（guide）的输入不开新回合：它属于读到它的那个回合，回合结束即这次操作结束。
+  const guided = snapshot.rows.window.find(
+    (item) =>
+      item.kind === "userInput" && item.guided && item.sourceCommandId === operation.commandId,
   );
+  const row =
+    snapshot.rows.window.find(
+      (item) => item.kind === "turnHeader" && item.sourceCommandId === operation.commandId,
+    ) ??
+    (guided
+      ? snapshot.rows.window.find(
+          (item) => item.kind === "turnHeader" && item.turnId === guided.turnId,
+        )
+      : undefined);
   // Bug 根因：快照只有 60 行尾窗，长回合的 header 滚出窗口后，已结束的回合被判成 unknown，
   // 等审批的回合因为拿不到 turnId 被判成 running。尾窗里没有该行时，用 owner 在 commands/query
   // 回包里给出的回合状态；尾窗行可能更新，优先使用。
@@ -109,9 +120,16 @@ export function operationSnapshotFromFacts(
             : "failed",
     };
   }
-  const work = snapshot.control.activeWorks.find(
-    (item) => item.sourceCommandId === operation.commandId,
-  );
+  const work =
+    snapshot.control.activeWorks.find((item) => item.sourceCommandId === operation.commandId) ??
+    // 长回合的 header 已滚出尾窗：并入的输入之后没有新回合时，它的回合就是正在运行的那个。
+    (guided &&
+    !header &&
+    !snapshot.rows.window.some(
+      (item) => item.kind === "turnHeader" && item.createdAtSeq > guided.createdAtSeq,
+    )
+      ? snapshot.control.activeWorks.find((item) => item.kind === "primaryTurn")
+      : undefined);
   if (header || work) {
     const interaction = snapshot.pendingInteractions.find(
       (item) =>

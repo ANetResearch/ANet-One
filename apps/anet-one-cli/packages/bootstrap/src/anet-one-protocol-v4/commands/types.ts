@@ -119,6 +119,8 @@ export interface V4CommandCoreHost {
   getInputRoutingMode?(
     sessionId: string,
   ): "startNow" | "enqueue" | "guide" | "reject" | "choice" | null;
+  /** 暂停队列的原因（投影 queue.pauseReason）；未暂停或无投影 → null。 */
+  getQueuePauseReason?(sessionId: string): "stopped" | "manual" | "error" | "restart" | null;
   /** runtime event notification 后，等待目标 event 真正完成 reorder drain + projection apply。 */
   waitForProjectionEventCommit?(
     sessionId: string,

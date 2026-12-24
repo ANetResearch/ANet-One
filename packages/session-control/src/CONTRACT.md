@@ -2,7 +2,7 @@
 
 实现规格：[会话工具设计第 7 节](../../../docs/architecture/anet-one-app-control-design.md#7-解耦架构与独立测试设计)。
 
-公开入口为 `@anet-one/session-control/contracts`、`/cli`、`/app` 和仅测试的 `/testing`。工厂分别返回 CLI 8 个、App 12 个方法。调用形态始终为 `(trustedContext, input)`；模型输入不能提供身份、权限或 trace。CLI/App 用例不相互导入。
+公开入口为 `@anet-one/session-control/contracts`、`/cli`、`/app` 和仅测试的 `/testing`。工厂分别返回 CLI 8 个、App 13 个方法（App 另有 `listComputers`）。调用形态始终为 `(trustedContext, input)`；模型输入不能提供身份、权限或 trace。CLI/App 用例不相互导入。
 
 - 调用方两类（[扩展进程设计 §17.2](../../../docs/plugins/extension-host.md#172-调用方会话类与客户端类)）：App 可信上下文用判别字段 `caller` 区分 `session`（模型的会话控制工具，带 `rootSession`；字段缺省即会话类，既有构造方与 CLI 不写它）与 `client`（Host 为可信的非会话客户端构造，没有 `rootSession`）。`TrustedContext` 只在 App 范围包含客户端类，CLI 上下文与 CLI 端口的类型不变。`boundary.ts` 按判别字段决定 facade（客户端类恒为 App）；self_wait 只对会话类检查；重复 operation、授权、输出复验对两类相同。
 
@@ -20,3 +20,10 @@
 - read/send/create/fork 不导航；archive 不停止执行。navigation 缺席只使 open 返回 unavailable。模型、Provider、组织归属和真实 UI 执行仍由生产 owner 管理。
 
 `test` 使用包内 Node 配置与空 setupFiles，`typecheck` 独立执行。测试使用手动 deadline、deferred 和可控 feed，无真实进程、文件、网络或定时器。核心单测不证明跨进程 owner、RPC 原子授权或桌面/手机导航；这些由生产适配器集成与 E2E 验证。
+
+App 位置的 Agent 工具（`spec-base.md` 5.4）：
+
+- `createSession` 的 `brief`（交接说明，UTF-8 至多 12 KiB，放在首条提示词之前）、`notify`（缺省 true：创建者在新会话完成、失败或等待本人时收到通知）、`computer`（目标电脑；只接受这台电脑，其他电脑由 owner 以 `unavailable` 说明「尚未提供」）。结果 `creation` 增加 `queued`（超过工作上限，没有 session 与 operation，必带 `feedback`）；`feedback` 是给模型的一句话。
+- `sendToSession` 的 `behaviour`：`join`（缺省，收件人工作时并入当前工作，下一步读到）或 `after`（等当前一步结束）。`delivery` 按收件人快照里的实际车道给出：`joined` 只在提供者能在当前工作中读到它时（队列项 `admitted: "guide"`，或已有 `guided` 行），退回普通队列为 `queued`，空闲为 `start_now`。结果带 `feedback`，按实际车道给出，所有调用方都有。并入的消息不开新回合：它的 operation 跟随读到它的那个回合（`guided` 行的 `turnId`），WaitSessions 等到那个回合结束。会话之间的消息不能让收件人以比发件人更宽的权限工作（plan < build < edit = guarded < yolo）：收件人更宽，或任一方的模式读不到时，`admission: "rejected"`、`reason: "ceiling"`。`interrupt` 不在工具面：只属于本人的「停止并发送」。
+- `waitSessions` 的 `subscribe`（只在 App 位置）：授权与 self_wait、重复检查与等待相同，经可选端口 `subscriptions` 订阅，然后读一次各操作的当前状态（零等待）。全部已结束（含已在等待本人）时返回 `status: "completed"`，结果在 `operations` 中，不再等通知；否则返回 `status: "subscribed"`。先订阅再读：结束正好落在两者之间的回合仍会通知。没有端口或客户端类调用方为 `unavailable`。
+- `listComputers`：可选端口 `computers`；缺省为空列表。每台电脑 `{ name, aid?, thisComputer, available (boolean | null), acceptsWork }`。

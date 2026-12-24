@@ -6,6 +6,7 @@ import {
   TOOL_CREATE_SESSION_PROMPT,
   TOOL_FORK_SESSION_PROMPT,
   TOOL_INTERRUPT_SESSION_PROMPT,
+  TOOL_LIST_COMPUTERS_PROMPT,
   TOOL_LIST_PROJECTS_PROMPT,
   TOOL_LIST_SESSIONS_APP_PROMPT,
   TOOL_LIST_SESSIONS_CLI_PROMPT,
@@ -325,6 +326,15 @@ const appOnlyTools: ToolEntry[] = [
     description: TOOL_SET_SESSION_PINNED_PROMPT,
     input: schemas.appSetSessionPinnedInputSchema,
     output: schemas.mutationResultSchema,
+  },
+  {
+    name: "ListComputers",
+    method: "listComputers",
+    hint: "list this computer and the owner's other computers",
+    description: TOOL_LIST_COMPUTERS_PROMPT,
+    input: schemas.appListComputersInputSchema,
+    output: schemas.listComputersResultSchema,
+    readOnly: true,
   },
 ].map((definition) => createEntry("app", definition));
 

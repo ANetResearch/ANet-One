@@ -276,6 +276,57 @@ export function createAppControlService(deps: AppControlServiceDependencies): Ap
           },
         }
       : {}),
+    ...(deps.agentHost
+      ? {
+          computers: {
+            async listComputers() {
+              const computers = await deps.agentHost!.listComputers();
+              return {
+                computers: computers.map((computer) => ({
+                  name: computer.name,
+                  ...(computer.aid ? { aid: computer.aid } : {}),
+                  thisComputer: computer.thisComputer,
+                  available: computer.available,
+                  acceptsWork: computer.acceptsWork,
+                })),
+              };
+            },
+          },
+          subscriptions: {
+            async subscribe(
+              context: AppTrustedContext,
+              sessions: readonly AppSessionRef[],
+              grants: readonly AccessGrant<AppScope>[],
+            ) {
+              if (context.caller === "client")
+                throw new SessionControlError("unavailable", "Only sessions can subscribe");
+              const feedback = new Set<string>();
+              for (const [index, session] of sessions.entries()) {
+                const task = await requireTarget(context, session, grants[index]);
+                const result = deps.agentHost!.subscribe({
+                  subscriber: {
+                    workspacePath: context.rootSession.workspacePath,
+                    ...(context.rootSession.workspaceIdentity
+                      ? { workspaceIdentity: context.rootSession.workspaceIdentity }
+                      : {}),
+                    sessionId: context.rootSession.sessionId,
+                  },
+                  target: {
+                    workspacePath: task.workspacePath,
+                    ...(task.workspaceIdentity
+                      ? { workspaceIdentity: task.workspaceIdentity }
+                      : {}),
+                    sessionId: task.taskId,
+                  },
+                  boundToParent: false,
+                });
+                feedback.add(result.feedback);
+              }
+              return { feedback: [...feedback].join(" ") };
+            },
+          },
+        }
+      : {}),
     observations: {
       async open(context, operation, signal, grant) {
         await requireTarget(context, operation.session, grant);

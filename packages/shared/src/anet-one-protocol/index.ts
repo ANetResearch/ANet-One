@@ -1769,7 +1769,8 @@ export const anetOneSessionRunningSubagentSchema = anetOneSessionSubagentBaseSch
 export type ANetOneSessionRunningSubagent = z.infer<typeof anetOneSessionRunningSubagentSchema>;
 
 export const anetOneSessionEndedSubagentSchema = anetOneSessionSubagentBaseSchema.extend({
-  status: z.enum(["success", "failed", "cancelled", "lost"]),
+  // interrupted（spec-base 5.1）：被重启中断（关闭时的统一停止或进程退出），保留会话，可经 SendMessage 继续。
+  status: z.enum(["success", "failed", "cancelled", "lost", "interrupted"]),
 });
 export type ANetOneSessionEndedSubagent = z.infer<typeof anetOneSessionEndedSubagentSchema>;
 
@@ -3944,6 +3945,7 @@ export const anetOneProtocolMethods = {
   appControlOpenSession: appControlProtocol.openSession.method,
   appControlSetSessionArchived: appControlProtocol.setSessionArchived.method,
   appControlSetSessionPinned: appControlProtocol.setSessionPinned.method,
+  appControlListComputers: appControlProtocol.listComputers.method,
   appControlCancel: appControlCancelMethod,
   sessionLifecycleChanged: "session/lifecycle/changed",
   sessionLifecycleGetState: "session/lifecycle/getState",

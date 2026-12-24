@@ -2319,6 +2319,7 @@ const idID: Record<string, string> = {
   "subagentDirectory.status.failed": "Gagal",
   "subagentDirectory.status.cancelled": "Dibatalkan",
   "subagentDirectory.status.lost": "Hilang",
+  "subagentDirectory.status.interrupted": "Terputus",
   "workflowDirectory.title": "Daftar eksekusi alur kerja",
   "workflowDirectory.running": "Sedang berjalan",
   "workflowDirectory.runningEmpty": "Tidak ada alur kerja yang sedang berjalan",

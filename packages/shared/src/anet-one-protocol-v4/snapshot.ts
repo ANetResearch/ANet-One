@@ -216,7 +216,7 @@ export const sessionUsageStateSchema = z.object({
 });
 export type SessionUsageState = z.infer<typeof sessionUsageStateSchema>;
 
-// ── queue（不持久化，裁决：CLI 进程死亡即丢，客户端对账后由用户决定重发）──
+// ── queue：项的权威记录是 CLI 的 session_input 账本；重启后以 pauseReason=restart 恢复为暂停项 ──
 // editorId 标识单个编辑器实例（每个窗口/标签页一个，sessionStorage 持久）；clientId 同设备多窗口共享，
 // 不能单独作为锁归属。inputOrigin 由 Host 可信注入，只用于展示「桌面 / 手机」。
 export const queueItemEditLockSchema = z
@@ -248,7 +248,10 @@ export const queueStateSchema = z.object({
   // stop 后 = false（暂停队列）；setAutoDrain 恢复。
   autoDrain: z.boolean(),
   // additive：旧快照缺省时 UI 使用通用暂停文案；Stop/TurnError 可显示原因文案。
-  pauseReason: z.enum(["stopped", "manual", "error"]).optional(),
+  // restart（spec-base 5.1）：重启前已接纳的输入在恢复后保留为暂停项，不自动投递；本人发消息
+  // （heldQueueDisposition）或继续（setAutoDrain true）时按序投递，撤回即 cancelQueueItem。
+  // UI 对 stopped 与 restart 显示同一句「Paused until you send a message.」。
+  pauseReason: z.enum(["stopped", "manual", "error", "restart"]).optional(),
 });
 export type QueueState = z.infer<typeof queueStateSchema>;
 

@@ -191,6 +191,8 @@ export interface AgentRuntimeInternal
   needsPlanModeExitReminder: boolean;
   /** 恢复时对账出的「上一代 runtime 退出时被中断的后台 Agent」提醒，下一轮请求前落盘后清空。 */
   pendingPreviousRuntimeAgentNotice?: string;
+  /** 恢复时保留的未读后台通知（账本 admitted），随下一次投递成批送达（spec-base 5.1）。 */
+  pendingRestoredBackgroundNotices?: Array<{ id: string; text: string }>;
   /** resume 时从父 transcript 建的 agentId → 子代理输出文件；冷恢复后 SendMessage 按它找 metadata.json。 */
   transcriptAgentOutputFiles: Map<string, string>;
   latestConversationMessageId?: MessageId;

@@ -2377,6 +2377,7 @@ const esES: Record<string, string> = {
   "subagentDirectory.status.failed": "Error",
   "subagentDirectory.status.cancelled": "Cancelado",
   "subagentDirectory.status.lost": "Perdido",
+  "subagentDirectory.status.interrupted": "Interrumpido",
   "workflowDirectory.title": "Ejecuciones de flujos de trabajo",
   "workflowDirectory.running": "En ejecución",
   "workflowDirectory.runningEmpty": "No hay flujos de trabajo en ejecución",

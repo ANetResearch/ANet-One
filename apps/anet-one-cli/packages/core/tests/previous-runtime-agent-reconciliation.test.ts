@@ -47,6 +47,8 @@ interface AgentSeed {
   child: "tool" | "text" | "error";
   /** 输出目录 metadata.json 的 status；缺省不写这个文件（旧版本或目录被清理）。 */
   metadata?: SubagentRunMetadataStatus;
+  /** metadata.json 的 stopReason：shutdown 表示 runtime 关闭（退出、重启）时的统一停止。 */
+  stopReason?: "shutdown";
   /** metadata.json 的 resumedAt（毫秒）：SendMessage 恢复同一个 agentId 的时间。 */
   resumedAt?: number;
   /** launch ACK 是否带 output_file；不带时按 runtime 配置的输出根目录找 metadata.json。 */
@@ -181,6 +183,7 @@ async function seedStore(agents: readonly AgentSeed[] = DEFAULT_AGENTS) {
         JSON.stringify({
           agentId,
           status: seed.metadata,
+          ...(seed.stopReason ? { stopReason: seed.stopReason } : {}),
           description,
           ...(seed.resumedAt !== undefined
             ? { resumedAt: new Date(seed.resumedAt).toISOString() }
@@ -369,6 +372,30 @@ describe("previous runtime background agent reconciliation", () => {
     const text = await firstTurnAfterResume([interrupted({ metadata: "stopped" })]);
     expect(text).not.toContain(NOTICE_HEADLINE);
     expect(text).not.toContain("<task-id>agent_under_test</task-id>");
+  });
+
+  it("reports an agent stopped by the shutdown as stopped by a restart that can continue", async () => {
+    // spec-base 5.1：关闭时的统一停止（stopped + shutdown）是被重启中断，child 的最后一轮以取消结束也照报。
+    const text = await firstTurnAfterResume([
+      interrupted({ metadata: "stopped", stopReason: "shutdown", child: "error" }),
+    ]);
+    expect(text).toContain("stopped by a restart of ANet One; it can continue");
+    expect(text).toContain("SendMessage (to: the agentId)");
+    expect(text).toContain("<task-id>agent_under_test</task-id>");
+    expect(text).toContain("<status>killed</status>");
+    expect(text).not.toContain(NOTICE_HEADLINE);
+  });
+
+  it("reports shutdown stops and crash interruptions in one notice", async () => {
+    const text = await firstTurnAfterResume([
+      interrupted({ agentId: "agent_restart", metadata: "stopped", stopReason: "shutdown" }),
+      interrupted({ agentId: "agent_crash", metadata: "running" }),
+    ]);
+    expect(text.match(/<task-id>agent_restart<\/task-id>/g)).toHaveLength(1);
+    expect(text.match(/<task-id>agent_crash<\/task-id>/g)).toHaveLength(1);
+    expect(text).toContain("stopped by a restart of ANet One");
+    expect(text).toContain(NOTICE_HEADLINE);
+    expect(text).toContain("can continue when you send it a message with SendMessage");
   });
 
   it("does not relabel an agent that already failed as interrupted by the runtime exit", async () => {

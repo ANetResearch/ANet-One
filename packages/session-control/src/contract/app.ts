@@ -67,6 +67,16 @@ export type AppClientSessionMode = z.infer<typeof appClientSessionModeSchema>;
 const appModelSchema = modelSchema.describe(
   "A model id from ListModels, either `modelId` or `providerId/modelId`. It must match exactly one configured model. Append `$<level>` to use one of that row's `reasoningLevels`; without the suffix the model's highest level is used. Omit the field to use the configured default.",
 );
+/** 交接说明的上限：12 KiB（UTF-8 字节）。 */
+export const APP_BRIEF_MAX_BYTES = 12 * 1024;
+const briefSchema = z
+  .string()
+  .refine((value) => new TextEncoder().encode(value).length <= APP_BRIEF_MAX_BYTES, {
+    message: `brief must be at most ${APP_BRIEF_MAX_BYTES} bytes`,
+  })
+  .describe(
+    "Handover text for the new session: what is already known, decided or done, and what it should deliver. It is placed before the prompt. At most 12 KiB.",
+  );
 export const appCreateSessionInputSchema = withRequestIdentity(
   {
     project: appProjectRefSchema.describe(
@@ -74,6 +84,22 @@ export const appCreateSessionInputSchema = withRequestIdentity(
     ),
     prompt: promptSchema,
     model: appModelSchema.optional(),
+    brief: briefSchema.optional(),
+    notify: z
+      .boolean()
+      .optional()
+      .describe(
+        "Defaults to true: you receive a notice when the new session finishes, fails or needs the owner. Set false only when you will not follow it.",
+      ),
+    computer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(256)
+      .optional()
+      .describe(
+        "The computer to work on, by name from ListComputers. Leave it out to use this computer.",
+      ),
     requestId: requestIdSchema,
   },
   // mode 只给客户端（扩展，docs/plugins/extension-host.md §17.12）：只进端口，不进工具面；会话类带它由 App owner 拒绝。
@@ -86,9 +112,33 @@ export const appForkSessionInputSchema = withSessionTarget(appSessionRefSchema, 
 // model 只给客户端类调用方（扩展，§18.1 H10）：只进端口，不进工具面；会话类带它由 App owner 拒绝。
 export const appSendToSessionInputSchema = withSessionTarget(
   appSessionRefSchema,
-  { prompt: promptSchema, requestId: requestIdSchema },
+  {
+    prompt: promptSchema,
+    behaviour: z
+      .enum(["join", "after"])
+      .optional()
+      .describe(
+        "When the session is working: join (default) adds the message to its current work, read at its next step, where its provider allows that, and otherwise waits until the current step ends; after always waits until the current step ends.",
+      ),
+    requestId: requestIdSchema,
+  },
   { model: appModelSchema.optional() },
 );
+export const appListComputersInputSchema = z.strictObject({});
+export const listComputersResultSchema = z.strictObject({
+  computers: z.array(
+    z.strictObject({
+      name: z.string(),
+      aid: z.string().optional(),
+      thisComputer: z.boolean(),
+      // null：可达状态尚不可知。
+      available: z.boolean().nullable(),
+      acceptsWork: z.boolean(),
+    }),
+  ),
+});
+export type ListComputersResult = z.infer<typeof listComputersResultSchema>;
+export type AppListComputersInput = z.infer<typeof appListComputersInputSchema>;
 export const appInterruptSessionInputSchema = withSessionTarget(appSessionRefSchema, {
   expectedExecutionId: executionIdSchema,
   requestId: requestIdSchema,
@@ -200,6 +250,18 @@ export interface AppOrganizationPort {
     grant: AccessGrant<AppScope>,
   ): Promise<MutationResult>;
 }
+/** 本人的电脑（ListComputers）。 */
+export interface AppComputerPort {
+  listComputers(ctx: AppTrustedContext): Promise<ListComputersResult>;
+}
+/** 订阅（WaitSessions subscribe）：调用者在目标完成、失败或等待本人时收到通知。 */
+export interface AppSubscriptionPort {
+  subscribe(
+    ctx: AppTrustedContext,
+    sessions: readonly AppSessionRef[],
+    grants: readonly AccessGrant<AppScope>[],
+  ): Promise<{ feedback: string }>;
+}
 export interface UiNavigationPort {
   openSession(
     ctx: AppTrustedContext,
@@ -215,6 +277,8 @@ export interface AppSessionControlDependencies {
   projects: AppProjectPort;
   organization: AppOrganizationPort;
   navigation?: UiNavigationPort;
+  computers?: AppComputerPort;
+  subscriptions?: AppSubscriptionPort;
   deadlines: DeadlinePort;
 }
 /** 用例入口接受工具层输入：目标会话可为完整引用或只传 sessionId。 */
@@ -261,4 +325,5 @@ export interface AppSessionControl {
     ctx: AppTrustedContext,
     input: z.input<typeof appSetSessionPinnedInputSchema>,
   ): Promise<MutationResult>;
+  listComputers(ctx: AppTrustedContext, input: AppListComputersInput): Promise<ListComputersResult>;
 }

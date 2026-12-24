@@ -60,6 +60,11 @@ async function sendText(
       genUiContext: payload.genUiContext,
     });
   const routingMode = host.getInputRoutingMode?.(envelope.sessionId ?? "") ?? null;
+  // 重启后暂停的队列：本人保留队列并发送时，新消息先运行，之后按序投递保留的消息（spec-base 5.1）。
+  const resumeRestartQueue =
+    routingMode === "choice" &&
+    payload.heldQueueDisposition === "keepQueueAndSend" &&
+    host.getQueuePauseReason?.(envelope.sessionId ?? "") === "restart";
   const forceStartNow = payload.requestedDelivery === "startNow";
   // 队首被 composer 编辑态冻结时 Core 可能完全空闲；不强制入队会 startNow 越过冻结项。
   const queueHeadEditLocked =
@@ -157,6 +162,11 @@ async function sendText(
     });
   } finally {
     releaseForegroundPromotionLease();
+  }
+  if (resumeRestartQueue) {
+    // 新消息已占用会话：恢复自动投递只武装队列，当前回合结束后按 FIFO 提升保留的消息。
+    await record.app.setQueueAutoDrain(true);
+    await host.afterLegacyStateMutation?.(record, "queue_auto_drain_resumed");
   }
   if (started.admission.kind === "queued") {
     return {

@@ -472,7 +472,7 @@ function terminalBackgroundStatus(
 
 /**
  * 上一代进程退出时 metadata.json 的状态映射到子代理目录的状态。running 不是终态，交给后面的判断。
- * parked（07-subagent.md「子代理自己的后台工作」）标 lost：这次运行没有结束，child 最后一条回复可能是
+ * parked（07-subagent.md「子代理自己的后台工作」）标 interrupted：这次运行没有结束，child 最后一条回复可能是
  * parked 前那一轮的完成回复，不能据此判 success。
  */
 function runMetadataEndedStatus(
@@ -484,9 +484,10 @@ function runMetadataEndedStatus(
     case "failed":
       return "failed";
     case "stopped":
-      return "cancelled";
+      // runtime 关闭（退出、重启）时的统一停止不是本人的取消：被重启中断，可继续（spec-base 5.1）。
+      return metadata.stopReason === "shutdown" ? "interrupted" : "cancelled";
     case "parked":
-      return "lost";
+      return "interrupted";
     default:
       return undefined;
   }
@@ -517,7 +518,8 @@ function endedStatus(input: {
   // 上一代进程退出时没有写下终态：后台 Agent 的 launch ACK 也是 completed，不能据此判 success。
   // 排在已知终态（child projection、工具错误、SubagentStopped、metadata.json）之后，只补「没有任何
   // 终态」的情况，不覆盖它们（!3562 评审 SG-01）。
-  if (input.fromPreviousRuntime && input.childOutcome.status === undefined) return "lost";
+  // spec-base 5.1：上一代进程退出时仍在运行的 Agent 是被中断（child 保留，可经 SendMessage 继续），不是丢失。
+  if (input.fromPreviousRuntime && input.childOutcome.status === undefined) return "interrupted";
   const outputStatus = stringField(input.candidate.output ?? {}, "status");
   if (outputStatus === "cancelled" || outputStatus === "stopped") return "cancelled";
   if (outputStatus === "failed" || outputStatus === "error") return "failed";
@@ -698,7 +700,7 @@ export function projectSessionSubagents(
       ...(summary ? { summary } : {}),
       endedAt:
         // 遗留 Agent 停在旧进程退出前最后一次落盘的时刻，launch ACK 的时间不是它的结束时间。
-        (fromPreviousRuntime && status === "lost"
+        (fromPreviousRuntime && (status === "lost" || status === "interrupted")
           ? (childOutcome.endedAt ?? childSession.time.updated)
           : undefined) ??
         metadataEndedAt ??
