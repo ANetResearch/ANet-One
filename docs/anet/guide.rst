@@ -546,8 +546,8 @@ The five switches for the session list, prompts, compact transcripts, tool outpu
 
    .. code:: sh
 
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/install.sh
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.3.2/SHA256SUMS
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.0/install.sh
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.0/SHA256SUMS
       sha256sum --check --ignore-missing SHA256SUMS
       less install.sh
       sh install.sh
