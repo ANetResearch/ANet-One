@@ -24,6 +24,7 @@ import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
+import type { IANetInboxRunOnOperations } from "./runOnContract.js";
 import type { IANetInboxSessionOperations } from "./sessionContract.js";
 import type { IANetInboxTaskOperations } from "./taskContract.js";
 import type {
@@ -120,6 +121,12 @@ export {
   type ANetInboxPairingResult,
 } from "./pairingContract.js";
 export {
+  ANET_INBOX_RUN_ON_NOT_RESPONDING,
+  type ANetInboxComputerProject,
+  type ANetInboxComputerProjects,
+  type IANetInboxRunOnOperations,
+} from "./runOnContract.js";
+export {
   ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
   ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
   ANET_INBOX_LOG_STORE_MAX_LIMIT_MB,
@@ -179,7 +186,8 @@ export {
  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
  * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）；合同 1.2 的会话、
  * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）；会话记录本机存储的读取与清除见
- * IANetInboxLogStoreOperations（logStoreContract.ts）。
+ * IANetInboxLogStoreOperations（logStoreContract.ts）。合同 1.3 的 Run on（另一台电脑的项目与在那里
+ * 开始的任务）见 IANetInboxRunOnOperations（runOnContract.ts）。
  */
 export interface IANetInboxService
   extends
@@ -189,7 +197,8 @@ export interface IANetInboxService
     IANetInboxGrantOperations,
     IANetInboxSessionOperations,
     IANetInboxLogStoreOperations,
-    IANetInboxOneOperations {
+    IANetInboxOneOperations,
+    IANetInboxRunOnOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;

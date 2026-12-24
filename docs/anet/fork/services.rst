@@ -167,6 +167,13 @@ only while the owner has allowed subtasks from this computer on it. The
 subtask's state is kept in the coordinator's store (ended subtasks for 7
 days, open ones for 30 days).
 
+Run on reads the projects of another of the owner's computers, and starts a
+task there, through this computer's ANet Inbox (``POST /v1/computers/projects``
+and ``POST /v1/computers/tasks``). The names and identifiers of that
+computer's projects come back; the task text (at most 4,000 characters), the
+chosen project's identifier and a title are sent. Only computers whose ANet
+Inbox this computer joined are offered.
+
 .. _service-addresses:
 
 Service addresses

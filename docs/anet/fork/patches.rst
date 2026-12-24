@@ -536,3 +536,8 @@ Current patches
      - The task vocabulary in the copy of ten locales (in Chinese, 你 and the
        renamed terms), sentence case for shortcut commands, and the check
        copy-terms with its tests (:doc:`checks`, :doc:`../task-states`).
+   * - ``0123-run-on-projects.patch``
+     - Run on with the projects of another of the owner's computers: the
+       projects are read and a task is started there in a chosen project
+       through ANet Inbox 0.4.0 (``specs/anet-inbox-link.md``,
+       :doc:`services`).

@@ -405,7 +405,7 @@ export function createANetInboxClient(options: {
   }
 
   return {
-    ...createANetInboxOneApi(call, timeoutMs),
+    ...createANetInboxOneApi(call, timeoutMs, remoteTimeoutMs),
     status: () => call("GET", "/v1/status", undefined, wireStatusSchema),
     devices: async () => (await call("GET", "/v1/devices", undefined, wireDevicesSchema)).devices,
     panel: () => call("GET", "/v1/panel", undefined, wirePanelSchema),

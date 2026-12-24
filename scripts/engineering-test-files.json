@@ -205,6 +205,7 @@
   "packages/services/test/anetInboxOnePublisher.test.ts",
   "packages/services/test/anetInboxTasks.test.ts",
   "packages/services/test/anetInboxRemote.test.ts",
+  "packages/services/test/anetInboxRunOn.test.ts",
   "packages/services/test/anetInboxSessions.test.ts",
   "packages/services/test/anetInboxLogStore.test.ts",
   "packages/services/test/anetLocalClient.test.ts",

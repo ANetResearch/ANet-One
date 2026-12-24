@@ -26,7 +26,7 @@ import {
  * - 协作授权只读：列表照常转交；创建与撤销改变谁能使用本机的 Agent，由 Host 拒绝
  *   （remote_read_only），不送达 Inbox；
  * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
- *   照常转交；面板的变化信号照常转交，供手机即时重读；
+ *   照常转交；合同 1.3 的 Run on（读取那台电脑的项目、在其中开始任务）同样照常转交；面板的变化信号照常转交，供手机即时重读；
  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
  *
  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
@@ -121,6 +121,10 @@ export function scopeANetInboxServiceForRemoteControl(
     sendRemoteTaskMessage: (request) => service.sendRemoteTaskMessage(request),
     cancelRemoteTask: (request) => service.cancelRemoteTask(request),
     submitRemoteTask: (request) => service.submitRemoteTask(request),
+    // Run on (contract 1.3): reading another computer's projects and starting a task there are the
+    // owner's new task, as submitRemoteTask is.
+    listComputerProjects: (request) => service.listComputerProjects(request),
+    startComputerTask: (request) => service.startComputerTask(request),
     onDidChangePanel: service.onDidChangePanel,
     listGrants: (request) => service.listGrants(request),
     createGrant: async () => ({

@@ -134,6 +134,49 @@ export const wireDelegationsSchema = z.object({
 });
 export type WireDelegations = z.output<typeof wireDelegationsSchema>;
 
+/** contract.Project in a computer's projects (POST /v1/computers/projects). */
+const wireComputerProjectSchema = z.object({
+  id: z.string().min(1),
+  name: text,
+  opened: count,
+  tasks: flag,
+});
+
+/** core.ComputerProjects: another computer's projects for Run on (POST /v1/computers/projects). */
+export const wireComputerProjectsSchema = z.object({
+  computer: wireComputerSchema,
+  version: text,
+  contract: text,
+  features: z
+    .array(z.string())
+    .nullish()
+    .transform((value) => value ?? []),
+  app: text,
+  projects: listOf(wireComputerProjectSchema),
+  roles: listOf(z.object({ id: z.string().min(1), name: text })),
+});
+export type WireComputerProjects = z.output<typeof wireComputerProjectsSchema>;
+
+/** core.ComputerTask: a task started on another computer (POST /v1/computers/tasks). */
+export const wireComputerTaskSchema = z.object({
+  id: z.string().min(1),
+  state: z.string(),
+  reason: text,
+  message: text,
+});
+export type WireComputerTask = z.output<typeof wireComputerTaskSchema>;
+
+/** POST /v1/computers/tasks body. */
+export interface WireComputerTaskRequest {
+  /** The caller's id for the start (contract.MaxIDLen); a repeat with it starts nothing new. */
+  readonly id?: string;
+  readonly computer: string;
+  readonly text: string;
+  readonly project?: string;
+  readonly role?: string;
+  readonly title?: string;
+}
+
 /** POST /v1/one/projects body. */
 export interface WireOneProjects {
   readonly projects: readonly {

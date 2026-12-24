@@ -47,6 +47,7 @@ import { createComputerOperations, createRemoteTaskOperations } from "./remoteOp
 import type { ANetInboxOneLink } from "./oneLink.js";
 import { createOneOperations } from "./oneOperations.js";
 import { createPairingOperations } from "./pairingOperations.js";
+import { createRunOnOperations } from "./runOnOperations.js";
 import { createSessionOperations } from "./sessionOperations.js";
 import {
   createLogStoreOperations,
@@ -682,6 +683,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     ...sessionOperations,
     ...createLogStoreOperations(logStore),
     ...createOneOperations(withInbox, options.oneLink ?? null),
+    ...createRunOnOperations(withInbox),
     onDidChangePanel: panelChanges.event,
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,

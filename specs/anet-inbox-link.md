@@ -853,6 +853,39 @@ behaves as 4.9.1.
   A `not_supported` refusal that comes from this computer's link is reported the same way.
   `ListComputers` reports `acceptsWork` true only when a subtask can be sent now; the switch on
   the other computer is checked when it is sent.
+- **Run on: projects of another computer (gate 0.2).** `listComputerProjects({computer})` sends
+  `POST /v1/computers/projects` for a computer this Inbox joined (`listComputers`, by AID or
+  name). That computer's Inbox answers the query `projects` from its own registration of ANet
+  One (the folder *ANet Tasks* first, then the projects opened within 30 days) and its features
+  from its answer to `hello`; the result is `{supported: true, features, projects: [{id, name,
+  opened, tasks}]}`. `supported` is false, with the Inbox's `reason`, when this Inbox predates
+  0.4 (404), when that computer's Inbox does not declare contract 1.3 with `start`
+  (`not_supported`), when it is a computer that joined this Inbox (`not_supported`) or another
+  person's computer (`not_owner`), or when it does not answer within 20 seconds
+  (`not_responding`, which stands for the Inbox's `timeout` and `unreachable`). Then Run on
+  lists the computer without projects and sends through `submitRemoteTask`.
+- **Run on: a task started there.** `startComputerTask({computer, text, project?, title?,
+  id?})` sends `POST /v1/computers/tasks` with one id per start (the caller's, or a new one);
+  that Inbox sends `task.op:"new"` at once and returns the other computer's decision. A repeat
+  with the same id never adds a task: the service repeats a start once, under the same id,
+  when the connection to the Inbox broke during the call, and a caller that got no answer may
+  repeat it with its own id. The result is `sent` with the task's id on that computer (state
+  `accepted`, or `queued`: not answered in time, and the Inbox delivers the same message
+  later), or `refused` with that computer's code (`unknown_project`, `unknown_role`,
+  `not_owner`) and the task's id, or with this Inbox's code (`not_supported`,
+  `unknown_computer`, `bad_text`, ...) and no id. `not_responding` means that nothing was sent
+  because the computer did not answer; the interface shows it as not responding, not as a
+  refusal. Any other state of the Inbox's answer is `refused` with `bad_reply`, never `sent`.
+  The task appears at once among that computer's tasks (`listRemoteTasks`, state `queued`,
+  with its title) and ends as failed when it is refused, with a sentence as its result. Both
+  methods pass through on the phone, as `submitRemoteTask` does. Code: `runOnContract.ts`,
+  `runOnOperations.ts`.
+- **Run on is the owner's own action.** The other computer takes such a task as one the owner
+  started at one of its desktops. `startComputerTask` is called only for the owner's action in
+  the interface (the composer, the phone). It is never offered to agents as a tool, and the
+  runtime does not use it for `CreateSession` or for any work an agent asks for: agents hand
+  work to another computer by delegation (`task.op:"delegate"`), which keeps the switch
+  *accept work from agents on* and the rule of one hop.
 
 ## Acceptance
 

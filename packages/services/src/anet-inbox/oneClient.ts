@@ -1,8 +1,10 @@
 import type { z } from "zod";
 import { wireOkSchema } from "./inboxWire.js";
 import {
+  wireComputerProjectsSchema,
   wireComputerSchema,
   wireComputersSchema,
+  wireComputerTaskSchema,
   wireDelegationSchema,
   wireDelegationsSchema,
   wireOneByeSchema,
@@ -11,6 +13,9 @@ import {
   wireOneStatusSchema,
   wireOneWorkReplySchema,
   type WireComputer,
+  type WireComputerProjects,
+  type WireComputerTask,
+  type WireComputerTaskRequest,
   type WireDelegateRequest,
   type WireDelegation,
   type WireDelegations,
@@ -68,6 +73,10 @@ export interface ANetInboxOneApi {
   computers(): Promise<WireComputer[]>;
   /** POST /v1/computers/accept */
   acceptWork(body: { computer: string; accept: boolean }): Promise<WireComputer>;
+  /** POST /v1/computers/projects: answered by that computer (Run on), within the remote deadline. */
+  computerProjects(body: { computer: string }): Promise<WireComputerProjects>;
+  /** POST /v1/computers/tasks: task.op "new" on that computer (Run on), within the remote deadline. */
+  startComputerTask(body: WireComputerTaskRequest): Promise<WireComputerTask>;
   /** POST /v1/delegations */
   delegate(body: WireDelegateRequest): Promise<WireDelegation>;
   /** GET /v1/delegations?since=&limit=&wait= (at most 60 s). */
@@ -86,7 +95,12 @@ export interface ANetInboxOneApi {
 /** Bodies of entries may be large (up to 16 MiB): a longer deadline for them. */
 const ENTRIES_TIMEOUT_MS = 15_000;
 
-export function createANetInboxOneApi(call: ANetInboxCall, timeoutMs: number): ANetInboxOneApi {
+export function createANetInboxOneApi(
+  call: ANetInboxCall,
+  timeoutMs: number,
+  /** Requests another computer answers (the Inbox waits for it up to 20 s). */
+  remoteTimeoutMs: number = timeoutMs,
+): ANetInboxOneApi {
   const waitOptions = (waitSeconds: number, signal: AbortSignal | undefined) => ({
     timeoutMs: timeoutMs + waitSeconds * 1000,
     ...(signal ? { signal } : {}),
@@ -138,6 +152,14 @@ export function createANetInboxOneApi(call: ANetInboxCall, timeoutMs: number): A
     computers: async () =>
       (await call("GET", "/v1/computers", undefined, wireComputersSchema)).computers,
     acceptWork: (body) => call("POST", "/v1/computers/accept", body, wireComputerSchema),
+    computerProjects: (body) =>
+      call("POST", "/v1/computers/projects", body, wireComputerProjectsSchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
+    startComputerTask: (body) =>
+      call("POST", "/v1/computers/tasks", body, wireComputerTaskSchema, {
+        timeoutMs: remoteTimeoutMs,
+      }),
     delegate: (body) => call("POST", "/v1/delegations", body, wireDelegationSchema),
     delegations: (query, options = {}) => {
       const waitSeconds = seconds(query.waitSeconds);

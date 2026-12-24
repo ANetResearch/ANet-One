@@ -1,0 +1,1047 @@
+Subject: Run on with the projects of another computer
+
+Run on with the projects of another of the owner's computers. Two methods
+of the ANet Inbox service serve Run on: listComputerProjects reads the
+projects a joined computer offers (with its features; the folder ANet
+Tasks has no opening date), and startComputerTask starts a task there in a
+chosen project with a title. Both go through this computer's ANet Inbox
+(POST /v1/computers/projects and POST /v1/computers/tasks) with a remote
+deadline of 25 seconds. Input is checked before anything is sent: the
+computer, a text of at most 4,000 characters, a project token and a title.
+A task that the other computer accepts or that ANet Inbox queues counts as
+sent; a refusal carries its reason and, when the other computer refused,
+the id of the failed task in its list. An ANet Inbox older than 0.4, a
+contract below 1.3 or a computer without the feature start gives "not
+supported", and the computer is then offered without projects. Phone
+remote control passes both methods through. Specification items in
+"Contract 1.3"; tests against a fake ANet Inbox 0.4 on a Unix socket.
+
+Files: 9 modified, 3 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/anet-inbox/CONTRACT.md b/packages/services/src/anet-inbox/CONTRACT.md
+index 05a4c4b4..7bb7bb5e 100644
+--- a/packages/services/src/anet-inbox/CONTRACT.md
++++ b/packages/services/src/anet-inbox/CONTRACT.md
+@@ -12,6 +12,7 @@
+ - `permissionAsk.ts`：权限请求到 Inbox 请求的映射，评级规则移植自 Inbox `internal/risk`，详情格式同 Inbox 的终端 Agent hook。
+ - `createANetInboxClient({ socketPath })`（`node.ts`）：Inbox 本机接口的类型化客户端，HTTP/JSON 经 Unix 套接字 `<Inbox 目录>/run/inbox.sock`；Inbox 目录为 `$ANET_INBOX_DIR`，否则 `~/.anet-inbox`。请求接口 `createAsk`（`POST /v1/ask`）、`readAsk`（`GET /v1/ask?id=&wait=`，截止时间随 `wait` 延长，可由 `signal` 中止）、`cancelAsk`（`POST /v1/ask/cancel`）。
+ - 合同 1.3（Inbox 0.4.0，`specs/anet-inbox-link.md`「Contract 1.3: ANet One on the Inbox」；`oneContract.ts`、`oneLink.ts`）：`createANetInboxOneLink(options)`（`node.ts`）在路由设置开启且 Inbox 声明合同 1.3 时注册 ANet One、发布项目（最近 30 天与「ANet Tasks」）、领取设备开始的任务与其他电脑委托的子任务并为之新建会话（来源标记保存在 `<应用配置目录>/anet-inbox/work-origins.json`）、在有设备可读精简记录时提供本机会话的副本（`transcriptPublisher.ts`、`transcriptMapping.ts`）、上报窗口在场，并提供委托的发送端。服务增加 `getOneStatus`、`listOwnerComputers`、`setAcceptWork`、`delegateTask`、`getDelegation`、`cancelDelegation`、`reportPresence`、`getWorkOrigin` 与事件 `onDidChangeDelegation`；手机受限实例只读（`setAcceptWork`、`delegateTask` 以 `remote_read_only` 拒绝，`reportPresence` 不上报）。任务路由的 `linkedTaskOf` 让领取的任务成为会话的任务，`currentTaskIdOf` 只读当前任务。领取的任务由 `oneWorkRunner.ts` 运行：先预留会话 ID 并记录来源再发送 createSession；未被 Inbox 记录的完成会重试；上次运行留下的未完成任务按会话的持久状态完成。会话副本只在持久事实确认删除（sessions reconcile）后删除。Inbox 0.3.x（合同 1.2）时以上全部不发生。
++- Run on（合同 1.3，`runOnContract.ts`、`runOnOperations.ts`；`specs/anet-inbox-link.md`「Run on」）：`listComputerProjects({computer})` 经 `POST /v1/computers/projects` 读本机加入的另一台电脑的项目（由那台电脑的 Inbox 按其 ANet One 登记回答，附其 `hello` 声明的特性）；`startComputerTask({computer, text, project?, title?})` 经 `POST /v1/computers/tasks` 在那里以 `task.op:"new"` 开始任务，结果为 `sent`（已接受，或对方未及时应答、由 Inbox 稍后投递）或 `refused`（对方的 `unknown_project` 等，或本机的 `not_supported` 等）。本机 Inbox 早于 0.4、对方早于合同 1.3 或不可达时 `supported` 为 false，界面改用 `submitRemoteTask`；对方未应答（本机 Inbox 的 `timeout`、`unreachable`）统一为 `not_responding`（`ANET_INBOX_RUN_ON_NOT_RESPONDING`），表示未发送，界面显示为未响应而非拒绝。每次开始带一个 id（调用方给出，或由服务生成）；与 Inbox 的连接在调用中断开时，服务以同一 id 重试一次，不会产生第二个任务。Inbox 应答中未知的状态记为 `refused`（`bad_reply`），不记为 `sent`。手机受限实例照常转交两者。Run on 只用于机主本人的操作：不作为智能体工具提供，也不用于 `CreateSession` 或智能体要求的工作（那些走委派 `task.op:"delegate"`）。
+ 
+ 不变量：
+ 
+diff --git a/packages/services/src/anet-inbox/anetInboxService.ts b/packages/services/src/anet-inbox/anetInboxService.ts
+index b6a02794..631af2c5 100644
+--- a/packages/services/src/anet-inbox/anetInboxService.ts
++++ b/packages/services/src/anet-inbox/anetInboxService.ts
+@@ -47,6 +47,7 @@ import { createComputerOperations, createRemoteTaskOperations } from "./remoteOp
+ import type { ANetInboxOneLink } from "./oneLink.js";
+ import { createOneOperations } from "./oneOperations.js";
+ import { createPairingOperations } from "./pairingOperations.js";
++import { createRunOnOperations } from "./runOnOperations.js";
+ import { createSessionOperations } from "./sessionOperations.js";
+ import {
+   createLogStoreOperations,
+@@ -682,6 +683,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
+     ...sessionOperations,
+     ...createLogStoreOperations(logStore),
+     ...createOneOperations(withInbox, options.oneLink ?? null),
++    ...createRunOnOperations(withInbox),
+     onDidChangePanel: panelChanges.event,
+     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
+     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
+diff --git a/packages/services/src/anet-inbox/contract.ts b/packages/services/src/anet-inbox/contract.ts
+index 9ea4dbd2..c10f3b4b 100644
+--- a/packages/services/src/anet-inbox/contract.ts
++++ b/packages/services/src/anet-inbox/contract.ts
+@@ -24,6 +24,7 @@ import type {
+   IANetInboxComputerOperations,
+   IANetInboxRemoteTaskOperations,
+ } from "./remoteContract.js";
++import type { IANetInboxRunOnOperations } from "./runOnContract.js";
+ import type { IANetInboxSessionOperations } from "./sessionContract.js";
+ import type { IANetInboxTaskOperations } from "./taskContract.js";
+ import type {
+@@ -119,6 +120,12 @@ export {
+   type ANetInboxPairing,
+   type ANetInboxPairingResult,
+ } from "./pairingContract.js";
++export {
++  ANET_INBOX_RUN_ON_NOT_RESPONDING,
++  type ANetInboxComputerProject,
++  type ANetInboxComputerProjects,
++  type IANetInboxRunOnOperations,
++} from "./runOnContract.js";
+ export {
+   ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
+   ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
+@@ -179,7 +186,8 @@ export {
+  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
+  * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）；合同 1.2 的会话、
+  * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）；会话记录本机存储的读取与清除见
+- * IANetInboxLogStoreOperations（logStoreContract.ts）。
++ * IANetInboxLogStoreOperations（logStoreContract.ts）。合同 1.3 的 Run on（另一台电脑的项目与在那里
++ * 开始的任务）见 IANetInboxRunOnOperations（runOnContract.ts）。
+  */
+ export interface IANetInboxService
+   extends
+@@ -189,7 +197,8 @@ export interface IANetInboxService
+     IANetInboxGrantOperations,
+     IANetInboxSessionOperations,
+     IANetInboxLogStoreOperations,
+-    IANetInboxOneOperations {
++    IANetInboxOneOperations,
++    IANetInboxRunOnOperations {
+   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
+   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
+   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
+diff --git a/packages/services/src/anet-inbox/inboxClient.ts b/packages/services/src/anet-inbox/inboxClient.ts
+index 372fce67..cfcc82f9 100644
+--- a/packages/services/src/anet-inbox/inboxClient.ts
++++ b/packages/services/src/anet-inbox/inboxClient.ts
+@@ -405,7 +405,7 @@ export function createANetInboxClient(options: {
+   }
+ 
+   return {
+-    ...createANetInboxOneApi(call, timeoutMs),
++    ...createANetInboxOneApi(call, timeoutMs, remoteTimeoutMs),
+     status: () => call("GET", "/v1/status", undefined, wireStatusSchema),
+     devices: async () => (await call("GET", "/v1/devices", undefined, wireDevicesSchema)).devices,
+     panel: () => call("GET", "/v1/panel", undefined, wirePanelSchema),
+diff --git a/packages/services/src/anet-inbox/oneClient.ts b/packages/services/src/anet-inbox/oneClient.ts
+index dce07728..6409ebc3 100644
+--- a/packages/services/src/anet-inbox/oneClient.ts
++++ b/packages/services/src/anet-inbox/oneClient.ts
+@@ -1,8 +1,10 @@
+ import type { z } from "zod";
+ import { wireOkSchema } from "./inboxWire.js";
+ import {
++  wireComputerProjectsSchema,
+   wireComputerSchema,
+   wireComputersSchema,
++  wireComputerTaskSchema,
+   wireDelegationSchema,
+   wireDelegationsSchema,
+   wireOneByeSchema,
+@@ -11,6 +13,9 @@ import {
+   wireOneStatusSchema,
+   wireOneWorkReplySchema,
+   type WireComputer,
++  type WireComputerProjects,
++  type WireComputerTask,
++  type WireComputerTaskRequest,
+   type WireDelegateRequest,
+   type WireDelegation,
+   type WireDelegations,
+@@ -68,6 +73,10 @@ export interface ANetInboxOneApi {
+   computers(): Promise<WireComputer[]>;
+   /** POST /v1/computers/accept */
+   acceptWork(body: { computer: string; accept: boolean }): Promise<WireComputer>;
++  /** POST /v1/computers/projects: answered by that computer (Run on), within the remote deadline. */
++  computerProjects(body: { computer: string }): Promise<WireComputerProjects>;
++  /** POST /v1/computers/tasks: task.op "new" on that computer (Run on), within the remote deadline. */
++  startComputerTask(body: WireComputerTaskRequest): Promise<WireComputerTask>;
+   /** POST /v1/delegations */
+   delegate(body: WireDelegateRequest): Promise<WireDelegation>;
+   /** GET /v1/delegations?since=&limit=&wait= (at most 60 s). */
+@@ -86,7 +95,12 @@ export interface ANetInboxOneApi {
+ /** Bodies of entries may be large (up to 16 MiB): a longer deadline for them. */
+ const ENTRIES_TIMEOUT_MS = 15_000;
+ 
+-export function createANetInboxOneApi(call: ANetInboxCall, timeoutMs: number): ANetInboxOneApi {
++export function createANetInboxOneApi(
++  call: ANetInboxCall,
++  timeoutMs: number,
++  /** Requests another computer answers (the Inbox waits for it up to 20 s). */
++  remoteTimeoutMs: number = timeoutMs,
++): ANetInboxOneApi {
+   const waitOptions = (waitSeconds: number, signal: AbortSignal | undefined) => ({
+     timeoutMs: timeoutMs + waitSeconds * 1000,
+     ...(signal ? { signal } : {}),
+@@ -138,6 +152,14 @@ export function createANetInboxOneApi(call: ANetInboxCall, timeoutMs: number): A
+     computers: async () =>
+       (await call("GET", "/v1/computers", undefined, wireComputersSchema)).computers,
+     acceptWork: (body) => call("POST", "/v1/computers/accept", body, wireComputerSchema),
++    computerProjects: (body) =>
++      call("POST", "/v1/computers/projects", body, wireComputerProjectsSchema, {
++        timeoutMs: remoteTimeoutMs,
++      }),
++    startComputerTask: (body) =>
++      call("POST", "/v1/computers/tasks", body, wireComputerTaskSchema, {
++        timeoutMs: remoteTimeoutMs,
++      }),
+     delegate: (body) => call("POST", "/v1/delegations", body, wireDelegationSchema),
+     delegations: (query, options = {}) => {
+       const waitSeconds = seconds(query.waitSeconds);
+diff --git a/packages/services/src/anet-inbox/oneWire.ts b/packages/services/src/anet-inbox/oneWire.ts
+index cd5d2abb..8bab9ce9 100644
+--- a/packages/services/src/anet-inbox/oneWire.ts
++++ b/packages/services/src/anet-inbox/oneWire.ts
+@@ -134,6 +134,49 @@ export const wireDelegationsSchema = z.object({
+ });
+ export type WireDelegations = z.output<typeof wireDelegationsSchema>;
+ 
++/** contract.Project in a computer's projects (POST /v1/computers/projects). */
++const wireComputerProjectSchema = z.object({
++  id: z.string().min(1),
++  name: text,
++  opened: count,
++  tasks: flag,
++});
++
++/** core.ComputerProjects: another computer's projects for Run on (POST /v1/computers/projects). */
++export const wireComputerProjectsSchema = z.object({
++  computer: wireComputerSchema,
++  version: text,
++  contract: text,
++  features: z
++    .array(z.string())
++    .nullish()
++    .transform((value) => value ?? []),
++  app: text,
++  projects: listOf(wireComputerProjectSchema),
++  roles: listOf(z.object({ id: z.string().min(1), name: text })),
++});
++export type WireComputerProjects = z.output<typeof wireComputerProjectsSchema>;
++
++/** core.ComputerTask: a task started on another computer (POST /v1/computers/tasks). */
++export const wireComputerTaskSchema = z.object({
++  id: z.string().min(1),
++  state: z.string(),
++  reason: text,
++  message: text,
++});
++export type WireComputerTask = z.output<typeof wireComputerTaskSchema>;
++
++/** POST /v1/computers/tasks body. */
++export interface WireComputerTaskRequest {
++  /** The caller's id for the start (contract.MaxIDLen); a repeat with it starts nothing new. */
++  readonly id?: string;
++  readonly computer: string;
++  readonly text: string;
++  readonly project?: string;
++  readonly role?: string;
++  readonly title?: string;
++}
++
+ /** POST /v1/one/projects body. */
+ export interface WireOneProjects {
+   readonly projects: readonly {
+diff --git a/packages/services/src/anet-inbox/remoteControl.ts b/packages/services/src/anet-inbox/remoteControl.ts
+index 78faded1..c93e18e7 100644
+--- a/packages/services/src/anet-inbox/remoteControl.ts
++++ b/packages/services/src/anet-inbox/remoteControl.ts
+@@ -26,7 +26,7 @@ import {
+  * - 协作授权只读：列表照常转交；创建与撤销改变谁能使用本机的 Agent，由 Host 拒绝
+  *   （remote_read_only），不送达 Inbox；
+  * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
+- *   照常转交；面板的变化信号照常转交，供手机即时重读；
++ *   照常转交；合同 1.3 的 Run on（读取那台电脑的项目、在其中开始任务）同样照常转交；面板的变化信号照常转交，供手机即时重读；
+  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
+  *
+  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
+@@ -121,6 +121,10 @@ export function scopeANetInboxServiceForRemoteControl(
+     sendRemoteTaskMessage: (request) => service.sendRemoteTaskMessage(request),
+     cancelRemoteTask: (request) => service.cancelRemoteTask(request),
+     submitRemoteTask: (request) => service.submitRemoteTask(request),
++    // Run on (contract 1.3): reading another computer's projects and starting a task there are the
++    // owner's new task, as submitRemoteTask is.
++    listComputerProjects: (request) => service.listComputerProjects(request),
++    startComputerTask: (request) => service.startComputerTask(request),
+     onDidChangePanel: service.onDidChangePanel,
+     listGrants: (request) => service.listGrants(request),
+     createGrant: async () => ({
+diff --git a/packages/services/src/anet-inbox/runOnContract.ts b/packages/services/src/anet-inbox/runOnContract.ts
+new file mode 100644
+index 00000000..78f1922b
+--- /dev/null
++++ b/packages/services/src/anet-inbox/runOnContract.ts
+@@ -0,0 +1,92 @@
++import type { ANetInboxRemoteSendResult } from "./remoteContract.js";
++import type { ANetInboxReply } from "./types.js";
++
++/**
++ * Run on, contract 1.3 (Inbox 0.4.0; docs/reference/local-api.rst "Computers and delegations",
++ * docs/topics/tasks.rst "Starting work on another of the owner's computers"): the projects of a
++ * computer this Inbox joined, and a task started there in one of them. That computer's Inbox
++ * answers from its own registration of ANet One (the projects opened within 30 days and the
++ * folder ANet Tasks) with the query `projects`, and decides on `task.op:"new"` as for any desktop
++ * of its group. IANetInboxService extends IANetInboxRunOnOperations; exported only through
++ * contract.ts.
++ *
++ * Without contract 1.3 on that computer (or on this one), `supported` is false and a task goes
++ * through submitRemoteTask (the task of a thread) instead.
++ *
++ * Run on is the owner's own action: the other computer takes the task as one the owner started at
++ * one of its desktops. startComputerTask is called only for the owner's action in the interface;
++ * it is never offered to agents as a tool and never used for work an agent asks for
++ * (CreateSession, subtasks), which goes through delegation (`task.op:"delegate"`), with the switch
++ * "accept work from agents on" and the rule of one hop.
++ */
++
++/**
++ * The reason for a computer that did not answer (this Inbox's `timeout` and `unreachable`):
++ * nothing was sent, and the interface shows the computer as not responding rather than as
++ * refusing the task.
++ */
++export const ANET_INBOX_RUN_ON_NOT_RESPONDING = "not_responding";
++
++/** A project of another computer, as its Inbox lists it. */
++export interface ANetInboxComputerProject {
++  /** The project's key on that computer (task.project). */
++  readonly id: string;
++  readonly name: string;
++  /** When the project was last opened there, Unix seconds; null for the folder ANet Tasks. */
++  readonly opened: number | null;
++  /** The folder ANet Tasks, where work without a project runs. */
++  readonly tasks: boolean;
++}
++
++export interface ANetInboxComputerProjects {
++  /**
++   * The computer starts tasks in projects (contract 1.3 with feature `start`, answered now). False
++   * when this Inbox predates 0.4, when that computer's Inbox does, when it did not answer, or when
++   * it cannot be reached this way (a computer that joined this Inbox, another person's computer).
++   */
++  readonly supported: boolean;
++  /** The features that computer's Inbox declares (from its answer to hello); absent when unknown. */
++  readonly features?: readonly string[];
++  /** Its projects, the folder ANet Tasks first; empty when ANet One does not take tasks there. */
++  readonly projects: readonly ANetInboxComputerProject[];
++  /**
++   * Why supported is false: the Inbox's code (not_supported, unknown_computer, not_owner,
++   * ambiguous_computer, refused, ...), or not_responding for a computer that did not answer; null
++   * otherwise.
++   */
++  readonly reason?: string | null;
++  /** The Inbox's explanation of reason (English), for display only. */
++  readonly detail?: string | null;
++}
++
++export interface IANetInboxRunOnOperations {
++  /** The projects of another of the owner's computers (POST /v1/computers/projects, up to ~20 s). */
++  listComputerProjects(request: {
++    /** The computer's AID (ANetInboxComputer.aid) or name. */
++    readonly computer: string;
++  }): Promise<ANetInboxReply<ANetInboxComputerProjects>>;
++  /**
++   * Starts a task on that computer (POST /v1/computers/tasks, task.op "new", up to ~20 s). `sent`
++   * when the computer accepted it, or did not answer in time (the Inbox then delivers it later and
++   * records the answer with that computer's tasks); `refused` with that computer's code
++   * (unknown_project, unknown_role, not_owner) or this Inbox's (not_supported, unknown_computer,
++   * bad_text, ...), or not_responding when nothing was sent because the computer did not answer.
++   * An answer in a state this service does not know is `refused` with bad_reply. `id` is the
++   * task's id on that computer and in listRemoteTasks, also for a refusal made there; null for a
++   * refusal made here. The owner's own action only (see above).
++   */
++  startComputerTask(request: {
++    /**
++     * The caller's id for this start (1–23 characters of [A-Za-z0-9._:-]); a repeat with it
++     * starts nothing new and reads the outcome. Absent: the service makes one, and uses it again
++     * for its own repeat when the connection to the Inbox breaks during the call.
++     */
++    readonly id?: string;
++    readonly computer: string;
++    readonly text: string;
++    /** A project id of listComputerProjects; absent for the folder ANet Tasks. */
++    readonly project?: string;
++    /** Defaults to the text's first line. */
++    readonly title?: string;
++  }): Promise<ANetInboxReply<{ readonly sent: ANetInboxRemoteSendResult }>>;
++}
+diff --git a/packages/services/src/anet-inbox/runOnOperations.ts b/packages/services/src/anet-inbox/runOnOperations.ts
+new file mode 100644
+index 00000000..a3ffa501
+--- /dev/null
++++ b/packages/services/src/anet-inbox/runOnOperations.ts
+@@ -0,0 +1,171 @@
++import { randomBytes } from "node:crypto";
++import { ANetInboxTransportError } from "./inboxClient.js";
++import type { ANetInboxRemoteSendResult } from "./remoteContract.js";
++import {
++  ANET_INBOX_RUN_ON_NOT_RESPONDING,
++  type ANetInboxComputerProjects,
++  type IANetInboxRunOnOperations,
++} from "./runOnContract.js";
++import {
++  checkId,
++  checkText,
++  invalidRequest,
++  isRefusal,
++  isUnsupported,
++  MAX_INBOX_LENGTH,
++  type WithInbox,
++} from "./serviceSupport.js";
++
++/**
++ * Run on (runOnContract.ts) through the Inbox's local interface. The Inbox asks the other computer
++ * and waits for it up to 20 seconds; the client allows the remote deadline. Refusals are results,
++ * transport failures of this Inbox are reported by withInbox as offline.
++ */
++
++/** contract.MaxTokenBytes and its alphabet: the key of a project. */
++const PROJECT_KEY = /^[A-Za-z0-9._:-]{1,64}$/u;
++/** contract.MaxIDLen and its alphabet: the id of a start, which becomes the task's id. */
++const START_ID = /^[A-Za-z0-9._:-]{1,23}$/u;
++/** The Inbox clips the title to contract.MaxTitleBytes; longer input is refused here. */
++const MAX_TITLE_LENGTH = 1_000;
++/** Pause before the one repeat of a start whose connection broke (the Inbox restarting). */
++const REPEAT_PAUSE_MS = 500;
++
++/**
++ * This Inbox's codes for a computer that did not answer (its hello on a stale record, before
++ * anything was sent), reported as one reason: the interface shows it as not responding, not as a
++ * refusal by that computer.
++ */
++const NOT_RESPONDING = new Set(["timeout", "unreachable"]);
++
++function reasonOf(code: string): string {
++  return NOT_RESPONDING.has(code) ? ANET_INBOX_RUN_ON_NOT_RESPONDING : code;
++}
++
++function unsupported(reason: string, detail: string | null): ANetInboxComputerProjects {
++  return { supported: false, projects: [], reason: reasonOf(reason), detail };
++}
++
++function refusedHere(reason: string, detail: string | null): ANetInboxRemoteSendResult {
++  return { outcome: "refused", id: null, reason: reasonOf(reason), detail };
++}
++
++/** A new id for a start: "m-" and 20 hexadecimal digits, within contract.MaxIDLen. */
++function newStartId(): string {
++  return `m-${randomBytes(10).toString("hex")}`;
++}
++
++function pause(ms: number): Promise<void> {
++  return new Promise((resolve) => setTimeout(resolve, ms));
++}
++
++function checkComputer(value: unknown): string {
++  const computer = checkId(value, "computer", MAX_INBOX_LENGTH, false).trim();
++  if (!computer) throw invalidRequest("computer");
++  return computer;
++}
++
++export function createRunOnOperations(withInbox: WithInbox): IANetInboxRunOnOperations {
++  return {
++    listComputerProjects: async (request) => {
++      const computer = checkComputer(request?.computer);
++      return withInbox(async (client): Promise<ANetInboxComputerProjects> => {
++        try {
++          const wire = await client.computerProjects({ computer });
++          return {
++            supported: true,
++            features: wire.features,
++            projects: wire.projects.map((project) => ({
++              id: project.id,
++              name: project.name || project.id,
++              opened: project.opened > 0 ? project.opened : null,
++              tasks: project.tasks,
++            })),
++            reason: null,
++            detail: null,
++          };
++        } catch (error) {
++          // This Inbox predates 0.4: it has no such path.
++          if (isUnsupported(error)) return unsupported("not_supported", null);
++          if (isRefusal(error)) return unsupported(error.code, error.detail || null);
++          throw error;
++        }
++      });
++    },
++    startComputerTask: async (request) => {
++      const computer = checkComputer(request?.computer);
++      const text = checkText(request?.text);
++      const project = request?.project;
++      if (project !== undefined && (typeof project !== "string" || !PROJECT_KEY.test(project))) {
++        throw invalidRequest("project");
++      }
++      const title = request?.title;
++      if (title !== undefined && (typeof title !== "string" || title.length > MAX_TITLE_LENGTH)) {
++        throw invalidRequest("title");
++      }
++      const requestId = request?.id;
++      if (requestId !== undefined && (typeof requestId !== "string" || !START_ID.test(requestId))) {
++        throw invalidRequest("id");
++      }
++      const trimmedTitle = title?.trim() ?? "";
++      // One id per start: the Inbox starts the task once for it, so a repeat never adds a task.
++      const id = requestId ?? newStartId();
++      const body = {
++        id,
++        computer,
++        text,
++        ...(project ? { project } : {}),
++        ...(trimmedTitle ? { title: trimmedTitle } : {}),
++      };
++      return withInbox(async (client) => {
++        try {
++          let wire;
++          try {
++            wire = await client.startComputerTask(body);
++          } catch (error) {
++            // The connection broke during the call (the Inbox restarting): the outcome is unknown,
++            // so the start is asked once more under the same id, which reads it.
++            if (
++              !(error instanceof ANetInboxTransportError) ||
++              error.reason !== "connection-failed"
++            ) {
++              throw error;
++            }
++            await pause(REPEAT_PAUSE_MS);
++            wire = await client.startComputerTask(body);
++          }
++          let sent: ANetInboxRemoteSendResult;
++          if (wire.state === "accepted" || wire.state === "queued") {
++            // queued: the Inbox delivers it when the computer answers.
++            sent = {
++              outcome: "sent",
++              id: wire.id,
++              reason: null,
++              detail: wire.state === "queued" ? wire.message || null : null,
++            };
++          } else if (wire.state === "refused") {
++            sent = {
++              outcome: "refused",
++              id: wire.id,
++              reason: wire.reason || "refused",
++              detail: wire.message || null,
++            };
++          } else {
++            // A state this service does not know is not reported as sent.
++            sent = {
++              outcome: "refused",
++              id: wire.id,
++              reason: "bad_reply",
++              detail: wire.state || null,
++            };
++          }
++          return { sent };
++        } catch (error) {
++          if (isUnsupported(error)) return { sent: refusedHere("not_supported", null) };
++          if (isRefusal(error)) return { sent: refusedHere(error.code, error.detail || null) };
++          throw error;
++        }
++      });
++    },
++  };
++}
+diff --git a/packages/services/test/anetInboxRunOn.test.ts b/packages/services/test/anetInboxRunOn.test.ts
+new file mode 100644
+index 00000000..12c37be8
+--- /dev/null
++++ b/packages/services/test/anetInboxRunOn.test.ts
+@@ -0,0 +1,457 @@
++import { createServer, type Server, type ServerResponse } from "node:http";
++import { mkdir, mkdtemp, rm } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { createANetInboxService } from "../src/anet-inbox/anetInboxService.js";
++import {
++  ANET_INBOX_RUN_ON_NOT_RESPONDING,
++  type IANetInboxService,
++} from "../src/anet-inbox/contract.js";
++import { createANetInboxClient } from "../src/anet-inbox/inboxClient.js";
++import { scopeANetInboxServiceForRemoteControl } from "../src/anet-inbox/remoteControl.js";
++import type { ServiceLogger } from "../src/logger/serviceLogger.js";
++
++/* Run on (contract 1.3) of the Host's ANet Inbox service: the projects of another computer and a
++   task started there, against a fake Inbox on a Unix socket in a temporary directory. The answers
++   follow ANet Inbox 0.4.0 (internal/localapi computerRoutes, internal/core/runon.go): JSON as Go
++   encodes it, omitempty fields left out, refusals as HTTP 422 with {error, message}. An Inbox 0.3
++   answers the new paths with 404 "404 page not found" as Go's ServeMux does. This test never
++   connects to a real Inbox. */
++
++const aidOf = (seed: string) => `bafy${seed}${"q".repeat(55)}`.slice(0, 59);
++const SERVER_AID = aidOf("buildserver");
++const NOW = Math.floor(Date.now() / 1000);
++
++/** core.Computer of the server, as POST /v1/computers/projects names it. */
++const SERVER = { aid: SERVER_AID, name: "Build server", via: "upstream", takes: true };
++
++/** core.ComputerProjects of the server with ANet One registered there. */
++const SERVER_PROJECTS = {
++  computer: SERVER,
++  version: "0.4.0",
++  contract: "1.3",
++  features: [
++    "ask",
++    "result",
++    "status",
++    "task",
++    "live",
++    "presence",
++    "subtasks",
++    "start",
++    "delegate",
++  ],
++  app: "anet-one",
++  projects: [
++    { id: "p-tasks", name: "ANet Tasks", tasks: true },
++    { id: "p-web", name: "Website", opened: NOW - 3_600 },
++  ],
++  roles: [{ id: "writer", name: "Writer" }],
++};
++
++interface Recorded {
++  readonly method: string;
++  readonly path: string;
++  readonly body: Record<string, unknown>;
++}
++
++type Answer = { readonly status: number; readonly body: unknown } | "not-found" | "drop";
++
++class FakeInbox {
++  readonly recorded: Recorded[] = [];
++  /** Answers by "METHOD path"; anything else is 404 as an Inbox 0.3 answers new paths. */
++  readonly answers = new Map<string, Answer | ((body: Record<string, unknown>) => Answer)>();
++  private server: Server | null = null;
++
++  constructor(private readonly socketPath: string) {}
++
++  async start(): Promise<void> {
++    this.server = createServer((req, res) => {
++      const chunks: Buffer[] = [];
++      req.on("data", (chunk: Buffer) => chunks.push(chunk));
++      req.on("end", () => {
++        const url = new URL(req.url ?? "/", "http://inbox");
++        const text = Buffer.concat(chunks).toString("utf8");
++        const entry = {
++          method: req.method ?? "",
++          path: url.pathname,
++          body: text ? (JSON.parse(text) as Record<string, unknown>) : {},
++        };
++        this.recorded.push(entry);
++        const scripted = this.answers.get(`${entry.method} ${entry.path}`);
++        const answer = typeof scripted === "function" ? scripted(entry.body) : scripted;
++        if (answer === "drop") {
++          // The Inbox goes away in the middle of the call.
++          res.socket?.destroy();
++          return;
++        }
++        if (!answer || answer === "not-found") {
++          notFound(res);
++          return;
++        }
++        sendJson(res, answer.status, answer.body);
++      });
++    });
++    await new Promise<void>((resolve) => this.server!.listen(this.socketPath, resolve));
++  }
++
++  async stop(): Promise<void> {
++    if (!this.server) return;
++    this.server.closeAllConnections();
++    await new Promise<void>((resolve) => this.server!.close(() => resolve()));
++    this.server = null;
++  }
++
++  calls(method: string, path: string): Recorded[] {
++    return this.recorded.filter((entry) => entry.method === method && entry.path === path);
++  }
++}
++
++function sendJson(res: ServerResponse, status: number, value: unknown): void {
++  res.writeHead(status, { "content-type": "application/json" });
++  res.end(`${JSON.stringify(value)}\n`);
++}
++
++function notFound(res: ServerResponse): void {
++  res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
++  res.end("404 page not found\n");
++}
++
++function refusal(error: string, message: string): Answer {
++  return { status: 422, body: { error, message } };
++}
++
++function fakeLogger(): ServiceLogger {
++  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
++}
++
++let dir: string;
++let socketPath: string;
++let inbox: FakeInbox;
++
++beforeEach(async () => {
++  dir = await mkdtemp(join(tmpdir(), "anet-inbox-runon-"));
++  await mkdir(join(dir, "run"));
++  socketPath = join(dir, "run", "inbox.sock");
++  inbox = new FakeInbox(socketPath);
++});
++
++afterEach(async () => {
++  await inbox.stop();
++  await rm(dir, { recursive: true, force: true });
++});
++
++function service(): IANetInboxService {
++  return createANetInboxService({
++    resolveSocket: () => ({ supported: true, socketPath }),
++    createClient: (path) =>
++      createANetInboxClient({ socketPath: path, timeoutMs: 2_000, remoteTimeoutMs: 2_000 }),
++    logger: fakeLogger(),
++  });
++}
++
++function connected<T extends { state: string }>(reply: T): Extract<T, { state: "connected" }> {
++  if (reply.state !== "connected") throw new Error(`not connected: ${reply.state}`);
++  return reply as Extract<T, { state: "connected" }>;
++}
++
++describe("the projects of another computer", () => {
++  it("lists them with the features that computer declares", async () => {
++    inbox.answers.set("POST /v1/computers/projects", { status: 200, body: SERVER_PROJECTS });
++    await inbox.start();
++    const reply = connected(await service().listComputerProjects({ computer: ` ${SERVER_AID} ` }));
++    expect(reply).toEqual({
++      state: "connected",
++      supported: true,
++      features: SERVER_PROJECTS.features,
++      projects: [
++        { id: "p-tasks", name: "ANet Tasks", opened: null, tasks: true },
++        { id: "p-web", name: "Website", opened: NOW - 3_600, tasks: false },
++      ],
++      reason: null,
++      detail: null,
++    });
++    expect(inbox.calls("POST", "/v1/computers/projects")[0]?.body).toEqual({
++      computer: SERVER_AID,
++    });
++  });
++
++  it("reads Go's null lists as empty: ANet One does not take tasks there", async () => {
++    inbox.answers.set("POST /v1/computers/projects", {
++      status: 200,
++      body: { ...SERVER_PROJECTS, app: "", projects: null, roles: null },
++    });
++    await inbox.start();
++    expect(
++      connected(await service().listComputerProjects({ computer: "Build server" })),
++    ).toMatchObject({ supported: true, projects: [] });
++  });
++
++  it("is not supported by a computer of contract 1.2, nor by an Inbox older than 0.4", async () => {
++    inbox.answers.set(
++      "POST /v1/computers/projects",
++      refusal(
++        "not_supported",
++        "the Inbox on Build server (contract 1.2) does not start tasks in projects: it needs ANet Inbox 0.4 or later",
++      ),
++    );
++    await inbox.start();
++    expect(connected(await service().listComputerProjects({ computer: SERVER_AID }))).toEqual({
++      state: "connected",
++      supported: false,
++      projects: [],
++      reason: "not_supported",
++      detail:
++        "the Inbox on Build server (contract 1.2) does not start tasks in projects: it needs ANet Inbox 0.4 or later",
++    });
++    // This Inbox is 0.3: the path does not exist.
++    inbox.answers.set("POST /v1/computers/projects", "not-found");
++    expect(connected(await service().listComputerProjects({ computer: SERVER_AID }))).toMatchObject(
++      {
++        supported: false,
++        projects: [],
++        reason: "not_supported",
++      },
++    );
++  });
++
++  it("reports a computer that does not answer as not supported for now, not responding", async () => {
++    inbox.answers.set(
++      "POST /v1/computers/projects",
++      refusal("timeout", "the Inbox did not answer in time"),
++    );
++    await inbox.start();
++    expect(connected(await service().listComputerProjects({ computer: SERVER_AID }))).toMatchObject(
++      {
++        supported: false,
++        reason: ANET_INBOX_RUN_ON_NOT_RESPONDING,
++      },
++    );
++  });
++
++  it("is offline when the Inbox is not installed, and checks the computer before asking", async () => {
++    // No server on the socket.
++    expect((await service().listComputerProjects({ computer: SERVER_AID })).state).not.toBe(
++      "connected",
++    );
++    await expect(service().listComputerProjects({ computer: " " })).rejects.toThrow(
++      "anet-inbox.invalid-request: computer",
++    );
++    await expect(
++      service().listComputerProjects({ computer: 7 as unknown as string }),
++    ).rejects.toThrow("anet-inbox.invalid-request: computer");
++  });
++});
++
++describe("a task started on another computer", () => {
++  it("is sent with its project and title, and accepted", async () => {
++    inbox.answers.set("POST /v1/computers/tasks", {
++      status: 200,
++      body: { id: "m-7k2q", computer: SERVER, state: "accepted" },
++    });
++    await inbox.start();
++    const reply = connected(
++      await service().startComputerTask({
++        computer: SERVER_AID,
++        text: "  Fix the broken link on the home page  ",
++        project: "p-web",
++        title: " Broken link ",
++      }),
++    );
++    expect(reply.sent).toEqual({ outcome: "sent", id: "m-7k2q", reason: null, detail: null });
++    expect(inbox.calls("POST", "/v1/computers/tasks")[0]?.body).toEqual({
++      id: expect.stringMatching(/^m-[0-9a-f]{20}$/u),
++      computer: SERVER_AID,
++      text: "Fix the broken link on the home page",
++      project: "p-web",
++      title: "Broken link",
++    });
++  });
++
++  it("leaves out an absent project and title (the folder ANet Tasks, the first line)", async () => {
++    inbox.answers.set("POST /v1/computers/tasks", {
++      status: 200,
++      body: { id: "m-1", computer: SERVER, state: "accepted" },
++    });
++    await inbox.start();
++    await service().startComputerTask({
++      computer: SERVER_AID,
++      text: "Summarise the notes",
++      title: "",
++    });
++    expect(inbox.calls("POST", "/v1/computers/tasks")[0]?.body).toEqual({
++      id: expect.stringMatching(/^m-[0-9a-f]{20}$/u),
++      computer: SERVER_AID,
++      text: "Summarise the notes",
++    });
++  });
++
++  it("is sent when the computer did not answer in time: the Inbox delivers it later", async () => {
++    inbox.answers.set("POST /v1/computers/tasks", {
++      status: 200,
++      body: {
++        id: "m-2",
++        computer: SERVER,
++        state: "queued",
++        message: "Build server did not answer in time; the task is delivered when it answers.",
++      },
++    });
++    await inbox.start();
++    expect(
++      connected(await service().startComputerTask({ computer: SERVER_AID, text: "Run the tests" }))
++        .sent,
++    ).toEqual({
++      outcome: "sent",
++      id: "m-2",
++      reason: null,
++      detail: "Build server did not answer in time; the task is delivered when it answers.",
++    });
++  });
++
++  it("reports that computer's refusal with its code and the task's id", async () => {
++    inbox.answers.set("POST /v1/computers/tasks", {
++      status: 200,
++      body: { id: "m-3", computer: SERVER, state: "refused", reason: "unknown_project" },
++    });
++    await inbox.start();
++    expect(
++      connected(
++        await service().startComputerTask({
++          computer: SERVER_AID,
++          text: "Clean up",
++          project: "p-old",
++        }),
++      ).sent,
++    ).toEqual({ outcome: "refused", id: "m-3", reason: "unknown_project", detail: null });
++  });
++
++  it("reports this Inbox's refusals, and not_supported before Inbox 0.4", async () => {
++    inbox.answers.set(
++      "POST /v1/computers/tasks",
++      refusal(
++        "not_supported",
++        "the Inbox on Build server (contract 1.2) does not start tasks in projects",
++      ),
++    );
++    await inbox.start();
++    expect(
++      connected(await service().startComputerTask({ computer: SERVER_AID, text: "Build" })).sent,
++    ).toEqual({
++      outcome: "refused",
++      id: null,
++      reason: "not_supported",
++      detail: "the Inbox on Build server (contract 1.2) does not start tasks in projects",
++    });
++    inbox.answers.set("POST /v1/computers/tasks", "not-found");
++    expect(
++      connected(await service().startComputerTask({ computer: SERVER_AID, text: "Build" })).sent,
++    ).toEqual({ outcome: "refused", id: null, reason: "not_supported", detail: null });
++  });
++
++  it("sends the caller's id, and a new id for each start without one", async () => {
++    inbox.answers.set("POST /v1/computers/tasks", (body) => ({
++      status: 200,
++      body: { id: body["id"], computer: SERVER, state: "accepted" },
++    }));
++    await inbox.start();
++    const inboxService = service();
++    const own = connected(
++      await inboxService.startComputerTask({ computer: SERVER_AID, text: "Build", id: "r-0001" }),
++    );
++    expect(own.sent).toMatchObject({ outcome: "sent", id: "r-0001" });
++    await inboxService.startComputerTask({ computer: SERVER_AID, text: "Build" });
++    await inboxService.startComputerTask({ computer: SERVER_AID, text: "Build" });
++    const ids = inbox.calls("POST", "/v1/computers/tasks").map((call) => call.body["id"]);
++    expect(ids[0]).toBe("r-0001");
++    expect(ids[1]).not.toBe(ids[2]);
++  });
++
++  it("asks once more under the same id when the connection breaks during the call", async () => {
++    let calls = 0;
++    inbox.answers.set("POST /v1/computers/tasks", (body) => {
++      calls += 1;
++      if (calls === 1) return "drop";
++      return { status: 200, body: { id: body["id"], computer: SERVER, state: "queued" } };
++    });
++    await inbox.start();
++    const reply = connected(
++      await service().startComputerTask({ computer: SERVER_AID, text: "Deploy" }),
++    );
++    const sent = inbox.calls("POST", "/v1/computers/tasks");
++    expect(sent).toHaveLength(2);
++    expect(sent[0]?.body["id"]).toBe(sent[1]?.body["id"]);
++    expect(reply.sent).toMatchObject({ outcome: "sent", id: sent[0]?.body["id"] });
++  });
++
++  it("does not report a state it does not know as sent", async () => {
++    for (const state of ["pending", ""]) {
++      inbox.answers.set("POST /v1/computers/tasks", {
++        status: 200,
++        body: { id: "m-5", computer: SERVER, state },
++      });
++      if (state === "pending") await inbox.start();
++      expect(
++        connected(await service().startComputerTask({ computer: SERVER_AID, text: "Build" })).sent,
++      ).toEqual({ outcome: "refused", id: "m-5", reason: "bad_reply", detail: state || null });
++    }
++  });
++
++  it("reports a computer that did not answer before anything was sent as not responding", async () => {
++    for (const code of ["timeout", "unreachable"]) {
++      inbox.answers.set(
++        "POST /v1/computers/tasks",
++        refusal(code, "the Inbox did not answer in time"),
++      );
++      if (code === "timeout") await inbox.start();
++      expect(
++        connected(await service().startComputerTask({ computer: SERVER_AID, text: "Build" })).sent,
++      ).toEqual({
++        outcome: "refused",
++        id: null,
++        reason: ANET_INBOX_RUN_ON_NOT_RESPONDING,
++        detail: "the Inbox did not answer in time",
++      });
++    }
++  });
++
++  it("checks the request before sending", async () => {
++    await inbox.start();
++    const inboxService = service();
++    for (const [request, field] of [
++      [{ computer: SERVER_AID, text: " " }, "text"],
++      [{ computer: SERVER_AID, text: "x".repeat(4_001) }, "text"],
++      [{ computer: "", text: "Run" }, "computer"],
++      [{ computer: SERVER_AID, text: "Run", project: "/home/owner" }, "project"],
++      [{ computer: SERVER_AID, text: "Run", project: "" }, "project"],
++      [{ computer: SERVER_AID, text: "Run", title: "t".repeat(1_001) }, "title"],
++      [{ computer: SERVER_AID, text: "Run", id: "an id" }, "id"],
++      [{ computer: SERVER_AID, text: "Run", id: "m-".padEnd(24, "0") }, "id"],
++    ] as const) {
++      await expect(inboxService.startComputerTask(request)).rejects.toThrow(
++        `anet-inbox.invalid-request: ${field}`,
++      );
++    }
++    expect(inbox.calls("POST", "/v1/computers/tasks")).toEqual([]);
++  });
++});
++
++describe("Run on in phone remote control", () => {
++  it("passes both through, as a new task of another computer is", async () => {
++    inbox.answers.set("POST /v1/computers/projects", { status: 200, body: SERVER_PROJECTS });
++    inbox.answers.set("POST /v1/computers/tasks", {
++      status: 200,
++      body: { id: "m-4", computer: SERVER, state: "accepted" },
++    });
++    await inbox.start();
++    const scoped = scopeANetInboxServiceForRemoteControl(service());
++    expect(connected(await scoped.listComputerProjects({ computer: SERVER_AID })).supported).toBe(
++      true,
++    );
++    expect(
++      connected(await scoped.startComputerTask({ computer: SERVER_AID, text: "Check the logs" }))
++        .sent,
++    ).toMatchObject({ outcome: "sent", id: "m-4" });
++    expect(inbox.calls("POST", "/v1/computers/tasks")).toHaveLength(1);
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index bb651c4c..cb70b8c4 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -205,6 +205,7 @@
+   "packages/services/test/anetInboxOnePublisher.test.ts",
+   "packages/services/test/anetInboxTasks.test.ts",
+   "packages/services/test/anetInboxRemote.test.ts",
++  "packages/services/test/anetInboxRunOn.test.ts",
+   "packages/services/test/anetInboxSessions.test.ts",
+   "packages/services/test/anetInboxLogStore.test.ts",
+   "packages/services/test/anetLocalClient.test.ts",
+diff --git a/specs/anet-inbox-link.md b/specs/anet-inbox-link.md
+index 49a015ca..33e391f9 100644
+--- a/specs/anet-inbox-link.md
++++ b/specs/anet-inbox-link.md
+@@ -853,6 +853,39 @@ behaves as 4.9.1.
+   A `not_supported` refusal that comes from this computer's link is reported the same way.
+   `ListComputers` reports `acceptsWork` true only when a subtask can be sent now; the switch on
+   the other computer is checked when it is sent.
++- **Run on: projects of another computer (gate 0.2).** `listComputerProjects({computer})` sends
++  `POST /v1/computers/projects` for a computer this Inbox joined (`listComputers`, by AID or
++  name). That computer's Inbox answers the query `projects` from its own registration of ANet
++  One (the folder *ANet Tasks* first, then the projects opened within 30 days) and its features
++  from its answer to `hello`; the result is `{supported: true, features, projects: [{id, name,
++  opened, tasks}]}`. `supported` is false, with the Inbox's `reason`, when this Inbox predates
++  0.4 (404), when that computer's Inbox does not declare contract 1.3 with `start`
++  (`not_supported`), when it is a computer that joined this Inbox (`not_supported`) or another
++  person's computer (`not_owner`), or when it does not answer within 20 seconds
++  (`not_responding`, which stands for the Inbox's `timeout` and `unreachable`). Then Run on
++  lists the computer without projects and sends through `submitRemoteTask`.
++- **Run on: a task started there.** `startComputerTask({computer, text, project?, title?,
++  id?})` sends `POST /v1/computers/tasks` with one id per start (the caller's, or a new one);
++  that Inbox sends `task.op:"new"` at once and returns the other computer's decision. A repeat
++  with the same id never adds a task: the service repeats a start once, under the same id,
++  when the connection to the Inbox broke during the call, and a caller that got no answer may
++  repeat it with its own id. The result is `sent` with the task's id on that computer (state
++  `accepted`, or `queued`: not answered in time, and the Inbox delivers the same message
++  later), or `refused` with that computer's code (`unknown_project`, `unknown_role`,
++  `not_owner`) and the task's id, or with this Inbox's code (`not_supported`,
++  `unknown_computer`, `bad_text`, ...) and no id. `not_responding` means that nothing was sent
++  because the computer did not answer; the interface shows it as not responding, not as a
++  refusal. Any other state of the Inbox's answer is `refused` with `bad_reply`, never `sent`.
++  The task appears at once among that computer's tasks (`listRemoteTasks`, state `queued`,
++  with its title) and ends as failed when it is refused, with a sentence as its result. Both
++  methods pass through on the phone, as `submitRemoteTask` does. Code: `runOnContract.ts`,
++  `runOnOperations.ts`.
++- **Run on is the owner's own action.** The other computer takes such a task as one the owner
++  started at one of its desktops. `startComputerTask` is called only for the owner's action in
++  the interface (the composer, the phone). It is never offered to agents as a tool, and the
++  runtime does not use it for `CreateSession` or for any work an agent asks for: agents hand
++  work to another computer by delegation (`task.op:"delegate"`), which keeps the switch
++  *accept work from agents on* and the rule of one hop.
+ 
+ ## Acceptance
+ 
