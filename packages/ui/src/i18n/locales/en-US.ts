@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-
 import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
 import { anetLinkRemoteMessagesEnUS } from "@/anet-link/messages/remote/en-US.js";
 import { anetLinkSessionsMessagesEnUS } from "@/anet-link/messages/sessions/en-US.js";
+import { anetLinkNextMessagesEnUS } from "@/anet-link/messages/next/en-US.js";
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
+import { taskListMessagesEnUS } from "@/task-list/messages/en-US.js";
+import { taskScreenMessagesEnUS } from "@/task-screen/messages/en-US.js";
+import { advancedFeaturesMessagesEnUS } from "@/advanced-features/messages/en-US.js";
+import { nativeSurfacesMessagesEnUS } from "@/native-surfaces/messages/en-US.js";
 import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
 import { developerMessagesEnUS } from "@/settings/developer/messages/en-US.js";
 /** English translations */
@@ -8310,6 +8315,11 @@ const enUS: Record<string, string> = {
   ...anetLinkTasksMessagesEnUS,
   ...anetLinkRemoteMessagesEnUS,
   ...anetLinkSessionsMessagesEnUS,
+  ...anetLinkNextMessagesEnUS,
+  ...taskListMessagesEnUS,
+  ...taskScreenMessagesEnUS,
+  ...advancedFeaturesMessagesEnUS,
+  ...nativeSurfacesMessagesEnUS,
   ...anetAgentConnectionsMessagesEnUS,
   ...securityControlMessagesEnUS,
   ...developerMessagesEnUS,

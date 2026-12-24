@@ -17,3 +17,4 @@ export {
 } from "@/anet-link/app/anetPageNavigation.js";
 export type { ANetPageProps, ANetPageSection, ANetTasksPageProps } from "@/anet-link/contract.js";
 export { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
+export { isOwnInboxAsk } from "@/anet-link/domain/taskList.js";

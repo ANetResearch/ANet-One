@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL, type AppSettings } from "@anet-one/shared";
 import type { IServiceAccessor, ISettingService } from "@anet-one/services";
 import { useServices } from "./useServices.js";
-import { usePlatform } from "./usePlatform.js";
+import { useOptionalPlatform, usePlatform } from "./usePlatform.js";
 
 type SettingsSnapshot = {
   settings: AppSettings | null;
@@ -186,6 +186,47 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
     update,
     refresh,
   };
+}
+
+/**
+ * 只读的共享设置快照，供界面开关（ui:advanced-features 的 useAdvancedFeatures）使用：与 useSettings
+ * 共用同一份按服务隔离的缓存，因此设置页写入后立即生效；没有 ServiceProvider 或 settingService 时
+ * 返回 null，不抛出；设置尚未读到时同样返回 null。只在缓存中尚无设置时读取一次（并发读取合并为一次），
+ * 使大量挂载的开关不会各自发起读取；收到 onSettingsChanged 时重读。其他窗口经 useSettings().update
+ * 写入高级功能或通知开关时，主进程向所有窗口发送这一事件（shared 的 settingsPatchChangesWindowSwitches）。
+ */
+export function useOptionalSettingsSnapshot(services: IServiceAccessor | null): AppSettings | null {
+  const settingService = services?.settingService;
+  const platform = useOptionalPlatform();
+  const cacheKey = resolveSettingsCacheKey(undefined, settingService);
+  const [snapshot, setSnapshot] = useState<SettingsSnapshot>(() => getSettingsSnapshot(cacheKey));
+
+  useEffect(() => {
+    if (!settingService) return;
+    const listeners = listenersByKey.get(cacheKey) ?? new Set();
+    listeners.add(setSnapshot);
+    listenersByKey.set(cacheKey, listeners);
+    const current = getSettingsSnapshot(cacheKey);
+    setSnapshot(current);
+    if (!current.settings && !current.error) {
+      void refreshSharedSettings(cacheKey, () => settingService.get());
+    }
+    return () => {
+      listeners.delete(setSnapshot);
+      if (listeners.size === 0) listenersByKey.delete(cacheKey);
+    };
+  }, [cacheKey, settingService]);
+
+  useEffect(() => {
+    if (!settingService) return;
+    return (
+      platform?.onSettingsChanged?.(() => {
+        void refreshSharedSettings(cacheKey, () => settingService.get());
+      }) ?? (() => {})
+    );
+  }, [cacheKey, platform, settingService]);
+
+  return settingService ? snapshot.settings : null;
 }
 
 /** 最近项目列表的便捷 hook */

@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesHiIN } from "@/anet-components/messages/hi-
 import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
 import { anetLinkRemoteMessagesHiIN } from "@/anet-link/messages/remote/hi-IN.js";
 import { anetLinkSessionsMessagesHiIN } from "@/anet-link/messages/sessions/hi-IN.js";
+import { anetLinkNextMessagesHiIN } from "@/anet-link/messages/next/hi-IN.js";
 import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
+import { taskListMessagesHiIN } from "@/task-list/messages/hi-IN.js";
+import { taskScreenMessagesHiIN } from "@/task-screen/messages/hi-IN.js";
+import { advancedFeaturesMessagesHiIN } from "@/advanced-features/messages/hi-IN.js";
+import { nativeSurfacesMessagesHiIN } from "@/native-surfaces/messages/hi-IN.js";
 import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
 import { developerMessagesHiIN } from "@/settings/developer/messages/hi-IN.js";
 /** Hindi translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -8031,6 +8036,11 @@ const hiIN: Record<string, string> = {
   ...anetLinkTasksMessagesHiIN,
   ...anetLinkRemoteMessagesHiIN,
   ...anetLinkSessionsMessagesHiIN,
+  ...anetLinkNextMessagesHiIN,
+  ...taskListMessagesHiIN,
+  ...taskScreenMessagesHiIN,
+  ...advancedFeaturesMessagesHiIN,
+  ...nativeSurfacesMessagesHiIN,
   ...anetAgentConnectionsMessagesHiIN,
   ...securityControlMessagesHiIN,
   ...developerMessagesHiIN,

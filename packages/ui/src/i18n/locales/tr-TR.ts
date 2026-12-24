@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesTrTR } from "@/anet-components/messages/tr-
 import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
 import { anetLinkRemoteMessagesTrTR } from "@/anet-link/messages/remote/tr-TR.js";
 import { anetLinkSessionsMessagesTrTR } from "@/anet-link/messages/sessions/tr-TR.js";
+import { anetLinkNextMessagesTrTR } from "@/anet-link/messages/next/tr-TR.js";
 import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
+import { taskListMessagesTrTR } from "@/task-list/messages/tr-TR.js";
+import { taskScreenMessagesTrTR } from "@/task-screen/messages/tr-TR.js";
+import { advancedFeaturesMessagesTrTR } from "@/advanced-features/messages/tr-TR.js";
+import { nativeSurfacesMessagesTrTR } from "@/native-surfaces/messages/tr-TR.js";
 import { securityControlMessagesTrTR } from "@/settings/security-control/messages/tr-TR.js";
 import { developerMessagesTrTR } from "@/settings/developer/messages/tr-TR.js";
 /** Turkish translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -8318,6 +8323,11 @@ const trTR: Record<string, string> = {
   ...anetLinkTasksMessagesTrTR,
   ...anetLinkRemoteMessagesTrTR,
   ...anetLinkSessionsMessagesTrTR,
+  ...anetLinkNextMessagesTrTR,
+  ...taskListMessagesTrTR,
+  ...taskScreenMessagesTrTR,
+  ...advancedFeaturesMessagesTrTR,
+  ...nativeSurfacesMessagesTrTR,
   ...anetAgentConnectionsMessagesTrTR,
   ...securityControlMessagesTrTR,
   ...developerMessagesTrTR,

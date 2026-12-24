@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-
 import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
 import { anetLinkRemoteMessagesKoKR } from "@/anet-link/messages/remote/ko-KR.js";
 import { anetLinkSessionsMessagesKoKR } from "@/anet-link/messages/sessions/ko-KR.js";
+import { anetLinkNextMessagesKoKR } from "@/anet-link/messages/next/ko-KR.js";
 import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
+import { taskListMessagesKoKR } from "@/task-list/messages/ko-KR.js";
+import { taskScreenMessagesKoKR } from "@/task-screen/messages/ko-KR.js";
+import { advancedFeaturesMessagesKoKR } from "@/advanced-features/messages/ko-KR.js";
+import { nativeSurfacesMessagesKoKR } from "@/native-surfaces/messages/ko-KR.js";
 import { securityControlMessagesKoKR } from "@/settings/security-control/messages/ko-KR.js";
 import { developerMessagesKoKR } from "@/settings/developer/messages/ko-KR.js";
 /** Korean translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -7732,6 +7737,11 @@ const koKR: Record<string, string> = {
   ...anetLinkTasksMessagesKoKR,
   ...anetLinkRemoteMessagesKoKR,
   ...anetLinkSessionsMessagesKoKR,
+  ...anetLinkNextMessagesKoKR,
+  ...taskListMessagesKoKR,
+  ...taskScreenMessagesKoKR,
+  ...advancedFeaturesMessagesKoKR,
+  ...nativeSurfacesMessagesKoKR,
   ...anetAgentConnectionsMessagesKoKR,
   ...securityControlMessagesKoKR,
   ...developerMessagesKoKR,

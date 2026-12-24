@@ -103,6 +103,7 @@ import {
   setRecordState,
   subscribeRecordState,
   isDeveloperModeOn,
+  settingsPatchChangesWindowSwitches,
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -1305,6 +1306,16 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
     // 这里重建应用菜单 accelerator，并通知所有窗口刷新设置快照 —— 其他窗口的
     // useAppKeyboard 生效表与设置页跟随更新。先例：setAutoDownloadAndInstallUpdates 的全窗口广播。
     rebuildMenu();
+    for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(PlatformChannels.SettingsChanged);
+      }
+    }
+  }
+
+  // ANet：高级功能与通知开关由每个窗口的界面开关读取（ui:advanced-features）。写入只经过写入窗口
+  // 自己的 Host，其他窗口不会得知；与快捷键改绑相同，通知所有窗口重读设置快照。
+  if (settingsPatchChangesWindowSwitches(patch)) {
     for (const win of getApplicationWindowsExcludingCuaIndicator()) {
       if (!win.isDestroyed()) {
         win.webContents.send(PlatformChannels.SettingsChanged);

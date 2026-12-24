@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-
 import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
 import { anetLinkRemoteMessagesJaJP } from "@/anet-link/messages/remote/ja-JP.js";
 import { anetLinkSessionsMessagesJaJP } from "@/anet-link/messages/sessions/ja-JP.js";
+import { anetLinkNextMessagesJaJP } from "@/anet-link/messages/next/ja-JP.js";
 import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
+import { taskListMessagesJaJP } from "@/task-list/messages/ja-JP.js";
+import { taskScreenMessagesJaJP } from "@/task-screen/messages/ja-JP.js";
+import { advancedFeaturesMessagesJaJP } from "@/advanced-features/messages/ja-JP.js";
+import { nativeSurfacesMessagesJaJP } from "@/native-surfaces/messages/ja-JP.js";
 import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
 import { developerMessagesJaJP } from "@/settings/developer/messages/ja-JP.js";
 /** Japanese translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -7928,6 +7933,11 @@ const jaJP: Record<string, string> = {
   ...anetLinkTasksMessagesJaJP,
   ...anetLinkRemoteMessagesJaJP,
   ...anetLinkSessionsMessagesJaJP,
+  ...anetLinkNextMessagesJaJP,
+  ...taskListMessagesJaJP,
+  ...taskScreenMessagesJaJP,
+  ...advancedFeaturesMessagesJaJP,
+  ...nativeSurfacesMessagesJaJP,
   ...anetAgentConnectionsMessagesJaJP,
   ...securityControlMessagesJaJP,
   ...developerMessagesJaJP,

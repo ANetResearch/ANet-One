@@ -4,7 +4,8 @@
  */
 export const conversationWorkspaceTargetModule = {
   id: "conversation-workspace-target",
-  requires: ["shared", "ui"],
+  // task-screen、advanced-features、anet-link：「运行于」各节的取舍与开关、其他电脑的项目与发送。
+  requires: ["shared", "ui", "task-screen", "advanced-features", "anet-link"],
   provides: ["conversation-workspace-target"],
   publicEntrypoints: [
     "index.ts",

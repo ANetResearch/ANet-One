@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-
 import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { anetLinkRemoteMessagesZhCN } from "@/anet-link/messages/remote/zh-CN.js";
 import { anetLinkSessionsMessagesZhCN } from "@/anet-link/messages/sessions/zh-CN.js";
+import { anetLinkNextMessagesZhCN } from "@/anet-link/messages/next/zh-CN.js";
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
+import { taskListMessagesZhCN } from "@/task-list/messages/zh-CN.js";
+import { taskScreenMessagesZhCN } from "@/task-screen/messages/zh-CN.js";
+import { advancedFeaturesMessagesZhCN } from "@/advanced-features/messages/zh-CN.js";
+import { nativeSurfacesMessagesZhCN } from "@/native-surfaces/messages/zh-CN.js";
 import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
 import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
 /** 中文翻译 */
@@ -7876,6 +7881,11 @@ const zhCN: Record<string, string> = {
   ...anetLinkTasksMessagesZhCN,
   ...anetLinkRemoteMessagesZhCN,
   ...anetLinkSessionsMessagesZhCN,
+  ...anetLinkNextMessagesZhCN,
+  ...taskListMessagesZhCN,
+  ...taskScreenMessagesZhCN,
+  ...advancedFeaturesMessagesZhCN,
+  ...nativeSurfacesMessagesZhCN,
   ...anetAgentConnectionsMessagesZhCN,
   ...securityControlMessagesZhCN,
   ...developerMessagesZhCN,

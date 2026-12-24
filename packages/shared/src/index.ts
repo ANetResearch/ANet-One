@@ -275,6 +275,7 @@ export * from "./app-runtime-preferences.js";
 export * from "./protections.js";
 export * from "./records.js";
 export * from "./developerMode.js";
+export * from "./advancedFeatures.js";
 // Settings > Developer > Prompts: view types only; the registry and catalogue have their own entries
 // (`@anet-one/shared/prompt-registry`, `@anet-one/shared/prompts`).
 export type {

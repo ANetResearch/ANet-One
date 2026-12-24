@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesPtBR } from "@/anet-components/messages/pt-
 import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
 import { anetLinkRemoteMessagesPtBR } from "@/anet-link/messages/remote/pt-BR.js";
 import { anetLinkSessionsMessagesPtBR } from "@/anet-link/messages/sessions/pt-BR.js";
+import { anetLinkNextMessagesPtBR } from "@/anet-link/messages/next/pt-BR.js";
 import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
+import { taskListMessagesPtBR } from "@/task-list/messages/pt-BR.js";
+import { taskScreenMessagesPtBR } from "@/task-screen/messages/pt-BR.js";
+import { advancedFeaturesMessagesPtBR } from "@/advanced-features/messages/pt-BR.js";
+import { nativeSurfacesMessagesPtBR } from "@/native-surfaces/messages/pt-BR.js";
 import { securityControlMessagesPtBR } from "@/settings/security-control/messages/pt-BR.js";
 import { developerMessagesPtBR } from "@/settings/developer/messages/pt-BR.js";
 /** Brazilian Portuguese translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -8376,6 +8381,11 @@ const ptBR: Record<string, string> = {
   ...anetLinkTasksMessagesPtBR,
   ...anetLinkRemoteMessagesPtBR,
   ...anetLinkSessionsMessagesPtBR,
+  ...anetLinkNextMessagesPtBR,
+  ...taskListMessagesPtBR,
+  ...taskScreenMessagesPtBR,
+  ...advancedFeaturesMessagesPtBR,
+  ...nativeSurfacesMessagesPtBR,
   ...anetAgentConnectionsMessagesPtBR,
   ...securityControlMessagesPtBR,
   ...developerMessagesPtBR,

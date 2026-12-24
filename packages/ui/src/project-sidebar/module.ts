@@ -18,6 +18,9 @@ export const projectSidebarModule = {
     "task-row-hover",
     // 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
     "extension-slots",
+    // 任务列表：状态图标、需要你的计数与合并规则；视图迁移与高级功能开关。
+    "task-list",
+    "advanced-features",
   ],
   provides: ["project-sidebar"],
   publicEntrypoints: [

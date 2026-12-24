@@ -23,6 +23,11 @@ import {
 } from "./records.js";
 import { developerModeSettingSchema } from "./developerMode.js";
 import {
+  advancedFeaturesPatchSchema,
+  advancedFeaturesSettingSchema,
+  notificationKindSettingSchema,
+} from "./advancedFeatures.js";
+import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
 } from "./browser-use/command-metadata.js";
@@ -575,6 +580,12 @@ const appSettingsObjectSchema = z.object({
     .default(RECORDS_OFF_MIGRATION_VERSION),
   // docs/anet/developer-mode.rst：缺省关闭；损坏的值按关闭读取。
   developerMode: developerModeSettingSchema,
+  // Settings > Advanced features（advancedFeatures.ts）：缺省表示一次性迁移尚未运行；损坏的值按缺省读取。
+  advancedFeatures: advancedFeaturesSettingSchema,
+  // Settings > Notifications：三类本机通知，缺省开启（default true）；完整 schema 必须声明，否则显式 false 在合并后被剥离。
+  notifyNeedsYou: notificationKindSettingSchema,
+  notifyFailed: notificationKindSettingSchema,
+  notifyDone: notificationKindSettingSchema,
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
     ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
@@ -682,6 +693,11 @@ export const appSettingsPatchSchema = z.object({
   // 同样整体替换：每次提交四个记录开关的完整对象。
   records: recordSettingsPatchSchema.optional(),
   developerMode: z.boolean().optional(),
+  // 整体替换：每次提交四个开关的完整对象；手机 attachment 的这项补丁由 ia-o4 在 Host 拒绝。
+  advancedFeatures: advancedFeaturesPatchSchema.optional(),
+  notifyNeedsYou: z.boolean().optional(),
+  notifyFailed: z.boolean().optional(),
+  notifyDone: z.boolean().optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),

@@ -159,8 +159,9 @@ With ANet Inbox 0.3 only the status is read.
 A subtask that an agent creates on another of the owner's computers is handed
 to ANet Inbox as a delegation: the prompt with its brief (at most 12 KiB
 together), a title of at most 120 characters, whether the creator wants to be
-notified, and a reference to the creating session. No project, role or file of this computer
-is sent; the other computer runs the subtask in its own ANet Tasks folder.
+notified, and a reference to the creating session. No project, role or file of
+this computer is sent; the other computer runs the subtask in its own ANet
+Tasks folder.
 ANet Inbox delivers the delegation to the other computer, which accepts it
 only while the owner has allowed subtasks from this computer on it. The
 subtask's state is kept in the coordinator's store (ended subtasks for 7

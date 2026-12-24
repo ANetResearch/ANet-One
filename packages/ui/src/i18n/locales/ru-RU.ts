@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesRuRU } from "@/anet-components/messages/ru-
 import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
 import { anetLinkRemoteMessagesRuRU } from "@/anet-link/messages/remote/ru-RU.js";
 import { anetLinkSessionsMessagesRuRU } from "@/anet-link/messages/sessions/ru-RU.js";
+import { anetLinkNextMessagesRuRU } from "@/anet-link/messages/next/ru-RU.js";
 import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
+import { taskListMessagesRuRU } from "@/task-list/messages/ru-RU.js";
+import { taskScreenMessagesRuRU } from "@/task-screen/messages/ru-RU.js";
+import { advancedFeaturesMessagesRuRU } from "@/advanced-features/messages/ru-RU.js";
+import { nativeSurfacesMessagesRuRU } from "@/native-surfaces/messages/ru-RU.js";
 import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
 import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
 /** Russian translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -7891,6 +7896,11 @@ const ruRU: Record<string, string> = {
   ...anetLinkTasksMessagesRuRU,
   ...anetLinkRemoteMessagesRuRU,
   ...anetLinkSessionsMessagesRuRU,
+  ...anetLinkNextMessagesRuRU,
+  ...taskListMessagesRuRU,
+  ...taskScreenMessagesRuRU,
+  ...advancedFeaturesMessagesRuRU,
+  ...nativeSurfacesMessagesRuRU,
   ...anetAgentConnectionsMessagesRuRU,
   ...securityControlMessagesRuRU,
   ...developerMessagesRuRU,

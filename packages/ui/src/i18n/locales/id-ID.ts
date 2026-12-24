@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesIdID } from "@/anet-components/messages/id-
 import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
 import { anetLinkRemoteMessagesIdID } from "@/anet-link/messages/remote/id-ID.js";
 import { anetLinkSessionsMessagesIdID } from "@/anet-link/messages/sessions/id-ID.js";
+import { anetLinkNextMessagesIdID } from "@/anet-link/messages/next/id-ID.js";
 import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
+import { taskListMessagesIdID } from "@/task-list/messages/id-ID.js";
+import { taskScreenMessagesIdID } from "@/task-screen/messages/id-ID.js";
+import { advancedFeaturesMessagesIdID } from "@/advanced-features/messages/id-ID.js";
+import { nativeSurfacesMessagesIdID } from "@/native-surfaces/messages/id-ID.js";
 import { securityControlMessagesIdID } from "@/settings/security-control/messages/id-ID.js";
 import { developerMessagesIdID } from "@/settings/developer/messages/id-ID.js";
 /** Indonesian translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -8309,6 +8314,11 @@ const idID: Record<string, string> = {
   ...anetLinkTasksMessagesIdID,
   ...anetLinkRemoteMessagesIdID,
   ...anetLinkSessionsMessagesIdID,
+  ...anetLinkNextMessagesIdID,
+  ...taskListMessagesIdID,
+  ...taskScreenMessagesIdID,
+  ...advancedFeaturesMessagesIdID,
+  ...nativeSurfacesMessagesIdID,
   ...anetAgentConnectionsMessagesIdID,
   ...securityControlMessagesIdID,
   ...developerMessagesIdID,

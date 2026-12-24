@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesEsES } from "@/anet-components/messages/es-
 import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
 import { anetLinkRemoteMessagesEsES } from "@/anet-link/messages/remote/es-ES.js";
 import { anetLinkSessionsMessagesEsES } from "@/anet-link/messages/sessions/es-ES.js";
+import { anetLinkNextMessagesEsES } from "@/anet-link/messages/next/es-ES.js";
 import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
+import { taskListMessagesEsES } from "@/task-list/messages/es-ES.js";
+import { taskScreenMessagesEsES } from "@/task-screen/messages/es-ES.js";
+import { advancedFeaturesMessagesEsES } from "@/advanced-features/messages/es-ES.js";
+import { nativeSurfacesMessagesEsES } from "@/native-surfaces/messages/es-ES.js";
 import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 import { developerMessagesEsES } from "@/settings/developer/messages/es-ES.js";
 /** Spanish translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -8435,6 +8440,11 @@ const esES: Record<string, string> = {
   ...anetLinkTasksMessagesEsES,
   ...anetLinkRemoteMessagesEsES,
   ...anetLinkSessionsMessagesEsES,
+  ...anetLinkNextMessagesEsES,
+  ...taskListMessagesEsES,
+  ...taskScreenMessagesEsES,
+  ...advancedFeaturesMessagesEsES,
+  ...nativeSurfacesMessagesEsES,
   ...anetAgentConnectionsMessagesEsES,
   ...securityControlMessagesEsES,
   ...developerMessagesEsES,

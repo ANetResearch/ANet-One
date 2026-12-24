@@ -496,3 +496,9 @@ Current patches
        through ANet Inbox, counted within the task's limit, followed until
        its end with one notice, restricted to one hop and kept across
        restarts (``specs/anet-inbox-link.md``, :doc:`services`).
+   * - ``0116-ia-foundations.patch``
+     - Foundations of the task information architecture: the modules
+       task-list, task-screen, advanced-features and native-surfaces, the
+       four task states and the Needs you count, the Advanced features and
+       notification settings with their migration rules, and the task states
+       fixture shared with ANet Hi (:doc:`../task-states`).
