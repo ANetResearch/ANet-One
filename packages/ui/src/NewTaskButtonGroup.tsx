@@ -1,4 +1,4 @@
-import { MessageCirclePlus } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { TID_TASK_NEW_BUTTON } from "@anet-one/shared/test-ids";
 import { cn } from "@/components/lib/utils.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -30,8 +30,8 @@ export function NewTaskButtonGroup({
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 text-ui-base">
-        <MessageCirclePlus className="h-4 w-4 shrink-0" />
-        <span className="truncate">{intl.formatMessage({ id: "taskList.newThread" })}</span>
+        <SquarePen className="h-4 w-4 shrink-0" />
+        <span className="truncate">{intl.formatMessage({ id: "tasks.newTask" })}</span>
         <span className="ml-auto shrink-0 text-ui-xs font-normal text-foreground-subtlest">
           {newTaskShortcutLabel}
         </span>

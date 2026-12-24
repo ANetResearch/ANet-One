@@ -10,7 +10,11 @@ import { readWorkspaceExpansionState } from "@/lib/workspaceExpansionPreference.
 
 import { reconcileProjectOrder, moveProjectOrder } from "@/project-sidebar/projectOrder.js";
 
-import { readProjectSidebarView } from "@/project-sidebar/view-preference.js";
+import {
+  parseProjectSidebarView,
+  readProjectSidebarView,
+} from "@/project-sidebar/view-preference.js";
+import type { ComputerFilter, ProjectSort } from "@/task-list/index.js";
 
 const KEY = "anet-one-project-sidebar-preferences";
 const EMPTY_AVAILABILITY: ReadonlyMap<string, ProjectAvailability> = new Map();
@@ -18,6 +22,16 @@ interface Preferences {
   order: string[];
   view: ProjectSidebarView;
   expanded: Record<string, boolean>;
+  /** The order of the Project view's sections (2.3.1). */
+  projectSort: ProjectSort;
+  /** The Computer filter: all, this computer, or another computer's agent id (2.3.1). */
+  computer: ComputerFilter;
+}
+function projectSortOf(value: unknown): ProjectSort {
+  return value === "activity" ? "activity" : "order";
+}
+function computerOf(value: unknown): ComputerFilter {
+  return typeof value === "string" && value !== "" ? value : "all";
 }
 function read(key: string): Record<string, unknown> {
   try {
@@ -58,8 +72,10 @@ export function useProjectSidebarPreferences(
         loading ? [] : projects.map(projectKey),
         upgradeKeys,
       ),
-      // 视图兼容旧选择；项目/时间线沿用各自排序，分组使用 Host 的手动顺序。
+      // 视图按 5.1 迁移旧选择；项目视图沿用排序，分组使用 Host 的手动顺序。
       view: readProjectSidebarView(),
+      projectSort: projectSortOf(saved.projectSort),
+      computer: computerOf(saved.computer),
       expanded:
         saved.expanded && typeof saved.expanded === "object"
           ? Object.fromEntries(
@@ -79,10 +95,9 @@ export function useProjectSidebarPreferences(
         setPreferences((previous) => ({
           ...previous,
           order: [...new Set(value.order)],
-          view:
-            value.view === "timeline" || value.view === "grouped" || value.view === "unread"
-              ? value.view
-              : "projects",
+          view: parseProjectSidebarView(value.view),
+          projectSort: projectSortOf(value.projectSort),
+          computer: computerOf(value.computer),
           expanded:
             value.expanded && typeof value.expanded === "object"
               ? Object.fromEntries(
@@ -141,6 +156,11 @@ export function useProjectSidebarPreferences(
     [],
   );
   const setView = useCallback((view: ProjectSidebarView) => update({ view }), [update]);
+  const setProjectSort = useCallback(
+    (projectSort: ProjectSort) => update({ projectSort }),
+    [update],
+  );
+  const setComputer = useCallback((computer: ComputerFilter) => update({ computer }), [update]);
   // 原因：偏好变化时重建展开回调会穿透所有项目的 memo，阻塞折叠动画首帧。
   // 命令保持稳定，函数式更新读取最新偏好，连续切换和跨窗口更新不会覆盖其它项目。
   const setExpanded = useCallback((project: VirtualProject, expanded: boolean) => {
@@ -173,6 +193,10 @@ export function useProjectSidebarPreferences(
         changeOrder((order) => moveProjectOrder(order, section.map(projectKey), active, over)),
       view: preferences.view,
       setView,
+      projectSort: preferences.projectSort,
+      setProjectSort,
+      computer: preferences.computer,
+      setComputer,
       isExpanded: (project: VirtualProject) =>
         preferences.expanded[projectKey(project)] ??
         // 重构不能丢掉旧单目录的收起偏好；远端与多 root 不以本机路径猜身份。
@@ -194,6 +218,15 @@ export function useProjectSidebarPreferences(
         }),
       setExpanded,
     }),
-    [preferences, changeOrder, setView, setExpanded, legacyExpansion, upgradeKeys],
+    [
+      preferences,
+      changeOrder,
+      setView,
+      setProjectSort,
+      setComputer,
+      setExpanded,
+      legacyExpansion,
+      upgradeKeys,
+    ],
   );
 }

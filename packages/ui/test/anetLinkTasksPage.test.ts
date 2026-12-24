@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ANetInboxAsk,
@@ -32,7 +31,6 @@ import {
   type ANetTranscriptCache,
   type ANetTranscriptController,
 } from "@/anet-link/app/useANetTranscript.js";
-import { useANetWaitingCount } from "@/anet-link/app/useANetWaitingCount.js";
 import { sessionRowKey, taskAreaRowsOf } from "@/anet-link/domain/sessions.js";
 import {
   adjacentRowKey,
@@ -46,9 +44,6 @@ import {
   waitingRequestCount,
 } from "@/anet-link/domain/taskList.js";
 import { ANET_TASKS_ALL_COMPUTERS } from "@/anet-link/domain/remoteTasks.js";
-import { ANetTasksNavButton } from "@/project-sidebar/ProjectSidebarNavigation.js";
-import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import enUS from "@/i18n/locales/en-US.js";
 import esES from "@/i18n/locales/es-ES.js";
 import hiIN from "@/i18n/locales/hi-IN.js";
@@ -368,31 +363,6 @@ describe("opening the Tasks destination", () => {
     expect(seen).toBeNull();
     await act(async () => root.unmount());
   });
-
-  it("shows the Tasks entry in the navigation with the number of waiting requests", () => {
-    const render = (element: ReactElement) =>
-      renderToStaticMarkup(
-        createElement(ANetOneIntlProvider, {
-          initialLocale: "en-US",
-          children: createElement(TooltipProvider, { children: element }),
-        }),
-      );
-    const html = render(
-      createElement(ANetTasksNavButton, { active: true, waiting: 3, onOpen: () => {} }),
-    );
-    expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="anet-tasks-sidebar-open"/);
-    expect(html).toContain(">Tasks<");
-    expect(html).toMatch(/data-testid="anet-tasks-sidebar-badge"[^>]*>3</);
-    expect(html).toContain('aria-label="Requests waiting: 3"');
-    expect(
-      render(createElement(ANetTasksNavButton, { active: false, waiting: 120, onOpen: () => {} })),
-    ).toMatch(/data-testid="anet-tasks-sidebar-badge"[^>]*>99\+</);
-    const quiet = render(
-      createElement(ANetTasksNavButton, { active: false, waiting: 0, onOpen: () => {} }),
-    );
-    expect(quiet).not.toContain("anet-tasks-sidebar-badge");
-    expect(quiet).toContain('aria-pressed="false"');
-  });
 });
 
 describe("messages of the ANet pages", () => {
@@ -439,31 +409,6 @@ describe("hooks of the Tasks destination", () => {
       });
     }
   };
-
-  it("counts the waiting requests for the badge from ANet Inbox's panel", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const service = fakeService({
-      getPanel: async () =>
-        ({
-          state: "connected",
-          panel: {
-            asks: [
-              ask({ id: "a-1", expires: now + 600 }),
-              ask({ id: "a-2", expires: now + 600 }),
-              ask({ id: "a-3", expires: now - 1 }),
-            ],
-          },
-        }) as never,
-    });
-    let count = -1;
-    function Probe() {
-      count = useANetWaitingCount(service);
-      return null;
-    }
-    await act(async () => root.render(createElement(Probe)));
-    await flush();
-    expect(count).toBe(2);
-  });
 
   it("shows the stored sessions and turns while ANet Inbox cannot be reached", async () => {
     const stored = session({ id: "s-stored", state: "idle", updated: NOW - 400 });

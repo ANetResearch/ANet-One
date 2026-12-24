@@ -53,7 +53,20 @@ import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
 import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
-import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
+import {
+  ProjectSidebarDestinations,
+  ProjectSidebarNavigation,
+} from "@/project-sidebar/ProjectSidebarNavigation.js";
+import { StateTaskList } from "@/project-sidebar/StateTaskList.js";
+import {
+  computerFilterOf,
+  effectiveViewOf,
+  remoteTaskEntriesOf,
+  useANetTaskSources,
+  viewChoicesOf,
+  type ANetInboxComputerRef,
+  type RemoteTaskEntry,
+} from "@/task-list/index.js";
 import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -67,6 +80,33 @@ export type {
   SidebarFileTreeOpenRequest,
   ProjectSidebarProps,
 } from "@/project-sidebar/contract.js";
+
+const EMPTY_COMPUTERS: readonly ANetInboxComputerRef[] = [];
+const EMPTY_REMOTE_ENTRIES: readonly RemoteTaskEntry[] = [];
+
+/** The sections of the Project view: the owner's order, or the most recent task activity first. */
+function sortProjectsBy(
+  projects: VirtualProject[],
+  sort: "order" | "activity",
+  tree: {
+    tasks: readonly {
+      projectId: string | null;
+      hostId: string;
+      updatedAt: number;
+      archived: boolean;
+    }[];
+  },
+): VirtualProject[] {
+  if (sort === "order") return projects;
+  const latest = new Map<string, number>();
+  for (const task of tree.tasks) {
+    if (task.archived || !task.projectId) continue;
+    const key = `${task.hostId}::${task.projectId}`;
+    latest.set(key, Math.max(latest.get(key) ?? 0, task.updatedAt));
+  }
+  const at = (project: VirtualProject) => latest.get(`${project.hostId}::${project.id}`) ?? 0;
+  return [...projects].sort((a, b) => at(b) - at(a));
+}
 
 // 右侧面板显隐曾让所有项目的菜单和 Tooltip 重渲染；只隔离无关父更新，保留目录/context 订阅。
 export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebarProps) {
@@ -101,7 +141,42 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const { intl, localePreference, setLocalePreference } = useANetOneIntl();
   const tabStore = useTabStoreApi();
   const setTheme = useANetOneStore((state) => state.setTheme);
-  const { view, setView } = preferences;
+  const { view: storedView, setView } = preferences;
+  // Task group is offered only while a task group exists; a stored Task group view then shows
+  // State (5.1) without overwriting the stored choice.
+  const hasTaskGroups = groups.structure.groups.length > 0;
+  const view = effectiveViewOf(storedView, { known: true, any: hasTaskGroups });
+  const viewChoices = viewChoicesOf(hasTaskGroups);
+  // The Inbox sources of the window: the tasks of the owner's other computers are rows of the one
+  // list (2.3.2, M1-M6); the Computer filter is offered with two or more computers.
+  const sources = useANetTaskSources();
+  // A collaborator's computer (peer) is not one of the owner's computers: it does not count for the
+  // place line or the Computer filter; its rows always name it (RemoteTaskRow).
+  const allOtherComputers = sources?.computers ?? EMPTY_COMPUTERS;
+  const otherComputers = useMemo(
+    () => allOtherComputers.filter((computer) => !computer.peer),
+    [allOtherComputers],
+  );
+  const computerFilter = computerFilterOf({
+    filter: preferences.computer,
+    others: otherComputers.map((computer) => computer.aid),
+  });
+  const showPlace = otherComputers.length > 0;
+  const sourceRows = sources?.rows;
+  const sourceAsks = sources?.asks;
+  const remoteEntries = useMemo(
+    () =>
+      sourceRows && sourceAsks
+        ? remoteTaskEntriesOf({
+            rows: sourceRows,
+            asks: sourceAsks,
+            nowSeconds: Math.floor(Date.now() / 1000),
+          })
+        : EMPTY_REMOTE_ENTRIES,
+    [sourceRows, sourceAsks],
+  );
+  const filterNamesOtherComputer =
+    computerFilter.filter !== "all" && computerFilter.filter !== "this";
   const sidebarRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeTask = useANetOneSessionStore((state) =>
@@ -112,7 +187,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const revealRow =
     revealRequest &&
     revealRequest.view === view &&
-    view !== "unread" &&
     activeTask &&
     matchesRevealTask(
       {
@@ -245,7 +319,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       ...(hostId ? { hostId } : {}),
     });
   };
-  const projects = preferences.sort(selectSortedProjects(tree));
+  const projects = sortProjectsBy(
+    preferences.sort(selectSortedProjects(tree)),
+    preferences.projectSort,
+    tree,
+  );
   const expandableProjects = projects.filter(
     (project) => availability.get(projectKey(project))?.online !== false,
   );
@@ -323,9 +401,14 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                 className="flex min-h-0 flex-1 flex-col border-t border-border/50 pt-3 [anchor-name:--sidebar-task-list-divider]"
               >
                 <ProjectSidebarListHeader
-                  onOpenCommandCenter={props.onOpenCommandCenter}
                   view={view}
+                  choices={viewChoices}
                   onViewChange={setView}
+                  computers={computerFilter.offered ? otherComputers : null}
+                  computer={computerFilter.filter}
+                  onComputerChange={preferences.setComputer}
+                  projectSort={preferences.projectSort}
+                  onProjectSortChange={preferences.setProjectSort}
                   groupedActionsRef={setGroupedToolbar}
                 />
                 {/* 原因：仅设 overflow-y:auto 会让拖拽位移打开水平滚动；列表始终只允许纵向滚动。 */}
@@ -336,6 +419,20 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                     <div className="flex flex-col gap-3 pb-3">
                       {homeOnlySwitcher ? (
                         <HomeOnlyWorkspaceRows switcher={homeOnlySwitcher} />
+                      ) : view === "state" || filterNamesOtherComputer ? (
+                        // The tasks of another computer have no project sections here; with the
+                        // filter on that computer every view lists its tasks as State does.
+                        <StateTaskList
+                          tree={tree}
+                          remote={remoteEntries}
+                          computer={computerFilter.filter}
+                          showPlace={showPlace}
+                          loading={loading}
+                          onSelect={onSelectTask}
+                          refresh={refresh}
+                          onOpenRemote={props.onOpenRemoteTask}
+                          activeRemoteKey={props.activeRemoteTaskKey ?? null}
+                        />
                       ) : view === "projects" ? (
                         <>
                           <ProjectTaskRows
@@ -389,17 +486,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                             }
                           />
                         </>
-                      ) : (
-                        <ProjectTaskRows
-                          key={view}
-                          kind={view}
-                          tasks={selectProjectRows(view === "unread" ? authoritativeTree : tree, {
-                            kind: view,
-                          })}
-                          onSelect={onSelectTask}
-                          refresh={refresh}
-                        />
-                      )}
+                      ) : null}
                       {loading && !homeOnlySwitcher ? (
                         <p className="px-4 text-ui-sm text-foreground-subtle">
                           {intl.formatMessage({ id: "common.loading" })}
@@ -414,7 +501,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                   </ScrollFadeViewport>
                 </div>
               </div>
+              <ProjectSidebarDestinations props={props} />
               <WorkspaceSidebarFooter
+                variant="sidebar"
                 className="pr-3"
                 theme={props.theme}
                 localeMenuValue={localePreference}

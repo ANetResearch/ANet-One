@@ -69,6 +69,20 @@ export interface ANetInboxSession {
   readonly transcript: boolean;
   /** 可以从本机继续：resume 开关开启、本机声明了 resume，会话 idle 或 ended 且没有交互进程占用。 */
   readonly resumable: boolean;
+  /** 合同 1.3 特性 subtasks：父会话的键；本会话是子任务时出现。 */
+  readonly parent?: string;
+  /** 合同 1.3 特性 subtasks：子任务计数；该电脑的 Inbox 报告子任务时出现。 */
+  readonly children?: ANetInboxSessionChildren;
+}
+
+/** 一个会话的子任务计数（合同 1.3 sessions 的 children）。 */
+export interface ANetInboxSessionChildren {
+  readonly working: number;
+  readonly waiting: number;
+  readonly done: number;
+  readonly failed: number;
+  /** 子任务中等待本人回答的请求的 id（合同的 children.asks）；个数即子任务的待决请求数。 */
+  readonly askIds: readonly string[];
 }
 
 /** 一轮的里程碑。 */

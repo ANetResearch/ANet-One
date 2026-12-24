@@ -38,3 +38,5 @@ export interface NeedsYouSnapshot {
   readonly localCount: number;
   readonly inboxCount: number;
 }
+/** The Inbox records the list and Needs you show; the UI layer reads them through this contract. */
+export type { ANetInboxAsk, ANetInboxComputerRef } from "@anet-one/services";

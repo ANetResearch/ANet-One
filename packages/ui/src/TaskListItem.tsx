@@ -1,16 +1,7 @@
 import { RemoteTaskDeviceLabel } from "@/remote-connection/RemoteTaskDeviceLabel.js";
 /* eslint-disable max-lines -- task item 同时承载默认列表和 timeline 两行布局的共享交互，先保持动作链路集中避免归档/置顶回归。 */
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Archive,
-  Clock,
-  CloudUpload,
-  GitBranch,
-  LoaderCircle,
-  ListTree,
-  Pin,
-  Smartphone,
-} from "lucide-react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Archive, Clock, CloudUpload, GitBranch, ListTree, Pin, Smartphone } from "lucide-react";
 import { isCronTask, type ANetOneTaskMeta } from "@anet-one/shared";
 import {
   TID_TASK_ARCHIVE,
@@ -22,15 +13,12 @@ import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { getPathLeaf } from "@/lib/path.js";
 import { formatTaskTitleWithChanges, getTaskChangeSummary } from "@/lib/taskChangeSummary.js";
 import { TaskRowIdentityHoverCard } from "@/task-row-hover/index.js";
-import {
-  deriveTaskLeadingIndicator,
-  formatTaskRelativeTime,
-  isTaskRowRenameBlockedTarget,
-} from "@/lib/taskListItemPresentation.js";
+import { isTaskRowRenameBlockedTarget } from "@/lib/taskListItemPresentation.js";
 import {
   getTaskListAttention,
   getTaskListRowActivity,
@@ -59,6 +47,17 @@ import { resolveTaskSourceLabel } from "@/lib/taskSourceAttribution.js";
 import { logger } from "@/logger.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { TaskWorkflowRunLines } from "@/components/workflow-run-line/TaskWorkflowRunLines.js";
+import {
+  TaskRowPlaceContext,
+  TaskStateIcon,
+  TaskStateLabel,
+  UnreadDot,
+  deriveTaskState,
+  formatRowTime,
+  isTaskUnread,
+  localTaskFactsOf,
+  localTaskStateInputOf,
+} from "@/task-list/index.js";
 
 type TaskListItemIntl = {
   formatMessage: (desc: { id: string }, values?: Record<string, string>) => string;
@@ -188,6 +187,7 @@ export const MemoTaskItem = memo(function TaskListItem({
   actionsDisabledReason,
   renameOnDoubleClick = true,
 }: TaskListItemProps) {
+  const { locale: rowTimeLocale } = useANetOneIntl();
   const [hoverActionsVisible, setHoverActionsVisible] = useState(false);
   const [focusActionsVisible, setFocusActionsVisible] = useState(false);
   const [isHoverNone] = useState(
@@ -401,10 +401,16 @@ export const MemoTaskItem = memo(function TaskListItem({
     // 如果同步取消确认，用户移动鼠标稍微离开任务行后确认按钮会消失，导致二次确认无法稳定完成。
   }, []);
 
-  const leadingIndicator = useMemo(
-    () => deriveTaskLeadingIndicator(task, taskActivity),
-    [task, taskActivity],
+  // The row's state icon (2.3.2) and unread mark (4.3): the four states and a neutral dot with a
+  // bold title; red never marks a state.
+  const taskState = useMemo(
+    () => deriveTaskState(localTaskStateInputOf(localTaskFactsOf(task))).state,
+    [task],
   );
+  // Unread follows unreadAt for Done and Failed alike (U1, U6), never for Needs you (U2).
+  const isUnread = isTaskUnread(task, taskState);
+  const placeLineOfTask = useContext(TaskRowPlaceContext);
+  const placeLine = placeLineOfTask ? placeLineOfTask(task) : null;
   const isTaskCron = isCronTask(task);
   // worktree 标识只读任务的 worktree 根目录（tasks-index worktree_root，docs/git/worktree.md §3.7）。
   const worktreeLabel = formatWorktreeLabel(intl, task.worktreeRoot);
@@ -417,14 +423,16 @@ export const MemoTaskItem = memo(function TaskListItem({
   ) : null;
   // Bugfix: 手机远控标记和置顶状态共用左侧 leading 槽。
   // 已置顶任务如果继续常显 Pin，会和绝对定位的手机图标重叠；手机激活态默认让手机图标优先，hover 时再显示 Pin 操作。
-  const showPinnedState = isPinned && leadingIndicator === "none" && !isMobileActive;
+  // Pinned tasks show a small pin after the title; the leading slot always shows the state.
+  const showPinnedState = false;
   // 修复原因：手机会在 click 前合成 mouseenter/focus；此时切换内容会让首次点击只进入 hover。
   // 远控入口固定操作区和元信息，避免触摸引发 DOM 切换；桌面仍沿用 hover/focus 展示。
   const shouldSuppressWorkspaceTaskMetadata =
     hoverEnabled && (hoverActionsVisible || focusActionsVisible);
   const shouldMountWorkspaceTaskActions =
     !hoverEnabled || shouldSuppressWorkspaceTaskMetadata || isHoverNone;
-  const taskTimeLabel = formatTaskRelativeTime(task.updatedAt, intl);
+  // The row time of 2.3.2: relative under one hour, then clock time, weekday or date.
+  const taskTimeLabel = formatRowTime(task.updatedAt, Date.now(), rowTimeLocale);
   const taskChangeSummary = getTaskChangeSummary(task);
   const isRemoteTask = Boolean(task.workspaceIdentity?.trim());
   const remoteConnectionUnavailable = shouldShowRemoteConnectionOverlay({
@@ -575,6 +583,14 @@ export const MemoTaskItem = memo(function TaskListItem({
   // 触屏端的错误、未读和 loading 状态会被 Pin 永久替换。
   const shouldRenderPinAction =
     showPinAction && (showPinnedState || shouldSuppressWorkspaceTaskMetadata);
+  const pinnedMark = isPinned ? (
+    <Pin
+      data-task-pinned="true"
+      role="img"
+      aria-label={intl.formatMessage({ id: "tasks.pinnedAria" })}
+      className="size-3 shrink-0 text-foreground-subtle"
+    />
+  ) : null;
   const taskRow = (
     <li
       ref={itemRef}
@@ -632,21 +648,16 @@ export const MemoTaskItem = memo(function TaskListItem({
           aria-hidden="true"
           className={cn(
             "flex size-4 items-center justify-center transition-opacity",
-            // SVG 自身旋转会逐帧重算样式；让现有 HTML 槽位合成旋转，保留图标与状态语义。
-            leadingIndicator === "loading" && "animate-spin",
             shouldRenderPinAction && "hidden",
             isMobileActive && "invisible",
           )}
         >
-          {/* 无状态只保留对齐槽，不显示代表空闲的占位圆点。 */}
-          {leadingIndicator === "error" ? (
-            <span data-error-indicator="true" className="h-1.5 w-1.5 rounded-full bg-destructive" />
-          ) : leadingIndicator === "unread" ? (
-            <span data-unread-indicator="true" className="size-[7px] rounded-full bg-icon-blue" />
-          ) : leadingIndicator === "loading" ? (
-            <LoaderCircle className="size-4 text-foreground-subtle" />
-          ) : null}
+          <TaskStateIcon state={taskState} label={false} />
         </span>
+        {/* The slot is hidden from assistive technology (it gives way to the pin action); the
+            state is named here instead. */}
+        <TaskStateLabel state={taskState} />
+        {isUnread ? <UnreadDot className="absolute top-1/2 -left-2 -translate-y-1/2" /> : null}
         {shouldRenderPinAction ? (
           <ControlHintTooltip
             title={
@@ -686,13 +697,14 @@ export const MemoTaskItem = memo(function TaskListItem({
             ) : null}
             {remoteConnectionBadge}
             <TaskTitleOverflowText
-              className="text-ui-base text-foreground"
+              className={cn("text-ui-base text-foreground", isUnread && "font-semibold")}
               title={taskTitleWithChanges}
             >
               {/* Bugfix: task 标题之前使用 truncate，会在长标题末尾显示省略号；
                       这里统一改为右侧渐隐，避免同一侧栏里出现两种截断语义。 */}
               {taskTitle}
             </TaskTitleOverflowText>
+            {pinnedMark}
             {task.pendingInteraction ? (
               <TaskInteractionBadge
                 interaction={task.pendingInteraction}
@@ -700,17 +712,23 @@ export const MemoTaskItem = memo(function TaskListItem({
                 onSnoozeCountdown={snoozeInteractionAutoResolution}
               />
             ) : taskAttentionDisplay ? (
-              <Badge className="h-5 shrink-0 border-transparent bg-success/14 px-2 text-ui-base font-medium text-success dark:bg-success/18">
+              <Badge className="h-5 shrink-0 border-transparent bg-surface-hover px-2 text-ui-base font-medium text-foreground">
                 {taskAttentionDisplay}
               </Badge>
             ) : null}
           </div>
           <div className="flex min-w-0 items-center justify-between gap-2 text-ui-base text-foreground-subtle h-6">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate" data-task-workspace-label="true">
-                {worktreeLabel ?? workspaceLabel}
-              </span>
-              {taskSourceLabel ? (
+              {placeLine !== null ? (
+                <span className="truncate" data-task-place-line="true">
+                  {placeLine}
+                </span>
+              ) : (
+                <span className="truncate" data-task-workspace-label="true">
+                  {worktreeLabel ?? workspaceLabel}
+                </span>
+              )}
+              {placeLine === null && taskSourceLabel ? (
                 <>
                   <span aria-hidden="true" className="text-foreground-subtlest">
                     ·
@@ -785,13 +803,14 @@ export const MemoTaskItem = memo(function TaskListItem({
               {/* 默认行与 timeline 共用远程断连投影，工作流多行布局不改变连接状态。 */}
               {remoteConnectionBadge}
               <TaskTitleOverflowText
-                className="text-ui-base text-foreground"
+                className={cn("text-ui-base text-foreground", isUnread && "font-semibold")}
                 title={taskTitleWithChanges}
               >
                 {/* Bugfix: 默认 workspace task item 和 timeline item 共享标题溢出规则；
                         使用 mask 渐隐而不是省略号，和 grouped task row 保持一致。 */}
                 {taskTitle}
               </TaskTitleOverflowText>
+              {pinnedMark}
               {changeSummaryNode ? (
                 <span
                   className={cn(
@@ -810,7 +829,7 @@ export const MemoTaskItem = memo(function TaskListItem({
                   onSnoozeCountdown={snoozeInteractionAutoResolution}
                 />
               ) : taskAttentionDisplay ? (
-                <Badge className="h-5 shrink-0 border-transparent bg-success/14 px-2 text-ui-sm font-medium text-success dark:bg-success/18">
+                <Badge className="h-5 shrink-0 border-transparent bg-surface-hover px-2 text-ui-sm font-medium text-foreground">
                   {taskAttentionDisplay}
                 </Badge>
               ) : null}

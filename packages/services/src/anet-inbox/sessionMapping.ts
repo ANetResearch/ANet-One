@@ -1,6 +1,7 @@
 import type {
   ANetInboxResumeResult,
   ANetInboxSession,
+  ANetInboxSessionChildren,
   ANetInboxSessionDetail,
   ANetInboxSessionState,
   ANetInboxSessionStep,
@@ -66,6 +67,26 @@ export function mapSession(session: WireSession): ANetInboxSession {
     last: lastMapped,
     transcript: session.transcript === true,
     resumable: session.resumable === true,
+    // 合同 1.3 subtasks：只在 Inbox 给出时出现，界面以此判断该电脑是否报告子任务。
+    ...(session.parent ? { parent: session.parent } : {}),
+    ...(session.children ? { children: mapSessionChildren(session.children) } : {}),
+  };
+}
+
+function countOf(value: number | null | undefined): number {
+  const number = numberOrNull(value);
+  return number !== null && number > 0 ? Math.trunc(number) : 0;
+}
+
+function mapSessionChildren(
+  children: NonNullable<WireSession["children"]>,
+): ANetInboxSessionChildren {
+  return {
+    working: countOf(children.working),
+    waiting: countOf(children.waiting),
+    done: countOf(children.done),
+    failed: countOf(children.failed),
+    askIds: [...new Set(children.asks)],
   };
 }
 

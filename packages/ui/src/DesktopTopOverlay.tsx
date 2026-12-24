@@ -1,7 +1,10 @@
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
 import type { IPlatformService, UpdateStatePayload } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
-import { ArrowLeftIcon, ArrowRightIcon, MessageCirclePlus } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, Inbox, Search, SquarePen } from "lucide-react";
+import { formatCommandShortcutLabel } from "@/lib/keyboardShortcuts.js";
+import { requestANetTasksOpen } from "@/anet-link/index.js";
+import { NeedsYouBadge, useNeedsYou } from "@/task-list/index.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
@@ -40,6 +43,8 @@ interface DesktopTopOverlayProps {
   onGoForward: () => void;
   hideTaskNavigationButtons?: boolean;
   newTaskDisabledReason?: string;
+  /** Opens Search; the overlay shows the button beside New task when it is given (2.15). */
+  onOpenSearch?: () => void;
 }
 
 export function DesktopTopOverlay({
@@ -70,14 +75,18 @@ export function DesktopTopOverlay({
   onGoForward,
   hideTaskNavigationButtons = false,
   newTaskDisabledReason,
+  onOpenSearch,
 }: DesktopTopOverlayProps) {
   const { intl } = useANetOneIntl();
+  const needsYou = useNeedsYou();
+  const needsYouTitle = intl.formatMessage({ id: "needsYou.title" });
+  const searchTitle = intl.formatMessage({ id: "tasks.search" });
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesCustomCaptionArea = isWindowsDesktop || isLinuxDesktop;
   const toggleSidebarTitle = intl.formatMessage({
     id: "workspaceSidebar.toggleSidebar",
   });
-  const newTaskTitle = intl.formatMessage({ id: "sidebar.newTask" });
+  const newTaskTitle = intl.formatMessage({ id: "tasks.newTask" });
   const taskBackTitle = intl.formatMessage({ id: "taskNav.back" });
   const taskForwardTitle = intl.formatMessage({ id: "taskNav.forward" });
   const isNewTaskButtonVisible = showNewTaskButton ?? !isSidebarVisible;
@@ -206,9 +215,35 @@ export function DesktopTopOverlay({
                 disabled={Boolean(newTaskDisabledReason)}
                 onClick={onCreateTask}
               >
-                <MessageCirclePlus className="size-4" />
+                <SquarePen className="size-4" />
               </DesktopTopOverlayActionButton>
             </div>
+            {/* With the sidebar collapsed (narrow windows), Search and Needs you sit beside New task
+                (2.15); the Needs you count is the one of the sidebar. */}
+            {isNewTaskButtonVisible && onOpenSearch ? (
+              <DesktopTopOverlayActionButton
+                title={searchTitle}
+                shortcut={formatCommandShortcutLabel("k")}
+                ariaLabel={searchTitle}
+                onClick={onOpenSearch}
+              >
+                <Search className="size-4" />
+              </DesktopTopOverlayActionButton>
+            ) : null}
+            {isNewTaskButtonVisible ? (
+              <button
+                type="button"
+                data-testid="top-overlay-needs-you"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-ui-sm text-foreground hover:bg-surface-hover [app-region:no-drag]"
+                title={needsYouTitle}
+                onClick={() => requestANetTasksOpen()}
+              >
+                {/* "Needs you {n}" (2.15): the label is visible, the badge adds the count. */}
+                <Inbox className="size-4" aria-hidden="true" />
+                <span>{needsYouTitle}</span>
+                <NeedsYouBadge count={needsYou.count} />
+              </button>
+            ) : null}
 
             {/* <div className="flex items-center [app-region:no-drag]"> */}
             {/* 侧栏收起后，更新按钮之前会跟着“展开态的容器宽度阈值”一起被隐藏。

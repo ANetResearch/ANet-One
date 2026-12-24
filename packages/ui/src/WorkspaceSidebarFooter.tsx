@@ -48,6 +48,7 @@ import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
 import type { Theme } from "@/useTheme.js";
 import { WorkspaceWebRemoteControlTrigger } from "@/WorkspaceWebRemoteControlTrigger.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
+import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 
 /** 头像菜单的使用统计入口；使用统计只展示本机记录的应用用量。 */
 function WorkspaceSidebarFooterUsageMenuItems({ onUsageClick }: { onUsageClick?: () => void }) {
@@ -88,6 +89,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   isDesktop = false,
   banner,
   className,
+  variant = "profile",
 }: {
   theme: Theme;
   localeMenuValue: Locale | "system";
@@ -103,6 +105,11 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   isDesktop?: boolean;
   banner?: ReactNode;
   className?: string;
+  /**
+   * sidebar: the footer of the workspace sidebar (2.2, item 7), Settings with its label and
+   * shortcut, and Help; profile: the menu of preferences used by the Settings page.
+   */
+  variant?: "profile" | "sidebar";
 }) {
   const { intl } = useANetOneIntl();
   const platform = usePlatform();
@@ -168,10 +175,50 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
     };
   }, [isDesktop, platform]);
 
+  const openSettingsShortcutLabel = useShortcutCommandLabel("openSettings");
   const canResetDesktopZoom = desktopZoomLevel !== 0;
   const canZoomIn = desktopZoomLevel < DESKTOP_ZOOM_MAX_LEVEL;
   const canZoomOut = desktopZoomLevel > DESKTOP_ZOOM_MIN_LEVEL;
 
+  if (variant === "sidebar") {
+    const settingsLabel = intl.formatMessage({ id: "tasks.settings" });
+    return (
+      <footer
+        className={cn("flex shrink-0 flex-col gap-2.5 px-2 pt-2 pb-3", className)}
+        data-testid="sidebar-footer"
+      >
+        {banner}
+        <div className="flex min-w-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="min-w-0 flex-1 justify-start gap-2"
+            data-testid={TID_TASK_SETTINGS_BUTTON}
+            aria-label={settingsLabel}
+            disabled={!onSettingsButtonClick}
+            onClick={onSettingsButtonClick}
+          >
+            <Settings className="size-4" />
+            <span className="min-w-0 flex-1 truncate text-left">{settingsLabel}</span>
+            <span className="shrink-0 text-ui-xs font-normal text-foreground-subtlest">
+              {openSettingsShortcutLabel}
+            </span>
+          </Button>
+          {isDesktop && workspacePath ? (
+            <WorkspaceWebRemoteControlTrigger
+              workspacePath={workspacePath}
+              workspaceIdentity={workspaceIdentity}
+              remoteSessionId={workspaceRemoteSessionId}
+              initialTaskId={activeTaskId ?? undefined}
+              compact
+            />
+          ) : null}
+          <WorkspaceHelpMenuButton isDesktop={isDesktop} />
+        </div>
+      </footer>
+    );
+  }
   return (
     // footer 被 Settings 复用，页面专属边距由调用方传入，避免修改共享默认样式。
     <footer className={cn("flex shrink-0 flex-col gap-2.5 px-4 pt-2 pb-4", className)}>

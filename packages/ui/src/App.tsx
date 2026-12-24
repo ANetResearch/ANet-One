@@ -77,6 +77,7 @@ import { resolveAppWorkspaceRpcTarget } from "@/app-shell/workspaceRpcTarget.js"
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useWorkspaceTerminalTaskNotifications } from "@/hooks/useTaskNotifications.js";
 import type { AppProps, WorkspaceMainView } from "@/app-shell/types.js";
+import { useMainViewBack } from "@/app-shell/mainViewHistory.js";
 import type {
   ChatSearchResultHighlightRequest,
   ConversationFindMatchState,
@@ -1001,15 +1002,14 @@ export function App({
   const handleSelectNextConversation = useCallback(() => {
     handleSelectAdjacentConversation("next");
   }, [handleSelectAdjacentConversation]);
-  // 插件市场、ANet 页与任务（specs/anet-inbox-link.md）不进任务导航历史：返回直接回到对话。
-  const isStandaloneMainView =
-    workspaceMainView === "plugin-store" ||
-    workspaceMainView === "anet" ||
-    workspaceMainView === "anet-tasks";
-  const handlePrimaryNavigationBack = isStandaloneMainView
-    ? handleNavigateToTaskMain
-    : handleTaskNavBack;
-  const canPrimaryNavigationBack = isStandaloneMainView || canTaskNavBack;
+  // Every main view enters the back history; Back returns to the previous view (2.1).
+  const { back: handlePrimaryNavigationBack, canBack: canPrimaryNavigationBack } = useMainViewBack({
+    view: workspaceMainView,
+    activeTaskId,
+    canTaskBack: canTaskNavBack,
+    onTaskBack: handleTaskNavBack,
+    onViewChange: setWorkspaceMainView,
+  });
   const shellPanelIds = useMemo(() => ["sidebar", "content"], []);
 
   useAppKeyboard({

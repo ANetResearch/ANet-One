@@ -70,7 +70,11 @@ export interface ProjectAvailability {
   unresolved?: boolean;
 }
 export type { Locale, Theme };
-export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
+/**
+ * How the task list is grouped (2.3.1): State (Working and Recent), Project, or Task group. Older
+ * stored values are migrated on first read (view-preference.ts, 5.1).
+ */
+export type ProjectSidebarView = "state" | "projects" | "grouped";
 /** 一次性展示意图，不是导航命令或任务事实。 */
 export interface TaskRevealRequest {
   target: import("@anet-one/services").ProjectTaskRef;
@@ -168,17 +172,21 @@ export interface ProjectSidebarProps {
   onOpenPluginStore?: () => void;
   automationsActive?: boolean;
   pluginStoreActive?: boolean;
-  /** 打开「ANet」页（specs/anet-inbox-link.md）；本机没有 ANet Inbox 服务时不提供，入口隐藏。 */
+  /**
+   * Opens the ANet page. Always given: the entry is always present and names its state ("Not set
+   * up", "Unavailable", "Not responding") when ANet does not work here.
+   */
   onOpenANet?: () => void;
   anetActive?: boolean;
-  /**
-   * 打开任务目的地（specs/anet-inbox-link.md「Tasks destination」）；与 ANet 页同级，没有 ANet Inbox
-   * 服务时不提供，入口隐藏。
-   */
-  onOpenANetTasks?: () => void;
-  anetTasksActive?: boolean;
-  /** 等待本人的请求数，显示为任务入口的徽标；0 不显示。 */
-  anetTasksWaiting?: number;
+  /** Opens the Needs you view (2.4). */
+  onOpenNeedsYou?: () => void;
+  needsYouActive?: boolean;
+  /** Opens what a Needs you row names: the local task, or the task of another computer. */
+  onOpenNeedsYouRow?: (row: import("@/task-list/index.js").NeedsYouRow) => void;
+  /** Opens a task of another computer (view anet-tasks with that task selected). */
+  onOpenRemoteTask?: (entry: import("@/task-list/index.js").RemoteTaskEntry) => void;
+  /** The key of the task of another computer shown in the main area, if any. */
+  activeRemoteTaskKey?: string | null;
   /** 「插件市场」之后的扩展导航条目（docs/plugins/extension-host.md §16.4）；Shell 提供打开入口。 */
   navPrimarySlot?: import("@/extension-slots/contract.js").NavPrimarySlotHost;
   onFileTreeOpenChange?: (open: boolean) => void;

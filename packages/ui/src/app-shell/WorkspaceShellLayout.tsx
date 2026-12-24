@@ -77,9 +77,9 @@ import {
   ANetPage,
   ANetTasksPage,
   addANetPageOpenListener,
-  addANetTasksOpenListener,
   requestANetPageOpen,
-  useANetWaitingCount,
+  requestANetTasksOpen,
+  ANetRequestAnswer,
   useANetAttentionNotifications,
   useANetInboxService,
   useANetInboxPresence,
@@ -97,6 +97,18 @@ import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
 import { WorkspaceSidebar, type SidebarFileTreeOpenRequest } from "@/WorkspaceSidebar.js";
 import { AnimatedSidePanePanel } from "@/app-shell/AnimatedSidePanePanel.js";
+import { useMainViewBack } from "@/app-shell/mainViewHistory.js";
+import { useTasksOpenRouting } from "@/app-shell/useTasksOpenRouting.js";
+import {
+  ANetWithoutInbox,
+  NeedsYouView,
+  needsYouAskKey,
+  useANetTaskSources,
+  useNeedsYou,
+  type NeedsYouLocalSource,
+  type NeedsYouRow,
+  type RemoteTaskEntry,
+} from "@/task-list/index.js";
 import {
   findScreenshotSurfaceTabForRender,
   useBrowserScreenshotSurfaceRequest,
@@ -1313,27 +1325,97 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const showANetMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet");
   }, [onWorkspaceMainViewChange]);
-  // 任务目的地（specs/anet-inbox-link.md「Tasks destination」）：与 ANet 页同级的导航项，带等待本人的请求数。
+  // The detail of one task of another computer (2.6.2) and the Needs you view (2.4).
   const showANetTasksMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet-tasks");
   }, [onWorkspaceMainViewChange]);
-  const anetWaitingCount = useANetWaitingCount(anetInboxService);
-  // 深链与组件提示经 requestANetPageOpen 打开 ANet 页的指定分区；没有 Inbox 服务时没有 ANet 页。
-  useEffect(
-    () =>
-      addANetPageOpenListener(() => {
-        if (anetInboxService) showANetMainView();
-      }),
-    [anetInboxService, showANetMainView],
+  const showNeedsYouMainView = useCallback(() => {
+    onWorkspaceMainViewChange("needs-you");
+  }, [onWorkspaceMainViewChange]);
+  const needsYou = useNeedsYou();
+  const anetTaskSources = useANetTaskSources();
+  // Rows of Needs you and of the task list (2.3.3, 2.4): a local task opens on the task screen;
+  // a task of another computer opens its detail; an unclaimed request opens Needs you on its card.
+  // Plain functions: they call handlers declared further down, at event time.
+  // An object per request, so that selecting the same card again outlines it again.
+  const [needsYouHighlight, setNeedsYouHighlight] = useState<{ readonly key: string } | null>(null);
+  // The list row of the other computer's task shown in the main area (marked current in the list).
+  const [shownRemoteTaskKey, setShownRemoteTaskKey] = useState<string | null>(null);
+  const openRemoteTask = (
+    target: { computer: string | null; session?: string; task?: string },
+    rowKey: string | null = null,
+  ) => {
+    setShownRemoteTaskKey(rowKey);
+    requestANetTasksOpen(target);
+  };
+  const openLocalNeedsYouTask = (source: NeedsYouLocalSource) =>
+    handleSelectTaskInChat(
+      source.task.workspacePath,
+      source.task.taskId,
+      source.task.workspaceIdentity ?? undefined,
+    );
+  const openNeedsYouRow = (row: NeedsYouRow) => {
+    if (row.type === "local") {
+      const source = needsYou.localByKey.get(row.key);
+      if (source) openLocalNeedsYouTask(source);
+      return;
+    }
+    if (row.type === "task" && anetInboxService) {
+      openRemoteTask(row.target, row.rowKey);
+      return;
+    }
+    setNeedsYouHighlight({
+      key: row.type === "ask" ? needsYouAskKey(row.ask.inbox, row.ask.id) : row.key,
+    });
+    showNeedsYouMainView();
+  };
+  // Stable handlers for the memoised sidebar: they call the plain functions above at event time.
+  const needsYouHandlers = useRef({ openNeedsYouRow, openRemoteTask });
+  useLayoutEffect(() => {
+    needsYouHandlers.current = { openNeedsYouRow, openRemoteTask };
+  });
+  const handleOpenNeedsYouRow = useCallback(
+    (row: NeedsYouRow) => needsYouHandlers.current.openNeedsYouRow(row),
+    [],
   );
-  // 通知、深链与快捷键经 requestANetTasksOpen 打开任务；没有 Inbox 服务时没有任务目的地。
-  useEffect(
-    () =>
-      addANetTasksOpenListener(() => {
-        if (anetInboxService) showANetTasksMainView();
-      }),
-    [anetInboxService, showANetTasksMainView],
+  const handleOpenRemoteTaskEntry = useCallback(
+    (entry: RemoteTaskEntry) => needsYouHandlers.current.openRemoteTask(entry.target, entry.key),
+    [],
   );
+  const renderNeedsYouView = () => (
+    <NeedsYouView
+      count={needsYou.count}
+      rows={needsYou.rows}
+      local={needsYou.localByKey}
+      showPlace={(anetTaskSources?.computers ?? []).some((computer) => !computer.peer)}
+      nowMs={Date.now()}
+      highlight={needsYouHighlight}
+      renderInboxRequest={(ask, onResult) =>
+        anetTaskSources ? (
+          <ANetRequestAnswer
+            ask={ask}
+            inbox={anetTaskSources.inbox}
+            remoteControl={isWebRemoteControlShell}
+            onResult={onResult}
+          />
+        ) : null
+      }
+      onOpenLocalTask={openLocalNeedsYouTask}
+      onOpenRemote={(target) => openRemoteTask(target)}
+    />
+  );
+  // 深链与组件提示经 requestANetPageOpen 打开 ANet 页的指定分区；没有 Inbox 服务时 ANet 页显示其
+  // 设置状态（2.1、2.8.4）。
+  useEffect(() => addANetPageOpenListener(() => showANetMainView()), [showANetMainView]);
+  useTasksOpenRouting({
+    rows: needsYou.rows,
+    hasService: anetInboxService !== null,
+    onOpenTaskDetail: showANetTasksMainView,
+    onOpenNeedsYou: (highlight) => {
+      if (highlight) setNeedsYouHighlight({ key: highlight });
+      showNeedsYouMainView();
+    },
+  });
   const openANetComponents = useCallback(() => requestANetPageOpen("components"), []);
   const handleOpenDraftPluginUi = useCallback(
     (request: DraftPluginUiOpenRequest) => {
@@ -1370,12 +1452,19 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     }),
     [activeTaskId, handleOpenDraftPluginUi, showChatMainView],
   );
-  // ANet 页与任务不进任务导航历史：返回与插件市场相同，直接回到对话。
+  // Every main view enters the back history; Back returns to the previous view (2.1).
   const isANetMainView = workspaceMainView === "anet" || workspaceMainView === "anet-tasks";
-  const primaryNavigationBack =
-    workspaceMainView === "plugin-store" || isANetMainView ? showChatMainView : handleTaskNavBack;
-  const canPrimaryNavigationBack =
-    workspaceMainView === "plugin-store" || isANetMainView || canTaskNavBack;
+  const {
+    back: primaryNavigationBack,
+    redirect: redirectMainView,
+    canBack: canPrimaryNavigationBack,
+  } = useMainViewBack({
+    view: workspaceMainView,
+    activeTaskId,
+    canTaskBack: canTaskNavBack,
+    onTaskBack: handleTaskNavBack,
+    onViewChange: onWorkspaceMainViewChange,
+  });
   useEffect(() => {
     if (
       isWebRemoteControlShell &&
@@ -1387,9 +1476,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     }
   }, [isWebRemoteControlShell, onWorkspaceMainViewChange, workspaceMainView]);
   useEffect(() => {
-    // base attachment 换代后可能不再提供 ANet Inbox 服务：不留在没有内容的主视图上。
-    if (isANetMainView && !anetInboxService) onWorkspaceMainViewChange("chat");
-  }, [anetInboxService, isANetMainView, onWorkspaceMainViewChange]);
+    // Without an Inbox service the ANet view shows its setup state (2.1, 2.8.4). Only the detail of
+    // another computer's task has nothing to show; it leaves as a redirect, not a step of history.
+    if (workspaceMainView === "anet-tasks" && !anetInboxService) redirectMainView("chat");
+  }, [anetInboxService, workspaceMainView, redirectMainView]);
   const handleCreateTaskInChat = useCallback(
     (request?: Parameters<typeof onCreateTask>[0]) => {
       // workspaceReadOnlyReason 判定的是活动 workspace；当 request 显式带 targetWorkspace 时
@@ -2295,29 +2385,41 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       onOpenPluginStore={handleOpenPluginStore}
       pluginStoreActive={workspaceMainView === "plugin-store"}
       onOpenANet={
-        anetInboxService
-          ? mobile
-            ? () => {
-                showANetMainView();
-                // 手机 Home 只放导航；ANet 页与对话共用内容页（specs/anet-inbox-link.md）。
-                mobile.navigateToChat();
-              }
-            : showANetMainView
-          : undefined
+        mobile
+          ? () => {
+              showANetMainView();
+              // 手机 Home 只放导航；ANet 页与对话共用内容页（specs/anet-inbox-link.md）。
+              mobile.navigateToChat();
+            }
+          : showANetMainView
       }
       anetActive={workspaceMainView === "anet"}
-      onOpenANetTasks={
-        anetInboxService
-          ? mobile
-            ? () => {
-                showANetTasksMainView();
-                mobile.navigateToChat();
-              }
-            : showANetTasksMainView
-          : undefined
+      onOpenNeedsYou={
+        mobile
+          ? () => {
+              showNeedsYouMainView();
+              mobile.navigateToChat();
+            }
+          : showNeedsYouMainView
       }
-      anetTasksActive={workspaceMainView === "anet-tasks"}
-      anetTasksWaiting={anetWaitingCount}
+      needsYouActive={workspaceMainView === "needs-you"}
+      activeRemoteTaskKey={workspaceMainView === "anet-tasks" ? shownRemoteTaskKey : null}
+      onOpenNeedsYouRow={
+        mobile
+          ? (row: NeedsYouRow) => {
+              handleOpenNeedsYouRow(row);
+              mobile.navigateToChat();
+            }
+          : handleOpenNeedsYouRow
+      }
+      onOpenRemoteTask={
+        mobile
+          ? (entry: RemoteTaskEntry) => {
+              handleOpenRemoteTaskEntry(entry);
+              mobile.navigateToChat();
+            }
+          : handleOpenRemoteTaskEntry
+      }
       navPrimarySlot={navPrimarySlot}
       // 桌面没有 mobile 导航动作；内联包装曾让右侧开关穿透侧栏 memo，重复渲染全部项目。
       onWebRemoteTaskOpen={
@@ -2359,14 +2461,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         renderTaskHome={renderWorkspaceSidebar}
         switcher={webRemoteControlWorkspaceSwitcher}
         chatTitle={
-          workspaceMainView === "anet" && anetInboxService
+          workspaceMainView === "anet"
             ? intl.formatMessage({ id: "anetLink.title" })
             : workspaceMainView === "anet-tasks" && anetInboxService
               ? intl.formatMessage({ id: "anetLink.tasks.title" })
-              : undefined
+              : workspaceMainView === "needs-you"
+                ? intl.formatMessage({ id: "needsYou.title" })
+                : undefined
         }
         // 从 ANet 页或任务回到 Home 后，内容页回到对话：文件入口与浏览器前进不再打开它们。
-        onHomeShown={isANetMainView ? showChatMainView : undefined}
+        onHomeShown={
+          isANetMainView || workspaceMainView === "needs-you" ? showChatMainView : undefined
+        }
         renderChatHeader={() =>
           shouldRenderWorkspaceHeader ? (
             <ScopedErrorBoundary
@@ -2483,6 +2589,17 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                 </div>
               </AutomationsMainBreadcrumbFrame>
             </main>
+          ) : workspaceMainView === "needs-you" ? (
+            <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background">
+              <ScopedErrorBoundary
+                scope="needs-you-main"
+                resetKeys={workspaceOnlyResetKeys}
+                variant="panel"
+                className="min-h-full"
+              >
+                {renderNeedsYouView()}
+              </ScopedErrorBoundary>
+            </main>
           ) : workspaceMainView === "anet-tasks" && anetInboxService ? (
             // 手机上的任务：列表与详情分两级，详情有返回（specs/anet-inbox-link.md「Tasks destination」）。
             <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background">
@@ -2498,6 +2615,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   remoteControl={isWebRemoteControlShell}
                 />
               </ScopedErrorBoundary>
+            </main>
+          ) : workspaceMainView === "anet" && !anetInboxService ? (
+            <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background">
+              <ANetWithoutInbox windows={Boolean(isWindowsDesktop)} />
             </main>
           ) : workspaceMainView === "anet" && anetInboxService ? (
             // 手机远控的 ANet 页：高风险请求只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。
@@ -3003,6 +3124,25 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                               </div>
                             </AutomationsMainBreadcrumbFrame>
                           </main>
+                        ) : workspaceMainView === "needs-you" ? (
+                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+                            <AutomationsMainBreadcrumbFrame
+                              isDesktop={Boolean(isDesktop)}
+                              leadingInsetClassName={topOverlayLeadingInsetClassName}
+                              showWindowControls={usesInlineWindowControls}
+                              sectionLabel={intl.formatMessage({ id: "needsYou.title" })}
+                              ariaLabel={intl.formatMessage({ id: "settings.breadcrumbLabel" })}
+                            >
+                              <ScopedErrorBoundary
+                                scope="needs-you-main"
+                                resetKeys={workspaceOnlyResetKeys}
+                                variant="panel"
+                                className="min-h-0 flex-1 overflow-y-auto"
+                              >
+                                {renderNeedsYouView()}
+                              </ScopedErrorBoundary>
+                            </AutomationsMainBreadcrumbFrame>
+                          </main>
                         ) : workspaceMainView === "anet-tasks" && anetInboxService ? (
                           <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
                             <AutomationsMainBreadcrumbFrame
@@ -3025,6 +3165,20 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                   onOpenSession={handleOpenANetSession}
                                 />
                               </ScopedErrorBoundary>
+                            </AutomationsMainBreadcrumbFrame>
+                          </main>
+                        ) : workspaceMainView === "anet" && !anetInboxService ? (
+                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+                            <AutomationsMainBreadcrumbFrame
+                              isDesktop={Boolean(isDesktop)}
+                              leadingInsetClassName={topOverlayLeadingInsetClassName}
+                              showWindowControls={usesInlineWindowControls}
+                              sectionLabel={intl.formatMessage({ id: "anetLink.title" })}
+                              ariaLabel={intl.formatMessage({ id: "settings.breadcrumbLabel" })}
+                            >
+                              <div className="min-h-0 flex-1 overflow-y-auto">
+                                <ANetWithoutInbox windows={Boolean(isWindowsDesktop)} />
+                              </div>
                             </AutomationsMainBreadcrumbFrame>
                           </main>
                         ) : workspaceMainView === "anet" && anetInboxService ? (
@@ -3221,6 +3375,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             onGoBack={primaryNavigationBack}
             onGoForward={handleTaskNavForward}
             hideTaskNavigationButtons={simplifyHeaderForNarrowRemote}
+            onOpenSearch={handleOpenCommandCenter}
           />
         </ScopedErrorBoundary>
 

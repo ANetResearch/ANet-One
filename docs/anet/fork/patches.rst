@@ -502,3 +502,9 @@ Current patches
        four task states and the Needs you count, the Advanced features and
        notification settings with their migration rules, and the task states
        fixture shared with ANet Hi (:doc:`../task-states`).
+   * - ``0117-task-list-needs-you.patch``
+     - The task list and Needs you: New task and Search at the top of the
+       sidebar, Needs you with its count, one list of the tasks of this and
+       the other computers grouped by state, project or task group, the
+       destinations Automations and ANet, one back history per window, and the
+       Dock count from Needs you (:doc:`../tasks`).

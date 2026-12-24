@@ -80,6 +80,7 @@ import { useBotBroadcastEffects } from "@/root/useBotBroadcastEffects.js";
 import { registerBaseWorkspaceServices } from "@/store/remoteWorkspaceSessionStore.js";
 import type { RootProps } from "@/root/types.js";
 import { DiffsWorkerPoolProvider } from "@/root/DiffsWorkerPoolProvider.js";
+import { NeedsYouRoot } from "@/root/NeedsYouRoot.js";
 import { ScopedErrorBoundary } from "@/ErrorBoundary.js";
 import {
   WebRemoteControlFeatureProvider,
@@ -140,19 +141,23 @@ export function Root(props: RootProps) {
             <StoreProvider broadcastService={props.services.broadcastService}>
               <TabStoreProvider>
                 <ProjectDirectoryProvider isDesktop={props.isDesktop}>
-                  <DiffsWorkerPoolProvider>
-                    <WebRemoteControlFeatureProvider enabled={props.webRemoteControlFeatureEnabled}>
-                      <AssistantCodeCommentFeatureProvider
-                        enabled={props.assistantCodeCommentCardsEnabled}
+                  <NeedsYouRoot>
+                    <DiffsWorkerPoolProvider>
+                      <WebRemoteControlFeatureProvider
+                        enabled={props.webRemoteControlFeatureEnabled}
                       >
-                        <RemoteConnectionProgressProvider>
-                          <DataSyncDialogProvider>
-                            <RootInner {...props} />
-                          </DataSyncDialogProvider>
-                        </RemoteConnectionProgressProvider>
-                      </AssistantCodeCommentFeatureProvider>
-                    </WebRemoteControlFeatureProvider>
-                  </DiffsWorkerPoolProvider>
+                        <AssistantCodeCommentFeatureProvider
+                          enabled={props.assistantCodeCommentCardsEnabled}
+                        >
+                          <RemoteConnectionProgressProvider>
+                            <DataSyncDialogProvider>
+                              <RootInner {...props} />
+                            </DataSyncDialogProvider>
+                          </RemoteConnectionProgressProvider>
+                        </AssistantCodeCommentFeatureProvider>
+                      </WebRemoteControlFeatureProvider>
+                    </DiffsWorkerPoolProvider>
+                  </NeedsYouRoot>
                 </ProjectDirectoryProvider>
               </TabStoreProvider>
             </StoreProvider>

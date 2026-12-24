@@ -1,59 +1,51 @@
-import { Blocks, CalendarClock, ListChecks, Network } from "lucide-react";
+import { CalendarClock, Network, Search } from "lucide-react";
 import { memo } from "react";
 import { TID_AUTOMATIONS_OPEN } from "@anet-one/shared/test-ids";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
-import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
+import { cn } from "@/components/lib/utils.js";
+import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { NewTaskButtonGroup } from "@/NewTaskButtonGroup.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { formatCommandShortcutLabel } from "@/lib/keyboardShortcuts.js";
 import { WebRemoteControlDeviceHeader } from "@/web-remote-control/WebRemoteControlDeviceHeader.js";
 import { NavPrimarySlot } from "@/extension-slots/index.js";
+import {
+  SIDEBAR_MUTED_CLASS,
+  SidebarNeedsYou,
+  useANetTaskSources,
+  useNeedsYou,
+  type ANetInboxReach,
+} from "@/task-list/index.js";
 
 /**
- * 导航中的「任务」项（specs/anet-inbox-link.md「Tasks destination」）：徽标为等待本人的请求数，
- * 超过 99 显示 99+；0 不显示。
+ * The muted text after the ANet entry (2.2, item 5): "Not set up" without an Inbox on this
+ * computer, "Unavailable" where ANet is not offered (Windows), "Not responding" when the Inbox does
+ * not answer; nothing while it works.
  */
-export function ANetTasksNavButton({
-  active,
-  waiting,
-  onOpen,
-}: {
-  active: boolean;
-  waiting: number;
-  onOpen: () => void;
-}) {
-  const { intl } = useANetOneIntl();
-  return (
-    <Button
-      variant="ghost"
-      size="lg"
-      className={`w-full justify-start gap-2 ${active ? "bg-selected text-foreground" : ""}`}
-      aria-pressed={active}
-      data-testid="anet-tasks-sidebar-open"
-      onClick={() => onOpen()}
-    >
-      <ListChecks className="size-4" />
-      <span className="min-w-0 flex-1 truncate text-left">
-        {intl.formatMessage({ id: "anetLink.tasks.nav" })}
-      </span>
-      {waiting > 0 ? (
-        <Badge
-          variant="secondary"
-          className="tabular-nums"
-          aria-label={intl.formatMessage(
-            { id: "anetLink.tasksPage.waitingBadge" },
-            { count: waiting },
-          )}
-          data-testid="anet-tasks-sidebar-badge"
-        >
-          {waiting > 99 ? "99+" : waiting}
-        </Badge>
-      ) : null}
-    </Button>
-  );
+export function anetEntryStatusOf(input: {
+  readonly reach: ANetInboxReach;
+  readonly windows: boolean;
+}): "tasks.anet.notSetUp" | "tasks.anet.unavailable" | "tasks.anet.notResponding" | null {
+  switch (input.reach) {
+    case "absent":
+      return input.windows ? "tasks.anet.unavailable" : "tasks.anet.notSetUp";
+    case "not-installed":
+      return "tasks.anet.notSetUp";
+    case "unsupported":
+      return "tasks.anet.unavailable";
+    case "unavailable":
+      return "tasks.anet.notResponding";
+    case "checking":
+    case "connected":
+      return null;
+  }
 }
 
-/** 顶部导航只展示 Shell 的选中状态，路由仍由 Shell 唯一持有。 */
+/**
+ * The top of the sidebar (2.2, items 2 and 3): New task and Search on one row, then Needs you with
+ * its rows. The Shell keeps the routes; this only shows which view is selected.
+ */
 // 展开偏好会更新侧栏父组件；导航按原 props 和稳定命令隔离，避免无关菜单跟随渲染。
 export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
   props,
@@ -62,25 +54,18 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
   props: Pick<
     ProjectSidebarProps,
     | "isWebRemoteControl"
-    | "onOpenAutomations"
-    | "automationsActive"
-    | "onOpenPluginStore"
-    | "pluginStoreActive"
-    | "onOpenANet"
-    | "anetActive"
-    | "onOpenANetTasks"
-    | "anetTasksActive"
-    | "anetTasksWaiting"
+    | "onOpenCommandCenter"
+    | "onOpenNeedsYou"
+    | "needsYouActive"
+    | "onOpenNeedsYouRow"
     | "webRemoteControlWorkspaceSwitcher"
-    | "navPrimarySlot"
-    | "workspacePath"
-    | "workspaceIdentity"
-    | "workspaceRemoteSessionId"
   >;
   onCreate(): void;
 }) {
   const { intl } = useANetOneIntl();
+  const needsYou = useNeedsYou();
   const deviceNavigation = props.webRemoteControlWorkspaceSwitcher?.deviceNavigation;
+  const shortcut = formatCommandShortcutLabel("k");
   return (
     <div
       data-testid="sidebar-primary-navigation"
@@ -88,8 +73,69 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
     >
       {/* Relay V2 远控：当前电脑是项目与任务的上一级，放在导航首行；手机端占用原顶部留白。 */}
       {deviceNavigation ? <WebRemoteControlDeviceHeader navigation={deviceNavigation} /> : null}
-      <NewTaskButtonGroup onCreateTask={onCreate} />
-      {/* 远控主视图会把自动化和插件市场重置为聊天；入口必须一同隐藏，避免点击无效。 */}
+      <div className="flex min-w-0 items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <NewTaskButtonGroup onCreateTask={onCreate} />
+        </div>
+        <ControlHintTooltip title={intl.formatMessage({ id: "tasks.search" })} shortcut={shortcut}>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="shrink-0 text-foreground-subtle hover:text-foreground"
+            data-testid="sidebar-search-open"
+            aria-label={intl.formatMessage({ id: "tasks.searchAria" }, { shortcut })}
+            onClick={props.onOpenCommandCenter}
+          >
+            <Search className="size-4" />
+          </Button>
+        </ControlHintTooltip>
+      </div>
+      {props.onOpenNeedsYou ? (
+        <SidebarNeedsYou
+          count={needsYou.count}
+          rows={needsYou.rows}
+          active={props.needsYouActive ?? false}
+          onOpenView={props.onOpenNeedsYou}
+          onOpenRow={(row) => props.onOpenNeedsYouRow?.(row)}
+        />
+      ) : null}
+    </div>
+  );
+});
+
+/**
+ * The destinations below the task list (2.2, items 5 and 6): Automations, ANet (always present,
+ * with its state when it does not work here) and the extension slot.
+ */
+export const ProjectSidebarDestinations = memo(function ProjectSidebarDestinations({
+  props,
+}: {
+  props: Pick<
+    ProjectSidebarProps,
+    | "isWebRemoteControl"
+    | "isWindowsDesktop"
+    | "onOpenAutomations"
+    | "automationsActive"
+    | "onOpenANet"
+    | "anetActive"
+    | "navPrimarySlot"
+    | "workspacePath"
+    | "workspaceIdentity"
+    | "workspaceRemoteSessionId"
+  >;
+}) {
+  const { intl } = useANetOneIntl();
+  const sources = useANetTaskSources();
+  const status = anetEntryStatusOf({
+    reach: sources?.reach ?? "absent",
+    windows: props.isWindowsDesktop === true,
+  });
+  return (
+    <div
+      data-testid="sidebar-destinations"
+      className="flex shrink-0 flex-col gap-1 border-t border-border/50 px-2 pt-2"
+    >
+      {/* 远控主视图会把自动化重置为聊天；入口必须一同隐藏，避免点击无效。 */}
       {!props.isWebRemoteControl && props.onOpenAutomations ? (
         <Button
           variant="ghost"
@@ -101,33 +147,9 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
           onClick={() => props.onOpenAutomations?.()}
         >
           <CalendarClock className="size-4" />
-          {intl.formatMessage({ id: "workspace.openScheduledSettings" })}
+          {intl.formatMessage({ id: "tasks.automations" })}
         </Button>
       ) : null}
-      {!props.isWebRemoteControl ? (
-        <Button
-          variant="ghost"
-          size="lg"
-          className={`w-full justify-start gap-2 ${props.pluginStoreActive ? "bg-selected text-foreground" : ""}`}
-          aria-pressed={props.pluginStoreActive ?? false}
-          data-testid="plugin-store-sidebar-open"
-          onClick={() => props.onOpenPluginStore?.()}
-        >
-          <Blocks className="size-4" />
-          {intl.formatMessage({ id: "workspace.openPluginsSettings" })}
-        </Button>
-      ) : null}
-      {/* 任务（specs/anet-inbox-link.md「Tasks destination」）与 ANet 页同级，一次点击即到；
-          徽标为等待本人的请求数。与 ANet 页一样，没有 ANet Inbox 服务的连接隐藏入口。 */}
-      {props.onOpenANetTasks ? (
-        <ANetTasksNavButton
-          active={props.anetTasksActive ?? false}
-          waiting={props.anetTasksWaiting ?? 0}
-          onOpen={props.onOpenANetTasks}
-        />
-      ) : null}
-      {/* ANet 页只读写电脑的 ANet Inbox；没有该服务的连接隐藏入口。手机远控显示入口，
-          高风险请求在手机上只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。 */}
       {props.onOpenANet ? (
         <Button
           variant="ghost"
@@ -138,10 +160,20 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
           onClick={() => props.onOpenANet?.()}
         >
           <Network className="size-4" />
-          {intl.formatMessage({ id: "anetLink.nav" })}
+          <span className="min-w-0 flex-1 truncate text-left">
+            {intl.formatMessage({ id: "tasks.anet" })}
+          </span>
+          {status ? (
+            <span
+              className={cn("shrink-0 text-ui-sm", SIDEBAR_MUTED_CLASS)}
+              data-testid="anet-sidebar-status"
+            >
+              {intl.formatMessage({ id: status })}
+            </span>
+          ) : null}
         </Button>
       ) : null}
-      {/* 扩展导航条目（nav.primary）：手机远控与「插件市场」一同隐藏；逻辑都在 extension-slots。 */}
+      {/* 扩展导航条目（nav.primary）：手机远控隐藏；逻辑都在 extension-slots。 */}
       {!props.isWebRemoteControl && props.navPrimarySlot ? (
         <NavPrimarySlot
           workspacePath={props.workspacePath}
