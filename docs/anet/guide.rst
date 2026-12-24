@@ -30,12 +30,12 @@ Overview
 
       - anet daemon (``anet``)
       - Every computer
-      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 4.9.1 carries version 0.4.0 (see 1.2).
+      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 5.0.0 carries version 0.4.0 (see 1.2).
    - 
 
       - ANet Inbox (``anet-inbox``)
       - Every computer that runs agents
-      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 4.9.1 carries version 0.3.2 (contract 1.2); not on Windows.
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 5.0.0 carries version 0.4.0 (contract 1.3); not on Windows.
    - 
 
       - hub
@@ -175,7 +175,7 @@ A Done or Failed task that has not been opened since it changed is unread: its t
 1.2 anet 0.4.0
 ~~~~~~~~~~~~~~
 
-ANet One 4.9.1 carries anet 0.4.0, which changes how the node runs and stores its data:
+ANet One 4.9.1 and later carry anet 0.4.0, which changes how the node runs and stores its data:
 
 -  One ``anet`` process per account and anet home runs every identity of that home. ``anet up --all`` and ``anet stop --all`` start and stop it; each identity keeps its own data directory, keys and control interface.
 -  At its first start, anet 0.4.0 converts the store of each identity; anet 0.3 cannot use the converted data afterwards. The conversion needs free disk space of at least twice the size of the largest store. Before ANet One replaces anet 0.3 with 0.4.0, it checks that space and, when it is short, leaves anet 0.3 in place with the step :guilabel:`Check the free disk space` marked as failed.
@@ -582,6 +582,7 @@ The :guilabel:`Computers` section of the ANet page shows each computer with its 
 
 -  :guilabel:`Check`: reports the other side's ANet Inbox version and contract, and the contract registered there for this computer.
 -  :guilabel:`Refresh tasks`: reads the other side's task list into the local ANet Inbox's copy.
+-  :guilabel:`Accept subtasks from <name>`: off by default and offered only for the owner's own computers. When it is on, agents on that computer may start subtasks on this computer; the protections and approvals of this computer still apply. Both computers need ANet Inbox 0.4.0 or later.
 -  :guilabel:`Remove`: after one confirmation (:guilabel:`Remove Mac mini? Its tasks stay on Mac mini. This computer stops receiving its requests.`), leaves the other side's device group, deletes the copy kept here, and withdraws answers and messages not yet delivered. The other side keeps this computer until it is removed there.
 
 Tasks of other computers are rows of the task list, with the computer as their place. Opening one shows the copy first and then reads it again from the other side (up to 20 seconds). Answers and messages are queued for the other side and show results such as :guilabel:`Delivered to …` or :guilabel:`Refused by …`. A new task for another computer is started with :guilabel:`New task` and :guilabel:`Run on` (see `The three places, New task and the four states`_). Claude Code sessions on the owner's other computers appear in the same way as local sessions.
@@ -805,7 +806,7 @@ Features and versions
 
       - Component installation and state
       - :menuselection:`Settings --> ANet --> Components`
-      - ANet One 4.9.1 carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3; on Windows anet only (1.1)
+      - ANet One 5.0.0 carries anet 0.4.0, ANet Inbox 0.4.0 and local core 0.3.3; on Windows anet only (1.1)
    - 
 
       - Agent connections
@@ -856,6 +857,11 @@ Features and versions
       - Other computers, collaborators
       - :menuselection:`ANet --> Computers`, :guilabel:`Collaborators`
       - ANet Inbox 0.3.0 or later on both sides; anet node 0.3.9 or later
+   - 
+
+      - Run on with the projects of another computer, subtasks on another computer
+      - :guilabel:`New task`, :guilabel:`Run on`; :menuselection:`ANet --> Computers`, :guilabel:`Accept subtasks from <name>`
+      - ANet Inbox 0.4.0 or later (contract 1.3) on both computers
    - 
 
       - Conversation log storage

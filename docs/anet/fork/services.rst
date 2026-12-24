@@ -125,15 +125,16 @@ update check.
 Agents, ANet Inbox and other computers
 ======================================
 
-The Host that runs ANet Inbox's link on this computer (the desktop
-application, or a standalone server) coordinates its agents in
+The Host of this computer (the desktop application's local Host, or a
+standalone server) coordinates its agents in
 ``<application configuration directory>/agent-host/coordinator.sqlite``
 (directory mode 700, file mode 600): which sessions follow which, the
 messages waiting for a session, the creations waiting for a free place (at
-most four working subtasks per task and eight working agents per computer)
-and the map from ANet Inbox tasks to sessions. Nothing in it leaves the
-computer. Held messages are deleted after 7 days, subscriptions that have not
-changed for 30 days and task links after 30 days.
+most four working subtasks per task and eight working agents per computer),
+the map from ANet Inbox tasks to sessions and the subtasks sent to other
+computers. Nothing in it leaves the computer. Held messages are deleted
+after 7 days, subscriptions that have not changed for 30 days and task links
+after 30 days.
 
 With ANet Inbox 0.4.0 or later (contract 1.3), ANet One registers with the
 computer's ANet Inbox and gives it, over the same Unix socket:
@@ -161,11 +162,10 @@ to ANet Inbox as a delegation: the prompt with its brief (at most 12 KiB
 together), a title of at most 120 characters, whether the creator wants to be
 notified, and a reference to the creating session. No project, role or file of
 this computer is sent; the other computer runs the subtask in its own ANet
-Tasks folder.
-ANet Inbox delivers the delegation to the other computer, which accepts it
-only while the owner has allowed subtasks from this computer on it. The
-subtask's state is kept in the coordinator's store (ended subtasks for 7
-days, open ones for 30 days).
+Tasks folder. ANet Inbox delivers the delegation to the other computer, which
+accepts it only while *Accept subtasks from <computer>* is on there (off by
+default). The subtask's state is kept in the coordinator's store (ended
+subtasks for 7 days, open ones for 30 days).
 
 Run on reads the projects of another of the owner's computers, and starts a
 task there, through this computer's ANet Inbox (``POST /v1/computers/projects``
