@@ -12,6 +12,8 @@ import {
   appOpenSessionInputSchema,
   appSetSessionArchivedInputSchema,
   appSetSessionPinnedInputSchema,
+  appListComputersInputSchema,
+  listComputersResultSchema,
   listProjectsResultSchema,
   appListSessionsResultSchema,
   readSessionResultSchema,
@@ -49,7 +51,7 @@ function method<K extends string, I extends z.ZodType, O extends z.ZodType>(
   };
 }
 
-/** 封闭的十二个意图；不接受任意 service/method 名称。 */
+/** 封闭的十三个意图；不接受任意 service/method 名称。 */
 export const appControlProtocol = {
   listProjects: method("listProjects", appListProjectsInputSchema, listProjectsResultSchema),
   listSessions: method("listSessions", appListSessionsInputSchema, appListSessionsResultSchema),
@@ -75,6 +77,7 @@ export const appControlProtocol = {
     appSetSessionPinnedInputSchema,
     mutationResultSchema,
   ),
+  listComputers: method("listComputers", appListComputersInputSchema, listComputersResultSchema),
 } as const;
 export type AppControlAction = keyof typeof appControlProtocol;
 export const appControlCancelMethod = "appControl/cancel" as const;

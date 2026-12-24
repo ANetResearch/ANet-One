@@ -27,7 +27,7 @@ import {
   type ANetRemoteTimelineEntry,
 } from "@/anet-link/domain/remoteTasks.js";
 import { isTaskEnded, isTaskMessageValid, taskAppOf } from "@/anet-link/domain/tasks.js";
-import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetAskItem.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
 import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";

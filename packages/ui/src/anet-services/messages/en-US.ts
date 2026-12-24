@@ -1,11 +1,5 @@
 /** ANet 页本机核心各分区（设备、服务、模型、数据、诊断）的英文文案（源语言）。各语言文件的键必须与此一致。 */
 export const anetServicesMessagesEnUS: Record<string, string> = {
-  "anetLink.section.overview": "Overview",
-  "anetServices.section.services": "Services",
-  "anetServices.section.devices": "Devices",
-  "anetServices.section.models": "Models",
-  "anetServices.section.data": "Data",
-  "anetServices.section.diagnostics": "Diagnostics",
 
   "anetServices.checking": "Connecting to the local core",
   "anetServices.loading": "Loading",
@@ -412,19 +406,10 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "Not supported on this version of macOS.",
   "anetServices.engines.voices": "Voices: {count}",
 
-  "anetServices.devices.title": "Devices",
-  "anetServices.devices.description":
-    "ANet Cards and phones paired with the local core of this computer.",
-  "anetServices.devices.empty": "No devices are paired.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Phone",
-  "anetServices.devices.kind.other": "Device",
   "anetServices.devices.state.online": "Connected",
   "anetServices.devices.state.offline": "Not connected",
   "anetServices.devices.state.never": "Never connected",
-  "anetServices.devices.lastSeen": "Last seen {time}",
   "anetServices.devices.pendingSync": "Changes waiting for the device",
-  "anetServices.devices.displayName": "Shown on the card as {name}",
   "anetServices.devices.settings": "Settings",
   "anetServices.devices.rename": "Rename",
   "anetServices.devices.revoke": "Remove",
@@ -438,7 +423,6 @@ export const anetServicesMessagesEnUS: Record<string, string> = {
   "anetServices.devices.wakeCards": "Wake cards over the local network",
   "anetServices.devices.wakeCards.description":
     "Paired cards on the same network are woken when a reply or notice is waiting for them.",
-  "anetServices.devices.gateway": "Card gateway",
 
   "anetServices.pairing.title": "Pair a card",
   "anetServices.pairing.description":

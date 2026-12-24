@@ -61,6 +61,7 @@ export function VirtualizedGroupedTaskList({
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
+  onTogglePinTask,
   activeDragTaskKey,
   tooltipsDisabled,
 }: {
@@ -81,6 +82,8 @@ export function VirtualizedGroupedTaskList({
   onStartRenameTask: (task: ANetOneTaskMeta) => void;
   onArchiveTask: (task: ANetOneTaskMeta) => void;
   onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
+  /** Pin / Unpin of the task menu (ia-spec 2.5.2). */
+  onTogglePinTask?: (task: ANetOneTaskMeta) => void;
   activeDragTaskKey?: string | null;
   tooltipsDisabled?: boolean;
 }) {
@@ -192,6 +195,7 @@ export function VirtualizedGroupedTaskList({
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
+        onTogglePinTask={onTogglePinTask}
         dragId={taskKey(task)}
         dragging={activeDragTaskKey === taskKey(task)}
         tooltipsDisabled={tooltipsDisabled}
@@ -209,6 +213,7 @@ export function VirtualizedGroupedTaskList({
       onArchiveTask,
       onCloseTask,
       onMarkTaskAsUnread,
+      onTogglePinTask,
       onMoveTaskToGroup,
       onMoveTaskToTop,
       onOpenFileTree,

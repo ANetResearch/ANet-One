@@ -16,6 +16,7 @@ import type { SettingsSearchResult } from "@/settings-search/contract.js";
 import {
   isSettingsSectionAvailable,
   type createSettingsPageConfig,
+  type SettingsHiddenSection,
 } from "@/settings/settingsPageConfig.js";
 import {
   SETTINGS_SEARCH_ITEMS,
@@ -28,12 +29,85 @@ import {
 import { useDynamicWorkflowAvailability } from "@/hooks/useDynamicWorkflowAvailability.js";
 import { resolveDynamicWorkflowModeSettingView } from "@/settings/DynamicWorkflowModeSetting.js";
 
+type SearchSection = ReturnType<typeof createSettingsPageConfig>["settingsSections"][number];
+
+/**
+ * The entries of Settings search: every visible page with its settings, then one entry per page
+ * hidden by a switch of Advanced features, labelled "Turn on {switch} to show {page}." Settings of
+ * hidden pages are never listed (pure; `format` resolves a message id).
+ */
+export function buildSettingsSearchEntries({
+  sections,
+  hiddenSections,
+  format,
+}: {
+  sections: readonly SearchSection[];
+  hiddenSections: readonly SettingsHiddenSection[];
+  format: (id: string, values?: Record<string, string>) => string;
+}) {
+  const visibleEntries = sections.flatMap((section) => {
+    const sectionLabel = format(section.titleId);
+    const items = SETTINGS_SEARCH_ITEMS.filter((item) => item.section === section.id).map(
+      (item) => ({
+        section: section.id,
+        setting: item.id as SettingsSearchResult["setting"],
+        label: format(item.id),
+        sectionLabel,
+        keys: settingsNavigationSearchKeys([format(item.id), enUS[item.id] ?? ""]),
+        descriptionKeys: item.description
+          ? [format(item.description), enUS[item.description] ?? ""]
+          : [],
+        visibility: item.visibility as "all" | keyof SettingsSearchAvailability,
+        // Dynamic workflows is a setting of Automation details (ia-spec 2.10.2).
+        requiresAutomationDetails: item.id === "settings.dynamicWorkflow",
+        hiddenBySwitch: false,
+      }),
+    );
+    return [
+      {
+        section: section.id,
+        setting: undefined as SettingsSearchResult["setting"],
+        label: sectionLabel,
+        sectionLabel,
+        keys: settingsNavigationSearchKeys([sectionLabel, enUS[section.titleId] ?? ""]),
+        descriptionKeys: [] as string[],
+        visibility: "all" as "all" | keyof SettingsSearchAvailability,
+        requiresAutomationDetails: false,
+        hiddenBySwitch: false,
+      },
+      ...items,
+    ];
+  });
+  const hiddenEntries = hiddenSections.map((hidden) => {
+    const pageLabel = format(hidden.titleId);
+    return {
+      section: hidden.id,
+      setting: undefined as SettingsSearchResult["setting"],
+      label: format("advanced.reveal", { switch: format(hidden.switchTitleId), page: pageLabel }),
+      sectionLabel: format("settingsNav.advancedFeatures"),
+      keys: settingsNavigationSearchKeys([pageLabel, enUS[hidden.titleId] ?? ""]),
+      descriptionKeys: [] as string[],
+      visibility: "all" as "all" | keyof SettingsSearchAvailability,
+      requiresAutomationDetails: false,
+      hiddenBySwitch: true,
+    };
+  });
+  return [...visibleEntries, ...hiddenEntries];
+}
+
+/**
+ * Settings search. Pages hidden by a switch of Advanced features are listed only as the line "Turn
+ * on {switch} to show {page}." (ia-spec 2.9.2); choosing it opens Advanced features with the switch
+ * outlined. The settings inside a hidden page are not listed.
+ */
 export function SettingsSearch({
   sections,
+  hiddenSections = [],
   availability,
   onSelect,
 }: {
   sections: ReturnType<typeof createSettingsPageConfig>["settingsSections"];
+  hiddenSections?: readonly SettingsHiddenSection[];
   availability: Omit<SettingsSearchAvailability, "workflow">;
   onSelect: (result: SettingsSearchResult) => void;
 }) {
@@ -49,45 +123,19 @@ export function SettingsSearch({
   const title = intl.formatMessage({ id: "settings.search.title" });
   const entries = useMemo(
     () =>
-      sections.flatMap((section) => {
-        const sectionLabel = intl.formatMessage({ id: section.titleId });
-        const items = SETTINGS_SEARCH_ITEMS.filter((item) => item.section === section.id).map(
-          (item) => ({
-            section: section.id,
-            setting: item.id,
-            label: intl.formatMessage({ id: item.id }),
-            sectionLabel,
-            keys: settingsNavigationSearchKeys([
-              intl.formatMessage({ id: item.id }),
-              enUS[item.id] ?? "",
-            ]),
-            descriptionKeys: [
-              intl.formatMessage({ id: item.description }),
-              enUS[item.description] ?? "",
-            ],
-            visibility: item.visibility,
-          }),
-        );
-        return [
-          {
-            section: section.id,
-            setting: undefined,
-            label: sectionLabel,
-            sectionLabel,
-            keys: settingsNavigationSearchKeys([sectionLabel, enUS[section.titleId] ?? ""]),
-            descriptionKeys: [],
-            visibility: "all" as const,
-          },
-          ...items,
-        ];
+      buildSettingsSearchEntries({
+        sections,
+        hiddenSections,
+        format: (id, values) => intl.formatMessage({ id }, values),
       }),
-    [sections, intl],
+    [sections, hiddenSections, intl],
   );
   const results = entries
     .flatMap((entry) => {
       if (
         !isSettingsSectionAvailable(entry.section, availability.desktop) ||
-        (entry.visibility !== "all" && !visible[entry.visibility])
+        (entry.visibility !== "all" && !visible[entry.visibility]) ||
+        (entry.requiresAutomationDetails && !visible.automationDetails)
       )
         return [];
       const nameMatch = matchesSettingsNavigation(query, entry.keys);
@@ -205,6 +253,7 @@ export function SettingsSearch({
                   key={entry.setting ?? entry.section}
                   value={entry.setting ?? entry.section}
                   data-settings-search-result={entry.setting ?? entry.section}
+                  data-settings-search-hidden={entry.hiddenBySwitch || undefined}
                   className="items-start rounded-md py-2"
                   onSelect={() => {
                     selectedRef.current = entry;
@@ -214,7 +263,7 @@ export function SettingsSearch({
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-ui-base">{entry.label}</span>
                     <span className="block text-ui-sm text-foreground-subtle">
-                      {entry.setting
+                      {entry.setting || entry.hiddenBySwitch
                         ? entry.sectionLabel
                         : intl.formatMessage({ id: "settings.search.section" })}
                     </span>

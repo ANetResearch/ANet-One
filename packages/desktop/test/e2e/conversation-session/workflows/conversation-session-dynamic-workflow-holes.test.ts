@@ -67,9 +67,9 @@ describe("动态工作流 · 留白", () => {
     const chip = await digest.$('[data-testid="workflow-digest-holes"]');
     await chip.waitForDisplayed({ timeout: 30000 });
     expect(await chip.getText()).toContain("1 处留白待补全");
-    // 开着的留白是主代理车道上的一步，不是子代理：含 `hole()` 调用的那一站不多出「未命名子代理」。
+    // 开着的留白是主代理车道上的一步，不是子代理：含 `hole()` 调用的那一站不多出「未命名子任务」。
     for (const pill of await digest.$$('[data-testid="workflow-agent-pill"]')) {
-      expect(await pill.getText()).not.toContain("未命名子代理");
+      expect(await pill.getText()).not.toContain("未命名子任务");
     }
   });
 

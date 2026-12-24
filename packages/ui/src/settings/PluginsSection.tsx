@@ -12,10 +12,14 @@ import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { invalidateDeferredDraftSessionForRuntimeChange } from "@/lib/anetOneDraftSkillInvalidation.js";
 import { useConfirmExtensionEnable } from "@/extension-slots/index.js";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
+import { Tabs, TabsContent } from "@/components/ui/tabs.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TID_PLUGIN_STORE_BROWSE } from "@anet-one/shared/test-ids";
-import type { ANetOnePluginInfo, ANetOnePluginScope, ANetOnePluginUserConfigOption } from "@anet-one/shared";
+import type {
+  ANetOnePluginInfo,
+  ANetOnePluginScope,
+  ANetOnePluginUserConfigOption,
+} from "@anet-one/shared";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import type { IServiceAccessor } from "@anet-one/services";
 import { useConfigWorkspaceServicesResolution as useWorkspaceServicesResolution } from "@/workspace-config-catalog/index.js";
@@ -86,12 +90,6 @@ type PluginTab = Exclude<PluginTabTarget, "commands">;
 
 function normalizePluginTab(tab: PluginTabTarget): PluginTab {
   return tab === "commands" ? "plugins" : tab;
-}
-
-function getPluginTabCountClass(tab: PluginTabTarget, selectedTab: PluginTabTarget): string {
-  return tab === selectedTab
-    ? "text-ui-sm text-foreground-subtle"
-    : "text-ui-sm text-foreground-subtlest";
 }
 
 type PluginScope =
@@ -1043,8 +1041,10 @@ export function PluginsSection({
   const userScopeServices = userScope.status === "ready" ? userScope.unscopedServices : undefined;
   const userScopeAuthorityKey =
     userScope.status === "ready" ? userScope.cacheAuthorityKey : undefined;
+  // The MCP and Skills tabs left Plugins (ia-spec 2.9.2): Plugins lists plugins only; MCP servers
+  // and Skills are pages of their own.
   const fixedTab: PluginTabTarget | null =
-    mode === "market"
+    mode === "market" || mode === "plugin"
       ? "plugins"
       : mode === "mcp"
         ? "mcps"
@@ -1221,70 +1221,43 @@ export function PluginsSection({
                   onScopeKeyChange={scope.setSelectedScopeKey}
                 />
                 <div className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
-                {mode === "plugin" ? (
-                  <TabsList variant="line" className="h-7 max-w-full gap-1 overflow-x-auto p-0">
-                    <TabsTrigger
-                      value="plugins"
-                      className="h-7 flex-none rounded-full px-3 hover:bg-hover data-active:!bg-selected data-active:hover:!bg-hover after:hidden"
-                    >
-                      {intl.formatMessage({
-                        id: "settings.plugin.tab.plugins",
-                      })}
-                      <span className={getPluginTabCountClass("plugins", selectedTab)}>
-                        {capabilityCounts.plugins}
-                      </span>
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="mcps"
-                      className="h-7 flex-none rounded-full px-3 hover:bg-hover data-active:!bg-selected data-active:hover:!bg-hover after:hidden"
-                    >
-                      {intl.formatMessage({
-                        id: "settings.plugin.tab.mcps",
-                      })}
-                      <span className={getPluginTabCountClass("mcps", selectedTab)}>
-                        {capabilityCounts.mcps}
-                      </span>
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="skills"
-                      className="h-7 flex-none rounded-full px-3 hover:bg-hover data-active:!bg-selected data-active:hover:!bg-hover after:hidden"
-                    >
-                      {intl.formatMessage({
-                        id: "settings.plugin.tab.skills",
-                      })}
-                      <span className={getPluginTabCountClass("skills", selectedTab)}>
-                        {capabilityCounts.skills}
-                      </span>
-                    </TabsTrigger>
-                  </TabsList>
-                ) : (
-                  <div
-                    data-independent-capability-count="true"
-                    className="flex h-7 items-center gap-1 px-3 text-ui-base font-medium text-foreground"
+                <div
+                  data-independent-capability-count="true"
+                  className="flex h-7 items-center gap-1 px-3 text-ui-base font-medium text-foreground"
+                >
+                  <span>
+                    {intl.formatMessage({
+                      id:
+                        mode === "market" || mode === "plugin"
+                          ? "settings.plugin.tab.plugins"
+                          : mode === "mcp"
+                            ? "settings.plugin.tab.mcps"
+                            : mode === "skill"
+                              ? "settings.plugin.tab.skills"
+                              : "settings.plugin.tab.commands",
+                    })}
+                  </span>
+                  <span className="text-ui-sm text-foreground-subtle">
+                    {mode === "market" || mode === "plugin"
+                      ? capabilityCounts.plugins
+                      : mode === "mcp"
+                        ? capabilityCounts.mcps
+                        : mode === "skill"
+                          ? capabilityCounts.skills
+                          : capabilityCounts.commands}
+                  </span>
+                </div>
+                {mode === "plugin" && marketplaceAvailable ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="plugin-settings-browse"
+                    onClick={() => openPluginStoreForSelectedScope()}
                   >
-                    <span>
-                      {intl.formatMessage({
-                        id:
-                          mode === "market"
-                            ? "settings.plugin.tab.plugins"
-                            : mode === "mcp"
-                              ? "settings.plugin.tab.mcps"
-                              : mode === "skill"
-                                ? "settings.plugin.tab.skills"
-                                : "settings.plugin.tab.commands",
-                      })}
-                    </span>
-                    <span className="text-ui-sm text-foreground-subtle">
-                      {mode === "market"
-                        ? capabilityCounts.plugins
-                        : mode === "mcp"
-                          ? capabilityCounts.mcps
-                          : mode === "skill"
-                            ? capabilityCounts.skills
-                            : capabilityCounts.commands}
-                    </span>
-                  </div>
-                )}
+                    {intl.formatMessage({ id: "settingsNav.browsePlugins" })}
+                  </Button>
+                ) : null}
               </div>
               <SettingsSearchInput
                 data-testid="plugin-settings-search"
@@ -1353,7 +1326,7 @@ export function PluginsSection({
               )}
             </TabsContent>
           ) : null}
-          {mode === "plugin" || mode === "mcp" ? (
+          {mode === "mcp" ? (
             <TabsContent
               forceMount
               value="mcps"
@@ -1399,7 +1372,7 @@ export function PluginsSection({
                 ))}
             </TabsContent>
           ) : null}
-          {mode === "plugin" || mode === "skill" ? (
+          {mode === "skill" ? (
             <TabsContent forceMount value="skills" className="mt-6 data-[state=inactive]:hidden">
               {blockedNotice ??
                 (target ? (
@@ -1417,7 +1390,7 @@ export function PluginsSection({
                       marketplaceAvailable ? openPluginStoreForSelectedScope : undefined
                     }
                     showMarketplaceBreadcrumb={showMarketplaceBreadcrumb}
-                    reportDetailBreadcrumb={mode === "plugin"}
+                    reportDetailBreadcrumb={false}
                     onVisibleCountChange={updateSkillCount}
                     dataSyncSourceServerId={scope.syncSourceServerId}
                     unscopedServices={selectedScope.kind === "user" ? userScopeServices : undefined}

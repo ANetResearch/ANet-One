@@ -9,6 +9,9 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
 
+/** The Undo of the toast after Archive lasts 8 s (ia-spec 2.5.2, item 6). */
+const ROW_ARCHIVE_UNDO_MS = 8_000;
+
 /** UI 命令适配：复用原 Host 入口，成功后仅处理本窗口展示，不保存会话事实。 */
 export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<void>) {
   const { anetOneTaskService: service, windowControllerService: controller } =
@@ -75,12 +78,24 @@ export function useProjectTaskActions(task: ProjectTask, refresh: () => Promise<
       // 重构漏掉了归档后的 UI 清理，导致侧栏消失而主区继续显示；与 Header 保持同一语义。
       if (!task.archived) removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
       await refresh();
+      // ia-o2: Archive from a row offers Undo for 8 s, as the header does (ia-spec 2.5.2, item 6).
+      if (!task.archived) {
+        toast(intl.formatMessage({ id: "taskMenu.archived" }), {
+          durationMs: ROW_ARCHIVE_UNDO_MS,
+          actionLabel: intl.formatMessage({ id: "taskMenu.undo" }),
+          onAction: () => {
+            void mutate({ kind: "archive", archived: false })
+              .then(() => refresh())
+              .catch((error: unknown) => report("archive", error));
+          },
+        });
+      }
       return result ?? null;
     } catch (error) {
       report("archive", error);
       return null;
     }
-  }, [mutate, refresh, task, removeTaskState, report]);
+  }, [mutate, refresh, task, removeTaskState, report, intl]);
   const unread = useCallback(
     async (_id: string, value: boolean) => {
       try {

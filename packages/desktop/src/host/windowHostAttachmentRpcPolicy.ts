@@ -21,6 +21,7 @@ import {
 } from "@anet-one/services";
 import {
   ServiceChannels,
+  settingsPatchChangesAdvancedFeatures,
   settingsPatchChangesDeveloperMode,
   settingsPatchChangesLogStore,
   settingsPatchChangesProtections,
@@ -136,6 +137,7 @@ export const MOBILE_PROTECTIONS_READ_ONLY = "protections.read-only";
 export const MOBILE_RECORDS_READ_ONLY = "records.read-only";
 export const MOBILE_DEVELOPER_MODE_READ_ONLY = "developer-mode.read-only";
 export const MOBILE_LOG_STORE_READ_ONLY = "log-store.read-only";
+export const MOBILE_ADVANCED_FEATURES_READ_ONLY = "advanced-features.read-only";
 
 /**
  * docs/anet/control.rst「Mobile remote control」：手机 attachment 拿到的设置服务读取照常，
@@ -172,6 +174,13 @@ export function scopeSettingServiceForMobile(service: ISettingService): ISetting
       throw Object.assign(
         new Error("Conversation log storage can be changed only in the desktop application"),
         { kind: "feature_disabled" as const, code: MOBILE_LOG_STORE_READ_ONLY },
+      );
+    }
+    // Advanced features (ia-spec 2.10.3): the four switches change only in this computer's window.
+    if (settingsPatchChangesAdvancedFeatures(patch)) {
+      throw Object.assign(
+        new Error("Advanced features can be changed only in the desktop application"),
+        { kind: "feature_disabled" as const, code: MOBILE_ADVANCED_FEATURES_READ_ONLY },
       );
     }
     return service.update(patch);

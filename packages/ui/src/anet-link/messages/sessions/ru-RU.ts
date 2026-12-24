@@ -77,12 +77,8 @@ export const anetLinkSessionsMessagesRuRU: Record<string, string> = {
   "anetLink.sessions.resume.unknown":
     "В ANet Inbox на компьютере {computer} этого сеанса больше нет.",
   "anetLink.sessions.resume.refused": "ANet Inbox не принял запрос ({reason}).",
-  "anetLink.tasks.nav": "Задачи",
   "anetLink.tasksPage.description":
     "Сеансы, задачи и запросы агентов на этом компьютере и других компьютерах владельца по данным ANet Inbox. При выборе записи отображается её диалог, где можно ответить на ожидающие запросы.",
-  "anetLink.tasksPage.linkDescription":
-    "Сеансы, задачи и запросы всех агентов перечислены в разделе «Задачи» панели навигации вместе с диалогом выбранного сеанса.",
-  "anetLink.tasksPage.open": "Открыть задачи",
   "anetLink.tasksPage.waitingBadge": "Ожидающие запросы: {count}",
   "anetLink.tasksPage.offline": "ANet Inbox недоступен. Показаны сохранённые журналы диалогов.",
   "anetLink.tasksPage.listLabel": "Сеансы и задачи",
@@ -91,7 +87,7 @@ export const anetLinkSessionsMessagesRuRU: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Недавние",
   "anetLink.tasksPage.back": "Все задачи",
   "anetLink.tasksPage.backToSession": "Назад к сеансу",
-  "anetLink.tasksPage.noSelection": "Сеанс, задача или запрос не выбраны.",
+  "anetLink.tasksPage.noSelection": "Задача или запрос не выбраны.",
   "anetLink.tasksPage.askClosed": "На этот запрос уже ответили, или он больше не ожидает ответа.",
   "anetLink.logStore.title": "Хранение журналов диалогов",
   "anetLink.logStore.hint":

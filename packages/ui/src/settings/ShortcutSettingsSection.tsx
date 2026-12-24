@@ -3,6 +3,7 @@ import { RotateCcw } from "lucide-react";
 import {
   SHORTCUT_COMMANDS,
   getDefaultShortcutBindings,
+  migrateShortcutOverrides,
   type ShortcutCommandId,
 } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
@@ -47,7 +48,9 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
-  const overrides = settings?.shortcutBindings;
+  // 旧 ID 下的覆盖（openTasks）读作新 ID，下次保存写在新 ID 下。
+  const storedOverrides = settings?.shortcutBindings;
+  const overrides = useMemo(() => migrateShortcutOverrides(storedOverrides), [storedOverrides]);
   const effective = useMemo(() => resolveEffectiveShortcutBindings(overrides), [overrides]);
   const commandLabel = useCallback(
     (commandId: ShortcutCommandId) =>

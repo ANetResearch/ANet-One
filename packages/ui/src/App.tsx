@@ -26,12 +26,14 @@ import { isWorkspaceReadOnly, isWorkspaceTab } from "@/store/tabStore.js";
 import type { TaskChatMessage as TestChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 import { getPathLeaf } from "@/lib/path.js";
 import {
   addPluginStoreOpenListener,
   type PluginStoreOpenTarget,
 } from "@/lib/pluginStoreNavigation.js";
 import { resolveWorkspaceSwitchDraftProvider } from "@/lib/workspaceDraftProvider.js";
+import { addAutomationsOpenListener } from "@/lib/automationsNavigation.js";
 import { useTestActions } from "@/test-actions.js";
 import type { TestActions } from "@/test-actions.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
@@ -62,7 +64,7 @@ import { ANET_ONE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
 import appLogoUrl from "@/assets/brand/anet-smiley-dark.svg";
 import { resolveTheme } from "@/useTheme.js";
 import { WorkspaceShellLayout } from "@/app-shell/WorkspaceShellLayout.js";
-import { requestANetTasksOpen } from "@/anet-link/index.js";
+import { requestANetPageOpen, requestANetTasksOpen } from "@/anet-link/index.js";
 import { useAppChromeState } from "@/app-shell/useAppChromeState.js";
 import { useWorkspaceSessionReload } from "@/app-shell/useWorkspaceSessionReload.js";
 import { useWorkspaceShellLifecycle } from "@/app-shell/useWorkspaceShellLifecycle.js";
@@ -77,6 +79,7 @@ import { resolveAppWorkspaceRpcTarget } from "@/app-shell/workspaceRpcTarget.js"
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useWorkspaceTerminalTaskNotifications } from "@/hooks/useTaskNotifications.js";
 import type { AppProps, WorkspaceMainView } from "@/app-shell/types.js";
+import { useMainViewBack } from "@/app-shell/mainViewHistory.js";
 import type {
   ChatSearchResultHighlightRequest,
   ConversationFindMatchState,
@@ -147,10 +150,14 @@ export function App({
   const toggleSidePaneShortcutLabel = useShortcutCommandLabel("toggleSidePane");
   const toggleSidePaneFullViewShortcutLabel = useShortcutCommandLabel("toggleSidePaneFullView");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
+  const openNeedsYouShortcutLabel = useShortcutCommandLabel("openNeedsYou");
+  const openANetShortcutLabel = useShortcutCommandLabel("openANet");
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const supportsEmbeddedBrowser = explicitSupportsEmbeddedBrowser ?? Boolean(isDesktop);
   const { intl, locale, setLocale } = useANetOneIntl();
   const isOfficeMode = useIsOfficeMode();
+  // Search lists the MCP servers page only with Connections (ia-spec 2.9.2).
+  const connectionsOn = useAdvancedFeature("connections");
   const platform = usePlatform();
   // 命令中心「重新加载扩展」：只有桌面本机 Host 提供扩展门面时才出现。
   const reloadExtensions = useReloadExtensions();
@@ -957,6 +964,12 @@ export function App({
     () => addPluginStoreOpenListener(handleOpenPluginStoreForScope),
     [handleOpenPluginStoreForScope],
   );
+  // ia-o4: the Settings intent "automations" opens the Automations view (ia-spec 2.9.2).
+  useEffect(
+    () => addAutomationsOpenListener(() => handleOpenAutomations()),
+    [handleOpenAutomations],
+  );
+  // ia-o4 end
   const handleSelectAdjacentConversation = useCallback(
     (direction: "previous" | "next") => {
       runVisibleWorkspaceCommand(() => {
@@ -1001,15 +1014,14 @@ export function App({
   const handleSelectNextConversation = useCallback(() => {
     handleSelectAdjacentConversation("next");
   }, [handleSelectAdjacentConversation]);
-  // 插件市场、ANet 页与任务（specs/anet-inbox-link.md）不进任务导航历史：返回直接回到对话。
-  const isStandaloneMainView =
-    workspaceMainView === "plugin-store" ||
-    workspaceMainView === "anet" ||
-    workspaceMainView === "anet-tasks";
-  const handlePrimaryNavigationBack = isStandaloneMainView
-    ? handleNavigateToTaskMain
-    : handleTaskNavBack;
-  const canPrimaryNavigationBack = isStandaloneMainView || canTaskNavBack;
+  // Every main view enters the back history; Back returns to the previous view (2.1).
+  const { back: handlePrimaryNavigationBack, canBack: canPrimaryNavigationBack } = useMainViewBack({
+    view: workspaceMainView,
+    activeTaskId,
+    canTaskBack: canTaskNavBack,
+    onTaskBack: handleTaskNavBack,
+    onViewChange: setWorkspaceMainView,
+  });
   const shellPanelIds = useMemo(() => ["sidebar", "content"], []);
 
   useAppKeyboard({
@@ -1034,13 +1046,18 @@ export function App({
     navigateForward: canTaskNavForward
       ? () => runVisibleWorkspaceCommand(handleTaskNavForward)
       : null,
-    // 任务目的地：由 Shell 的监听切换主视图；本机没有 ANet Inbox 服务时 Shell 不响应。
-    openTasks: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+    // 「需要你」视图（ia-spec 2.13）：不带目标的 requestANetTasksOpen 由 Shell 切到 needs-you。
+    openNeedsYou: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+    // ANet 页（ia-spec 2.13，⇧⌘A）。
+    openANet: () => runVisibleWorkspaceCommand(() => requestANetPageOpen()),
+    // 只有菜单入口（前往 › 自动化，ia-spec 2.14）。
+    openAutomations: () => runVisibleWorkspaceCommand(() => handleOpenAutomations()),
   });
 
   const quickPickCommands = useMemo(
     () =>
       createQuickPickCommands({
+        supportsMcp: connectionsOn,
         supportsTerminal: !isOfficeMode,
         supportsReview: !isOfficeMode,
         allowOpenWorkspace,
@@ -1052,6 +1069,8 @@ export function App({
           openWorkspace: openWorkspaceShortcutLabel,
           toggleSidebar: toggleSidebarShortcutLabel,
           toggleTerminal: toggleTerminalShortcutLabel,
+          openNeedsYou: openNeedsYouShortcutLabel,
+          openANet: openANetShortcutLabel,
         },
         handlers: {
           createTask: () => runVisibleWorkspaceCommand(() => handleCreateTaskIfWritable()),
@@ -1068,6 +1087,8 @@ export function App({
           switchTheme: handleSwitchTheme,
           openIssueReport: handleOpenIssueReport,
           openProductDocs: handleOpenProductDocs,
+          openNeedsYou: () => runVisibleWorkspaceCommand(() => requestANetTasksOpen()),
+          openANet: () => runVisibleWorkspaceCommand(() => requestANetPageOpen()),
           toggleSidebar: () => runVisibleWorkspaceCommand(handleToggleSidebar),
           toggleTerminal: () => runVisibleWorkspaceCommand(handleToggleTerminalIfWritable),
           togglePreview: () => runVisibleWorkspaceCommand(handleToggleBrowser),
@@ -1088,6 +1109,7 @@ export function App({
       handleOpenExtensionLogs,
       allowOpenWorkspace,
       isOfficeMode,
+      connectionsOn,
       handleOpenIssueReport,
       handleOpenProductDocs,
       handleOpenSettingsSection,
@@ -1100,6 +1122,8 @@ export function App({
       handleToggleTerminalIfWritable,
       isSidebarVisible,
       newTaskShortcutLabel,
+      openNeedsYouShortcutLabel,
+      openANetShortcutLabel,
       handleCreateTaskIfWritable,
       onOpenWorkspace,
       runVisibleWorkspaceCommand,

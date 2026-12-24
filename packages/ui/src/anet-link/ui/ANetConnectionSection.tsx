@@ -1,78 +1,90 @@
-import type { ReactNode } from "react";
+import { Laptop } from "lucide-react";
 import type { ANetInboxIdentity } from "@/anet-link/contract.js";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import { StatusDot } from "@/settings/StatusDot.js";
+import type { ANetThisComputerSummary } from "@/anet-link/domain/anetPage.js";
 import { shortAid } from "@/anet-link/domain/devices.js";
 import { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
+import { ANetDetailField } from "@/anet-link/ui/ANetDetailPanel.js";
+import { ANetRow, ANetRowList } from "@/anet-link/ui/ANetPageParts.js";
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-ui-sm text-foreground-subtle">{label}</dt>
-      <dd className="flex min-w-0 items-center gap-1.5 text-ui-base text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function AidValue({ aid }: { aid: string }) {
-  return (
-    <>
-      <span className="min-w-0 truncate font-mono text-ui-sm" title={aid}>
-        {shortAid(aid)}
-      </span>
-      <ANetCopyButton
-        value={aid}
-        copyLabelId="anetLink.connection.copyAid"
-        copiedLabelId="anetLink.connection.copied"
-        testId="anet-copy-aid"
-        compact
-      />
-    </>
-  );
-}
-
-/** 连接状态：Inbox 名称、版本、节点 AID 与 anet 节点是否运行（实心点为正常，空心圈为未运行）。 */
-export function ANetConnectionSection({ identity }: { identity: ANetInboxIdentity | null }) {
+/**
+ * This computer (ia-spec 2.8.1): name, state, counts and version in one row. Its panel holds the
+ * status of ANet on this computer.
+ */
+export function ANetThisComputerRow({
+  identity,
+  stale,
+  summary,
+  selected,
+  onOpen,
+}: {
+  identity: ANetInboxIdentity;
+  stale: boolean;
+  summary: ANetThisComputerSummary;
+  selected: boolean;
+  onOpen: () => void;
+}) {
   const { intl } = useANetOneIntl();
   return (
-    <Card data-testid="anet-connection">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <StatusDot tone={identity ? "green" : "muted"} spinning={!identity} />
-          {intl.formatMessage({
-            id: identity ? "anetLink.connection.connected" : "anetLink.connection.checking",
-          })}
-        </CardTitle>
-      </CardHeader>
-      {identity ? (
-        <CardContent>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={intl.formatMessage({ id: "anetLink.connection.inbox" })}>
-              <span className="min-w-0 truncate">{identity.name}</span>
-            </Field>
-            <Field label={intl.formatMessage({ id: "anetLink.connection.version" })}>
-              <span className="font-mono text-ui-sm">{identity.version}</span>
-            </Field>
-            <Field label={intl.formatMessage({ id: "anetLink.connection.nodeAid" })}>
-              <AidValue aid={identity.aid} />
-            </Field>
-            <Field label={intl.formatMessage({ id: "anetLink.connection.node" })}>
-              <StatusDot tone={identity.nodeUp ? "green" : "red"} />
-              <span>
-                {identity.nodeUp
-                  ? identity.nodeVersion
-                    ? intl.formatMessage(
-                        { id: "anetLink.connection.nodeRunningVersion" },
-                        { version: identity.nodeVersion },
-                      )
-                    : intl.formatMessage({ id: "anetLink.connection.nodeRunning" })
-                  : intl.formatMessage({ id: "anetLink.connection.nodeStopped" })}
-              </span>
-            </Field>
-          </dl>
-        </CardContent>
-      ) : null}
-    </Card>
+    <ANetRowList testId="anet-this-computer">
+      <ANetRow
+        icon={Laptop}
+        title={identity.name}
+        line={intl.formatMessage(
+          { id: "anetPage.summary" },
+          {
+            devices: summary.devices,
+            collaborators: summary.collaborators,
+            version: identity.version,
+          },
+        )}
+        trailing={intl.formatMessage({
+          id: stale ? "anetPage.notResponding" : "anetPage.connected",
+        })}
+        selected={selected}
+        onOpen={onOpen}
+        testId="anet-this-computer-row"
+      />
+    </ANetRowList>
+  );
+}
+
+/**
+ * The panel of This computer: the status of ANet on it, in everyday words (ia-spec 1.2): name,
+ * version, ID (copyable, for a collaborator) and whether its network answers.
+ */
+export function ANetThisComputerDetail({ identity }: { identity: ANetInboxIdentity }) {
+  const { intl } = useANetOneIntl();
+  return (
+    <dl className="flex flex-col gap-3" data-testid="anet-connection">
+      <ANetDetailField label={intl.formatMessage({ id: "anetDetail.name" })}>
+        <span className="min-w-0 truncate">{identity.name}</span>
+      </ANetDetailField>
+      <ANetDetailField label={intl.formatMessage({ id: "anetLink.connection.version" })}>
+        <span className="font-mono text-ui-sm">{identity.version}</span>
+      </ANetDetailField>
+      <ANetDetailField label={intl.formatMessage({ id: "anetDetail.id" })}>
+        <span className="min-w-0 truncate font-mono text-ui-sm" title={identity.aid}>
+          {shortAid(identity.aid)}
+        </span>
+        <ANetCopyButton
+          value={identity.aid}
+          copyLabelId="anetDetail.copyId"
+          copiedLabelId="anetDetail.idCopied"
+          testId="anet-copy-aid"
+          compact
+        />
+      </ANetDetailField>
+      <ANetDetailField label={intl.formatMessage({ id: "anetDetail.network" })}>
+        {identity.nodeUp
+          ? identity.nodeVersion
+            ? intl.formatMessage(
+                { id: "anetDetail.networkConnectedVersion" },
+                { version: identity.nodeVersion },
+              )
+            : intl.formatMessage({ id: "anetDetail.networkConnected" })
+          : intl.formatMessage({ id: "anetDetail.networkNotResponding" })}
+      </ANetDetailField>
+    </dl>
   );
 }

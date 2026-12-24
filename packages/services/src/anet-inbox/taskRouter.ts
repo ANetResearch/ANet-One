@@ -1,14 +1,14 @@
-import { Emitter, type Event } from "@anet-one/rpc";
+import { Emitter } from "@anet-one/rpc";
 import type { ANetOneUserInputRequestParams } from "@anet-one/shared";
 import type { PlanItem, SessionSummary } from "@anet-one/shared/anet-one-protocol-v4";
-import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
+import { createServiceLogger } from "../logger/serviceLogger.js";
 import {
   inboxSupportsTasks,
   type ANetInboxInteractionAnswer,
   type ANetInboxSessionRef,
 } from "./contract.js";
 import { ANetInboxApiError, createANetInboxClient, type ANetInboxClient } from "./inboxClient.js";
-import { resolveANetInboxSocket, type ANetInboxSocketLocation } from "./inboxPaths.js";
+import { resolveANetInboxSocket } from "./inboxPaths.js";
 import {
   defaultSocketExists,
   delayUnlessAborted,
@@ -32,7 +32,6 @@ import {
   textLocaleOf,
   userInputRouteOf,
   type ANetInboxTextLocale,
-  type InteractionAnswer,
   type SessionLifecycle,
   type UserInputRoute,
 } from "./taskMapping.js";
@@ -55,75 +54,15 @@ import {
  *
  * The local interface is never delayed: every call runs beside the session, a missing Inbox causes
  * no connection and no log, other failures are logged once per change of reason. An Inbox that
- * does not offer contract 1.1 (0.1.0) receives nothing from the router. Nothing is stored: the
- * state lives in Host memory, and the Inbox keeps only a hash of the session reference.
+ * does not offer contract 1.1 (0.1.0) receives nothing from the router. The state lives in Host
+ * memory, except the task map, which the coordinator keeps when it is given (taskLinks); the
+ * Inbox keeps only a hash of the session reference.
  */
 
 export type { ANetInboxSessionTarget } from "./routerSupport.js";
 
-export interface ANetInboxTaskRouterOptions {
-  /** Settings: "Route this computer's sessions through ANet Inbox" and the interface language. */
-  readSettings(): Promise<{ readonly enabled: boolean; readonly locale: string | null }>;
-  /** Answers a pending request of the session (v4 resolveInteraction); true when accepted. */
-  answerInteraction(
-    target: ANetInboxSessionTarget,
-    requestId: string,
-    answer: InteractionAnswer,
-  ): Promise<boolean>;
-  /** Delivers the owner's message to the session as input (v4 sendText, queued while running). */
-  sendOwnerMessage(
-    target: ANetInboxSessionTarget,
-    message: { readonly id: string; readonly text: string; readonly from: string | null },
-  ): Promise<boolean>;
-  /** Stops the session's run (v4 stop). */
-  stopSession(target: ANetInboxSessionTarget): Promise<void>;
-  /** The session's plan (conversation snapshot), or null when it cannot be read. */
-  readPlan?(target: ANetInboxSessionTarget): Promise<readonly PlanItem[] | null>;
-  resolveSocket?: () => ANetInboxSocketLocation;
-  createClient?: (socketPath: string) => ANetInboxClient;
-  socketExists?: (socketPath: string) => Promise<boolean>;
-  logger?: ServiceLogger;
-  now?: () => number;
-  /** Seconds of each inbound long poll. */
-  inboundWaitSeconds?: number;
-  /** Seconds of each request long poll. */
-  askWaitSeconds?: number;
-  /** Milliseconds between two reads of the plan of a visible running task. */
-  planIntervalMs?: number;
-  /** A session missing from the index for this long ends its task. */
-  missingGraceMs?: number;
-  /** A request the runtime stopped re-sending for this long is withdrawn. */
-  staleAfterMs?: number;
-  /** Milliseconds a positive or negative check of the Inbox's contract is kept. */
-  contractTtlMs?: number;
-  retryDelaysMs?: readonly number[];
-}
-
-export interface ANetInboxTaskRouter {
-  /** The sessions-index of a workspace changed (Host observer). Returns at once. */
-  sessionsChanged(
-    workspace: { readonly workspacePath: string; readonly workspaceIdentity?: string },
-    sessions: readonly SessionSummary[],
-  ): void;
-  /** The runtime asks the owner (first request and every re-send). Returns at once. */
-  userInputRequested(
-    workspace: { readonly workspacePath: string; readonly workspaceIdentity?: string },
-    request: ANetOneUserInputRequestParams,
-  ): void;
-  /** A request of the session no longer waits (answered anywhere, or the runtime ended). */
-  settled(target: ANetInboxSessionTarget & { readonly requestId: string }): void;
-  /**
-   * The task of a running session, created when needed (permission bridge: the request names the
-   * task). Null when routing is off, the Inbox is absent or does not offer tasks.
-   */
-  taskIdFor(target: ANetInboxSessionTarget): Promise<string | null>;
-  /** The session behind a task this router created (Tasks destination: open the conversation). */
-  sessionOfTask(taskId: string): ANetInboxSessionRef | null;
-  /** A device answered a question or a plan approval of a session. */
-  readonly onDidAnswer: Event<ANetInboxInteractionAnswer>;
-  /** Stops every poll, withdraws open requests and ends open tasks, on a best-effort basis. */
-  dispose(): void;
-}
+export type { ANetInboxTaskRouter, ANetInboxTaskRouterOptions } from "./taskRouterTypes.js";
+import type { ANetInboxTaskRouter, ANetInboxTaskRouterOptions } from "./taskRouterTypes.js";
 
 const DEFAULT_INBOUND_WAIT_SECONDS = 50;
 const DEFAULT_ASK_WAIT_SECONDS = 25;
@@ -156,6 +95,11 @@ export function createANetInboxTaskRouter(
   const sessions = new Map<string, SessionEntry>();
   const asks = new Map<string, AskEntry>();
   const taskSessions = new Map<string, ANetInboxSessionRef>();
+  try {
+    for (const link of options.taskLinks?.load() ?? []) taskSessions.set(link.taskId, link.session);
+  } catch (error) {
+    logger.debug(undefined, `ANet Inbox task routing: task map: ${failureOf(error)}`);
+  }
   let contractCheck: { readonly at: number; readonly supported: boolean } | null = null;
   let sweepTimer: ReturnType<typeof setInterval> | undefined;
   let disposed = false;
@@ -264,6 +208,25 @@ export function createANetInboxTaskRouter(
       inboundRunning: false,
     };
     session.task = task;
+    // Work the link took from the Inbox already has its task, shown on the devices.
+    const linked = options.linkedTaskOf?.(session.target) ?? null;
+    if (linked) {
+      task.id = linked;
+      task.linked = true;
+      const linkedRef: ANetInboxSessionRef = {
+        workspacePath: session.target.workspacePath,
+        workspaceIdentity: session.target.workspaceIdentity ?? null,
+        sessionId: session.target.sessionId,
+      };
+      taskSessions.set(linked, linkedRef);
+      try {
+        options.taskLinks?.save(linked, linkedRef);
+      } catch (error) {
+        noteFailure("task map", error);
+      }
+      markVisible(session, task);
+      return Promise.resolve(linked);
+    }
     task.creating = (async () => {
       const connection = await inbox();
       if (!connection || task.ended) return null;
@@ -273,11 +236,17 @@ export function createANetInboxTaskRouter(
         );
         noteSuccess("task");
         task.id = created.id;
-        taskSessions.set(created.id, {
+        const link: ANetInboxSessionRef = {
           workspacePath: session.target.workspacePath,
           workspaceIdentity: session.target.workspaceIdentity ?? null,
           sessionId: session.target.sessionId,
-        });
+        };
+        taskSessions.set(created.id, link);
+        try {
+          options.taskLinks?.save(created.id, link);
+        } catch (error) {
+          noteFailure("task map", error);
+        }
         if (created.provisional === false) markVisible(session, task);
         else scheduleVisible(session, task);
         return created.id;
@@ -382,6 +351,11 @@ export function createANetInboxTaskRouter(
             // The owner cancelled the task on a device or in the Tasks destination.
             task.ended = true;
             stopTimers(task);
+            try {
+              options.discardPendingMessages?.(session.target);
+            } catch (error) {
+              noteFailure("message", error);
+            }
             if (session.lifecycle === "running") {
               await options.stopSession(session.target).catch((error: unknown) => {
                 noteFailure("stop", error);
@@ -420,6 +394,8 @@ export function createANetInboxTaskRouter(
     if (!task || task.ended) return;
     task.ended = true;
     stopTimers(task);
+    // The link finishes the task it took, with the session's result.
+    if (task.linked) return;
     void (async () => {
       const id = task.id ?? (task.creating ? await task.creating : null);
       if (!id) return;
@@ -734,6 +710,10 @@ export function createANetInboxTaskRouter(
     },
     sessionOfTask(taskId) {
       return taskSessions.get(taskId) ?? null;
+    },
+    currentTaskIdOf(target) {
+      const task = sessions.get(sessionKeyOf(target))?.task;
+      return task && !task.ended ? task.id : null;
     },
     onDidAnswer: answered.event,
     dispose() {

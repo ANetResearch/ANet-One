@@ -1,0 +1,31 @@
+// 浏览器安全的公共入口：合同与常量（不含 node API）。
+export {
+  AGENT_HOST_BRIEF_MAX_BYTES,
+  AGENT_HOST_COALESCE_MAX_MS,
+  AGENT_HOST_COALESCE_QUIET_MS,
+  AGENT_HOST_DEDUP_WINDOW_MS,
+  AGENT_HOST_FEEDBACK,
+  AGENT_HOST_LOOP_MAX_AGENTS,
+  AGENT_HOST_LOOP_REMEMBERED_TURNS,
+  AGENT_HOST_NOTICE_ERROR_CHARS,
+  AGENT_HOST_NOTICE_EVENTS,
+  AGENT_HOST_NOTICE_REPLY_CHARS,
+  IAgentHostService,
+  MAX_AGENT_QUEUE_DEPTH,
+  MAX_QUEUED_CREATIONS,
+  MAX_WORKING_AGENTS_PER_COMPUTER,
+  MAX_WORKING_SUBTASKS_PER_TASK,
+  agentHostSessionKey,
+} from "./contract.js";
+export type {
+  AgentHostCeiling,
+  AgentHostChange,
+  AgentHostComputer,
+  AgentHostComputerLoad,
+  AgentHostMailboxState,
+  AgentHostMessageBehaviour,
+  AgentHostNoticeEvent,
+  AgentHostSender,
+  AgentHostSessionRef,
+  AgentHostTaskActivity,
+} from "./contract.js";

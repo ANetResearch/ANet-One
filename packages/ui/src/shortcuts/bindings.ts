@@ -9,6 +9,7 @@ import {
   type ParsedShortcutBinding,
   type ShortcutCommandEntry,
   type ShortcutCommandId,
+  migrateShortcutOverrides,
   parseShortcutBinding,
   serializeShortcutBinding,
   SHORTCUT_COMMANDS,
@@ -389,9 +390,11 @@ export function canonicalShortcutBindingKey(binding: string, isApple: boolean): 
  * menu 通道默认键由 main 侧 resolveMenuAccelerator 解析，不做让位，避免两侧不一致。
  */
 export function resolveEffectiveShortcutBindings(
-  overrides?: Record<string, readonly string[]>,
+  rawOverrides?: Record<string, readonly string[]>,
   platformInfo?: KeyboardShortcutPlatformInfo,
 ): EffectiveShortcutBindings {
+  // 改名命令的旧 ID（openTasks → openNeedsYou）下的覆盖读作新 ID（shared/shortcutCommands.ts）。
+  const overrides = migrateShortcutOverrides(rawOverrides);
   // 用户显式覆盖的合法条目；全部非法的命令按未覆盖处理（回退默认）。
   const explicit = new Map<ShortcutCommandId, readonly string[]>();
   for (const entry of SHORTCUT_COMMANDS) {

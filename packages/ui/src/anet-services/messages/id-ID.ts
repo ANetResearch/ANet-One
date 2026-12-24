@@ -1,11 +1,5 @@
 /** Teks bahasa Indonesia untuk bagian "Layanan" dan "Model" di halaman ANet. */
 export const anetServicesMessagesIdID: Record<string, string> = {
-  "anetLink.section.overview": "Ringkasan",
-  "anetServices.section.services": "Layanan",
-  "anetServices.section.devices": "Perangkat",
-  "anetServices.section.models": "Model",
-  "anetServices.section.data": "Data",
-  "anetServices.section.diagnostics": "Diagnostik",
 
   "anetServices.checking": "Menghubungkan ke inti lokal",
   "anetServices.loading": "Memuat",
@@ -416,19 +410,10 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "Tidak didukung di versi macOS ini.",
   "anetServices.engines.voices": "Suara: {count}",
 
-  "anetServices.devices.title": "Perangkat",
-  "anetServices.devices.description":
-    "ANet Card dan ponsel yang dipasangkan dengan inti lokal komputer ini.",
-  "anetServices.devices.empty": "Tidak ada perangkat yang dipasangkan.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Ponsel",
-  "anetServices.devices.kind.other": "Perangkat",
   "anetServices.devices.state.online": "Terhubung",
   "anetServices.devices.state.offline": "Tidak terhubung",
   "anetServices.devices.state.never": "Belum pernah terhubung",
-  "anetServices.devices.lastSeen": "Terakhir terhubung {time}",
   "anetServices.devices.pendingSync": "Perubahan menunggu perangkat",
-  "anetServices.devices.displayName": "Ditampilkan di kartu sebagai {name}",
   "anetServices.devices.settings": "Pengaturan",
   "anetServices.devices.rename": "Ganti nama",
   "anetServices.devices.revoke": "Hapus",
@@ -442,7 +427,6 @@ export const anetServicesMessagesIdID: Record<string, string> = {
   "anetServices.devices.wakeCards": "Bangunkan kartu melalui jaringan lokal",
   "anetServices.devices.wakeCards.description":
     "Kartu yang dipasangkan di jaringan yang sama dibangunkan saat ada balasan atau pemberitahuan yang menunggu untuknya.",
-  "anetServices.devices.gateway": "Gateway kartu",
 
   "anetServices.pairing.title": "Pasangkan kartu",
   "anetServices.pairing.description":

@@ -1,5 +1,5 @@
 import { Play, Send } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   ANetInboxAsk,
   ANetInboxComputerRef,
@@ -31,11 +31,13 @@ import {
   type ANetComputerReach,
 } from "@/anet-link/domain/sessions.js";
 import { sessionOpenAsksOf } from "@/anet-link/domain/taskList.js";
-import { isTaskMessageValid, taskAppOf } from "@/anet-link/domain/tasks.js";
-import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { isTaskMessageValid } from "@/anet-link/domain/tasks.js";
+import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetAskItem.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
-import { ANetSessionComputer } from "@/anet-link/ui/ANetSessionRow.js";
-import { ANetSessionStatusLabel, useClockTime } from "@/anet-link/ui/ANetSessionStatus.js";
+import { useClockTime } from "@/anet-link/ui/ANetSessionStatus.js";
+import { useRemoteRequestFocus } from "@/anet-link/app/remoteRequestFocus.js";
+import { cn } from "@/components/lib/utils.js";
+import { TaskStateIcon, remoteSessionStateOf, type TaskState } from "@/task-list/index.js";
 import {
   ANetTranscriptNoticeLine,
   ANetTranscriptView,
@@ -43,6 +45,21 @@ import {
 } from "@/anet-link/ui/ANetTranscriptView.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 import { revealInvisibleText } from "@/components/ai-elements/message.js";
+import {
+  ANetMessagesNotAllowedLine,
+  ANetNotSharedLine,
+} from "@/anet-link/ui/ANetSessionPaneParts.js";
+
+/** Message id of a state's label (section 6.1). */
+const TASK_STATE_MESSAGE: Record<TaskState, string> = {
+  "needs-you": "tasks.state.needsYou",
+  working: "tasks.state.working",
+  done: "tasks.state.done",
+  failed: "tasks.state.failed",
+};
+
+/** How long a request opened from Needs you or a notification stays outlined. */
+const REQUEST_OUTLINE_MS = 2_000;
 
 /** Near the bottom of the scrolled turns, in pixels. */
 const EDGE_PX = 48;
@@ -174,6 +191,10 @@ export function ANetSessionPane({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const turnsScroller = useRef<HTMLDivElement | null>(null);
+  // A request opened from Needs you, a notification or a deep link: scrolled into view and
+  // outlined for 2 s once this task shows it (2.4.1).
+  const [requestFocus, clearRequestFocus] = useRemoteRequestFocus();
+  const [outlinedAsk, setOutlinedAsk] = useState<string | null>(null);
   const turnsAtBottom = useRef(true);
   const selected = sessions.selected;
   const session = selected?.session ?? selected?.summary ?? null;
@@ -232,6 +253,21 @@ export function ANetSessionPane({
     turns,
     nowSeconds,
   });
+  const focusedAsk =
+    requestFocus &&
+    openAsks.some((ask) => ask.inbox === requestFocus.inbox && ask.id === requestFocus.id)
+      ? `${requestFocus.inbox}:${requestFocus.id}`
+      : null;
+  useEffect(() => {
+    if (focusedAsk === null) return;
+    setOutlinedAsk(focusedAsk);
+    clearRequestFocus();
+  }, [clearRequestFocus, focusedAsk]);
+  useEffect(() => {
+    if (outlinedAsk === null) return;
+    const timer = setTimeout(() => setOutlinedAsk(null), REQUEST_OUTLINE_MS);
+    return () => clearTimeout(timer);
+  }, [outlinedAsk]);
   const openTurn =
     onOpenTask === null
       ? undefined
@@ -284,8 +320,19 @@ export function ANetSessionPane({
   };
 
   if (!selected) return null;
-  const app = session ? taskAppOf({ app: session.app }) : null;
   const place = session ? sessionPlaceOf(session) : null;
+  const latestTurn = oldestFirst.at(-1) ?? null;
+  const taskState = session
+    ? remoteSessionStateOf({
+        session,
+        openRequests: openAsks.length,
+        subtasks: session.children ?? null,
+        lastTurnState:
+          latestTurn && (session.task === null || latestTurn.task === session.task)
+            ? latestTurn.state
+            : null,
+      })
+    : null;
 
   return (
     <section
@@ -303,71 +350,46 @@ export function ANetSessionPane({
             intl.formatMessage({ id: "anetLink.sessions.loading" })
           )}
         </h3>
-        {session ? (
+        {session && taskState ? (
+          // The task screen's place line (2.5.1, 2.6.2): "{place} · {project} · {state}", with the
+          // same state as the task's row in the list.
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-sm text-foreground-subtle">
-            <ANetSessionStatusLabel
-              status={status}
-              computer={computerName}
-              since={reach?.lastOkAt ?? null}
-              nowSeconds={nowSeconds}
-            />
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <ANetSessionComputer computer={computer} localName={localName} />
-              {place ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="truncate">{place}</span>
-                </>
-              ) : null}
-            </span>
-            <span>
-              {session.agent ?? intl.formatMessage({ id: `anetLink.tasks.app.${app ?? "other"}` })}
-            </span>
-            {session.turns > 0 ? (
-              <span className="tabular-nums">
+            <p
+              className="flex min-w-0 items-center gap-1.5"
+              data-testid="anet-session-place"
+              data-task-state={taskState.state}
+            >
+              <TaskStateIcon state={taskState.state} label={false} className="size-3.5" />
+              <span className="min-w-0 truncate">
                 {intl.formatMessage(
-                  { id: "anetLink.sessions.turnCount" },
-                  { count: session.turns },
+                  { id: "taskScreen.placeLine" },
+                  {
+                    place: computer
+                      ? computer.name
+                      : intl.formatMessage({ id: "tasks.place.thisComputer" }),
+                    project: place ?? intl.formatMessage({ id: "tasks.noProject" }),
+                    state: intl.formatMessage({ id: TASK_STATE_MESSAGE[taskState.state] }),
+                  },
                 )}
               </span>
-            ) : null}
+              {taskState.state === "failed" && taskState.canContinue ? (
+                <span className="shrink-0">
+                  {`· ${intl.formatMessage({ id: "tasks.detail.canContinue" })}`}
+                </span>
+              ) : null}
+            </p>
             {asOf ? <span data-testid="anet-session-as-of">{asOf}</span> : null}
           </div>
         ) : null}
       </header>
-      {openAsks.length > 0 ? (
-        <ul
-          className="flex max-h-[45%] min-h-0 shrink-0 flex-col gap-2 overflow-y-auto"
-          data-testid="anet-session-asks"
-        >
-          {openAsks.map((ask) => (
-            <li
-              key={`${ask.inbox}:${ask.id}`}
-              className="rounded-lg border border-border px-3 py-3"
-              data-testid="anet-session-ask"
-            >
-              <ANetAskItem
-                ask={ask}
-                view={describeAsk(ask, nowSeconds, {
-                  canAllowHighRisk,
-                  peer: computer?.peer === true,
-                })}
-                nowSeconds={nowSeconds}
-                busy={inbox.answering.has(ask.id)}
-                remoteControl={remoteControl}
-                showSource={false}
-                onSubmit={(target, input) =>
-                  void submit(target, input).then((answered) => answered && void sessions.refresh())
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <div className="flex min-h-0 flex-1 flex-col" data-testid="anet-session-conversation">
         {transcriptNotice ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <ANetTranscriptNoticeLine notice={transcriptNotice} computer={computerName} />
+            {transcriptNotice === "off" ? (
+              <ANetNotSharedLine />
+            ) : (
+              <ANetTranscriptNoticeLine notice={transcriptNotice} computer={computerName} />
+            )}
             <div
               ref={turnsScroller}
               className="min-h-0 flex-1 overflow-y-auto pr-1"
@@ -432,6 +454,46 @@ export function ANetSessionPane({
           />
         )}
       </div>
+      {/* ia-o2: the requests of the task come at the end of its conversation (ia-spec 2.6.2). */}
+      {openAsks.length > 0 ? (
+        <ul
+          className="flex max-h-[45%] min-h-0 shrink-0 flex-col gap-2 overflow-y-auto"
+          data-testid="anet-session-asks"
+        >
+          {openAsks.map((ask) => (
+            <li
+              key={`${ask.inbox}:${ask.id}`}
+              ref={
+                focusedAsk === `${ask.inbox}:${ask.id}`
+                  ? (element) => element?.scrollIntoView({ block: "nearest" })
+                  : undefined
+              }
+              className={cn(
+                "rounded-lg border border-border px-3 py-3 transition-[outline-color] duration-fast",
+                outlinedAsk === `${ask.inbox}:${ask.id}` &&
+                  "outline-2 outline-offset-0 outline-foreground",
+              )}
+              data-testid="anet-session-ask"
+              data-request-key={`${ask.inbox}:${ask.id}`}
+            >
+              <ANetAskItem
+                ask={ask}
+                view={describeAsk(ask, nowSeconds, {
+                  canAllowHighRisk,
+                  peer: computer?.peer === true,
+                })}
+                nowSeconds={nowSeconds}
+                busy={inbox.answering.has(ask.id)}
+                remoteControl={remoteControl}
+                showSource={false}
+                onSubmit={(target, input) =>
+                  void submit(target, input).then((answered) => answered && void sessions.refresh())
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {session && composer.kind !== "none" ? (
         <div className="flex shrink-0 flex-col gap-2 border-t border-border pt-3">
           <div className="flex items-end gap-2">
@@ -515,6 +577,7 @@ export function ANetSessionPane({
           ) : null}
         </div>
       ) : null}
+      {session && composer.kind === "none" ? <ANetMessagesNotAllowedLine /> : null}
     </section>
   );
 }

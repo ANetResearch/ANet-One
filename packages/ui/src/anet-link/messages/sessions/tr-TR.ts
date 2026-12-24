@@ -75,12 +75,8 @@ export const anetLinkSessionsMessagesTrTR: Record<string, string> = {
   "anetLink.sessions.resume.unknown":
     "Bu oturum artık {computer} üzerindeki ANet Inbox'ta bulunmuyor.",
   "anetLink.sessions.resume.refused": "ANet Inbox istemi kabul etmedi ({reason}).",
-  "anetLink.tasks.nav": "Görevler",
   "anetLink.tasksPage.description":
     "ANet Inbox'ın bildirdiği, bu bilgisayardaki ve sahibinin diğer bilgisayarlarındaki aracıların oturumları, görevleri ve istekleri. Bir öğe seçildiğinde konuşması gösterilir ve bekleyen istekleri orada yanıtlanabilir.",
-  "anetLink.tasksPage.linkDescription":
-    "Her aracının oturumları, görevleri ve istekleri gezinmedeki Görevler bölümünde, seçilen oturumun konuşmasıyla birlikte listelenir.",
-  "anetLink.tasksPage.open": "Görevleri aç",
   "anetLink.tasksPage.waitingBadge": "Bekleyen istekler: {count}",
   "anetLink.tasksPage.offline":
     "ANet Inbox kullanılamıyor. Depolanan konuşma kayıtları gösteriliyor.",
@@ -90,7 +86,7 @@ export const anetLinkSessionsMessagesTrTR: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Yakın tarihli",
   "anetLink.tasksPage.back": "Tüm görevler",
   "anetLink.tasksPage.backToSession": "Oturuma dön",
-  "anetLink.tasksPage.noSelection": "Seçili oturum, görev veya istek yok.",
+  "anetLink.tasksPage.noSelection": "Seçili görev veya istek yok.",
   "anetLink.tasksPage.askClosed": "Bu istek yanıtlanmış veya artık beklemede değil.",
   "anetLink.logStore.title": "Konuşma kaydı depolama",
   "anetLink.logStore.hint":

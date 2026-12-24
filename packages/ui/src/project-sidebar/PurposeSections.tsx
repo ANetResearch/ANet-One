@@ -91,7 +91,10 @@ export function PurposeSections({
         <div className="grid grid-cols-1 gap-3" data-purpose-section-list="true">
           {preferences.sectionOrder.map((id) => {
             const isProject = id === "projects";
-            const title = msg(isProject ? "projects" : "tasks");
+            // Tasks without a folder form the section "No project" of the Project view (2.3.1).
+            const title = isProject
+              ? msg("projects")
+              : intl.formatMessage({ id: "tasks.noProject" });
             const section = (
               <WorkspacePurposeSection
                 sortableId={id}

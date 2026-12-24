@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,13 +26,16 @@ import {
   requestANetTasksOpen,
   useANetTasksTarget,
 } from "@/anet-link/app/anetPageNavigation.js";
-import { useANetSessions, type ANetSessionsController } from "@/anet-link/app/useANetSessions.js";
+import {
+  useANetSessions,
+  type ANetSessionSelection,
+  type ANetSessionsController,
+} from "@/anet-link/app/useANetSessions.js";
 import {
   useANetTranscript,
   type ANetTranscriptCache,
   type ANetTranscriptController,
 } from "@/anet-link/app/useANetTranscript.js";
-import { useANetWaitingCount } from "@/anet-link/app/useANetWaitingCount.js";
 import { sessionRowKey, taskAreaRowsOf } from "@/anet-link/domain/sessions.js";
 import {
   adjacentRowKey,
@@ -46,8 +49,10 @@ import {
   waitingRequestCount,
 } from "@/anet-link/domain/taskList.js";
 import { ANET_TASKS_ALL_COMPUTERS } from "@/anet-link/domain/remoteTasks.js";
-import { ANetTasksNavButton } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
+import { ANetTasksPage } from "@/anet-link/ui/ANetTasksPage.js";
+import { ANetNotSharedLine } from "@/anet-link/ui/ANetSessionPaneParts.js";
+import { ANetSessionPane } from "@/anet-link/ui/ANetSessionPane.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import enUS from "@/i18n/locales/en-US.js";
 import esES from "@/i18n/locales/es-ES.js";
@@ -311,7 +316,7 @@ describe("the list of the Tasks destination", () => {
     expect(rowForTarget(list, { computer: null, session: "s-unknown" })).toBeNull();
   });
 
-  it("shows the open requests of a session at the top of its view", () => {
+  it("collects the open requests of a session for the end of its view", () => {
     const open = sessionOpenAsksOf({
       asks: [
         ask({ id: "a-1" }),
@@ -345,7 +350,7 @@ describe("opening the Tasks destination", () => {
     requestANetRequestOpen({ id: "a-1", inbox: SERVER.aid, taskId: "t-7" });
     expect(tasksOpened).toHaveBeenCalledTimes(2);
     expect(getANetPageFocus()).toMatchObject({ id: "a-1", inbox: SERVER.aid, taskId: "t-7" });
-    requestANetPageOpen("components");
+    requestANetPageOpen("computers");
     expect(pageOpened).toHaveBeenCalledTimes(1);
     stopTasks();
     stopPage();
@@ -367,31 +372,6 @@ describe("opening the Tasks destination", () => {
     await act(async () => clear());
     expect(seen).toBeNull();
     await act(async () => root.unmount());
-  });
-
-  it("shows the Tasks entry in the navigation with the number of waiting requests", () => {
-    const render = (element: ReactElement) =>
-      renderToStaticMarkup(
-        createElement(ANetOneIntlProvider, {
-          initialLocale: "en-US",
-          children: createElement(TooltipProvider, { children: element }),
-        }),
-      );
-    const html = render(
-      createElement(ANetTasksNavButton, { active: true, waiting: 3, onOpen: () => {} }),
-    );
-    expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="anet-tasks-sidebar-open"/);
-    expect(html).toContain(">Tasks<");
-    expect(html).toMatch(/data-testid="anet-tasks-sidebar-badge"[^>]*>3</);
-    expect(html).toContain('aria-label="Requests waiting: 3"');
-    expect(
-      render(createElement(ANetTasksNavButton, { active: false, waiting: 120, onOpen: () => {} })),
-    ).toMatch(/data-testid="anet-tasks-sidebar-badge"[^>]*>99\+</);
-    const quiet = render(
-      createElement(ANetTasksNavButton, { active: false, waiting: 0, onOpen: () => {} }),
-    );
-    expect(quiet).not.toContain("anet-tasks-sidebar-badge");
-    expect(quiet).toContain('aria-pressed="false"');
   });
 });
 
@@ -439,31 +419,6 @@ describe("hooks of the Tasks destination", () => {
       });
     }
   };
-
-  it("counts the waiting requests for the badge from ANet Inbox's panel", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const service = fakeService({
-      getPanel: async () =>
-        ({
-          state: "connected",
-          panel: {
-            asks: [
-              ask({ id: "a-1", expires: now + 600 }),
-              ask({ id: "a-2", expires: now + 600 }),
-              ask({ id: "a-3", expires: now - 1 }),
-            ],
-          },
-        }) as never,
-    });
-    let count = -1;
-    function Probe() {
-      count = useANetWaitingCount(service);
-      return null;
-    }
-    await act(async () => root.render(createElement(Probe)));
-    await flush();
-    expect(count).toBe(2);
-  });
 
   it("shows the stored sessions and turns while ANet Inbox cannot be reached", async () => {
     const stored = session({ id: "s-stored", state: "idle", updated: NOW - 400 });
@@ -694,5 +649,121 @@ describe("hooks of the Tasks destination", () => {
     await act(async () => stored!.expand(5));
     await flush();
     expect(stored!.details.get(5)?.detail?.output).toBe("kept");
+  });
+});
+
+describe("the layout of the Tasks destination (ia-spec 2.6.2)", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+  });
+
+  const show = async (layout?: "detail" | "two-pane") => {
+    const page = createElement(ANetTasksPage, {
+      service: fakeService(),
+      active: true,
+      ...(layout ? { layout } : {}),
+    });
+    await act(async () =>
+      root.render(
+        createElement(ANetOneIntlProvider, {
+          initialLocale: "en-US",
+          children: createElement(TooltipProvider, { children: page }),
+        }),
+      ),
+    );
+  };
+
+  it("shows the list and the detail by default, and only the detail in the detail layout", async () => {
+    await show();
+    expect(container.querySelector('[data-testid="anet-tasks-list-pane"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="anet-tasks-detail-pane"]')).not.toBeNull();
+    await show("detail");
+    expect(
+      container.querySelector('[data-testid="anet-tasks-page"]')?.getAttribute("data-layout"),
+    ).toBe("detail");
+    expect(container.querySelector('[data-testid="anet-tasks-list-pane"]')).toBeNull();
+    expect(container.querySelector('[data-testid="anet-tasks-detail-pane"]')).not.toBeNull();
+  });
+
+  it("renders the requests of a session after its conversation", async () => {
+    const waiting = session({ id: "s-wait", state: "waiting", waiting: ["a-1"], task: "t-1" });
+    const selected: ANetSessionSelection = {
+      computer: null,
+      id: waiting.id,
+      summary: waiting,
+      derived: false,
+      session: waiting,
+      turns: [turn(1, { waiting: ["a-1"] })],
+      fallbackTurns: [],
+      more: false,
+      pagedOlder: false,
+      loaded: true,
+      loadingOlder: false,
+      reason: null,
+      fetchedAt: NOW - 5,
+      stored: false,
+    };
+    const sessions = {
+      selected,
+      sources: new Map(),
+      open: () => {},
+      openById: async () => false,
+      close: () => {},
+      refresh: async () => {},
+      loadOlderTurns: async () => {},
+      send: async () => ({ kind: "failed" }),
+    } as unknown as ANetSessionsController;
+    const pane = createElement(ANetSessionPane, {
+      service: fakeService(),
+      sessions,
+      source: null,
+      computer: null,
+      localName: "Desk",
+      asks: [ask({ id: "a-1", taskId: "t-1" })],
+      transcriptCache: new Map() as unknown as ANetTranscriptCache,
+      visible: true,
+      nowSeconds: NOW,
+      inbox: { answer: async () => ({ kind: "failed" }) as never, answering: new Set() } as never,
+      remoteControl: false,
+      canAllowHighRisk: false,
+      onOpenTask: null,
+    });
+    await act(async () =>
+      root.render(
+        createElement(ANetOneIntlProvider, {
+          initialLocale: "en-US",
+          children: createElement(TooltipProvider, { children: pane }),
+        }),
+      ),
+    );
+    const conversation = container.querySelector('[data-testid="anet-session-conversation"]');
+    const asksBlock = container.querySelector('[data-testid="anet-session-asks"]');
+    expect(conversation).not.toBeNull();
+    expect(asksBlock).not.toBeNull();
+    // DOCUMENT_POSITION_FOLLOWING: the requests come after the conversation in the DOM.
+    expect(
+      conversation!.compareDocumentPosition(asksBlock!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("shows a line for a closed composer and for an unshared conversation", () => {
+    const source = readFileSync(join(__dirname, "../src/anet-link/ui/ANetSessionPane.tsx"), "utf8");
+    expect(source).toContain("<ANetMessagesNotAllowedLine />");
+    const html = renderToStaticMarkup(
+      createElement(ANetOneIntlProvider, {
+        initialLocale: "en-US",
+        children: createElement(ANetNotSharedLine),
+      }),
+    );
+    expect(html).toContain("The full conversation is not shared with this computer.");
+    expect(html).toContain("Command line");
   });
 });

@@ -25,6 +25,17 @@ import type { AppControlServiceDependencies } from "#src/app-control/contract.js
 import { getAppControlBinding } from "#src/app-control/context.js";
 import { observeAppConversation } from "#src/app-control/observation.js";
 import { withTrustedANetOneAgentV4Connection } from "#src/anet-one-agent/anetOneAgentConnectionScope.js";
+import type { AppControlCeiling } from "#src/app-control/agentHostPort.js";
+import { createOnComputer, resolveCreationComputer } from "#src/app-control/remoteCreation.js";
+import {
+  ceilingOf,
+  creationStillWanted,
+  hostRef,
+  ceilingRefusal,
+  deliveryFeedback,
+  joinedDeliveryOf,
+  withBrief,
+} from "#src/app-control/agentHostRules.js";
 
 export function appControlCommandId(context: AppTrustedContext, requestId: string): string {
   return `app-control-${createHash("sha256")
@@ -36,8 +47,11 @@ function delivery(value: "startNow" | "queue" | "guide" | undefined) {
     ? ("start_now" as const)
     : value === "queue"
       ? ("queued" as const)
-      : ("unknown" as const);
+      : value === "guide"
+        ? ("joined" as const)
+        : ("unknown" as const);
 }
+
 function mutation(ack: CommandAck, requestId: string): MutationResult {
   return {
     requestId,
@@ -345,11 +359,35 @@ export function createAppExecutionPorts(
     }
     await requireTarget(context, context.rootSession, grant);
   }
+  const agentHost = deps.agentHost;
+  /** 已排队的创建（按创建命令）：同一请求的重试不再排一次。 */
+  const queuedCreations = new Map<string, string>();
+  /** 会话类调用方的根会话（协调器的发件人与创建者）；客户端类没有。 */
+  const callerOf = (context: AppTrustedContext) =>
+    context.caller === "client" ? undefined : hostRef(context.rootSession);
+  async function modeCeiling(context: AppTrustedContext, session: AppSessionRef) {
+    try {
+      return ceilingOf((await readFacts(context, session)).config.mode);
+    } catch (error) {
+      if (error instanceof SessionControlError && error.code === "cancelled") throw error;
+      return "unknown" as const;
+    }
+  }
   return {
     async createSession(context, input, grant) {
       getAppControlBinding(context);
       if (grant.fence !== getAppControlBinding(context).connectionId)
         throw new SessionControlError("forbidden", "Creation grant expired");
+      // 目标电脑的唯一入口（spec-base 5.4）：本人的另一台电脑经协调器交给 Inbox（6.6）。
+      const commandId = appControlCommandId(context, input.requestId);
+      const computer = await resolveCreationComputer(agentHost, input.computer, {
+        commandId,
+        context,
+      });
+      if (computer.kind === "remote") {
+        await assertDispatchable(context, grant);
+        return createOnComputer({ agentHost, deps, context, input, computer, commandId });
+      }
       if (!deps.prepareCreation)
         throw new SessionControlError("unavailable", "Stable product creation is unavailable");
       const creationCommand = {
@@ -392,13 +430,19 @@ export function createAppExecutionPorts(
         mode: input.mode ?? ("build" as const),
         planEnabled: false,
       };
+      // 决定 D3：新会话按本人的设置决定运行中消息的处理（缺省并入当前工作）。
+      const followupMode = await deps.readFollowupMode?.().catch(() => undefined);
       // 客户端类（扩展）的首条输入带它的来源（§17.8）；会话类沿用原行为。
       const source =
         context.caller === "client" ? await clientInputSource(context, directories) : undefined;
       const request = envelope(context, input.requestId, null, "createSession", {
         workspaceId: directories.workspaceIdentity?.trim() || directories.workspacePath,
-        config: submission,
-        firstInput: { text: input.prompt, ...submission, ...(source ? { source } : {}) },
+        config: { ...submission, ...(followupMode ? { followupMode } : {}) },
+        firstInput: {
+          text: withBrief(input.prompt, input.brief),
+          ...submission,
+          ...(source ? { source } : {}),
+        },
       } satisfies CommandPayloadMap["createSession"]);
       const sessionRef = (sessionId: string): AppSessionRef => ({
         kind: "app",
@@ -418,12 +462,90 @@ export function createAppExecutionPorts(
       };
       // 所有准备 IO 完成后重新读取同一 owner 快照；本次授权在 Host dispatch 固定，后续移动不撤回已派发命令。
       await assertDispatchable(context, grant);
+      const creator = callerOf(context);
+      const notify = input.notify !== false;
+      // 创建成功后记下父子关系与订阅（notify 为 false 时只记关系，用于工作上限）。
+      const follow = (session: AppSessionRef) => {
+        if (!agentHost || !creator) return undefined;
+        void agentHost.inheritOrigin?.(creator, hostRef(session)).catch(() => undefined);
+        return agentHost.subscribe({
+          subscriber: creator,
+          target: hostRef(session),
+          boundToParent: true,
+          ...(notify ? {} : { events: [] }),
+        });
+      };
+      // 工作上限（D5）：超过时排队，开始时创建者收到通知。已有回执（重试）的不再排队。
+      const admission = receipt || !agentHost ? undefined : agentHost.admitCreation(creator);
+      if (admission?.kind === "refused")
+        return {
+          requestId: input.requestId,
+          creation: "rejected",
+          firstInput: "rejected",
+          delivery: "none",
+          reason: "limit",
+          feedback: admission.feedback,
+        };
+      if (admission?.kind === "queue" && agentHost) {
+        const queuedFeedback = queuedCreations.get(request.commandId);
+        if (queuedFeedback)
+          return {
+            requestId: input.requestId,
+            creation: "queued",
+            firstInput: "unknown",
+            delivery: "unknown",
+            feedback: queuedFeedback,
+          };
+        const queued = agentHost.queueCreation({
+          creator,
+          reason: admission.reason,
+          notify,
+          // 排队的创建在本次调用之后才发出：经 Host 自己的命令通道，不依赖调用方的连接。
+          start: async () => {
+            queuedCreations.delete(request.commandId);
+            // 开始前复验创建者与项目（授权所在的连接这时已结束）。
+            const { projectId } = input.project;
+            if (
+              !(await creationStillWanted(deps.projects, deps.sourceServerId, creator, projectId))
+            )
+              return undefined;
+            const later = await deps.agent.sendConversationCommandV4({
+              ...directories,
+              projectId: input.project.projectId,
+              envelope: { ...request, issuedAt: Date.now() },
+            });
+            const created = later.result?.type === "createSession" ? later.result : undefined;
+            if (!created) return undefined;
+            const session = sessionRef(created.sessionId);
+            follow(session);
+            return hostRef(session);
+          },
+        });
+        queuedCreations.set(request.commandId, queued.feedback);
+        return {
+          requestId: input.requestId,
+          creation: "queued",
+          firstInput: "unknown",
+          delivery: "unknown",
+          feedback: queued.feedback,
+        };
+      }
+      const reservation = admission?.kind === "start" ? admission.reservation : undefined;
+      const settleReservation = (session: AppSessionRef | undefined) => {
+        if (reservation)
+          agentHost?.bindReservation(reservation, session ? hostRef(session) : undefined);
+      };
       let ack: CommandAck;
       try {
         ack = await command(context, directories, request, input.project.projectId);
       } catch (error) {
-        if (error instanceof SessionControlError) throw error;
+        if (error instanceof SessionControlError) {
+          settleReservation(undefined);
+          throw error;
+        }
         const session = await createdSession().catch(() => undefined);
+        settleReservation(session);
+        if (session) follow(session);
         return {
           requestId: input.requestId,
           creation: "unknown",
@@ -442,6 +564,8 @@ export function createAppExecutionPorts(
       if (!result) {
         const rejected = ack.status === "rejected" || ack.status === "stale";
         const session = rejected ? undefined : await createdSession().catch(() => undefined);
+        settleReservation(session);
+        if (session) follow(session);
         return {
           requestId: input.requestId,
           creation: rejected ? "rejected" : "unknown",
@@ -452,6 +576,8 @@ export function createAppExecutionPorts(
         };
       }
       const session = sessionRef(result.sessionId);
+      settleReservation(session);
+      const followed = follow(session);
       return {
         requestId: input.requestId,
         creation: "created",
@@ -460,6 +586,7 @@ export function createAppExecutionPorts(
         session,
         operation: { session, sessionId: session.sessionId, commandId: request.commandId },
         ...(ack.reasonCode ? { reason: ack.reasonCode } : {}),
+        ...(followed && notify ? { feedback: followed.feedback } : {}),
       };
     },
     async sendToSession(context, input, grant) {
@@ -482,28 +609,90 @@ export function createAppExecutionPorts(
       const modelSelection = input.model
         ? await resolveModelSelection(deps.models, input.model)
         : undefined;
+      // 决定 D3：收件人工作时缺省并入当前工作（guide），after 等当前一步结束（queue）。
+      const behaviour = input.behaviour ?? "join";
       const request = envelope(context, input.requestId, task.taskId, "sendText", {
         text: input.prompt,
-        requestedDelivery: "queue",
+        requestedDelivery: behaviour === "after" ? "queue" : "guide",
         source,
         ...(modelSelection ? { modelSelection } : {}),
       } satisfies CommandPayloadMap["sendText"]);
       // 不覆盖目标的 mode/plan；不带 model 时也不覆盖 model，CLI admission 在唯一 owner 内固定现有配置与 FIFO。
       const session = ref(task);
+      const operation = { session, sessionId: session.sessionId, commandId: request.commandId };
+      const refused = (reason: string, feedback: string) => ({
+        requestId: input.requestId,
+        session,
+        operation,
+        admission: "rejected" as const,
+        delivery: "none" as const,
+        reason,
+        feedback,
+      });
+      // 权限上限（spec-base 4.2 第 6 条、8）：会话之间的消息不让收件人以比发件人更宽的权限工作。
+      const sender = callerOf(context);
+      let ceiling: AppControlCeiling = "unknown";
+      if (caller && context.caller !== "client") {
+        const [own, target] = await Promise.all([
+          modeCeiling(context, context.rootSession),
+          modeCeiling(context, session),
+        ]);
+        ceiling = own;
+        const refusal = ceilingRefusal(own, target);
+        if (refusal) return refused("ceiling", refusal);
+      }
+      // 信箱登记（spec-base 5.3）：去重与深度检查在投递之前；同一请求的重试沿用自己的 id。
+      const mailbox =
+        agentHost && sender
+          ? await agentHost.admitMessage({
+              id: request.commandId,
+              recipient: hostRef(session),
+              sender: { kind: "session", session: sender },
+              text: input.prompt,
+              behaviour,
+              ceiling,
+            })
+          : undefined;
+      if (mailbox && (mailbox.status === "duplicate" || mailbox.status === "full"))
+        return refused(mailbox.status, mailbox.feedback);
+      const settle = (delivered: boolean) => {
+        if (mailbox?.status === "accepted") agentHost?.settleMessage(mailbox.id, delivered);
+      };
       try {
         const ack = await command(context, task, request);
         const accepted = ack.result?.type === "inputAccepted" ? ack.result : undefined;
         const rejected =
           ack.status === "failed" || ack.status === "rejected" || ack.status === "stale";
+        settle(Boolean(accepted) || !rejected);
+        // CLI 对运行中收件人的 guide 与 queue 都回报 queue：按收件人快照里的实际车道报告，
+        // 提供者不能在当前工作中读到它时（退回普通队列）不说「已并入」。
+        let admitted: "start_now" | "queued" | "joined" | "unknown" | undefined = accepted
+          ? delivery(accepted.delivery)
+          : undefined;
+        if (accepted && behaviour === "join" && accepted.delivery === "queue")
+          admitted = joinedDeliveryOf(
+            await readFacts(context, session).catch(() => undefined),
+            request.commandId,
+          );
         return {
           requestId: input.requestId,
           session,
-          operation: { session, sessionId: session.sessionId, commandId: request.commandId },
+          operation,
           admission: accepted ? "accepted" : rejected ? "rejected" : "unknown",
-          delivery: accepted ? delivery(accepted.delivery) : rejected ? "none" : "unknown",
+          delivery: admitted ?? (rejected ? "none" : "unknown"),
           ...(ack.reasonCode ? { reason: ack.reasonCode } : {}),
+          ...(admitted && admitted !== "unknown" ? { feedback: deliveryFeedback(admitted) } : {}),
+          ...(rejected
+            ? {
+                feedback:
+                  ack.reasonCode === "heldQueueDispositionRequired"
+                    ? "Not delivered: the session's queue is paused until the owner sends a message. Do not send it again; tell the owner if it is urgent."
+                    : "Not delivered. Do not send it again unless the situation changes.",
+              }
+            : {}),
         };
       } catch (error) {
+        settle(false);
         if (error instanceof SessionControlError) throw error;
         return {
           requestId: input.requestId,
@@ -582,6 +771,8 @@ export function createAppExecutionPorts(
           reason: ack.reasonCode,
         };
       const session = { ...ref(task), sessionId: ack.result.sessionId };
+      // 一跳：运行着委托来的工作的会话，它的分叉也不能再委托。
+      await agentHost?.inheritOrigin?.(hostRef(ref(task)), hostRef(session)).catch(() => undefined);
       try {
         if (!deps.reserveFork)
           throw new SessionControlError("unavailable", "Fork product ownership is unavailable");

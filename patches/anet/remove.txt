@@ -943,3 +943,10 @@ packages/services/src/providers/api/requestIdHeaders.ts
 # 0108-tasks-destination: Tasks destination, Markdown for remote text, conversation log storage
 packages/ui/src/anet-link/ui/ANetSessionDialog.tsx
 packages/ui/src/anet-link/ui/ANetTasksSection.tsx
+
+# 0117-task-list-needs-you: Task list, Needs you and the shell
+packages/ui/src/anet-link/app/useANetWaitingCount.ts
+
+# 0124-ia-integration: Integration of the task information architecture
+packages/ui/src/anet-link/app/useANetAcceptWork.ts
+packages/ui/src/anet-link/ui/ANetAcceptWorkSwitch.tsx

@@ -15,7 +15,8 @@ import {
 const CASE_TIMEOUT_MS = 180_000;
 const PROMPT_MARKER = "E2E_RUNNING_TASK_ARCHIVE_BLOCKED";
 const BLOCKED_HINTS = ["任务运行中，请先停止后再归档", "Stop the task before archiving it"];
-const ARCHIVE_LABELS = ["归档任务", "Archive task"];
+// ia-o2: the task menu labels of ia-spec 6.4; the items carry stable test ids.
+const ARCHIVE_ITEM = '[role="menuitem"][data-testid="task-menu-archive"]';
 
 describe("运行中的任务禁止归档", () => {
   after(async () => {
@@ -23,7 +24,7 @@ describe("运行中的任务禁止归档", () => {
     await clearAppData();
   });
 
-  it("运行中侧栏归档入口禁用并提示，Header 菜单不提供归档，停止后恢复", async function () {
+  it("运行中侧栏与 Header 任务菜单的归档入口禁用并提示，停止后恢复", async function () {
     this.timeout(CASE_TIMEOUT_MS);
 
     await prepareV4ConversationE2E();
@@ -41,15 +42,21 @@ describe("运行中的任务禁止归档", () => {
 
     const row = $(`[data-testid="${testId(TID_TASK_ITEM, taskId)}"]`);
     await row.click({ button: "right" });
-    const contextArchive = await waitForMenuItem(ARCHIVE_LABELS, "右键菜单没有归档项");
+    const contextArchive = await waitForMenuItem(ARCHIVE_ITEM, "右键菜单没有归档项");
     expect(await contextArchive.getAttribute("data-disabled")).not.toBeNull();
     expect(BLOCKED_HINTS).toContain(await contextArchive.getAttribute("title"));
     await browser.keys("Escape");
 
     await $(`[data-testid="${TID_WORKSPACE_MORE_BUTTON}"]`).click();
-    await waitForMenuItem(["重命名任务", "Rename task"], "Header 更多菜单没有打开");
-    expect(await readMenuItemLabels()).not.toEqual(expect.arrayContaining([ARCHIVE_LABELS[0]]));
-    expect(await readMenuItemLabels()).not.toEqual(expect.arrayContaining([ARCHIVE_LABELS[1]]));
+    // The header's task menu offers Archive too (ia-spec 2.5.2), disabled with the same reason
+    // while the turn runs, and Stop for the running turn.
+    const headerArchive = await waitForMenuItem(ARCHIVE_ITEM, "Header 任务菜单没有归档项");
+    expect(await headerArchive.getAttribute("data-disabled")).not.toBeNull();
+    expect(BLOCKED_HINTS).toContain(await headerArchive.getAttribute("title"));
+    await waitForMenuItem(
+      '[role="menuitem"][data-testid="task-menu-stop"]',
+      "Header 任务菜单没有停止项",
+    );
     await browser.keys("Escape");
 
     await clickV4Stop();
@@ -93,18 +100,7 @@ async function readArchiveTooltip(taskId: string): Promise<string> {
   return (await tooltip.getText()).trim();
 }
 
-async function readMenuItemLabels(): Promise<string[]> {
-  return browser.execute(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).map((item) =>
-      (item.textContent ?? "").trim(),
-    ),
-  );
-}
-
-async function waitForMenuItem(labels: string[], timeoutMsg: string) {
-  const selector = `//*[@role="menuitem" and (${labels
-    .map((label) => `normalize-space(.)="${label}"`)
-    .join(" or ")})]`;
+async function waitForMenuItem(selector: string, timeoutMsg: string) {
   const item = $(selector);
   await item.waitForDisplayed({ timeout: 15_000, timeoutMsg });
   return item;

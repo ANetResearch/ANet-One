@@ -1,6 +1,5 @@
 /** Режим разработчика и Настройки > Разработчик > Промпты (docs/anet/developer-mode.rst). Ключи совпадают с en-US.ts. */
 export const developerMessagesRuRU: Record<string, string> = {
-  "settings.sidebar.group.developer": "Разработчик",
   "settings.developer.indicator": "Режим разработчика",
 
   "settings.developer.mode.heading": "Режим разработчика",

@@ -283,6 +283,22 @@ export {
   grantRequestProblems,
   scopeANetInboxServiceForRemoteControl,
 } from "./anet-inbox/index.js";
+// 本机 Agent 协调器（spec-base 5.3）：窗口读取的只读服务、规则常量与数据类型。
+export {
+  AGENT_HOST_FEEDBACK,
+  IAgentHostService,
+  MAX_AGENT_QUEUE_DEPTH,
+  MAX_WORKING_AGENTS_PER_COMPUTER,
+  MAX_WORKING_SUBTASKS_PER_TASK,
+  agentHostSessionKey,
+} from "./agent-host/index.js";
+export type {
+  AgentHostChange,
+  AgentHostComputer,
+  AgentHostComputerLoad,
+  AgentHostSessionRef,
+  AgentHostTaskActivity,
+} from "./agent-host/index.js";
 // ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
 export {
   ANET_COMPONENT_IDS,
@@ -422,6 +438,26 @@ export type {
   ANetInboxSendResult,
   ANetInboxUpstream,
   ANetInboxVerdict,
+} from "./anet-inbox/index.js";
+// ANet Inbox contract 1.3 (specs/anet-inbox-link.md, "Contract 1.3: ANet One on the Inbox").
+export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+} from "./anet-inbox/index.js";
+// ANet page: pairing and device removal (ia-spec 2.8.2, 2.8.3).
+export { ANET_INBOX_PAIRING_MAX_MINUTES } from "./anet-inbox/index.js";
+export type {
+  ANetInboxDeviceRemoveResult,
+  ANetInboxPairing,
+  ANetInboxPairingResult,
 } from "./anet-inbox/index.js";
 export {
   IExtensionGrantsService,

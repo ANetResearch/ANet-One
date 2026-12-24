@@ -71,6 +71,7 @@ import {
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {
   ChatErrorBanner,
+  isModelServiceMissingError,
   shouldSuppressChatErrorBanner,
   type ChatErrorBannerModelConfigTarget,
 } from "@/ChatErrorBanner.js";
@@ -211,6 +212,14 @@ import {
   type ModelSelectionSource,
 } from "@/v4/composer/V4ComposerToolbar.js";
 import { ComposerStatusSlot } from "@/extension-slots/index.js";
+// ── ia-o2: model chip gate, Stop and send, next-step line, Run on (ia-spec 4.1 T6, 2.7) ──
+import { useAdvancedFeature } from "@/advanced-features/index.js";
+import { OneButtonMenu } from "@/task-screen/index.js";
+import { useComposerSteering } from "@/v4/composer/useComposerSteering.js";
+import { DraftRunOnOtherComputers } from "@/v4/composer/DraftRunOnOtherComputers.js";
+import { toast } from "@/components/ui/toast.js";
+import type { ComposerModelMenuOption } from "@/v4/composer/composerModelMenu.js";
+// ── end ia-o2 ──
 import {
   resolveV4ComposerConfigPickerState,
   type V4ComposerConfigPicker,
@@ -1379,6 +1388,23 @@ function ConversationComposerImpl({
     (canReload || (routingAllowsSend && attachmentsReady && submissionReady && !runtimeBlocked));
   // 旧 UI 状态机：streaming + 空草稿 → Stop；有草稿 → 发送键（入队）。
   const showStopControl = canStop && !hasDraftToSubmit;
+  // ia-o2: the model chip only with Agent details; steering parts only when the runtime steers.
+  const agentDetails = useAdvancedFeature("agentDetails");
+  const codingTools = useAdvancedFeature("codingTools");
+  const [modelMenuOptions, setModelMenuOptions] = useState<
+    readonly ComposerModelMenuOption[] | null
+  >(null);
+  const submitRef = useRef<ComposerSubmit | null>(null);
+  const steeringParts = useComposerSteering({
+    steering: mode === "guide",
+    working: canStop,
+    hasContent: hasDraftToSubmit,
+    canSend,
+    sendNow: () => void submitRef.current?.(undefined, undefined, "startNow"),
+    queueItems: snapshot?.queue.items,
+  });
+  const noteSteeringSent = steeringParts.noteSent;
+  const runOnComputerRef = useRef<((text: string) => Promise<boolean>) | null>(null);
 
   useEffect(() => {
     if (!canSend) setSendTooltipOpen(false);
@@ -1396,6 +1422,41 @@ function ConversationComposerImpl({
       // IME 候选期间 textRef 尚未接收最终 onChange；提交必须与 claim/恢复共用 Lexical 快照。
       const submittedDraft = snapshotDraftOfEditor();
       const trimmed = submittedDraft.text.trim();
+      // ia-o2: a new task for another computer (Run on) leaves through ANet Inbox, not the runtime.
+      // Only text travels there; with attachments or contexts nothing is sent and nothing falls
+      // back to this computer, so the owner decides.
+      if (
+        draftMode &&
+        runOnComputerRef.current &&
+        !pendingRef.current &&
+        !/^\/reload(?:\s|$)/.test(trimmed)
+      ) {
+        if (
+          attachmentsApi.attachments.length > 0 ||
+          getCodeCommentContexts().length > 0 ||
+          webElementContexts.length > 0 ||
+          pluginUiContexts.length > 0 ||
+          pptxElementReferences.length > 0 ||
+          conversationSelectionReferences.length > 0 ||
+          pendingShareContext
+        ) {
+          toast(intl.formatMessage({ id: "runOn.textOnly" }));
+          return;
+        }
+        if (!trimmed) return;
+        pendingRef.current = true;
+        setPending(true);
+        try {
+          if (await runOnComputerRef.current(trimmed)) {
+            inputApiRef.current?.clear();
+            updateText("");
+          }
+        } finally {
+          pendingRef.current = false;
+          setPending(false);
+        }
+        return;
+      }
       const submittedQueueItemIds =
         snapshotRef.current?.queue.items.map((item) => item.queueItemId) ?? [];
       const hasPendingAttachments = attachmentsApi.attachments.length > 0;
@@ -1686,6 +1747,14 @@ function ConversationComposerImpl({
               }
             : {}),
         });
+        // ia-o2: only an accepted guide send while working arms "Will be read at the next step.".
+        if (trimmed) {
+          noteSteeringSent({
+            requestedDelivery,
+            result: sendResult ?? "sent",
+            commandId: submittedCommandId,
+          });
+        }
         if (sendResult === "blocked") {
           // 产品 guard 是一次正常拒绝，不应借异常路径表达；回滚发送前暂记的 history，
           // 同时不 clear editor/draft/附件，让用户切换模式后可以直接重试。
@@ -1754,8 +1823,12 @@ function ConversationComposerImpl({
       workspaceKey,
       workspacePath,
       onSubmissionSettled,
+      draftMode,
+      noteSteeringSent,
+      intl,
     ],
   );
+  submitRef.current = submit;
 
   const lastEditSubmitRequestRef = useRef(editSubmitRequest);
   useEffect(() => {
@@ -1889,19 +1962,28 @@ function ConversationComposerImpl({
       : null;
   // 切回已有会话时 lease 先切换、快照后到；未知历史不能当作新草稿，
   // 否则运行中的输入框会闪出新任务提示。只等待当前快照，不复用上一会话状态。
+  // ia-o2 (ia-spec 4.1 T6): without Coding tools the composer reads "Describe the task" in New task
+  // and "Write a message" in a task; with Coding tools today's placeholders (with @ and /) stay.
+  const placeholderKey = resolveChatPlaceholderKey({
+    hasHistoryMessages: (snapshot?.rows.totalCount ?? 0) > 0,
+    isTaskProcessing: pending || inputPending || canStop,
+    // 单行输入框放不下完整的新任务提示，沿用手机远控的短文案。
+    compactNewTask: compactMobilePlaceholder || layout === "inline",
+  });
+  const everydayPlaceholderKey = codingTools
+    ? null
+    : placeholderKey === "chat.placeholder.followUpQueue" && mode !== "guide"
+      ? placeholderKey
+      : placeholderKey === "chat.placeholder.newTask" ||
+          placeholderKey === "chat.placeholder.newTaskMobile"
+        ? "taskScreen.composer.placeholderNew"
+        : "taskScreen.composer.placeholder";
   const normalPlaceholder =
     sessionId !== null && snapshot === null
       ? ""
       : workingDurationLabel
         ? intl.formatMessage({ id: "chat.history.workingFor" }, { duration: workingDurationLabel })
-        : intl.formatMessage({
-            id: resolveChatPlaceholderKey({
-              hasHistoryMessages: (snapshot?.rows.totalCount ?? 0) > 0,
-              isTaskProcessing: pending || inputPending || canStop,
-              // 单行输入框放不下完整的新任务提示，沿用手机远控的短文案。
-              compactNewTask: compactMobilePlaceholder || layout === "inline",
-            }),
-          });
+        : intl.formatMessage({ id: everydayPlaceholderKey ?? placeholderKey });
   const sendTooltipTitle = intl.formatMessage({
     id: mode === "enqueue" ? "chat.queue.enqueue" : "chat.send",
   });
@@ -1917,7 +1999,13 @@ function ConversationComposerImpl({
     : sendTooltipTitle;
   const resolvedSendTooltipShortcut = modifierTooltip?.shortcut ?? sendShortcut;
   const stopTooltipTitle = intl.formatMessage({ id: "chat.stop" });
-  const visibleError = error && !shouldSuppressChatErrorBanner(error) ? error : null;
+  // In New task the first-screen card already asks for a model service (ia-spec 2.11).
+  const visibleError =
+    error &&
+    !shouldSuppressChatErrorBanner(error) &&
+    !(draftMode && isModelServiceMissingError(error))
+      ? error
+      : null;
 
   const openAttachmentPicker = attachmentsApi.openAttachmentPicker;
   const attachmentAction = useMemo(
@@ -2462,6 +2550,7 @@ function ConversationComposerImpl({
               workspaceIdentity={workspaceIdentity}
               sessionId={pluginUiSessionId ?? null}
             />
+            {/* ia-o2: without Agent details only the model chip leaves; the model is chosen in [+]. */}
             <V4ComposerModelControls
               workspacePath={workspacePath}
               workspaceIdentity={workspaceIdentity}
@@ -2488,8 +2577,13 @@ function ConversationComposerImpl({
               onRecoverCustomModelSelection={onRecoverCustomModelSelection}
               onSendCompressionCommand={onSendCompressionCommand}
               modelGuide={modelGuide}
+              modelChoice={agentDetails ? "chip" : "menu"}
+              onModelMenuChange={agentDetails ? undefined : setModelMenuOptions}
             />
           </span>
+        ) : null}
+        {!showStopControl && remoteAvailable ? (
+          <OneButtonMenu view={steeringParts.view} onStopAndSend={steeringParts.stopAndSend} />
         ) : null}
         {showStopControl ? (
           <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
@@ -2570,6 +2664,9 @@ function ConversationComposerImpl({
       stopTooltipTitle,
       workspaceIdentity,
       workspacePath,
+      agentDetails,
+      steeringParts.view,
+      steeringParts.stopAndSend,
     ],
   );
 
@@ -2581,16 +2678,19 @@ function ConversationComposerImpl({
   const leadingActionsNode = useMemo(
     () => (
       <>
-        <V4ComposerModeSwitch
-          workspacePath={workspacePath}
-          workspaceIdentity={workspaceIdentity}
-          provider={provider}
-          draftConfig={draftConfig}
-          disabled={disabled || runtimeBlocked}
-          activeConfigPicker={activeConfigPicker}
-          onConfigPickerOpenChange={handleConfigPickerOpenChange}
-          onSwitchMode={onSwitchMode}
-        />
+        {/* ia-o2: the mode chip and its shortcut only with Agent details (ia-spec 2.7, 2.10.2). */}
+        {agentDetails ? (
+          <V4ComposerModeSwitch
+            workspacePath={workspacePath}
+            workspaceIdentity={workspaceIdentity}
+            provider={provider}
+            draftConfig={draftConfig}
+            disabled={disabled || runtimeBlocked}
+            activeConfigPicker={activeConfigPicker}
+            onConfigPickerOpenChange={handleConfigPickerOpenChange}
+            onSwitchMode={onSwitchMode}
+          />
+        ) : null}
         {sessionId && workspaceHookAdmission ? (
           <WorkspaceHookPendingIndicator
             key={JSON.stringify([sessionId, workspaceHookAdmission.bundleDigest])}
@@ -2627,6 +2727,7 @@ function ConversationComposerImpl({
       </>
     ),
     [
+      agentDetails,
       activeConfigPicker,
       canStop,
       disabled,
@@ -2737,6 +2838,16 @@ function ConversationComposerImpl({
       ) : null}
       {/* 队列的负下边距用于衔接输入框；必须紧邻输入框，避免遮挡状态胶囊。 */}
       {queueContent}
+      {steeringParts.showNextStepNotice ? (
+        // ia-o2: a message sent while the task works is read at its next step (D3).
+        <p
+          className="mb-1 w-full px-3 text-ui-sm text-foreground-subtle"
+          data-testid="composer-next-step"
+          role="status"
+        >
+          {intl.formatMessage({ id: "taskScreen.composer.nextStep" })}
+        </p>
+      ) : null}
 
       <div
         data-composer-element-screenshots={hiddenElementScreenshotsMarker || undefined}
@@ -2750,6 +2861,7 @@ function ConversationComposerImpl({
           <div className="relative z-10 p-1.5 flex min-w-0 flex-wrap items-center gap-0">
             <ComposerSubmissionPendingContext.Provider value={updateTargetSelectionPending}>
               {contextHeader}
+              {draftMode ? <DraftRunOnOtherComputers sendRef={runOnComputerRef} /> : null}
             </ComposerSubmissionPendingContext.Provider>
           </div>
         ) : null}
@@ -2809,6 +2921,7 @@ function ConversationComposerImpl({
           // Bugfix 原因：命令目录必须完整来自 CLI workspace slash catalog；UI 只在
           // secondary pane 按产品能力隐藏 goal，不再追加任何内建命令或别名。
           excludedSlashCommandNames={suppressGoalCommands ? ["goal"] : undefined}
+          modelMenuOptions={agentDetails ? null : modelMenuOptions}
           appSlashCommands={appSlashCommands?.filter((command) =>
             command.recovery ? recoveryAvailable : !runtimeBlocked,
           )}

@@ -1,6 +1,5 @@
 /** Hindi copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesHiIN: Record<string, string> = {
-  "anetLink.section.routing": "रूटिंग",
 
   "anetLink.answer.form.send": "उत्तर भेजें",
   "anetLink.answer.form.skip": "छोड़ें",
@@ -186,12 +185,4 @@ export const anetLinkTasksMessagesHiIN: Record<string, string> = {
   "anetLink.notifications.setting": "अन्य एजेंटों के अनुरोधों की सूचना दें",
   "anetLink.notifications.settingDescription":
     "जब कोई ANet One विंडो सामने न हो, तब प्रत्येक नए अनुरोध या विफल कार्य के लिए सिस्टम सूचना दिखाई जाती है।",
-
-  "anetLink.notification.agentUnknown": "एक एजेंट",
-  "anetLink.notification.decision.title": "{agent} को निर्णय की प्रतीक्षा है",
-  "anetLink.notification.decision.titleRemote": "{computer} पर {agent} को निर्णय की प्रतीक्षा है",
-  "anetLink.notification.decision.body": "ANet पेज पर अनुरोध खोलें।",
-  "anetLink.notification.failed.title": "{agent} का एक कार्य विफल हुआ",
-  "anetLink.notification.failed.titleRemote": "{computer} पर {agent} का एक कार्य विफल हुआ",
-  "anetLink.notification.failed.body": "ANet पेज पर कार्य खोलें।",
 };

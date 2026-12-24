@@ -239,3 +239,47 @@ export function resolveCloseToTrayRuntimeValue(input: {
   }
   return bootstrap.value;
 }
+
+// ---- 托盘与 Dock 菜单项（ia-spec 2.14，纯数据，便于单测；electron 装配在 desktopTray / desktopWindowLifecycle）----
+
+/** 托盘与 Dock 菜单项的动作：needsYou 打开「需要你」，newTask 新建任务，show 显示窗口，quit 退出。 */
+export type DesktopShortcutMenuAction = "needsYou" | "newTask" | "show" | "quit";
+
+export type DesktopShortcutMenuItem =
+  | { readonly action: DesktopShortcutMenuAction; readonly label: string }
+  | { readonly separator: true };
+
+interface ShortcutMenuLabels {
+  /** 「需要你（{n}）」，已代入计数。 */
+  readonly needsYou: string;
+  readonly newTask: string;
+  readonly show: string;
+  readonly quit: string;
+}
+
+/**
+ * Windows / Linux 托盘：第一项「需要你（n）」，然后新建任务、显示 ANet One、分隔线、退出。
+ * 计数为 0 时同样显示，入口位置不随计数变化。
+ */
+export function buildDesktopTrayMenuItems(labels: ShortcutMenuLabels): DesktopShortcutMenuItem[] {
+  return [
+    { action: "needsYou", label: labels.needsYou },
+    { action: "newTask", label: labels.newTask },
+    { action: "show", label: labels.show },
+    { separator: true },
+    { action: "quit", label: labels.quit },
+  ];
+}
+
+/**
+ * macOS Dock 菜单：「需要你（n）」、新建任务。ia-spec 的「新建窗口」要等到应用能开第二个主窗口
+ * （每个窗口各起一个 Host）；现在只有一个主窗口，按「控件只在可用时出现」不显示。
+ */
+export function buildDockMenuItems(
+  labels: Pick<ShortcutMenuLabels, "needsYou" | "newTask">,
+): DesktopShortcutMenuItem[] {
+  return [
+    { action: "needsYou", label: labels.needsYou },
+    { action: "newTask", label: labels.newTask },
+  ];
+}

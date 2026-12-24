@@ -62,7 +62,9 @@ describe("任务分组独立视图", () => {
   afterEach(async function () {
     if (this.currentTest?.state === "failed") {
       const failureName = `task-groups-failure-${this.currentTest?.title.split("：")[0]?.replaceAll("/", "_")}`;
-      await browser.saveScreenshot(join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `${failureName}.png`));
+      await browser.saveScreenshot(
+        join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `${failureName}.png`),
+      );
       const layout = await browser.execute(() => {
         const root = document.querySelector('[data-testid="task-grouped-view"]');
         const viewport = root?.closest("[data-scroll-mask]");
@@ -115,17 +117,15 @@ describe("任务分组独立视图", () => {
     expect(await $('[data-testid="sidebar-view-grouped"]').getAttribute("data-state")).toBe(
       "checked",
     );
-    // 恢复必须沿用旧 Hash 入口；不是重新画一套分组控件。
-    expect(await $('[data-testid="sidebar-view-grouped"] svg.lucide-hash').isExisting()).toBe(true);
-    await $('[data-testid="sidebar-view-timeline"]').click();
+    await $('[data-testid="sidebar-view-state"]').click();
     await reloadGroupWorkspace();
     await $('[data-testid="sidebar-view-menu"]').waitForClickable();
     await $('[data-testid="sidebar-view-menu"]').click();
-    expect(await $('[data-testid="sidebar-view-timeline"]').getAttribute("data-state")).toBe(
+    expect(await $('[data-testid="sidebar-view-state"]').getAttribute("data-state")).toBe(
       "checked",
     );
     await browser.keys("Escape");
-    await $('[data-testid="sidebar-view-timeline"]').waitForExist({ reverse: true });
+    await $('[data-testid="sidebar-view-state"]').waitForExist({ reverse: true });
     await installHandoffRpcProbe();
   });
   it("GRP02/03/11：三视图、创建改色改名、重载与取消空组", async function () {

@@ -70,12 +70,8 @@ export const anetLinkSessionsMessagesHiIN: Record<string, string> = {
   "anetLink.sessions.resume.busy": "यह सत्र {computer} पर एक टर्मिनल में उपयोग में है। उसे वहीं जारी रखें।",
   "anetLink.sessions.resume.unknown": "{computer} पर ANet Inbox में यह सत्र अब मौजूद नहीं है।",
   "anetLink.sessions.resume.refused": "ANet Inbox ने प्रॉम्प्ट स्वीकार नहीं किया ({reason})।",
-  "anetLink.tasks.nav": "कार्य",
   "anetLink.tasksPage.description":
     "ANet Inbox द्वारा बताए गए, इस कंप्यूटर और स्वामी के अन्य कंप्यूटरों पर एजेंटों के सत्र, कार्य और अनुरोध। कोई प्रविष्टि चुनने पर उसकी बातचीत दिखती है, जहाँ प्रतीक्षारत अनुरोधों का उत्तर दिया जा सकता है।",
-  "anetLink.tasksPage.linkDescription":
-    "हर एजेंट के सत्र, कार्य और अनुरोध नेविगेशन में कार्य के अंतर्गत सूचीबद्ध हैं, साथ में चुने गए सत्र की बातचीत भी।",
-  "anetLink.tasksPage.open": "कार्य खोलें",
   "anetLink.tasksPage.waitingBadge": "प्रतीक्षारत अनुरोध: {count}",
   "anetLink.tasksPage.offline": "ANet Inbox उपलब्ध नहीं है। संग्रहीत बातचीत लॉग दिखाए जा रहे हैं।",
   "anetLink.tasksPage.listLabel": "सत्र और कार्य",
@@ -84,7 +80,7 @@ export const anetLinkSessionsMessagesHiIN: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "हाल के",
   "anetLink.tasksPage.back": "सभी कार्य",
   "anetLink.tasksPage.backToSession": "सत्र पर वापस जाएँ",
-  "anetLink.tasksPage.noSelection": "कोई सत्र, कार्य या अनुरोध चयनित नहीं है।",
+  "anetLink.tasksPage.noSelection": "कोई कार्य या अनुरोध चयनित नहीं है।",
   "anetLink.tasksPage.askClosed": "इस अनुरोध का उत्तर दिया जा चुका है या यह अब प्रतीक्षारत नहीं है।",
   "anetLink.logStore.title": "बातचीत लॉग संग्रहण",
   "anetLink.logStore.hint":

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelSelectionView } from "@anet-one/services";
 import { resolveProviderAvailabilityState } from "@/lib/modelProviderAvailability.js";
 import { logger } from "@/logger.js";
+import { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.js";
+import { useOnboardingTrigger } from "@/onboarding/useOnboardingTrigger.js";
 
 /**
  * 首次启动的模型服务引导。
@@ -9,6 +11,10 @@ import { logger } from "@/logger.js";
  * ANet One 不需要登录。启动时 provider 状态就绪后，如果没有任何可用的模型服务，
  * 打开设置页的“模型服务”分区，让用户添加 OpenAI 或 Anthropic 兼容的服务地址与 API Key。
  * 只在启动检查时执行一次；之后的 provider 变化不再自动跳转。
+ *
+ * First screen (ia-spec 2.11): only the first run (the introduction is due) opens Settings >
+ * Agents > Models after the choice; on later launches the New task screen shows the card "Add a
+ * model service to start." instead (FirstScreenNotice), and nothing takes over the window.
  */
 export function useFirstRunProviderSetup({
   enabled = true,
@@ -29,6 +35,11 @@ export function useFirstRunProviderSetup({
   const openProviderSettingsRef = useRef(openProviderSettings);
   openProviderSettingsRef.current = openProviderSettings;
   const providerAvailabilityHydrated = modelSelectionView !== null;
+  const [noUsableProvider, setNoUsableProvider] = useState(false);
+  const [needsOnboarding] = useOnboardingTrigger({
+    onboardingRecord: useOnboardingRecordService(),
+  });
+  const providerSettingsOpenedRef = useRef(false);
 
   useEffect(() => {
     if (startupCheckCompletedRef.current) {
@@ -60,7 +71,7 @@ export function useFirstRunProviderSetup({
       hasUsableProvider: availability.hasUsableProvider,
     });
     if (!availability.hasUsableProvider) {
-      openProviderSettingsRef.current();
+      setNoUsableProvider(true);
     }
     setStartupCheckCompleted(true);
   }, [
@@ -70,6 +81,12 @@ export function useFirstRunProviderSetup({
     providerAvailabilityHydrated,
     startupStatePending,
   ]);
+
+  useEffect(() => {
+    if (!noUsableProvider || needsOnboarding === null || providerSettingsOpenedRef.current) return;
+    providerSettingsOpenedRef.current = true;
+    if (needsOnboarding) openProviderSettingsRef.current();
+  }, [needsOnboarding, noUsableProvider]);
 
   return { startupCheckCompleted };
 }

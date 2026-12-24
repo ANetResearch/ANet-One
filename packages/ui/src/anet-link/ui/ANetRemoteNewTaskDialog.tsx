@@ -23,16 +23,15 @@ import { Textarea } from "@/components/ui/textarea.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ANetRemoteTasksController } from "@/anet-link/app/useANetRemoteTasks.js";
-import {
-  newRemoteTaskProblemsOf,
-  remoteTaskRefusalMessageId,
-} from "@/anet-link/domain/remoteTasks.js";
+import { remoteNewTaskOutcomeOf } from "@/anet-link/app/remoteNewTask.js";
+import { newRemoteTaskProblemsOf } from "@/anet-link/domain/remoteTasks.js";
 
 /**
  * A new task for the agents of another computer (specs/anet-inbox-link.md, "Tasks of other
  * computers"): the computer, a thread (empty for that computer's default thread) and the text.
  * ANet Inbox queues it for that computer; the task appears in the list once that computer reports
- * it.
+ * it. The send logic is shared with Run on of New task (`sendANetRemoteNewTask`,
+ * `remoteNewTaskOutcomeOf`), which opens no dialog.
  */
 export function ANetRemoteNewTaskDialog({
   open,
@@ -71,13 +70,9 @@ export function ANetRemoteNewTaskDialog({
         return;
       }
       if (outcome.kind !== "done") return;
-      if (outcome.result.outcome === "refused") {
-        toast(
-          intl.formatMessage(
-            { id: remoteTaskRefusalMessageId(outcome.result.reason) },
-            { reason: outcome.result.reason ?? "unknown" },
-          ),
-        );
+      const result = remoteNewTaskOutcomeOf(outcome.result);
+      if (result.kind === "refused") {
+        toast(intl.formatMessage({ id: result.messageId }, { reason: result.reason ?? "unknown" }));
         return;
       }
       toast(

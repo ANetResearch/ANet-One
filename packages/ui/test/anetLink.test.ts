@@ -18,11 +18,7 @@ import {
   sortDevicesForDisplay,
 } from "@/anet-link/domain/devices.js";
 import { firstPollDelay, pollingClassOf, pollingPlanOf } from "@/anet-link/domain/polling.js";
-import {
-  ANET_OVERVIEW_SECTION,
-  currentANetPageSection,
-  isANetPageSectionId,
-} from "@/anet-link/domain/sections.js";
+import { ANET_OVERVIEW_SECTION, isANetPageSectionId } from "@/anet-link/domain/sections.js";
 import {
   addANetPageOpenListener,
   getANetPageSection,
@@ -422,16 +418,6 @@ describe("page sections", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the chosen section only where the window offers it", () => {
-    const available = ["services", "models", "components"];
-    expect(currentANetPageSection("components", available)).toBe("components");
-    // 手机没有组件分区：显示概览，而不是空分区。
-    expect(currentANetPageSection("components", ["services", "models"])).toBe(
-      ANET_OVERVIEW_SECTION,
-    );
-    expect(currentANetPageSection(ANET_OVERVIEW_SECTION, [])).toBe(ANET_OVERVIEW_SECTION);
-  });
-
   it("accepts only well-formed section identifiers", () => {
     expect(["overview", "services", "models", "components"].every(isANetPageSectionId)).toBe(true);
     expect(
@@ -451,13 +437,15 @@ describe("page sections", () => {
     vi.stubGlobal("window", target);
     const opened: string[] = [];
     const stop = addANetPageOpenListener(() => opened.push(getANetPageSection()));
-    requestANetPageOpen("components");
+    requestANetPageOpen("devices");
     // 无效的分区只打开页面，保留原来的选择。
     requestANetPageOpen("../services");
     requestANetPageOpen();
+    // 组件已移到「设置 › ANet」（ia-spec 2.8.5）：不再打开页面。
+    requestANetPageOpen("components");
     stop();
-    requestANetPageOpen("services");
-    expect(opened).toEqual(["components", "components", "components"]);
-    expect(getANetPageSection()).toBe("services");
+    requestANetPageOpen("collaborators");
+    expect(opened).toEqual(["devices", "devices", "devices"]);
+    expect(getANetPageSection()).toBe("collaborators");
   });
 });

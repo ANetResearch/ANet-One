@@ -272,6 +272,9 @@ modules:
       - task-row-hover
       # 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
       - extension-slots
+      # 任务列表：状态图标、需要你的计数与合并规则；视图迁移与高级功能开关。
+      - task-list
+      - advanced-features
     publicEntrypoints:
       - packages/ui/src/project-sidebar/index.tsx
       - packages/ui/src/project-sidebar/contract.ts
@@ -370,7 +373,8 @@ modules:
     roots:
       - packages/ui/src/conversation-workspace-target
     managed: true
-    requires: [shared, ui]
+    # task-screen、advanced-features、anet-link：「运行于」各节的取舍与开关、其他电脑的项目与发送。
+    requires: [shared, ui, task-screen, advanced-features, anet-link]
     publicEntrypoints:
       - packages/ui/src/conversation-workspace-target/index.ts
       - packages/ui/src/conversation-workspace-target/contract.ts
@@ -1207,6 +1211,22 @@ modules:
     layers:
       adapters: .
     owner: anet
+  # agent-host：本机 Agent 协调器——订阅与通知、信箱、任务映射、创建排队与工作上限（spec-base 5.3）
+  - id: agent-host
+    roots:
+      - packages/services/src/agent-host
+    managed: true
+    requires:
+      - rpc
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/agent-host/index.ts
+      - packages/services/src/agent-host/contract.ts
+      - packages/services/src/agent-host/node.ts
+    layers:
+      adapters: .
+    owner: anet
   # lieflat：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）
   - id: lieflat
     roots:
@@ -1267,9 +1287,94 @@ modules:
       - services
       - shared
       - ui
+      # 其他电脑的任务读取窗口共用的任务来源；ID 与命令输出受高级功能开关控制。
+      - task-list
+      - advanced-features
+      # 通知的点击目标与文案（native-surfaces/domain）。
+      - native-surfaces
     publicEntrypoints:
       - packages/ui/src/anet-link/index.ts
       - packages/ui/src/anet-link/contract.ts
+      # 任务来源的叶子入口：轮询 hook 与请求规则，不导出任何页面，供 task-list 的来源提供者导入。
+      - packages/ui/src/anet-link/sources.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # task-list：任务列表与「需要你」——四种状态、需要你的计数、合并规则、侧栏与视图（docs/anet/task-states.rst）
+  - id: task-list
+    roots:
+      - packages/ui/src/task-list
+    managed: true
+    requires:
+      - services
+      - shared
+      - ui
+      - anet-link
+    publicEntrypoints:
+      - packages/ui/src/task-list/index.ts
+      - packages/ui/src/task-list/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # task-screen：任务界面——标题栏与任务菜单、折叠句、药丸行、单一按钮、运行位置
+  - id: task-screen
+    roots:
+      - packages/ui/src/task-screen
+    managed: true
+    requires:
+      - ui
+      - shared
+      - task-list
+      - advanced-features
+      - anet-link
+    publicEntrypoints:
+      - packages/ui/src/task-screen/index.ts
+      - packages/ui/src/task-screen/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # advanced-features：设置「高级功能」的四个开关、读取它们的 hook 与一次性迁移
+  - id: advanced-features
+    roots:
+      - packages/ui/src/advanced-features
+    managed: true
+    requires:
+      - ui
+      - shared
+    publicEntrypoints:
+      - packages/ui/src/advanced-features/index.ts
+      - packages/ui/src/advanced-features/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # native-surfaces：通知、深链接、菜单、托盘与 Dock 的文案与路由
+  - id: native-surfaces
+    roots:
+      - packages/ui/src/native-surfaces
+    managed: true
+    requires:
+      - ui
+      - shared
+      - task-list
+    publicEntrypoints:
+      - packages/ui/src/native-surfaces/index.ts
+      - packages/ui/src/native-surfaces/contract.ts
     layers:
       contract: contract.ts
       domain: domain

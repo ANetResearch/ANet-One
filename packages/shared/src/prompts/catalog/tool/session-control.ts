@@ -46,7 +46,7 @@ export const TOOL_CREATE_SESSION_PROMPT = definePrompt({
   description:
     "Description of the deferred CreateSession tool, followed by the session-control usage list.",
   defaultText:
-    "Create a root session and submit its first prompt. Creation and input admission are reported separately. Does not steal focus.",
+    "Create a root session and submit its first prompt. Creation and input admission are reported separately. A creation above the working limits is queued and reported as such; do not create it again. Does not steal focus.",
 });
 
 export const TOOL_FORK_SESSION_PROMPT = definePrompt({
@@ -68,7 +68,7 @@ export const TOOL_SEND_TO_SESSION_PROMPT = definePrompt({
   description:
     "Description of the deferred SendToSession tool, followed by the session-control usage list.",
   defaultText:
-    "Submit input to the target session owner. Busy targets queue it. Preserve the target model, mode and permissions.",
+    "Submit input to the target session owner. When the target is working, the result states whether the message joined its current work or waits for the current step; follow its feedback and do not send the same message again. Preserve the target model, mode and permissions.",
 });
 
 export const TOOL_WAIT_SESSIONS_PROMPT = definePrompt({
@@ -143,6 +143,17 @@ export const TOOL_SET_SESSION_PINNED_PROMPT = definePrompt({
   description:
     "Description of the deferred SetSessionPinned tool (App only), followed by the session-control usage list.",
   defaultText: "Pin or unpin a product session without changing its execution.",
+});
+
+export const TOOL_LIST_COMPUTERS_PROMPT = definePrompt({
+  id: "tool.session-control.list-computers",
+  title: "ListComputers description",
+  component: "tools",
+  usedIn: ["apps/anet-one-cli/packages/core/src/tool/session-control/index.ts"],
+  description:
+    "Description of the deferred ListComputers tool (App only), followed by the session-control usage list.",
+  defaultText:
+    "List this computer and the owner's other computers known to ANet Inbox, with whether each is available and whether a subtask can be sent to it now (`acceptsWork`). The owner's switch on the other computer for work from this one is checked only when the subtask is sent. Empty when ANet Inbox is not installed. Does not start any work.",
 });
 
 export const TOOL_SESSION_CONTROL_INSTRUCTIONS_PROMPT = definePrompt({

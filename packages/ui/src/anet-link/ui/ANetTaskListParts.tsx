@@ -16,11 +16,7 @@ import {
 } from "@/anet-link/domain/remoteTasks.js";
 import { firstLineOf } from "@/anet-link/domain/sessions.js";
 import { taskAppOf, taskProgressOf, taskStatusOf } from "@/anet-link/domain/tasks.js";
-import {
-  ANetAskItem,
-  RiskLabel,
-  useANetAnswerSubmit,
-} from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetAskItem, RiskLabel, useANetAnswerSubmit } from "@/anet-link/ui/ANetAskItem.js";
 import { ANetComputerName } from "@/anet-link/ui/ANetComputerName.js";
 import { ANetTaskStatusLabel, useRelativeTime } from "@/anet-link/ui/ANetTaskStatus.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";

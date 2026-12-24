@@ -1031,6 +1031,15 @@ export interface IPlatformService {
   /** 注册 `anet-one://share/import?code=...` 导入意图。 */
   onShareImport?(callback: (payload: { shareCode: string }) => void): () => void;
 
+  /**
+   * 注册导航深链回调（ia-spec 2.12.2；仅桌面端），参数是 main 校验过的 anet-one:// 链接。
+   * 没有订阅者时 preload 先缓存，第一个订阅者注册时回放。返回 disposer。
+   */
+  onNavigationLink?(callback: (url: string) => void): () => void;
+
+  /** 注册应用菜单、托盘与 Dock 命令回调（DesktopMenuCommand；仅桌面端）。返回 disposer。 */
+  onMenuCommand?(callback: (command: string) => void): () => void;
+
   /** 通知 main process renderer 已就绪，触发缓存的冷启动 deep link 转发 */
   notifyRendererReady(): void;
 
@@ -1068,8 +1077,12 @@ export interface IPlatformService {
     ) => Promise<WebRemoteControlRendererActionResult>,
   ): () => void;
 
-  /** 同步当前窗口的未读 task 数给宿主环境，用于 Dock / 任务栏徽标聚合 */
-  syncWindowUnreadCount(count: number): void;
+  /**
+   * The window's Needs you count (ia-spec 2.4.3) for the host: `count` feeds the tray and Dock menu
+   * item "Needs you ({n})"; `badgeCount` (default `count`) feeds the Dock badge and the taskbar
+   * overlay, which Settings > General > Show notifications may turn off.
+   */
+  syncWindowUnreadCount(count: number, badgeCount?: number): void;
   /** 当前窗口 active task 变化；Main 只在该窗口前台时发布全局 PiP focus。 */
   syncActiveTaskSession(sessionId: string | null): void;
 

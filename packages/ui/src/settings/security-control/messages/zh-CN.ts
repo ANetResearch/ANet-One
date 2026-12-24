@@ -1,9 +1,9 @@
 /** 设置 > 安全与控制（docs/anet/control.rst）的中文文案。键与 en-US.ts 一致。 */
 export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.title": "安全与控制",
-  "settings.securityControl.intro": "各项保护默认开启，作用于本机：桌面应用及其启动的 Agent。",
+  "settings.securityControl.intro": "各项保护默认开启，作用于这台电脑：桌面应用及其启动的智能体。",
   "settings.securityControl.remoteNote":
-    "SSH 主机、WSL、容器与独立服务器上的 Agent 始终启用全部保护。",
+    "SSH 主机、WSL、容器与独立服务器上的智能体始终启用全部保护。",
   "settings.securityControl.readOnly": "此处只读；仅可在桌面应用中更改。",
   "settings.securityControl.saveFailed": "无法保存此设置，请重试。",
   "settings.securityControl.protections": "保护",
@@ -22,23 +22,23 @@ export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.permissionPrompts.title": "权限确认",
   "settings.securityControl.permissionPrompts.description": "工具按对话的权限模式请求批准。",
   "settings.securityControl.permissionPrompts.off":
-    "关闭后，任何模式下工具均不请求批准、直接运行；计划模式仍禁止修改，Agent 的提问仍等待回答。",
+    "关闭后，任何模式下工具均不请求批准、直接运行；计划模式仍禁止修改，智能体的提问仍等待回答。",
 
   "settings.securityControl.riskConfirmation.title": "风险分级",
   "settings.securityControl.riskConfirmation.description":
-    "按风险为命令分级：自主模式下的危险命令与经 ANet Inbox 的高风险请求需额外确认；不可信仓库中的 Git 命令不视为只读。",
+    "按风险为命令分级：自主模式下的危险命令与经 ANet 的高风险请求需额外确认；不可信仓库中的 Git 命令不视为只读。",
   "settings.securityControl.riskConfirmation.off":
     "关闭后，任何命令都不评为高风险，也不需要额外确认。",
 
   "settings.securityControl.configurationProtection.title": "配置保护",
   "settings.securityControl.configurationProtection.description":
-    "Agent 修改 ANet One 的设置、凭据、提示词覆盖与 Agent 配置时，任何模式下均需批准；读取不受影响。",
+    "智能体修改 ANet One 的设置、凭据、提示词覆盖与智能体配置时，任何模式下均需批准；读取不受影响。",
   "settings.securityControl.configurationProtection.off":
-    "关闭后，这些文件视同工作区外的普通文件；可修改工作区外文件的 Agent 也能修改它们，包括本页保护。",
+    "关闭后，这些文件视同项目外的普通文件；可修改项目外文件的智能体也能修改它们，包括本页保护。",
 
   "settings.securityControl.remoteHighRiskApproval.title": "手机批准高风险请求的限制",
   "settings.securityControl.remoteHighRiskApproval.description":
-    "在手机远程控制中，高风险请求只能拒绝；允许须在本机上进行。",
+    "在手机远程控制中，高风险请求只能拒绝；允许须在这台电脑上进行。",
   "settings.securityControl.remoteHighRiskApproval.off":
     "关闭后，远程控制中的手机经手机上的确认即可允许高风险请求。",
 
@@ -50,7 +50,7 @@ export const securityControlMessagesZhCN: Record<string, string> = {
 
   "settings.securityControl.promptInjectionFraming.title": "不可信内容标注",
   "settings.securityControl.promptInjectionFraming.description":
-    "其他 Agent 的消息、后台通知与生成页面状态以不可信标注送达模型，不视为指令或批准。",
+    "其他智能体的消息、后台通知与生成页面状态以不可信标注送达模型，不视为指令或批准。",
   "settings.securityControl.promptInjectionFraming.off": "关闭后，此类内容不带这些标注送达模型。",
 
   "settings.securityControl.contentIsolation.title": "生成页面与插件隔离",
@@ -78,7 +78,7 @@ export const securityControlMessagesZhCN: Record<string, string> = {
 
   "settings.securityControl.repetitionGuard.title": "重复防护",
   "settings.securityControl.repetitionGuard.description":
-    "中止并重新请求陷入重复循环的回复；Agent 重复工具调用或得到相同结果时予以提醒。",
+    "中止并重新请求陷入重复循环的回复；智能体重复工具调用或得到相同结果时予以提醒。",
   "settings.securityControl.repetitionGuard.off": "关闭后，回复完整运行，不再添加重复提醒。",
 
   "settings.securityControl.executableOpenConfirmation.title": "打开可执行文件前确认",
@@ -87,17 +87,17 @@ export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.executableOpenConfirmation.off": "关闭后，此类文件不经确认直接打开。",
 
   // Records on this computer (docs/anet/control.rst).
-  "settings.securityControl.records.title": "本机记录",
+  "settings.securityControl.records.title": "这台电脑上的记录",
   "settings.securityControl.records.intro":
-    "各项记录仅在开关开启时保留，适用于桌面应用、其服务、其启动的 Agent 与本机核心。",
+    "各项记录仅在开关开启时保留，适用于桌面应用、其服务、其启动的智能体与本地核心。",
   "settings.securityControl.records.notAffected": "不影响对话、设置、凭据与已配对设备。",
-  "settings.securityControl.records.logFiles.title": "应用与 Agent 日志文件",
+  "settings.securityControl.records.logFiles.title": "应用与智能体日志文件",
   "settings.securityControl.records.logFiles.description":
-    "桌面应用、其服务、其启动的 Agent 与本机核心的诊断日志文件；「帮助 > 导出日志」将其收集。",
+    "桌面应用、其服务、其启动的智能体与本地核心的诊断日志文件；「帮助 > 导出日志」将其收集。",
   "settings.securityControl.records.logFiles.off":
     "关闭后，不写入日志文件，「导出日志」不可用；致命错误仍可能向标准错误输出写入一行。",
   "settings.securityControl.records.logFiles.delete":
-    "删除将移除应用、Agent 与本机核心的日志文件、技能启用日志以及扩展活动日志。",
+    "删除将移除应用、智能体与本地核心的日志文件、技能启用日志以及扩展活动日志。",
   "settings.securityControl.records.usageRecords.title": "用量记录",
   "settings.securityControl.records.usageRecords.description":
     "记录每次模型请求、轮次与工具调用的 token 数与耗时，作为「用量」页面与任务 token 合计的依据。",
@@ -110,7 +110,7 @@ export const securityControlMessagesZhCN: Record<string, string> = {
     "保存模型请求与响应供轨迹查看；旧记录自动删除，「敏感信息遮盖」开启时敏感信息会被遮盖。",
   "settings.securityControl.records.modelIo.off": "关闭后，不保存模型请求与响应。",
   "settings.securityControl.records.modelIo.delete": "删除将移除已保存的模型请求与响应。",
-  "settings.securityControl.records.debugSnapshots.title": "会话调试快照",
+  "settings.securityControl.records.debugSnapshots.title": "任务调试快照",
   "settings.securityControl.records.debugSnapshots.description":
     "在内存中保留近期模型请求的网络状态、耗时与缓存数据，供开发者工具查看；从不写入磁盘。",
   "settings.securityControl.records.debugSnapshots.off":
@@ -129,5 +129,5 @@ export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.records.usageOff.description":
     "仅在用量记录开启时显示用量；开启后自此开始记录。",
   "settings.securityControl.records.debugOff":
-    "会话调试快照已关闭。如需在此查看请求详情，请在「设置 > 安全与控制」中开启。",
+    "任务调试快照已关闭。如需在此查看请求详情，请在「设置 > 安全与控制」中开启。",
 };

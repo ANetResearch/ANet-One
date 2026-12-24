@@ -10,6 +10,7 @@ import { ANetMarkOutline } from "@/components/ui/ANetMark.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { logger } from "@/logger.js";
+import { FirstScreenNotice } from "@/onboarding/FirstScreenNotice.js"; // ia-o4
 
 const GREETING_BOUNDARY_HOURS = [5, 9, 12, 14, 18, 23] as const;
 const GREETING_MIN_FONT_SIZE_PX = 20;
@@ -204,6 +205,8 @@ export function ConversationDraftEmptyState({
         </span>
         <span>{greeting}</span>
       </p>
+      {/* ia-o4: first screen of ia-spec 2.11 (add a model service; pair hint). */}
+      <FirstScreenNotice />
     </div>
   );
 }

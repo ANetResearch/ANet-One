@@ -29,22 +29,20 @@ describe("桌面侧栏主导航", () => {
         );
         const navigation = $('[data-testid="sidebar-primary-navigation"]');
         await navigation.waitForDisplayed();
-        const automation = navigation.$(`[data-testid="${TID_AUTOMATIONS_OPEN}"]`);
-        const plugins = navigation.$('[data-testid="plugin-store-sidebar-open"]');
+        // ia-spec 2.2: Automations sits with ANet below the task list; the plugin store has no
+        // sidebar entry (Settings > Plugins > Browse plugins).
+        const destinations = $('[data-testid="sidebar-destinations"]');
+        const automation = destinations.$(`[data-testid="${TID_AUTOMATIONS_OPEN}"]`);
         await automation.waitForDisplayed();
-        await plugins.waitForDisplayed();
+        expect(await $('[data-testid="plugin-store-sidebar-open"]').isExisting()).toBe(false);
         expect(await navigation.$(`[data-testid="${TID_TASK_NEW_BUTTON}"]`).isDisplayed()).toBe(
           true,
         );
-        await automation.click();
+        // The first round opens Automations; later rounds find it open already.
+        if ((await automation.getAttribute("aria-pressed")) !== "true") await automation.click();
         await browser.waitUntil(
           async () => (await automation.getAttribute("aria-pressed")) === "true",
         );
-        await plugins.click();
-        await browser.waitUntil(
-          async () => (await plugins.getAttribute("aria-pressed")) === "true",
-        );
-        expect(await automation.getAttribute("aria-pressed")).toBe("false");
         await browser.saveScreenshot(
           join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `sidebar-navigation-${theme}-${locale}.png`),
         );

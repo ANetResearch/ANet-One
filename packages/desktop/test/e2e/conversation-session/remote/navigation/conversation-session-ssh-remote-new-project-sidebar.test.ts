@@ -76,7 +76,7 @@ async function waitForSidebarState(taskId: string, expected: Omit<SidebarState, 
             const row = document.querySelector(`[data-testid="${taskTestId}"]`);
             return {
               exists: Boolean(row),
-              running: Boolean(row?.querySelector(".animate-spin")),
+              running: Boolean(row?.querySelector('[data-task-state="working"]')),
               waiting: Boolean(
                 row?.querySelector('[data-task-interaction-badge="permission"]') ||
                 Array.from(row?.querySelectorAll('[data-slot="badge"]') ?? []).some((badge) =>

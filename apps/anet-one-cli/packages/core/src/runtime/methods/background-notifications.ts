@@ -9,12 +9,14 @@ import type { BackgroundResultOriginMeta, ToolStateCompleted } from "@anet-one/c
 import { createRuntimeCommandId, type TaskNotificationRuntimeCommand } from "../command-queue.js";
 import { runtimeInputMetadata } from "../../agent/runtime-input-presentation.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import { BACKGROUND_NOTIFICATION_INPUT_KIND } from "../held-inputs.js";
 import type { SealBackgroundTaskNotificationsInput } from "../types.js";
 import { shouldSuppressSealedSubagentBashNotification } from "../../runtime-task/notification-policy.js";
 import { joinTaskNotificationBatch } from "../../runtime-task/notification.js";
 import { formatLocalAgentTaskNotification } from "../../subagent/completion-notification.js";
 import {
   hasStructuredSubagentFacts,
+  isInterruptedSubagentRun,
   readLegacySubagentRunMetadata,
   readSubagentRunMetadata,
   type SubagentRunMetadata,
@@ -70,13 +72,12 @@ export function enqueueBackgroundTaskNotification(
     toolName: notification.toolName,
     traceContext: notification.traceContext,
   });
-  // wake 入账本（admitted）。runtime 命令队列是纯内存的，账本是唯一
-  // durable 痕迹——崩溃重启后后台子进程已死、通知不可恢复，resume 会把残留
-  // admitted 收口为 discarded(session_resumed)（留痕不静默，同一语义）。
+  // wake 入账本（admitted）。runtime 命令队列是纯内存的，账本是唯一 durable 痕迹：重启后残留的
+  // admitted 通知保持 admitted，随下一次投递成批送达（spec-base 5.1，见 turn-loop）。
   const admission = this.sessionStore?.saveSessionInput?.({
     id: String(commandId),
     sessionID: this.sessionId,
-    kind: "backgroundNotification",
+    kind: BACKGROUND_NOTIFICATION_INPUT_KIND,
     delivery: "queue",
     payload: {
       text: notification.text,
@@ -382,6 +383,7 @@ export function shouldSuppressTaskNotificationRuntimeCommand(
 }
 
 const PREVIOUS_RUNTIME_EXIT_REASON = "the ANet One runtime process exited before it finished";
+const RESTART_INTERRUPTION_REASON = "stopped by a restart; can continue";
 const BACKGROUND_LAUNCH_ACK_PREFIX = "Async agent launched successfully.";
 // 只认 `<task-notification>` 块里的 task-id：无进展提醒（`<background-agent-stall>`）也带同一个
 // task-id，但它不是终态通知，不能让崩溃前收到过提醒的 Agent 被当成「已通知」。取整个块（到结束标签或
@@ -493,6 +495,9 @@ export async function collectPreviousRuntimeAgentInterruptions(
   }
 
   const notifications: string[] = [];
+  // spec-base 5.1：runtime 关闭时统一停止的 Agent（stopped + shutdown）与进程意外退出时仍在运行的 Agent
+  // 都是「被重启中断、可继续」；child 保留持久化句柄，SendMessage 以同一 agentId 继续。
+  const restartInterrupted: string[] = [];
   for (const message of messages) {
     if (message.info.role !== "assistant") continue;
     for (const part of message.parts) {
@@ -514,7 +519,8 @@ export async function collectPreviousRuntimeAgentInterruptions(
       const notified = lastNotifiedAt.get(agentId);
       // 已通知过。中间通知（status 为 parked，07-subagent.md「子代理自己的后台工作」）不算：这次运行没有结束。
       if (inThisRun(notified?.notified)) continue;
-      if (run !== undefined && run.status !== "running" && run.status !== "parked") continue;
+      const stoppedByShutdown = run?.status === "stopped" && run.stopReason === "shutdown";
+      if (run !== undefined && !isInterruptedSubagentRun(run)) continue;
       // 这次运行 parked 过：metadata.json 是 parked，或 transcript 里有这次运行的中间通知。开始新的一轮后
       // metadata.json 已写回 running，main 正忙时中间通知还在内存队列里：这时进程退出会漏报（07-subagent.md 已知限制）。
       const parked = run?.status === "parked" || inThisRun(notified?.parked);
@@ -522,20 +528,36 @@ export async function collectPreviousRuntimeAgentInterruptions(
       // child 在本进程启动后仍有落盘：另一个进程正在运行它，不是遗留。
       if (!child || child.time.updated >= runtimeStartedAt) continue;
       // parked 前那一轮的回复看起来像终态（开始新的一轮、child 还没落盘新内容时也是），parked 过就不看 child。
+      // 关闭时的统一停止会让 child 的最后一轮以取消结束，那不是这次运行的结果，不看 child 终态。
       if (
         !parked &&
+        !stoppedByShutdown &&
         childHasTerminalOutcome(await this.sessionStore.messages({ sessionID: child.id }))
       ) {
         continue;
       }
       const input = part.state.input as Record<string, unknown>;
+      const description =
+        typeof input.description === "string" && input.description.trim()
+          ? input.description
+          : "Subagent";
+      if (stoppedByShutdown) {
+        restartInterrupted.push(
+          formatLocalAgentTaskNotification({
+            agentId,
+            description,
+            error: RESTART_INTERRUPTION_REASON,
+            outputFile: outputFile ?? "",
+            parentToolCallId: part.callID,
+            status: "killed",
+          }),
+        );
+        continue;
+      }
       notifications.push(
         formatLocalAgentTaskNotification({
           agentId,
-          description:
-            typeof input.description === "string" && input.description.trim()
-              ? input.description
-              : "Subagent",
+          description,
           error: PREVIOUS_RUNTIME_EXIT_REASON,
           outputFile: outputFile ?? "",
           parentToolCallId: part.callID,
@@ -544,14 +566,31 @@ export async function collectPreviousRuntimeAgentInterruptions(
       );
     }
   }
-  if (notifications.length === 0) return undefined;
-  return [
-    "The previous ANet One runtime process for this workspace exited unexpectedly (for example, because the system ran out of memory).",
-    `${notifications.length === 1 ? "This background agent was" : "These background agents were"} still running and stopped with it. ${notifications.length === 1 ? "It" : "They"} will not report back.`,
-    "Before relaunching, check what each agent already changed, then decide whether the work still needs to run. Tell the user if they are waiting on it.",
-    "",
-    ...notifications,
-  ].join("\n");
+  if (notifications.length === 0 && restartInterrupted.length === 0) return undefined;
+  const sections: string[] = [];
+  if (restartInterrupted.length > 0) {
+    const one = restartInterrupted.length === 1;
+    sections.push(
+      [
+        `${one ? "This background agent was" : "These background agents were"} stopped by a restart of ANet One; ${one ? "it" : "they"} can continue.`,
+        `${one ? "It keeps" : "Each keeps"} ${one ? "its" : "its own"} conversation. To continue, send ${one ? "it" : "each one"} a message with SendMessage (to: the agentId); it resumes in the background and reports back. If the work is no longer needed, leave it. Tell the user if they are waiting on it.`,
+        "",
+        ...restartInterrupted,
+      ].join("\n"),
+    );
+  }
+  if (notifications.length > 0) {
+    sections.push(
+      [
+        "The previous ANet One runtime process for this workspace exited unexpectedly (for example, because the system ran out of memory).",
+        `${notifications.length === 1 ? "This background agent was" : "These background agents were"} still running and stopped with it. ${notifications.length === 1 ? "It" : "They"} will not report back.`,
+        "Before relaunching, check what each agent already changed, then decide whether the work still needs to run. Each keeps its conversation and can continue when you send it a message with SendMessage (to: the agentId). Tell the user if they are waiting on it.",
+        "",
+        ...notifications,
+      ].join("\n"),
+    );
+  }
+  return sections.join("\n\n");
 }
 
 /**

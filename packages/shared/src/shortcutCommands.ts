@@ -26,7 +26,8 @@ export type ShortcutCommandId =
   | "nextConversation"
   | "navigateBack"
   | "navigateForward"
-  | "openTasks"
+  | "openNeedsYou"
+  | "openANet"
   | "openModelMenu"
   | "cycleSessionMode"
   | "cycleThoughtLevel"
@@ -79,8 +80,10 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "nextConversation", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+]"] },
   { id: "navigateBack", channel: "window", defaultBindings: ["CmdOrCtrl+["] },
   { id: "navigateForward", channel: "window", defaultBindings: ["CmdOrCtrl+]"] },
-  // 打开任务目的地（specs/anet-inbox-link.md「Tasks destination」）；没有 ANet Inbox 服务时不分发。
-  { id: "openTasks", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+t"] },
+  // 「需要你」视图（ia-spec 2.13）；取代旧的 openTasks，旧绑定经 migrateShortcutOverrides 读作本命令。
+  { id: "openNeedsYou", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+t"] },
+  // ANet 页（ia-spec 2.13）；⇧⌘A 此前没有任何绑定。
+  { id: "openANet", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+a"] },
   // composer 工具条动作（原固定热键转正）：显式 Ctrl 修饰（mac 上也是 Ctrl，
   // 与旧 matchesCtrlShortcut 语义一致），由工具条的 window capture 监听按生效表消费。
   { id: "openModelMenu", channel: "window", defaultBindings: ["Ctrl+m"] },
@@ -104,6 +107,38 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
   { id: "toggleInterfaceMode", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+u"] },
   { id: "openOnboarding", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+o"] },
 ];
+
+/**
+ * 已改名的命令 ID：旧 ID → 新 ID。setting.json 里旧 ID 下的自定义绑定读作新 ID，
+ * 设置页下次保存时写在新 ID 下（旧 ID 不再写入）。
+ */
+export const LEGACY_SHORTCUT_COMMAND_IDS: Readonly<Record<string, ShortcutCommandId>> = {
+  openTasks: "openNeedsYou",
+};
+
+/**
+ * 把旧 ID 下的覆盖改到新 ID 下（纯函数，不改入参）。新 ID 已有覆盖时以新 ID 为准、丢弃旧 ID；
+ * 没有旧 ID 时原样返回同一对象，供 useMemo 等引用比较保持稳定。
+ */
+export function migrateShortcutOverrides<T extends readonly string[]>(
+  overrides: Readonly<Record<string, T>> | undefined,
+): Record<string, T> | undefined {
+  if (!overrides) return overrides;
+  const legacy = Object.keys(LEGACY_SHORTCUT_COMMAND_IDS).filter((id) =>
+    Object.prototype.hasOwnProperty.call(overrides, id),
+  );
+  if (legacy.length === 0) return overrides as Record<string, T>;
+  const next: Record<string, T> = { ...overrides };
+  for (const oldId of legacy) {
+    const newId = LEGACY_SHORTCUT_COMMAND_IDS[oldId]!;
+    const value = next[oldId];
+    delete next[oldId];
+    if (!Object.prototype.hasOwnProperty.call(next, newId) && value !== undefined) {
+      next[newId] = value;
+    }
+  }
+  return next;
+}
 
 /** 按命令 ID 取默认绑定；未知命令返回空数组（生效表 resolve 对未知命令整体忽略）。 */
 export function getDefaultShortcutBindings(id: string): readonly string[] {
@@ -228,4 +263,33 @@ export function serializeShortcutBinding(parsed: ParsedShortcutBinding): string 
 export function isValidShortcutBinding(binding: string): boolean {
   const parsed = parseShortcutBinding(binding);
   return parsed !== null && serializeShortcutBinding(parsed) === binding;
+}
+
+/**
+ * 应用菜单里展示与注册的 accelerator（window 通道命令也出现在菜单里时用）。语义与 renderer 生效表一致：
+ * 显式空数组 = 未分配（无 accelerator）；覆盖全部非法时回退默认；没有覆盖时用默认的第一条，
+ * 但默认键已被另一命令显式覆盖占用时让位（返回 undefined）。旧 ID 下的覆盖先读作新 ID。
+ */
+export function resolveCommandMenuAccelerator(
+  commandId: ShortcutCommandId,
+  rawOverrides?: Readonly<Record<string, readonly string[]>>,
+): string | undefined {
+  const overrides = migrateShortcutOverrides(rawOverrides);
+  const own = overrides?.[commandId];
+  const defaults = getDefaultShortcutBindings(commandId);
+  if (own !== undefined) {
+    if (own.length === 0) return undefined;
+    return own.find((binding) => isValidShortcutBinding(binding)) ?? defaults[0];
+  }
+  const fallback = defaults[0];
+  if (fallback === undefined) return undefined;
+  const taken = Object.entries(overrides ?? {}).some(
+    ([otherId, bindings]) =>
+      otherId !== commandId &&
+      SHORTCUT_COMMANDS.some(
+        (entry) => entry.id === otherId && (entry.scope ?? "global") === "global",
+      ) &&
+      bindings.some((binding) => isValidShortcutBinding(binding) && binding === fallback),
+  );
+  return taken ? undefined : fallback;
 }

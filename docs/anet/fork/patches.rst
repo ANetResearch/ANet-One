@@ -479,3 +479,75 @@ Current patches
        entries.
    * - ``0112-release-4.9.1.patch``
      - Version 4.9.1 (carries anet 0.4.0), release notes, third-party inventory.
+   * - ``0113-agent-host-coordinator.patch``
+     - Work survives a restart: held queues, one notice, interrupted
+       subagents that can continue. A message to a working task joins the
+       current work. The agent host coordinator: subscriptions between
+       sessions, a mailbox, limits for working agents, and the tools
+       ListComputers, brief, notify and subscribe (:doc:`../developer-mode`,
+       :doc:`services`).
+   * - ``0114-inbox-contract-1.3.patch``
+     - ANet One on ANet Inbox contract 1.3: registration with the project
+       names, work started by a device or another computer, transcript copies,
+       window presence, delegation and the switch that accepts work from
+       another computer (``specs/anet-inbox-link.md``, :doc:`services`).
+   * - ``0115-subtasks-other-computers.patch``
+     - CreateSession on another of the owner's computers: the subtask is sent
+       through ANet Inbox, counted within the task's limit, followed until
+       its end with one notice, restricted to one hop and kept across
+       restarts (``specs/anet-inbox-link.md``, :doc:`services`).
+   * - ``0116-ia-foundations.patch``
+     - Foundations of the task information architecture: the modules
+       task-list, task-screen, advanced-features and native-surfaces, the
+       four task states and the Needs you count, the Advanced features and
+       notification settings with their migration rules, and the task states
+       fixture shared with ANet Hi (:doc:`../task-states`).
+   * - ``0117-task-list-needs-you.patch``
+     - The task list and Needs you: New task and Search at the top of the
+       sidebar, Needs you with its count, one list of the tasks of this and
+       the other computers grouped by state, project or task group, the
+       destinations Automations and ANet, one back history per window, and the
+       Dock count from Needs you (:doc:`../tasks`).
+   * - ``0118-task-screen-run-on.patch``
+     - The task screen and the task menu: the place line with the task
+       state, finished turns folded into one sentence, one menu for the
+       header and the rows, Stop and send with steering, the requests of a
+       task of another computer after its conversation, and Run on for the
+       owner's other computers in New task (:doc:`../tasks`).
+   * - ``0119-anet-page.patch``
+     - The ANet page without tabs: This computer, Computers, Devices and
+       Collaborators in one column with a detail panel per row, the setup
+       states, Pair a device with a QR code for ANet Hi and the card pairing
+       for ANet Card; pending approvals move to Needs you and the settings of
+       ANet to Settings (:doc:`../computers`).
+   * - ``0120-advanced-features-settings.patch``
+     - Settings in six groups with the pages Notifications, Advanced
+       features, Developer tools and the ANet pages; the four Advanced
+       features switches reveal the surfaces for coding and expert work and
+       are migrated once from the interface mode; the first run offers
+       Everyday and Coding (:doc:`../developer-mode`, :doc:`services`).
+   * - ``0121-native-surfaces.patch``
+     - Notifications by kind, with subtasks silent and Done only for work
+       started on this computer; navigation links that open Needs you, a
+       task, a request, the ANet page or a Settings page and never act;
+       shortcuts for Needs you and ANet; the Go menu; the tray and Dock menus
+       with the Needs you count (:doc:`../tasks`).
+   * - ``0122-copy-terms-guide.patch``
+     - The task vocabulary in the copy of ten locales (in Chinese, 你 and the
+       renamed terms), sentence case for shortcut commands, and the check
+       copy-terms with its tests (:doc:`checks`, :doc:`../task-states`).
+   * - ``0123-run-on-projects.patch``
+     - Run on with the projects of another of the owner's computers: the
+       projects are read and a task is started there in a chosen project
+       through ANet Inbox 0.4.0 (``specs/anet-inbox-link.md``,
+       :doc:`services`).
+   * - ``0124-ia-integration.patch``
+     - Integration of the information architecture: one accept switch with
+       contract 1.3 presence, subtasks read from the coordinator, Run on in
+       the draft's project menu, requests brought into view, one task state
+       for rows and header, Hold to allow for high-risk approvals, quiet
+       window sources, translations, and the removal of 131 unused message
+       keys in every locale.
+   * - ``0125-release-5.0.0.patch``
+     - Version 5.0.0 (carries anet 0.4.0, ANet Inbox 0.4.0 and local core
+       0.3.3), release notes, third-party inventory.

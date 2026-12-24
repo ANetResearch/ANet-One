@@ -134,6 +134,7 @@ Slash Commands:
           failed: "failed",
           cancelled: "cancelled",
           lost: "lost",
+          interrupted: "interrupted",
         },
       },
       api: {

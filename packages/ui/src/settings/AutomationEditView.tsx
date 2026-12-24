@@ -64,6 +64,7 @@ import {
   AutomationInstructionsToolbar,
 } from "@/settings/AutomationInstructionsComposer.js";
 import { SettingsBreadcrumbReporter } from "@/settings/SettingsHeaderBreadcrumb.js";
+import { PLAIN_AUTOMATION_FREQUENCIES } from "@/settings/automationExpertSchedule.js";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { Input } from "@/components/ui/input.js";
@@ -1074,6 +1075,12 @@ export interface AutomationEditSubmit {
 }
 
 export interface AutomationEditViewProps {
+  /**
+   * Settings > Advanced features > Automation details (ia-spec 2.10.2). Off: only the plain
+   * frequencies (hourly, daily, on weekdays, weekly) are offered, plus the automation's own one.
+   * Omitted: every frequency, as before.
+   */
+  expertSchedules?: boolean;
   /** null = 新建；否则编辑。 */
   editing: ANetOneAutomation | null;
   /** 新建预填(来自 More ideas 模板)。 */
@@ -1220,6 +1227,7 @@ export function AutomationEditView({
   onLoadRuns,
   onDeleteRun,
   onOpenSession,
+  expertSchedules = true,
 }: AutomationEditViewProps) {
   const { intl } = useANetOneIntl();
   const confirmDialog = useConfirmDialog();
@@ -1249,6 +1257,13 @@ export function AutomationEditView({
   const [builder, setBuilder] = useState<CronBuilderState>(() =>
     initialBuilder(editing, initialDraft),
   );
+  // Without Automation details, only plain frequencies are offered (and the current one is kept).
+  const offeredFrequencies = expertSchedules
+    ? FREQUENCIES
+    : FREQUENCIES.filter(
+        (frequency) =>
+          PLAIN_AUTOMATION_FREQUENCIES.includes(frequency) || frequency === builder.frequency,
+      );
   // 新建任务默认不带日程，通过「Add schedule」显式添加；移除后未补齐标红提示。
   const [scheduleRemoved, setScheduleRemoved] = useState(!editing && !initialDraft);
   const [validationErrors, setValidationErrors] = useState<
@@ -2142,7 +2157,7 @@ export function AutomationEditView({
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" sideOffset={4} className="w-[148px] p-1.5">
-                      {FREQUENCIES.map((frequency) => (
+                      {offeredFrequencies.map((frequency) => (
                         <DropdownMenuItem
                           key={frequency}
                           data-testid={testId(TID_AUTOMATION_FREQUENCY_OPTION, frequency)}
@@ -2215,7 +2230,7 @@ export function AutomationEditView({
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          {FREQUENCIES.map((freq) => (
+                          {offeredFrequencies.map((freq) => (
                             <SelectItem
                               key={freq}
                               value={freq}

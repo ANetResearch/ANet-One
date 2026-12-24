@@ -73,33 +73,43 @@ Using ANet One
    :hidden:
 
    guide
+   tasks
+   task-states
+   computers
    control
    developer-mode
-   tasks
-   computers
 
 :doc:`guide`
-    How ANet One works with the ANet family: components, agent connections,
-    pairing ANet Hi and ANet Card, tasks and sessions, routing, other
-    computers and collaborators.
-
-:doc:`control`
-    The protections in Settings > Security and control, the master switch
-    Full control, and how the switches reach the agent.
-
-:doc:`developer-mode`
-    Developer mode and Settings > Developer > Prompts: the prompt registry,
-    prompt overrides, how they take effect and the prompt inventory.
+    How ANet One works with the ANet family: the three places Tasks, Needs
+    you and ANet, New task and Run on, the four states, components, agent
+    connections, pairing ANet Hi and ANet Card, delivery, other computers and
+    collaborators.
 
 :doc:`tasks`
-    ANet One's sessions as tasks of ANet Inbox, the Tasks section and its
-    answer forms, the routing policy, Agent connections for Claude Code,
-    notifications and the limits of mobile remote control.
+    The one task list, Needs you and its count, the anatomy of the task
+    screen, ANet One's tasks in ANet Inbox, answer forms, the delivery policy,
+    Agent connections for Claude Code, notifications and the limits of mobile
+    remote control.
+
+:doc:`task-states`
+    The task vocabulary and the words never used, the four states and their
+    rules, the unread rules, the Needs you count and the fixture shared with
+    ANet Hi.
 
 :doc:`computers`
-    Joining the owner's other computers through ANet Inbox, their tasks and
-    requests on the ANet page, collaborator grants for another person's
-    computer, and the limits of mobile remote control.
+    The sections of the ANet page, Pair a device, the detail panel, joining
+    the owner's other computers through ANet Inbox, collaborator grants for
+    another person's computer, and the limits of mobile remote control.
+
+:doc:`control`
+    Requests, approvals and the high-risk hold; the protections in Settings >
+    Security and control, the master switch Full control, and how the
+    switches reach the agent.
+
+:doc:`developer-mode`
+    Settings > Advanced features and its four switches; Developer tools,
+    developer mode and Settings > Developer > Prompts: the prompt registry,
+    prompt overrides, how they take effect and the prompt inventory.
 
 All the rest
 ============

@@ -1,23 +1,10 @@
 /** Japanese copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
-  "anetLink.section.computers": "コンピューター",
 
-  "anetLink.computers.title": "他のコンピューター",
-  "anetLink.computers.description":
-    "このコンピューターが ANet Inbox に参加しているコンピューターです。タスクとリクエストは「タスク」と「承認待ちのリクエスト」に表示されます。",
-  "anetLink.computers.loading": "他のコンピューターを読み込んでいます",
   "anetLink.computers.offline": "ANet Inbox を利用できません。他のコンピューターを読み取れません。",
-  "anetLink.computers.unsupported":
-    "他のコンピューターには ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
-  "anetLink.computers.empty": "このコンピューターは他のコンピューターに参加していません。",
-  "anetLink.computers.readOnly":
-    "読み取り専用です。コンピューターの管理はコンピューター本体で行います。",
   "anetLink.computers.add": "コンピューターを追加",
   "anetLink.computers.kind.own": "自分のコンピューター",
   "anetLink.computers.kind.peer": "他の人のコンピューター",
-  "anetLink.computers.openTasks": "未完了のタスク: {count}",
-  "anetLink.computers.waiting": "決定待ち: {count}",
-  "anetLink.computers.joinedAt": "{time}に参加",
   "anetLink.computers.ownAid": "このコンピューターの AID",
   "anetLink.computers.copyAid": "AID をコピー",
   "anetLink.computers.aidCopied": "AID をコピーしました",
@@ -27,21 +14,10 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
   "anetLink.computers.checkHint":
     "コンピューターに接続し、このコンピューターを契約 1.2 のコンピューター (機能: session、transcript、resume) として宣言します。",
   "anetLink.computers.checking": "コンピューターに接続しています。最大 20 秒かかることがあります。",
-  "anetLink.computers.checked": "接続可能: ANet Inbox {version}、契約 {contract}。",
-  "anetLink.computers.registered":
-    "このコンピューターは相手側に契約 {contract} で登録されています。",
-  "anetLink.computers.unknownValue": "記載なし",
   "anetLink.computers.refresh": "タスクを更新",
   "anetLink.computers.refreshing":
     "コンピューターのタスクを読み取っています。最大 20 秒かかることがあります。",
   "anetLink.computers.refreshed": "読み取ったタスク: {count}。",
-  "anetLink.computers.remove": "削除",
-  "anetLink.computers.removeConfirm.title": "{name} を削除しますか",
-  "anetLink.computers.removeConfirm.description":
-    "このコンピューターが保持する {name} のタスクと会話の写しは削除され、未配信の回答とメッセージは取り消されます。{name} 側で削除されるまで、{name} はこのコンピューターをグループに残します。",
-  "anetLink.computers.removeConfirm.keep": "残す",
-  "anetLink.computers.removeConfirm.action": "コンピューターを削除",
-  "anetLink.computers.removed": "{name} を削除しました。",
   "anetLink.computers.actionFailed": "操作を完了できませんでした。もう一度お試しください。",
 
   "anetLink.computers.refusal.bad_pair":
@@ -183,23 +159,8 @@ export const anetLinkRemoteMessagesJaJP: Record<string, string> = {
     "インストールされている ANet Inbox はこの機能を提供していません。",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox がリクエストを拒否しました（{reason}）。",
 
-  "anetLink.section.collaborators": "協力者",
-  "anetLink.collaborators.title": "協力者",
-  "anetLink.collaborators.description":
-    "他の人のコンピューターに、指定したスレッドのエージェントへのアクセスを最長 30 日間許可します。いつでも取り消せます。",
   "anetLink.collaborators.unsupported":
     "協力者には ANet Inbox 0.3.0 以降が必要です。インストールされているバージョンでは提供されていません。",
-  "anetLink.collaborators.offline": "ANet Inbox を利用できません。協力者を読み取れません。",
-  "anetLink.collaborators.loading": "協力者を読み込んでいます",
-  "anetLink.collaborators.readOnly":
-    "読み取り専用です。許可の作成と取り消しはコンピューター本体で行います。",
-  "anetLink.collaborators.theirSide.title": "協力者のコンピューターで",
-  "anetLink.collaborators.theirSide.text":
-    "ANet One の場合: ANet > コンピューター > コンピューターを追加 で、このコンピューターの AID を入力します。ANet Inbox のみの場合: 次のコマンドを実行します。",
-  "anetLink.collaborators.add": "協力者を追加",
-  "anetLink.collaborators.showAll": "すべて表示",
-  "anetLink.collaborators.empty": "有効な協力者の許可はありません。",
-  "anetLink.collaborators.emptyAll": "このコンピューターは協力者の許可を作成していません。",
   "anetLink.collaborators.threads": "スレッド",
   "anetLink.collaborators.mayList": "許可: {may}",
   "anetLink.collaborators.may.view": "タスクの閲覧",

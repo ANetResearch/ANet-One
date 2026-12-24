@@ -95,13 +95,13 @@ export function ProjectTaskRows({
   showEmptyState = true,
 }: {
   showEmptyState?: boolean;
-  kind?: "project" | "pinned" | "timeline" | "unread";
+  kind?: "project" | "pinned" | "timeline";
   tasks: ProjectTask[];
   onSelect: ProjectSidebarProps["onSelectTask"];
   refresh(): Promise<void>;
 }) {
   const { intl, locale } = useANetOneIntl();
-  const chronological = kind === "timeline" || kind === "unread";
+  const chronological = kind === "timeline";
   const pageSize = chronological ? 20 : 5;
   const [limit, setLimit] = useState(pageSize);
   const [showAll, setShowAll] = useState(false);
@@ -137,7 +137,7 @@ export function ProjectTaskRows({
         data-testid="project-no-tasks"
       >
         {intl.formatMessage({
-          id: kind === "unread" ? "taskList.noUnreadTasks" : "taskList.noTasks",
+          id: "taskList.noTasks",
         })}
       </div>
     );
@@ -182,7 +182,7 @@ export function ProjectTaskRows({
             variant={chronological ? "timeline" : "default"}
             showFiles={kind === "pinned"}
             // 按未读第一击会清未读并移除该行，第二击没有目标；该视图保留右键重命名。
-            renameOnDoubleClick={kind !== "unread"}
+            renameOnDoubleClick
           />
         </Fragment>
       ))}

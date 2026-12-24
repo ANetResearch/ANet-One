@@ -87,17 +87,16 @@ describe("page model", () => {
     expect(protectionsTurnedOffByFullControl(withFullControl(individual, true))).toEqual([]);
   });
 
-  it("is a section of the basics group and is searchable", () => {
+  it("is a section of the General group and is searchable", () => {
     const { settingsSections } = createSettingsPageConfig({ isDesktop: true });
     const section = settingsSections.find((entry) => entry.id === "securityControl");
-    expect(section?.groupId).toBe("basics");
+    expect(section?.groupId).toBe("general");
     const searchable = SETTINGS_SEARCH_ITEMS.filter((item) => item.section === "securityControl");
     expect(searchable.map((item) => item.id)).toEqual([
       "settings.securityControl.fullControl.title",
       ...PROTECTION_CATALOG.map((entry) => entry.titleId),
       ...RECORD_CATALOG.map((entry) => entry.titleId),
-      // Developer mode (docs/anet/developer-mode.rst) sits on the same page; its copy has its own file.
-      "settings.developer.mode.title",
+      // Developer mode (docs/anet/developer-mode.rst) moved to Settings > Developer > Developer tools.
     ]);
     for (const item of searchable.filter((entry) =>
       entry.id.startsWith("settings.securityControl."),

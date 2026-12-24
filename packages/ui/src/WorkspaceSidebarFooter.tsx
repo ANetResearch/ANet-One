@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import {
   BarChart3Icon,
-  PencilRuler,
   Globe,
   Maximize,
   Palette,
@@ -43,11 +42,11 @@ import {
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
-import { useANetOneStore } from "@/store/StoreProvider.js";
-import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
+import { CodingToolsMenuItem } from "@/advanced-features/index.js"; // ia-o4
 import type { Theme } from "@/useTheme.js";
 import { WorkspaceWebRemoteControlTrigger } from "@/WorkspaceWebRemoteControlTrigger.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
+import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 
 /** 头像菜单的使用统计入口；使用统计只展示本机记录的应用用量。 */
 function WorkspaceSidebarFooterUsageMenuItems({ onUsageClick }: { onUsageClick?: () => void }) {
@@ -88,6 +87,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   isDesktop = false,
   banner,
   className,
+  variant = "profile",
 }: {
   theme: Theme;
   localeMenuValue: Locale | "system";
@@ -103,11 +103,14 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   isDesktop?: boolean;
   banner?: ReactNode;
   className?: string;
+  /**
+   * sidebar: the footer of the workspace sidebar (2.2, item 7), Settings with its label and
+   * shortcut, and Help; profile: the menu of preferences used by the Settings page.
+   */
+  variant?: "profile" | "sidebar";
 }) {
   const { intl } = useANetOneIntl();
   const platform = usePlatform();
-  const interfaceMode = useANetOneStore((state) => state.interfaceMode);
-  const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
   const zoomOutShortcutLabel = useShortcutCommandLabel("zoomOut");
   const resetZoomShortcutLabel = useShortcutCommandLabel("resetZoom");
@@ -168,10 +171,55 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
     };
   }, [isDesktop, platform]);
 
+  const openSettingsShortcutLabel = useShortcutCommandLabel("openSettings");
   const canResetDesktopZoom = desktopZoomLevel !== 0;
   const canZoomIn = desktopZoomLevel < DESKTOP_ZOOM_MAX_LEVEL;
   const canZoomOut = desktopZoomLevel > DESKTOP_ZOOM_MIN_LEVEL;
 
+  if (variant === "sidebar") {
+    const settingsLabel = intl.formatMessage({ id: "tasks.settings" });
+    return (
+      <footer
+        className={cn("flex shrink-0 flex-col gap-2.5 px-2 pt-2 pb-3", className)}
+        data-testid="sidebar-footer"
+      >
+        {banner}
+        <div className="flex min-w-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className={cn(
+              "min-w-0 flex-1 justify-start gap-2",
+              // In Settings the entry is the current place; choosing it returns to the tasks.
+              settingsButtonMode === "back" && "bg-surface-hover text-foreground",
+            )}
+            data-testid={TID_TASK_SETTINGS_BUTTON}
+            aria-label={settingsLabel}
+            aria-current={settingsButtonMode === "back" ? "page" : undefined}
+            disabled={!onSettingsButtonClick}
+            onClick={onSettingsButtonClick}
+          >
+            <Settings className="size-4" />
+            <span className="min-w-0 flex-1 truncate text-left">{settingsLabel}</span>
+            <span className="shrink-0 text-ui-xs font-normal text-foreground-subtlest">
+              {openSettingsShortcutLabel}
+            </span>
+          </Button>
+          {isDesktop && workspacePath ? (
+            <WorkspaceWebRemoteControlTrigger
+              workspacePath={workspacePath}
+              workspaceIdentity={workspaceIdentity}
+              remoteSessionId={workspaceRemoteSessionId}
+              initialTaskId={activeTaskId ?? undefined}
+              compact
+            />
+          ) : null}
+          <WorkspaceHelpMenuButton isDesktop={isDesktop} />
+        </div>
+      </footer>
+    );
+  }
   return (
     // footer 被 Settings 复用，页面专属边距由调用方传入，避免修改共享默认样式。
     <footer className={cn("flex shrink-0 flex-col gap-2.5 px-4 pt-2 pb-4", className)}>
@@ -244,25 +292,9 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
                 </DropdownMenuRadioGroup>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                <PencilRuler className="size-4" />
-                {intl.formatMessage({ id: "settings.interfaceMode" })}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-48">
-                <DropdownMenuRadioGroup
-                  value={interfaceMode}
-                  onValueChange={(value) => setInterfaceMode(normalizeInterfaceMode(value))}
-                >
-                  <DropdownMenuRadioItem value="coding">
-                    {intl.formatMessage({ id: "settings.interfaceMode.coding" })}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="office">
-                    {intl.formatMessage({ id: "settings.interfaceMode.office" })}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            {/* ia-o4: Coding tools (ia-spec 2.10) replaces the interface-mode submenu; it writes the
+                stored switch, read-only outside this computer's desktop window. */}
+            <CodingToolsMenuItem readOnly={!isDesktop} />
             {/* 快捷键设置（a58fdef 一系）：缩放子菜单 label 读生效表，设置页改绑后即时跟随 */}
             {/* Bugfix: ecc6952 收口重复缩放子菜单时误留了语言之后的那份，导致菜单顺序变成
                 语言→缩放→主题；账户菜单分组顺序固定为 语言→主题→界面模式→缩放→用量→登录/登出，

@@ -73,7 +73,7 @@ import {
   startupStorage,
 } from "@anet-one/services/node";
 import {
-  desktopMenuMessageIds,
+  DesktopCommandIds,
   dataBaseDirRecoveryRequestSchema,
   type HostQuitBlocker,
   type HostDataBaseDirUpdateResult,
@@ -103,6 +103,7 @@ import {
   setRecordState,
   subscribeRecordState,
   isDeveloperModeOn,
+  settingsPatchChangesWindowSwitches,
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
@@ -149,8 +150,9 @@ import {
 } from "@desktop/main/desktopCommandHandlers.js";
 import { clampDesktopZoomLevel, resolveDesktopZoomLevelFromFactor } from "./desktopZoom.js";
 import {
-  getDesktopMenuLabel as getDesktopMenuLabelByLocale,
+  configureMenuCommandWindowResolver,
   rebuildApplicationMenu,
+  sendDesktopMenuCommand,
   resolveSystemApplicationLocale,
   updateANetOneStdioTapDevMenuState,
 } from "./desktopApplicationMenu.js";
@@ -178,6 +180,7 @@ import {
   focusWorkspaceInExistingWindow,
   showCurrentWindowFromDock,
   syncApplicationUnreadBadge,
+  forgetWindowUnreadCounts,
   handleDesktopWindowCloseRequest,
 } from "./desktopWindowLifecycle.js";
 import { resolveANetOneBuiltinProviderConfigFilePath } from "./desktopProviderConfig.js";
@@ -1311,6 +1314,16 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
       }
     }
   }
+
+  // ANet：高级功能与通知开关由每个窗口的界面开关读取（ui:advanced-features）。写入只经过写入窗口
+  // 自己的 Host，其他窗口不会得知；与快捷键改绑相同，通知所有窗口重读设置快照。
+  if (settingsPatchChangesWindowSwitches(patch)) {
+    for (const win of getApplicationWindowsExcludingCuaIndicator()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(PlatformChannels.SettingsChanged);
+      }
+    }
+  }
 }
 
 async function getAutoUpdatePreferences() {
@@ -1875,6 +1888,25 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
   rebuildMenu();
 }
 
+/** Dock 菜单（ia-spec 2.14）：「需要你（n）」与「新建任务」，都先显示主窗口。 */
+function dockMenuOptions() {
+  return {
+    getLocale: () => currentApplicationLocale,
+    openNeedsYou: () => {
+      showCurrentWindowFromDock(primaryWindowCoordinator);
+      void primaryWindowCoordinator
+        .ensurePrimaryWindow("dock-needs-you")
+        .then(() => sendDesktopMenuCommand("openNeedsYou"));
+    },
+    newTask: () => {
+      showCurrentWindowFromDock(primaryWindowCoordinator);
+      void primaryWindowCoordinator
+        .ensurePrimaryWindow("dock-new-task")
+        .then(() => executeDesktopCommandForApp(DesktopCommandIds.NewTask));
+    },
+  };
+}
+
 function rebuildMenu() {
   void mainSettingService.get().then((settings) => {
     rebuildApplicationMenu({
@@ -2326,6 +2358,10 @@ app.on("open-url", (event, url) => {
   handleDeepLink(url, logger, {
     confirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
     resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
+    // 导航深链（ia-spec 2.12.2）在没有窗口时创建主窗口；链接缓存到 renderer ready 后投递。
+    ensureApplicationWindow: () => {
+      if (app.isReady()) void primaryWindowCoordinator.ensurePrimaryWindow("open-url-navigation");
+    },
   });
 });
 const gotTheLock = app.requestSingleInstanceLock(createDeepLinkSingleInstanceData(process.argv));
@@ -2583,15 +2619,14 @@ app.whenReady().then(async () => {
     app.clearRecentDocuments();
   }
 
+  // ia-spec 2.14：菜单、托盘与 Dock 的 renderer 命令发给业务窗口（排除 CUA indicator 等辅助窗口）。
+  configureMenuCommandWindowResolver(() => {
+    const windows = getApplicationWindowsExcludingCuaIndicator();
+    const focused = BrowserWindow.getFocusedWindow();
+    return (focused && windows.includes(focused) ? focused : windows[0]) ?? null;
+  });
   rebuildMenu();
-  configureDockMenu(
-    () =>
-      getDesktopMenuLabelByLocale(
-        currentApplicationLocale,
-        desktopMenuMessageIds.dockShowCurrentWindow,
-      ),
-    () => showCurrentWindowFromDock(primaryWindowCoordinator),
-  );
+  configureDockMenu(dockMenuOptions());
   const desktopTrayOptions = {
     getLocale: () => currentApplicationLocale,
     showCurrentWindow: () =>
@@ -2721,14 +2756,7 @@ app.whenReady().then(async () => {
         locale: currentApplicationLocale,
         logger,
       });
-      configureDockMenu(
-        () =>
-          getDesktopMenuLabelByLocale(
-            currentApplicationLocale,
-            desktopMenuMessageIds.dockShowCurrentWindow,
-          ),
-        () => showCurrentWindowFromDock(primaryWindowCoordinator),
-      );
+      configureDockMenu(dockMenuOptions());
     },
     focusWorkspaceInExistingWindow: (path, extra) =>
       focusWorkspaceInExistingWindow(path, windowWorkspaceMap, extra),
@@ -2883,7 +2911,7 @@ app.on("browser-window-created", (_, win) => {
     browserGuestManager.closeWindow(win.id);
     windowWorkspaceMap.delete(win.id);
     windowTaskRealtimeHostIdMap.delete(win.id);
-    if (windowUnreadCountMap.delete(win.id)) {
+    if (forgetWindowUnreadCounts(win.id, windowUnreadCountMap)) {
       syncApplicationUnreadBadge(windowUnreadCountMap);
     }
     // Electron 进入 closed 回调时，win.webContents 可能已经被销毁。

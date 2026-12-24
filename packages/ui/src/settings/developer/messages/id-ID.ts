@@ -1,6 +1,5 @@
 /** Mode pengembang dan Pengaturan > Pengembang > Prompt (docs/anet/developer-mode.rst). Kuncinya sama dengan en-US.ts. */
 export const developerMessagesIdID: Record<string, string> = {
-  "settings.sidebar.group.developer": "Pengembang",
   "settings.developer.indicator": "Mode pengembang",
 
   "settings.developer.mode.heading": "Mode pengembang",

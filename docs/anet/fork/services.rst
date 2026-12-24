@@ -120,6 +120,60 @@ With no provider configured and no address set, a build from source makes no
 network request of its own at startup; the released macOS build makes only the
 update check.
 
+.. _agent-coordination:
+
+Agents, ANet Inbox and other computers
+======================================
+
+The Host of this computer (the desktop application's local Host, or a
+standalone server) coordinates its agents in
+``<application configuration directory>/agent-host/coordinator.sqlite``
+(directory mode 700, file mode 600): which sessions follow which, the
+messages waiting for a session, the creations waiting for a free place (at
+most four working subtasks per task and eight working agents per computer),
+the map from ANet Inbox tasks to sessions and the subtasks sent to other
+computers. Nothing in it leaves the computer. Held messages are deleted
+after 7 days, subscriptions that have not changed for 30 days and task links
+after 30 days.
+
+With ANet Inbox 0.4.0 or later (contract 1.3), ANet One registers with the
+computer's ANet Inbox and gives it, over the same Unix socket:
+
+* its version;
+* the names of the projects opened or worked in within 30 days, at most 200,
+  with tokenised identifiers and never their paths, at start and every 10
+  minutes when the list has changed;
+* while the Inbox's policy shares transcripts, copies of the task
+  conversations in the entry form of contract 1.2: no reasoning, tool output
+  only when that policy allows it, texts of at most 4,000 characters;
+* while a window is visible, whether it is focused and which task it shows,
+  on each change and every 60 seconds; phone remote control and remote
+  projects report nothing.
+
+What ANet Inbox passes on to the owner's devices and computers follows its own
+policy. Work that a paired device or another computer starts here runs in the
+chosen project or in ``~/Documents/ANet Tasks`` (mode 700, created when first
+needed), and its origin is kept in ``<application configuration
+directory>/anet-inbox/work-origins.json`` (mode 600, at most 500 entries).
+With ANet Inbox 0.3 only the status is read.
+
+A subtask that an agent creates on another of the owner's computers is handed
+to ANet Inbox as a delegation: the prompt with its brief (at most 12 KiB
+together), a title of at most 120 characters, whether the creator wants to be
+notified, and a reference to the creating session. No project, role or file of
+this computer is sent; the other computer runs the subtask in its own ANet
+Tasks folder. ANet Inbox delivers the delegation to the other computer, which
+accepts it only while *Accept subtasks from <computer>* is on there (off by
+default). The subtask's state is kept in the coordinator's store (ended
+subtasks for 7 days, open ones for 30 days).
+
+Run on reads the projects of another of the owner's computers, and starts a
+task there, through this computer's ANet Inbox (``POST /v1/computers/projects``
+and ``POST /v1/computers/tasks``). The names and identifiers of that
+computer's projects come back; the task text (at most 4,000 characters), the
+chosen project's identifier and a title are sent. Only computers whose ANet
+Inbox this computer joined are offered.
+
 .. _service-addresses:
 
 Service addresses
@@ -659,9 +713,10 @@ deletes.
        to them load as ordinary history.
    * - Onboarding survey: the occupation question and the onboarding record
        kept for upload with the device identifier and the account ID
-     - First-run onboarding asks for the interface mode and the preferences
-       only, and writes them to the settings. The local onboarding record
-       notes only whether onboarding was completed or closed.
+     - First-run onboarding asks for a starting setup (Everyday or Coding,
+       which sets the Advanced features switches) and the preferences only,
+       and writes them to the settings. The local onboarding record notes
+       only whether onboarding was completed or closed.
    * - Like and Dislike on assistant replies, kept with the conversation for
        the vendor's analytics
      - Nothing.

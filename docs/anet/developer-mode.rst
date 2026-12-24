@@ -1,8 +1,128 @@
-==============
-Developer mode
-==============
+======================================
+Advanced features and developer mode
+======================================
 
-Developer mode makes the prompts of ANet One visible and editable. While it
+Two groups at the end of Settings decide how much of ANet One's machinery is
+shown. *Advanced features* holds four switches that reveal the surfaces for
+coding and expert work (`Advanced features`_). *Developer* holds *Developer
+tools*, with the developer mode switch, and, while developer mode is on, the
+*Prompts* page described in the rest of this page.
+
+Advanced features
+=================
+
+Settings > Advanced features opens with the line "These switches show tools
+for coding and expert work. Pages they hide keep their settings in effect."
+and four switches:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Switch
+     - Off
+     - On
+   * - Coding tools
+     - No terminal, Git review, diffs, command output, branch switcher,
+       worktree option, Git and worktree menu in the header, editor buttons
+       or model trajectory; the pages Worktrees and File search scope are
+       hidden.
+     - All of these are shown.
+   * - Agent details
+     - The model is chosen in the [+] menu of the message field only; no
+       provider, mode, reasoning effort or IDs; the page Roles is hidden; the
+       shortcuts for model, mode and reasoning effort do nothing.
+     - The model, mode and reasoning effort choices in the message field;
+       task and agent IDs; the page Roles; the agent rules of Settings > ANet
+       > Delivery.
+   * - Automation details
+     - Automations with plain schedules (hourly, daily, on weekdays, weekly);
+       schedules created by agents are not listed.
+     - Cron expressions; schedules created by agents are listed; the
+       Dynamic workflows setting.
+   * - Connections
+     - The pages MCP servers, Hooks, Commands, Remote hosts, Data sync,
+       Browser control, Computer control and ANet messages are hidden, and
+       Remote hosts is absent from *Run on*.
+     - These pages, and Remote hosts in *Run on*.
+
+Files and document previews are visible in every case. The shortcut
+:kbd:`Ctrl+Shift+U` (:kbd:`Cmd+Shift+U` on macOS) turns Coding tools on and
+off and leaves the other three switches unchanged.
+
+**Hidden pages keep working.** A page hidden by its switch keeps its
+configuration in effect: a configured MCP server still runs with Connections
+off. A link to a hidden page, or a search for it, opens Advanced features with
+the switch that reveals it outlined and the line "Turn on <switch> to show
+<page>." Settings search lists hidden pages only in this form and never lists
+their settings.
+
+**First run.** The introduction asks how ANet One will be used. *Everyday*,
+preselected, turns every switch off. *Coding* turns on Coding tools, Agent
+details and Connections. The choice can be changed later in Settings >
+Advanced features.
+
+**Upgrade.** An installation that existed before this version receives the
+four switches once, at its first start:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 17 17 17 17
+
+   * - Earlier interface
+     - Coding tools
+     - Agent details
+     - Automation details
+     - Connections
+   * - Coding, or none recorded after the introduction
+     - on
+     - on
+     - rule A
+     - rule C
+   * - Everyday (office, general or concise)
+     - off
+     - on
+     - rule A
+     - rule C
+
+* Agent details is on for every existing installation, because the model
+  choice was visible to everyone before.
+* Rule A: Automation details is on when Dynamic workflows is not *Off*, or
+  when an automation with a schedule created by an agent or a custom cron
+  schedule exists.
+* Rule C: Connections is on when any of these is configured: an MCP server, a
+  hook, a command, a remote host, data sync, Browser control or Computer
+  control.
+* A fact that cannot be read within five seconds counts as configured, so a
+  surface in use is never hidden.
+
+**Storage.** The switches are stored in ``setting.json``:
+
+.. code:: json
+
+   {
+     "advancedFeatures": {
+       "codingTools": true,
+       "agentDetails": true,
+       "automationDetails": false,
+       "connections": true
+     }
+   }
+
+A change always writes the complete object, and takes effect in every open
+window. The upgrade step runs only while the key is absent; it then writes
+all four values and removes the earlier interface setting of the window. The
+switches can be changed only from the desktop window: the Host refuses a
+change from a phone in remote control with the error code
+``advanced-features.read-only``, and the page states there that Advanced
+features can be changed only on this computer.
+
+Developer tools
+===============
+
+Settings > Developer > Developer tools holds the developer mode switch. The
+page is listed in the desktop application only. Developer mode makes the
+prompts of ANet One visible and editable. While it
 is on, Settings shows *Developer > Prompts*, a page that lists every prompt the
 application sends to a model or writes into a model context, from the system
 prompt and the tool descriptions to compaction, memory and title generation.
@@ -15,8 +135,8 @@ how prompts direct the agents (`Risks`_).
 Turning developer mode on and off
 =================================
 
-The switch is the last section of Settings > Security and control, in the
-desktop application only. The setting key is ``developerMode`` in
+The switch is on the Developer tools page (Settings > Developer > Developer
+tools), in the desktop application only. The setting key is ``developerMode`` in
 ``setting.json``; it defaults to ``false``, and a malformed value reads as
 off.
 
@@ -25,8 +145,8 @@ off.
   switch is turned on only after the box is checked and the dialog is
   confirmed. Cancel leaves developer mode off.
 * While it is on, the Settings navigation shows the text indicator
-  *Developer mode* above its groups, a *Developer* group with the *Prompts*
-  page, and an *Open Prompts* button below the switch.
+  *Developer mode* above its groups, the *Prompts* page in the *Developer*
+  group, and an *Open Prompts* button below the switch.
 * Turning it off opens a dialog that states how many prompt overrides are
   saved. The page is hidden in either case. The saved overrides stay in
   effect unless *Restore all defaults* is checked, in which case every
@@ -41,9 +161,8 @@ Mobile remote control
 =====================
 
 Neither the switch nor the page is available from a phone in remote control.
-The Settings navigation of the phone has no *Developer* group, and the
-Security and control page on the phone has no developer mode section. The
-restriction does not depend on the phone:
+The Settings navigation of the phone has neither the *Developer tools* page
+nor the *Prompts* page. The restriction does not depend on the phone:
 
 * the Host gives the phone's attachment a settings service that refuses any
   change to ``developerMode`` with the error code
@@ -1827,6 +1946,10 @@ Tool descriptions
      - None
    * - ``tool.session-control.set-session-pinned``
      - SetSessionPinned description
+     - ``core/src/tool/session-control/index.ts``
+     - None
+   * - ``tool.session-control.list-computers``
+     - ListComputers description
      - ``core/src/tool/session-control/index.ts``
      - None
    * - ``tool.session-control.instructions``

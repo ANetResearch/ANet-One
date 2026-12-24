@@ -168,7 +168,9 @@ describe("subagent session query", () => {
       return {
         ...result,
         ended: result.ended.items.flatMap((item) =>
-          item.status === "lost" ? [] : [{ ...item, status: item.status }],
+          item.status === "lost" || item.status === "interrupted"
+            ? []
+            : [{ ...item, status: item.status }],
         ),
       };
     };
@@ -563,7 +565,7 @@ describe("subagent session query", () => {
     const launchAck = (agentId: string) =>
       `Async agent launched successfully.\nagentId: ${agentId}\nThe agent is working in the background.`;
 
-    it("ends a background child launched before this process with no live fact as lost", () => {
+    it("ends a background child launched before this process with no live fact as interrupted", () => {
       const childSessionId = "sess_subagent_agent-orphan";
       const childToolStep = toolMessage({ id: "child-step", state: "running", tool: "Bash" });
       childToolStep.info.time.completed = 30;
@@ -589,11 +591,11 @@ describe("subagent session query", () => {
 
       expect(result.running).toEqual([]);
       expect(result.ended).toEqual([
-        expect.objectContaining({ childSessionId, status: "lost", endedAt: 30 }),
+        expect.objectContaining({ childSessionId, status: "interrupted", endedAt: 30 }),
       ]);
     });
 
-    it("ends a foreground Agent part left running by the previous process as lost", () => {
+    it("ends a foreground Agent part left running by the previous process as interrupted", () => {
       const result = projectSessionSubagents({
         revision: 10,
         parentSession: session("parent", "interactive"),
@@ -607,7 +609,7 @@ describe("subagent session query", () => {
 
       expect(result.running).toEqual([]);
       expect(result.ended).toEqual([
-        expect.objectContaining({ childSessionId: "child-fg", status: "lost" }),
+        expect.objectContaining({ childSessionId: "child-fg", status: "interrupted" }),
       ]);
     });
 
@@ -908,16 +910,16 @@ describe("previous runtime terminal facts from metadata.json", () => {
     },
   );
 
-  it("keeps lost when metadata.json is still running or missing", () => {
+  it("ends as interrupted when metadata.json is still running or missing", () => {
     for (const runMetadata of [{ status: "running" } as const, undefined]) {
       const { childSessionId, input } = coldInput("agent-meta", runMetadata);
       expect(projectSessionSubagents(input).ended).toEqual([
-        expect.objectContaining({ childSessionId, status: "lost", endedAt: 30 }),
+        expect.objectContaining({ childSessionId, status: "interrupted", endedAt: 30 }),
       ]);
     }
   });
 
-  it("ends an Agent that was parked at exit as lost even though its child's last reply looks finished", () => {
+  it("ends an Agent that was parked at exit as interrupted even though its child's last reply looks finished", () => {
     // parked（07-subagent.md「子代理自己的后台工作」）时进程退出：child 最后一条是 parked 前那一轮的完成回复。
     const { childSessionId, input } = coldInput("agent-parked", { status: "parked" });
     const reply = toolMessage({ id: "child-reply", tool: "Bash" });
@@ -929,7 +931,7 @@ describe("previous runtime terminal facts from metadata.json", () => {
       childMessagesById: new Map([[childSessionId, [reply]]]),
     });
     expect(result.running).toEqual([]);
-    expect(result.ended).toEqual([expect.objectContaining({ childSessionId, status: "lost" })]);
+    expect(result.ended).toEqual([expect.objectContaining({ childSessionId, status: "interrupted" })]);
   });
 
   it("ends a cold background Agent whose child failed as failed, not success", () => {
@@ -1245,7 +1247,7 @@ describe("leftovers of a parent runtime rebuilt in this process", () => {
     },
   );
 
-  it("marks such an Agent lost when metadata.json is unreadable", () => {
+  it("marks such an Agent interrupted when metadata.json is unreadable", () => {
     // 找不到文件、或还停在 running：没有可用的终态，但登记表说明它已经不在跑。
     for (const runMetadata of [{ status: "running" } as const, undefined]) {
       const { childSessionId, input } = queryInput("agent-no-meta", {
@@ -1260,7 +1262,7 @@ describe("leftovers of a parent runtime rebuilt in this process", () => {
       });
       expect(result.running).toEqual([]);
       expect(result.ended).toEqual([
-        expect.objectContaining({ childSessionId, status: "lost", endedAt: 30 }),
+        expect.objectContaining({ childSessionId, status: "interrupted", endedAt: 30 }),
       ]);
     }
   });
@@ -1532,7 +1534,7 @@ describe("leftovers of a parent runtime rebuilt in this process", () => {
     for (const projection of projections) {
       expect(projection.running).toEqual([]);
       expect(projection.ended.items).toEqual([
-        expect.objectContaining({ childSessionId, status: "lost" }),
+        expect.objectContaining({ childSessionId, status: "interrupted" }),
       ]);
     }
   });

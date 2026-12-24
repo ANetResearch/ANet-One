@@ -233,7 +233,11 @@ export interface AgentRuntimeCoreMethods {
     beforePendingInputId: string | null;
     traceContext: TraceContext;
   }): Promise<boolean>;
-  setQueueAutoDrain(options: { autoDrain: boolean; traceContext: TraceContext }): Promise<void>;
+  setQueueAutoDrain(options: {
+    autoDrain: boolean;
+    reason?: "restart";
+    traceContext: TraceContext;
+  }): Promise<void>;
   completeExternalQueueDrain(): void;
   setFollowupMode(options: { mode: "queue" | "guide"; traceContext: TraceContext }): Promise<void>;
   emitModelSelected(options: {
@@ -250,7 +254,9 @@ export interface AgentRuntimeCoreMethods {
     previousMode: CollaborationMode;
     traceContext: TraceContext;
   }): Promise<void>;
-  discardPersistedPendingSteerInputs(traceContext: TraceContext): Promise<number>;
+  holdPersistedPendingInputsOnResume(
+    traceContext: TraceContext,
+  ): Promise<{ heldInputs: number; heldNotices: number }>;
   /** held 项按 id 丢弃（held 回落）：active turn 结束后经投影定位补 TurnSteerDiscarded。 */
   discardHeldPendingInputById(
     pendingInputId: string,

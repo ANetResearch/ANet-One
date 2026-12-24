@@ -36,7 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { ANetPermissionBridgeSetting } from "@/anet-link/index.js";
 import { Switch } from "@/components/ui/switch.js";
 import { Input } from "@/components/ui/input.js";
 import { Button } from "@/components/ui/button.js";
@@ -51,7 +50,7 @@ import { logger } from "@/logger.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
 import { PluginAutoRecommendationSetting } from "@/settings/PluginAutoRecommendationSetting.js";
 import { DynamicWorkflowModeSetting } from "@/settings/DynamicWorkflowModeSetting.js";
-import { normalizeInterfaceMode, type InterfaceMode } from "@/lib/interfaceMode.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 import {
   createSettingsPageConfig,
   resolveSettingsSectionForPlatform,
@@ -82,7 +81,10 @@ export function TaskAutoArchiveSettings({
   taskAutoArchiveOlderThanDays,
   onTaskAutoArchiveEnabledChange,
   onTaskAutoArchiveOlderThanDaysChange,
+  onImportTasks,
 }: {
+  /** Settings > Data > Archive > Import tasks (ia-spec 2.9.2): opens the import of earlier tasks. */
+  onImportTasks?: () => void;
   taskAutoArchiveEnabled: boolean;
   taskAutoArchiveOlderThanDays: number;
   onTaskAutoArchiveEnabledChange: (enabled: boolean) => Promise<void>;
@@ -92,16 +94,16 @@ export function TaskAutoArchiveSettings({
   return (
     <SettingsGroupCard>
       <SettingsRow
-        searchId="settings.taskAutoArchive"
+        searchId="settingsNav.autoArchive"
         controlLayout="wide"
-        label={intl.formatMessage({ id: "settings.taskAutoArchive" })}
+        label={intl.formatMessage({ id: "settingsNav.autoArchive" })}
         description={intl.formatMessage({
           id: "settings.taskAutoArchiveDescription",
         })}
         control={
           <Switch
             data-testid="archive-auto-archive-switch"
-            aria-label={intl.formatMessage({ id: "settings.taskAutoArchive" })}
+            aria-label={intl.formatMessage({ id: "settingsNav.autoArchive" })}
             checked={taskAutoArchiveEnabled}
             onCheckedChange={(checked) => {
               void onTaskAutoArchiveEnabledChange(checked);
@@ -143,16 +145,28 @@ export function TaskAutoArchiveSettings({
           </Select>
         }
       />
+      {onImportTasks ? (
+        <SettingsRow
+          label={intl.formatMessage({ id: "settingsNav.importTasks" })}
+          control={
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              data-testid="archive-import-tasks"
+              onClick={onImportTasks}
+            >
+              {intl.formatMessage({ id: "settingsNav.importTasks" })}
+            </Button>
+          }
+        />
+      ) : null}
     </SettingsGroupCard>
   );
 }
 
 export function GeneralSectionContent({
   localePreference,
-  interfaceMode = "coding",
-  setInterfaceMode = () => {},
-  notificationEnabled,
-  notificationSoundEnabled,
   closeToTrayOnWindows,
   keepAwakeWhileRunning = false,
   desktopChromiumHardwareAccelerationEnabled = true,
@@ -173,8 +187,6 @@ export function GeneralSectionContent({
   linuxCloseToTray,
   showIntegratedTerminalShell = false,
   setLocalePreference,
-  setNotificationEnabled,
-  setNotificationSoundEnabled,
   onDataBaseDirChange,
   onSelectDataBaseDir,
   onTerminalInheritSystemProfileChange = async () => {},
@@ -191,10 +203,6 @@ export function GeneralSectionContent({
   onOpenOnboardingDialog,
 }: {
   localePreference: LocalePreference;
-  interfaceMode?: InterfaceMode;
-  setInterfaceMode?: (mode: InterfaceMode) => void;
-  notificationEnabled: boolean;
-  notificationSoundEnabled: boolean;
   closeToTrayOnWindows: boolean;
   keepAwakeWhileRunning?: boolean;
   desktopChromiumHardwareAccelerationEnabled?: boolean;
@@ -225,8 +233,6 @@ export function GeneralSectionContent({
   showIntegratedTerminalShell?: boolean;
   platform?: IPlatformService;
   setLocalePreference: (locale: LocalePreference) => void;
-  setNotificationEnabled: (enabled: boolean) => void;
-  setNotificationSoundEnabled: (enabled: boolean) => void;
   onDataBaseDirChange: (dir: string) => Promise<void>;
   onSelectDataBaseDir: () => Promise<string | null>;
   onTerminalInheritSystemProfileChange: (enabled: boolean) => Promise<void>;
@@ -390,37 +396,12 @@ export function GeneralSectionContent({
         />
       </SettingsGroupCard>
 
-      <SettingsGroupCard>
-        <SettingsRow
-          searchId="settings.interfaceMode"
-          controlLayout="wide"
-          label={intl.formatMessage({ id: "settings.interfaceMode" })}
-          description={intl.formatMessage({ id: "settings.interfaceMode.description" })}
-          control={
-            <Select
-              value={interfaceMode}
-              onValueChange={(value) => setInterfaceMode(normalizeInterfaceMode(value))}
-            >
-              <SelectTrigger
-                size="lg"
-                className="w-full min-w-0 sm:w-64"
-                aria-label={intl.formatMessage({ id: "settings.interfaceMode" })}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="coding">
-                  {intl.formatMessage({ id: "settings.interfaceMode.coding" })}
-                </SelectItem>
-                <SelectItem value="office">
-                  {intl.formatMessage({ id: "settings.interfaceMode.office" })}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          }
-        />
-        {hasServices ? <ProactiveSuggestionsSetting /> : null}
-      </SettingsGroupCard>
+      {/* The interface mode is Settings > Advanced features > Coding tools (ia-spec 2.10). */}
+      {hasServices ? (
+        <SettingsGroupCard>
+          <ProactiveSuggestionsSetting />
+        </SettingsGroupCard>
+      ) : null}
 
       <SettingsGroupCard>
         <SettingsRow
@@ -671,32 +652,7 @@ export function GeneralSectionContent({
             />
           </>
         ) : null}
-        <SettingsRow
-          searchId="settings.notification"
-          label={intl.formatMessage({ id: "settings.notification" })}
-          description={intl.formatMessage({
-            id: "settings.notificationDescription",
-          })}
-          control={
-            <Switch checked={notificationEnabled} onCheckedChange={setNotificationEnabled} />
-          }
-        />
-        <SettingsRow
-          searchId="settings.notificationSound"
-          label={intl.formatMessage({ id: "settings.notificationSound" })}
-          description={intl.formatMessage({
-            id: "settings.notificationSoundDescription",
-          })}
-          control={
-            <Switch
-              checked={notificationSoundEnabled}
-              disabled={!notificationEnabled}
-              onCheckedChange={setNotificationSoundEnabled}
-            />
-          }
-        />
-        {/* 权限桥（specs/anet-inbox-link.md）：只在连接提供本机 ANet Inbox 服务时显示。 */}
-        <ANetPermissionBridgeSetting />
+        {/* Notifications moved to Settings > Notifications; the Inbox switches to Settings > ANet > Sharing. */}
         {isWindowsDesktop || isLinuxDesktop ? (
           <SettingsRow
             searchId="settings.closeToTrayOnWindows"
@@ -890,6 +846,7 @@ export function AgentBehaviorSectionContent({
 }) {
   const { intl } = useANetOneIntl();
   const hasServices = Boolean(useOptionalServices());
+  const automationDetails = useAdvancedFeature("automationDetails");
 
   return (
     <div className="space-y-4">
@@ -1037,7 +994,8 @@ export function AgentBehaviorSectionContent({
         />
         {/* docs/dynamic-workflow/launch.md「The user's choice」：服务端未提供时整行不渲染。 */}
         {hasServices ? <PluginAutoRecommendationSetting /> : null}
-        {hasServices ? <DynamicWorkflowModeSetting /> : null}
+        {/* Dynamic workflows is a setting of Automation details (ia-spec 2.10.2). */}
+        {hasServices && automationDetails ? <DynamicWorkflowModeSetting /> : null}
         <SettingsRow
           searchId="settings.messageStreamShowReasoning"
           label={intl.formatMessage({ id: "settings.messageStreamShowReasoning" })}

@@ -250,6 +250,7 @@ export class AgentRuntime {
   private sessionPersisted = false;
   private needsPlanModeExitReminder = false;
   private pendingPreviousRuntimeAgentNotice?: string;
+  private pendingRestoredBackgroundNotices?: Array<{ id: string; text: string }>;
   private transcriptAgentOutputFiles = new Map<string, string>();
   private latestConversationMessageId?: MessageId;
   private latestAssistantMessageId?: MessageId;

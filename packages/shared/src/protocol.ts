@@ -8,6 +8,7 @@ import type { BrowserUseDefaultBrowser } from "./browser-use/backend.js";
 import type { AppToolSearchMode } from "./app-runtime-preferences.js";
 import type { ProtectionSettings } from "./protections.js";
 import type { RecordSettings } from "./records.js";
+import type { AdvancedFeatures } from "./advancedFeatures.js";
 
 // ── Domain types ──
 
@@ -373,6 +374,8 @@ export interface AppSettings {
   messageStreamShowTodos?: boolean;
   /** ANet One 运行中继续输入时，是排队到下一轮，还是引导到下一次工具调用后运行 */
   anetOneInteractionBehavior?: ANetOneInteractionBehavior;
+  /** 决定 D3 的一次性升级步骤已执行（见 migrateInteractionBehaviorJoinDefault）。 */
+  interactionBehaviorJoinMigrationVersion?: 1;
   /** Agent 提问五分钟无人回答时是否允许自动继续；缺失按开启兼容旧配置。 */
   askUserQuestionAutoResolutionEnabled?: boolean;
   /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */
@@ -397,6 +400,19 @@ export interface AppSettings {
    * refused. Saved prompt overrides apply whether it is on or off.
    */
   developerMode?: boolean;
+  /**
+   * Settings > Advanced features (advancedFeatures.ts): four switches that reveal coding and expert
+   * surfaces. Absent until the one-time migration from the interface mode has run. Only the desktop
+   * application is meant to change it; the Host refusal of a phone attachment's patch with this key
+   * is added by lane ia-o4.
+   */
+  advancedFeatures?: AdvancedFeatures;
+  /** Settings > Notifications: a task needs the owner. Default on: the full schema fills in `true`. */
+  notifyNeedsYou?: boolean;
+  /** Settings > Notifications: a task failed. Default on: the full schema fills in `true`. */
+  notifyFailed?: boolean;
+  /** Settings > Notifications: a task started on this computer is done. Default on: the full schema fills in `true`. */
+  notifyDone?: boolean;
   /**
    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。

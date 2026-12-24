@@ -50,12 +50,23 @@ export function waitingRequestCount(asks: readonly ANetInboxAsk[], nowSeconds: n
   return asks.filter((ask) => isRequestOpen(ask, nowSeconds)).length;
 }
 
+/**
+ * Whether a request is the Inbox copy of a request of this computer's own ANet One tasks (a
+ * permission bridged to the Inbox): a request of this computer's Inbox whose thread is `anet-one` or
+ * starts with `anet-one:`. The Host applies the same rule to its notifications; the Needs you count
+ * and view drop these copies, so that the request is counted and listed once, as the local one.
+ */
+export function isOwnInboxAsk(ask: Pick<ANetInboxAsk, "inbox" | "thread">): boolean {
+  const thread = ask.thread ?? "";
+  return ask.inbox === "" && (thread === "anet-one" || thread.startsWith("anet-one:"));
+}
+
 function inboxOfRow(row: ANetTaskAreaRow): string {
   return row.computer?.aid ?? "";
 }
 
 /** Whether a row shows a request: its session lists it as waiting, or it belongs to its task. */
-function rowClaims(row: ANetTaskAreaRow, ask: ANetInboxAsk): boolean {
+export function rowClaims(row: ANetTaskAreaRow, ask: ANetInboxAsk): boolean {
   if (inboxOfRow(row) !== ask.inbox) return false;
   if (row.kind === "task") {
     return row.task.id === ask.taskId || row.task.waiting.includes(ask.id);

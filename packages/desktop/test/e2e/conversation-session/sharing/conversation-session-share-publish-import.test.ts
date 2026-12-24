@@ -10,6 +10,8 @@ import {
   startNewV4Draft,
   V4_MAIN_PANE_ID,
   waitForV4Pane,
+  openV4ConversationShare,
+  closeV4ConversationShare,
 } from "#e2e/helpers/v4-conversation";
 
 const CASE_MARKER = "E2E_CONVERSATION_SHARE_LOCAL_V1";
@@ -67,29 +69,8 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
       90_000,
     );
 
-    const shareButton = await $("[data-testid=conversation-share-trigger]");
-    await shareButton.waitForClickable();
-    // 回归原因：分享误用 icon-lg，导致热区及背景比相邻工具栏按钮大一圈。
-    const toolbarGeometry = await browser.execute(() => {
-      const measure = (selector: string) => {
-        const button = document.querySelector<HTMLElement>(selector)!;
-        const rect = button.getBoundingClientRect();
-        const icon = button.querySelector("svg")!.getBoundingClientRect();
-        return {
-          width: rect.width,
-          height: rect.height,
-          radius: getComputedStyle(button).borderRadius,
-          iconWidth: icon.width,
-          iconHeight: icon.height,
-        };
-      };
-      return {
-        share: measure('[data-testid="conversation-share-trigger"]'),
-        terminal: measure('[data-testid="terminal-toggle"]'),
-      };
-    });
-    expect(toolbarGeometry.share).toEqual(toolbarGeometry.terminal);
-    await shareButton.click();
+    // ia-o2: Share is an item of the task menu (ia-spec 2.5.2); the header has no share button.
+    await openV4ConversationShare();
     await $("[data-testid=conversation-share-popover]").waitForDisplayed();
     expect(await $("[data-testid=conversation-share-selection-panel]").isExisting()).toBe(false);
     await $("[data-testid=conversation-share-adjust]").click();
@@ -165,12 +146,12 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
     expect(sessionB).toBeTruthy();
     expect(sessionB).not.toBe(sessionA);
     expect(await $("[data-testid=conversation-share-success-dock]").isExisting()).toBe(false);
-    await (await $("[data-testid=conversation-share-trigger]")).click();
+    await openV4ConversationShare();
     await $("[data-testid=conversation-share-confirmation-dock]").waitForDisplayed();
     expect(await $("[data-testid=conversation-share-success-dock]").isExisting()).toBe(false);
-    await $("[data-testid=conversation-share-trigger]").click();
+    await closeV4ConversationShare();
     await selectV4TaskById(sessionA!);
-    await $("[data-testid=conversation-share-trigger]").click();
+    await openV4ConversationShare();
     await $("[data-testid=conversation-share-confirmation-dock]").waitForDisplayed();
     expect(await $("[data-testid=conversation-share-success-dock]").isExisting()).toBe(false);
     expect(await $("[data-testid=conversation-share-confirmation-dock] input").getValue()).toBe(
@@ -198,15 +179,15 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
     expect(resetRows.length).toBe(2);
     for (const row of resetRows) expect(await row.getAttribute("aria-checked")).toBe("true");
     await $("[data-testid=conversation-share-selection-apply]").click();
-    await $("[data-testid=conversation-share-trigger]").click();
+    await closeV4ConversationShare();
     await selectV4TaskById(sessionB!);
-    await $("[data-testid=conversation-share-trigger]").click();
+    await openV4ConversationShare();
     await $("[data-testid=conversation-share-confirmation-dock]").waitForDisplayed();
     expect(await $("[data-testid=conversation-share-success-dock]").isExisting()).toBe(false);
     expect(
       await $("[data-testid=conversation-share-confirmation-dock] input").getValue(),
     ).toContain("session-b");
-    await $("[data-testid=conversation-share-trigger]").click();
+    await closeV4ConversationShare();
 
     const link = new URL(publishedUrl);
     const code = link.pathname.split("/").at(-1)!;
@@ -372,7 +353,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
       90_000,
     );
 
-    await (await $("[data-testid=conversation-share-trigger]")).click();
+    await openV4ConversationShare();
     const preflightStatus = await $("[data-testid=conversation-share-selection-preflight-status]");
     await preflightStatus.waitForDisplayed({ timeout: 30_000 });
     await browser.waitUntil(
@@ -469,7 +450,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
     });
     expect(injected.status).toBe(200);
 
-    await (await $("[data-testid=conversation-share-trigger]")).click();
+    await openV4ConversationShare();
     const confirm = await $("[data-testid=conversation-share-confirm]");
     await browser.waitUntil(async () => await confirm.isEnabled(), { timeout: 60_000 });
     await selectSharePermission("link-viewer");
@@ -566,7 +547,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
         await panel.waitForDisplayed({ reverse: true });
       };
 
-      await (await $("[data-testid=conversation-share-trigger]")).click();
+      await openV4ConversationShare();
       await $("[data-testid=conversation-share-popover]").waitForDisplayed();
       const confirm = await $("[data-testid=conversation-share-confirm]");
       expect(await readPreflightPopover()).toMatch(countLimitPattern);
@@ -605,7 +586,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
         "分享前会话没有进入终态",
         90_000,
       );
-      await $('[data-testid="conversation-share-trigger"]').click();
+      await openV4ConversationShare();
       await $('[data-testid="conversation-share-popover"]').waitForDisplayed();
       const confirm = await $('[data-testid="conversation-share-confirm"]');
       await browser.waitUntil(async () => await confirm.isEnabled(), { timeout: 30_000 });

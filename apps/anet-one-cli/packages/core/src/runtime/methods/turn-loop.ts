@@ -33,6 +33,7 @@ import {
   type RuntimeMessageEntry,
 } from "../../agent/message-history.js";
 import type { AgentRuntimeInternal } from "../internal.js";
+import { deliverRestartNotices } from "./restart-notices.js";
 import { runModelBackedTurnStep } from "./turn-model-step.js";
 import { latestContextTokens, querySourceForTask } from "./turn-model-step-usage.js";
 import { inputRoleOf, isRealUserPrompt } from "../helpers/provider-entry-origins.js";
@@ -299,17 +300,9 @@ async function collectInputAttachments(
     tools,
     state.turnTraceContext,
   );
-  // 上一代 runtime 退出时中断的后台 Agent：恢复时只记下，随下一轮落盘送达（不为它单独开轮）。
-  const previousRuntimeAgentNotice = runtime.pendingPreviousRuntimeAgentNotice;
-  if (previousRuntimeAgentNotice) {
-    await persistAnnouncements(
-      runtime,
-      state.turnRequestState,
-      [systemReminderAttachmentEntry("task_status", previousRuntimeAgentNotice)],
-      state.turnTraceContext,
-    );
-    runtime.pendingPreviousRuntimeAgentNotice = undefined;
-  }
+  // 上一代 runtime 退出时中断的后台 Agent，与重启前已到达却未读的后台通知（spec-base 5.1）：恢复时只记下，
+  // 随下一轮成批落盘送达（不为它单独开轮）。未读通知写入后在账本记为 promoted。
+  await deliverRestartNotices(runtime, state);
   // 退出提醒由历史推导（最近的 plan 提醒之后没有退出提醒），内存标记只是额外触发。
   // 修复原因：只看内存标记时，冷恢复后标记丢失，计划模式的退出提醒不会发出。
   if (

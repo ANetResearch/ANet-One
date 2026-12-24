@@ -4,8 +4,10 @@ export type QuickPickCommandIcon =
   | "diff"
   | "feedback"
   | "folder"
+  | "inbox"
   | "message"
   | "mcp"
+  | "network"
   | "reload"
   | "logs"
   | "settings"
@@ -63,6 +65,9 @@ interface QuickPickCommandHandlers {
   reloadExtensions?: () => void;
   /** 打开扩展日志标签（§16.8）：与 reloadExtensions 同一条件。 */
   openExtensionLogs?: () => void;
+  /** 「需要你」视图与 ANet 页（ia-spec 2.13）；没有处理器时不列出。 */
+  openNeedsYou?: () => void;
+  openANet?: () => void;
 }
 
 interface CreateQuickPickCommandsOptions {
@@ -71,12 +76,16 @@ interface CreateQuickPickCommandsOptions {
   supportsEmbeddedBrowser?: boolean;
   supportsTerminal?: boolean;
   supportsReview?: boolean;
+  /** The MCP servers page is listed (Connections on); a hidden page is not offered. */
+  supportsMcp?: boolean;
   themeTarget: "dark" | "light";
   shortcuts: {
     newTask: string;
     openWorkspace: string;
     toggleSidebar: string;
     toggleTerminal: string;
+    openNeedsYou?: string;
+    openANet?: string;
   };
   handlers: QuickPickCommandHandlers;
 }
@@ -87,6 +96,7 @@ export function createQuickPickCommands({
   supportsEmbeddedBrowser = true,
   supportsTerminal = true,
   supportsReview = true,
+  supportsMcp = true,
   themeTarget,
   shortcuts,
   handlers,
@@ -119,6 +129,32 @@ export function createQuickPickCommands({
       keywords: ["settings", "preferences", "配置", "设置"],
       run: handlers.openSettings,
     },
+    ...(handlers.openNeedsYou
+      ? [
+          {
+            id: "open-needs-you",
+            sectionId: "navigation" as const,
+            titleId: "quickPick.command.needsYou",
+            icon: "inbox" as const,
+            ...(shortcuts.openNeedsYou ? { shortcut: shortcuts.openNeedsYou } : {}),
+            keywords: ["needs you", "requests", "approval", "question", "需要你", "请求", "审批"],
+            run: handlers.openNeedsYou,
+          },
+        ]
+      : []),
+    ...(handlers.openANet
+      ? [
+          {
+            id: "open-anet",
+            sectionId: "navigation" as const,
+            titleId: "quickPick.command.openANet",
+            icon: "network" as const,
+            ...(shortcuts.openANet ? { shortcut: shortcuts.openANet } : {}),
+            keywords: ["anet", "computers", "devices", "pair", "电脑", "设备", "配对"],
+            run: handlers.openANet,
+          },
+        ]
+      : []),
     {
       id: "toggle-sidebar",
       sectionId: "panels",
@@ -215,14 +251,18 @@ export function createQuickPickCommands({
       keywords: ["skills", "skill", "配置", "技能"],
       run: handlers.openSkillsSettings,
     },
-    {
-      id: "mcp-settings",
-      sectionId: "configure",
-      titleId: "quickPick.command.mcpServers",
-      icon: "mcp",
-      keywords: ["mcp", "server", "servers", "MCP", "服务器"],
-      run: handlers.openMcpSettings,
-    },
+    ...(supportsMcp
+      ? [
+          {
+            id: "mcp-settings",
+            sectionId: "configure",
+            titleId: "quickPick.command.mcpServers",
+            icon: "mcp",
+            keywords: ["mcp", "server", "servers", "MCP", "服务器"],
+            run: handlers.openMcpSettings,
+          } satisfies QuickPickCommand,
+        ]
+      : []),
   ];
 
   commands.push({

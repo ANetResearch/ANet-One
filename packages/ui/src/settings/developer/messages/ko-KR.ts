@@ -1,6 +1,5 @@
 /** 개발자 모드와 설정 > 개발자 > 프롬프트(docs/anet/developer-mode.rst). 키는 en-US.ts와 같습니다. */
 export const developerMessagesKoKR: Record<string, string> = {
-  "settings.sidebar.group.developer": "개발자",
   "settings.developer.indicator": "개발자 모드",
 
   "settings.developer.mode.heading": "개발자 모드",

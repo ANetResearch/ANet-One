@@ -1,6 +1,5 @@
 /** Korean copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesKoKR: Record<string, string> = {
-  "anetLink.section.routing": "라우팅",
 
   "anetLink.answer.form.send": "응답 보내기",
   "anetLink.answer.form.skip": "건너뛰기",
@@ -188,12 +187,4 @@ export const anetLinkTasksMessagesKoKR: Record<string, string> = {
   "anetLink.notifications.setting": "다른 에이전트의 요청 알림",
   "anetLink.notifications.settingDescription":
     "ANet One 창이 앞에 없을 때 새 요청이나 실패한 작업마다 시스템 알림을 표시합니다.",
-
-  "anetLink.notification.agentUnknown": "에이전트",
-  "anetLink.notification.decision.title": "{agent}에서 결정을 기다리고 있습니다",
-  "anetLink.notification.decision.titleRemote": "{computer}의 {agent}에서 결정을 기다리고 있습니다",
-  "anetLink.notification.decision.body": "ANet 페이지에서 요청을 여십시오.",
-  "anetLink.notification.failed.title": "{agent}의 작업이 실패했습니다",
-  "anetLink.notification.failed.titleRemote": "{computer}의 {agent} 작업이 실패했습니다",
-  "anetLink.notification.failed.body": "ANet 페이지에서 작업을 여십시오.",
 };

@@ -9,11 +9,20 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu.js";
+import { TaskActionMenuContent, rowStopHandlerOf } from "@/TaskActionMenuContent.js";
+import type { TaskState } from "@/task-list/index.js";
 import { TaskGroupColorDot } from "@/project-sidebar/grouped/colors.js";
 import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/types.js";
 
+/**
+ * The row menu of the Task group view: the task menu of ia-spec 2.5.2 (`TaskActionMenuContent`,
+ * built from `taskMenuOf`, the same items in the same order as the header menu and the other
+ * rows), then the view's own organization items (move to a group, move to the top).
+ */
 export function GroupedTaskContextMenuContent({
   task,
+  state,
+  running,
   currentGroupId,
   groups,
   intl,
@@ -23,6 +32,7 @@ export function GroupedTaskContextMenuContent({
   providerConfigFile,
   onMoveTaskToGroup,
   onMoveTaskToTop,
+  onTogglePinTask,
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
@@ -31,19 +41,24 @@ export function GroupedTaskContextMenuContent({
   onOpenProviderConfig,
   disabledReason,
   archiveDisabledReason,
+  onShareTask,
 }: {
   task: ANetOneTaskMeta;
+  /** The row's own state and running fact (the same derivation as the row's icon). */
+  state: TaskState;
+  running: boolean;
   currentGroupId?: string;
   groups: TaskGroupMenuItem[];
   intl: {
-    formatMessage: (desc: { id: string }) => string;
+    formatMessage: (desc: { id: string }, values?: Record<string, string>) => string;
   };
   fileManagerLabel: string;
-  taskSessionFile: { loading: boolean; path: string | null };
-  taskNativeSessionLogFile: { loading: boolean; path: string | null };
-  providerConfigFile: { loading: boolean; path: string | null };
+  taskSessionFile: { loading: boolean; path: string | null; exists?: boolean };
+  taskNativeSessionLogFile: { loading: boolean; path: string | null; exists?: boolean };
+  providerConfigFile: { loading: boolean; path: string | null; exists?: boolean };
   onMoveTaskToGroup: (task: ANetOneTaskMeta, groupId: string | null) => void;
   onMoveTaskToTop: (task: ANetOneTaskMeta) => void;
+  onTogglePinTask?: (task: ANetOneTaskMeta) => void;
   onStartRenameTask: (task: ANetOneTaskMeta) => void;
   onArchiveTask: (task: ANetOneTaskMeta) => void;
   onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
@@ -53,9 +68,58 @@ export function GroupedTaskContextMenuContent({
   disabledReason?: string;
   /** 归档专属的禁用原因（运行中任务）；其余操作不受影响。 */
   archiveDisabledReason?: string;
+  /** Share…; given only when a share service is set up. */
+  onShareTask?: (task: ANetOneTaskMeta) => void;
 }) {
+  const withExists = (file: { loading: boolean; path: string | null; exists?: boolean }) => ({
+    loading: file.loading,
+    path: file.path,
+    exists: file.exists ?? file.path !== null,
+  });
   return (
     <ContextMenuContent className="w-56">
+      <TaskActionMenuContent
+        intl={intl}
+        isPinned={task.pinned === true}
+        isArchived={task.archived === true}
+        state={state}
+        running={running}
+        fileManagerLabel={fileManagerLabel}
+        taskSessionFile={withExists(taskSessionFile)}
+        activeSessionId={task.taskId}
+        taskNativeSessionLogFile={withExists(taskNativeSessionLogFile)}
+        providerConfigFile={withExists(providerConfigFile)}
+        disableTaskActions={Boolean(disabledReason)}
+        disablePinTaskAction={!onTogglePinTask}
+        disabledReason={disabledReason}
+        archiveDisabledReason={archiveDisabledReason}
+        Item={ContextMenuItem}
+        Separator={ContextMenuSeparator}
+        onTogglePinTask={() => onTogglePinTask?.(task)}
+        onStartRenameTask={() => onStartRenameTask(task)}
+        onArchiveTask={() => onArchiveTask(task)}
+        onMarkTaskAsUnread={() => onMarkTaskAsUnread(task)}
+        onShareTask={onShareTask ? () => onShareTask(task) : undefined}
+        onStopTask={rowStopHandlerOf(task.taskId, running)}
+        onOpenTaskPathInFileManager={onOpenTaskPathInFileManager}
+        onCopyWorkspacePath={() =>
+          onCopyText(intl.formatMessage({ id: "appHeader.copyPath" }), task.workspacePath)
+        }
+        onCopyTaskPath={() =>
+          onCopyText(intl.formatMessage({ id: "appHeader.copyTaskPath" }), taskSessionFile.path)
+        }
+        onCopyTaskLogPath={() =>
+          onCopyText(
+            intl.formatMessage({ id: "appHeader.copyLogPath" }),
+            taskNativeSessionLogFile.path,
+          )
+        }
+        onCopySessionId={() =>
+          onCopyText(intl.formatMessage({ id: "taskMenu.copyTaskId" }), task.taskId)
+        }
+        onOpenProviderConfig={onOpenProviderConfig}
+      />
+      <ContextMenuSeparator />
       <ContextMenuSub>
         <SidebarNativeTooltip>
           <ContextMenuSubTrigger
@@ -114,101 +178,6 @@ export function GroupedTaskContextMenuContent({
           {intl.formatMessage({ id: "taskGroup.moveToTop" })}
         </ContextMenuItem>
       </SidebarNativeTooltip>
-      <ContextMenuSeparator />
-      <SidebarNativeTooltip>
-        <ContextMenuItem
-          disabled={Boolean(disabledReason)}
-          title={disabledReason}
-          onSelect={() => {
-            if (!disabledReason) {
-              onStartRenameTask(task);
-            }
-          }}
-        >
-          {intl.formatMessage({ id: "taskList.rename" })}
-        </ContextMenuItem>
-      </SidebarNativeTooltip>
-      <SidebarNativeTooltip>
-        <ContextMenuItem
-          disabled={Boolean(disabledReason) || Boolean(archiveDisabledReason)}
-          title={disabledReason ?? archiveDisabledReason}
-          onSelect={() => {
-            if (!disabledReason && !archiveDisabledReason) {
-              onArchiveTask(task);
-            }
-          }}
-        >
-          {intl.formatMessage({ id: "taskList.archive" })}
-        </ContextMenuItem>
-      </SidebarNativeTooltip>
-      <SidebarNativeTooltip>
-        <ContextMenuItem
-          disabled={Boolean(disabledReason)}
-          title={disabledReason}
-          onSelect={() => {
-            if (!disabledReason) {
-              onMarkTaskAsUnread(task);
-            }
-          }}
-        >
-          {intl.formatMessage({ id: "taskList.markAsUnread" })}
-        </ContextMenuItem>
-      </SidebarNativeTooltip>
-      <ContextMenuSeparator />
-      <SidebarNativeTooltip>
-        <ContextMenuItem
-          disabled={Boolean(disabledReason)}
-          title={disabledReason}
-          onSelect={() => {
-            if (!disabledReason) {
-              onOpenTaskPathInFileManager();
-            }
-          }}
-        >
-          {fileManagerLabel}
-        </ContextMenuItem>
-      </SidebarNativeTooltip>
-      <ContextMenuItem
-        onSelect={() =>
-          onCopyText(intl.formatMessage({ id: "appHeader.copyPath" }), task.workspacePath)
-        }
-      >
-        {intl.formatMessage({ id: "appHeader.copyPath" })}
-      </ContextMenuItem>
-      <ContextMenuItem
-        disabled={taskSessionFile.loading || !taskSessionFile.path}
-        onSelect={() =>
-          onCopyText(intl.formatMessage({ id: "appHeader.copyTaskPath" }), taskSessionFile.path)
-        }
-      >
-        {intl.formatMessage({ id: "appHeader.copyTaskPath" })}
-      </ContextMenuItem>
-      <ContextMenuItem
-        disabled={taskNativeSessionLogFile.loading || !taskNativeSessionLogFile.path}
-        onSelect={() =>
-          onCopyText(
-            intl.formatMessage({ id: "appHeader.copyLogPath" }),
-            taskNativeSessionLogFile.path,
-          )
-        }
-      >
-        {intl.formatMessage({ id: "appHeader.copyLogPath" })}
-      </ContextMenuItem>
-      <ContextMenuItem
-        onSelect={() =>
-          onCopyText(intl.formatMessage({ id: "appHeader.copySessionId" }), task.taskId)
-        }
-      >
-        {intl.formatMessage({ id: "appHeader.copySessionId" })}
-      </ContextMenuItem>
-      <ContextMenuItem
-        disabled={providerConfigFile.loading || !providerConfigFile.path}
-        onSelect={onOpenProviderConfig}
-      >
-        <span className="truncate">
-          {intl.formatMessage({ id: "appHeader.goToProviderConfig" })}
-        </span>
-      </ContextMenuItem>
     </ContextMenuContent>
   );
 }

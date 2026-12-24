@@ -29,8 +29,10 @@ export function TaskGroupTaskMenu({ task }: { task: ProjectTask }) {
         void groups.refresh();
       });
   };
+  // Placed after the task menu (ia-spec 2.5.2 items first), so the divider leads.
   return (
     <>
+      <ContextMenuSeparator />
       <ContextMenuSub>
         <ContextMenuSubTrigger data-testid="task-group-move-menu">
           {intl.formatMessage({ id: "taskGroup.move" })}
@@ -61,7 +63,6 @@ export function TaskGroupTaskMenu({ task }: { task: ProjectTask }) {
           {intl.formatMessage({ id: "taskGroup.remove" })}
         </ContextMenuItem>
       ) : null}
-      <ContextMenuSeparator />
     </>
   );
 }

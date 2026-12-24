@@ -1,23 +1,18 @@
 import type { ANetInboxAttention } from "@/anet-link/contract.js";
+import type { NotificationSubject } from "@/native-surfaces/contract.js";
+import type { ANetTaskAreaRow } from "@/anet-link/domain/sessions.js";
 
 /**
  * Desktop notifications for other agents' requests and failed tasks (specs/anet-inbox-link.md,
- * "Notifications"). The content is limited to the agent, the computer for an upstream Inbox, and
- * the request's summary of at most 120 characters: never details, previews, commands or paths.
+ * "Notifications"). The content is limited to the task's title when the window knows it, the agent,
+ * the computer for an upstream Inbox, and the request's summary of at most 120 characters: never
+ * details, previews, commands or paths.
  */
 
 /** Notification ids of ANet Inbox start with this prefix; the click handler recognises them. */
 export const ANET_ATTENTION_NOTIFICATION_PREFIX = "anet-inbox:";
 
 const MAX_SUMMARY_CHARACTERS = 120;
-
-export interface ANetAttentionCopy {
-  readonly titleId: string;
-  readonly titleValues: Record<string, string>;
-  /** The summary, or null when the body is the fixed text of `bodyId`. */
-  readonly body: string | null;
-  readonly bodyId: string;
-}
 
 export function attentionNotificationIdOf(attention: ANetInboxAttention): string {
   return `${ANET_ATTENTION_NOTIFICATION_PREFIX}${attention.inbox}:${attention.id}`;
@@ -34,21 +29,51 @@ function clipCharacters(text: string, max: number): string {
     : `${characters.slice(0, max - 1).join("")}…`;
 }
 
-/** The localisable copy of a notification; `agentFallback` is the localised "An agent". */
-export function attentionCopyOf(
+/**
+ * The subject of a notification (ia-spec 2.12.1): titled with the agent (and the computer of an
+ * upstream Inbox), with the body "{kind} · {summary}" or "Failed · {reason}". The copy itself is
+ * written by ui:native-surfaces (notificationCopyOf).
+ */
+export function attentionSubjectOf(
   attention: ANetInboxAttention,
-  agentFallback: string,
-): ANetAttentionCopy {
-  const agent = attention.agent?.trim() || agentFallback;
-  const remote = attention.inbox !== "";
-  const kind = attention.kind === "decision" ? "decision" : "failed";
+  /** The title of the task the request belongs to, from the window's rows; null when unknown. */
+  taskTitle: string | null = null,
+): NotificationSubject {
   const summary = clipCharacters(attention.summary, MAX_SUMMARY_CHARACTERS);
+  const remote = attention.inbox !== "";
+  const title = taskTitle?.trim() || null;
   return {
-    titleId: `anetLink.notification.${kind}.title${remote ? "Remote" : ""}`,
-    titleValues: remote ? { agent, computer: attention.inboxName || attention.inbox } : { agent },
-    body: summary === "" ? null : summary,
-    bodyId: `anetLink.notification.${kind}.body`,
+    kind: attention.kind === "decision" ? "request" : "failed",
+    source: "inbox",
+    taskTitle: title === null ? null : clipCharacters(title, MAX_SUMMARY_CHARACTERS),
+    agent: attention.agent?.trim() || null,
+    computer: remote ? attention.inboxName || attention.inbox : null,
+    detail: summary === "" ? null : summary,
   };
+}
+
+/**
+ * The title of the task an attention belongs to (ia-spec 2.12.1), found in the window's rows by its
+ * Inbox task: the task row itself, or the session row whose turn it is. Null when no row matches;
+ * the notification is then titled with the agent.
+ */
+export function attentionTaskTitleOf(
+  attention: Pick<ANetInboxAttention, "inbox" | "taskId">,
+  rows: readonly ANetTaskAreaRow[],
+): string | null {
+  const taskId = attention.taskId;
+  if (!taskId) return null;
+  for (const row of rows) {
+    if ((row.computer?.aid ?? "") !== attention.inbox) continue;
+    if (row.kind === "task" && row.task.id === taskId) return row.task.title || null;
+    if (
+      row.kind === "session" &&
+      (row.session.task === taskId || row.tasks.some((task) => task.id === taskId))
+    ) {
+      return row.session.title || null;
+    }
+  }
+  return null;
 }
 
 /** Remembers the targets of the notifications shown by this window, newest last. */

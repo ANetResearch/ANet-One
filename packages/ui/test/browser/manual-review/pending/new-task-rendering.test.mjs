@@ -375,14 +375,9 @@ for (const mobile of [false, true])
                 .querySelector("[data-workspace-device-name]")
                 ?.textContent.includes("updated.example.com"),
             );
-            assert.equal(await page.getByTestId("plugin-store-sidebar-open").count(), 0);
-          } else {
-            await page.getByTestId("plugin-store-sidebar-open").click();
-            assert.equal(
-              await page.getByTestId("plugin-store-sidebar-open").getAttribute("aria-pressed"),
-              "true",
-            );
           }
+          // The plugin store has no sidebar entry (Settings > Plugins > Browse plugins).
+          assert.equal(await page.getByTestId("plugin-store-sidebar-open").count(), 0);
           await page.screenshot({ path: join(artifacts, `expansion-${mobile}-${theme}.png`) });
           assert.deepEqual(errors, []);
           for (const motion of evidence.motions) {

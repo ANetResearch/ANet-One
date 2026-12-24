@@ -116,3 +116,31 @@ describe("the state between processes", () => {
     ).toBe(true);
   });
 });
+
+describe("join as the default behaviour of a message to a working session (decision D3)", () => {
+  it("defaults to guide for a new installation and records that the step ran", async () => {
+    const { INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION } =
+      await import("../src/validationAppSettings");
+    const settings = appSettingsSchema.parse({});
+    expect(settings.anetOneInteractionBehavior).toBe("guide");
+    expect(settings.interactionBehaviorJoinMigrationVersion).toBe(
+      INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION,
+    );
+  });
+
+  it("moves an existing installation from queue to guide once, then keeps the owner's choice", async () => {
+    const { migrateInteractionBehaviorJoinDefault } = await import("../src/validationAppSettings");
+    // 升级前的设置整份写入了缺省 queue：视为从未选过。
+    const upgraded = appSettingsSchema.parse({ anetOneInteractionBehavior: "queue" });
+    expect(upgraded.anetOneInteractionBehavior).toBe("guide");
+    // 标记写入之后本人再选 queue，不再改动。
+    const chosen = appSettingsSchema.parse({ ...upgraded, anetOneInteractionBehavior: "queue" });
+    expect(chosen.anetOneInteractionBehavior).toBe("queue");
+    expect(
+      migrateInteractionBehaviorJoinDefault({
+        anetOneInteractionBehavior: "queue",
+        interactionBehaviorJoinMigrationVersion: 1,
+      }),
+    ).toEqual({ anetOneInteractionBehavior: "queue", interactionBehaviorJoinMigrationVersion: 1 });
+  });
+});

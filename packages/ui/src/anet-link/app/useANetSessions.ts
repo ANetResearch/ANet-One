@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ANetInboxComputerRef,
   ANetInboxRemoteSendResult,
@@ -10,6 +10,7 @@ import type {
 } from "@anet-one/services";
 import { logger } from "@/logger.js";
 import type { ANetActionResult } from "@/anet-link/app/useANetInbox.js";
+import { keepIfSame } from "@/anet-link/app/useANetTasks.js";
 import {
   ANET_REMOTE_SESSIONS_MIN_GAP_MS,
   mergeSessionTurns,
@@ -121,6 +122,9 @@ export function useANetSessions(
   const supportedRef = useRef(new Map<string, boolean | null>());
   const lastReadRef = useRef(new Map<string, number>());
   const failingRef = useRef(new Set<string>());
+  // The time of each computer's last successful read; it enters the state only when a read fails
+  // (the stale list is then labelled with it), so that unchanged reads change nothing.
+  const lastOkRef = useRef(new Map<string, number>());
   const seededRef = useRef(new Set<string>());
   const ownAids = computers
     .filter((computer) => !computer.peer)
@@ -136,12 +140,16 @@ export function useANetSessions(
       const key = computer ?? "";
       const remote = computer !== null;
       lastReadRef.current.set(key, Date.now());
+      // An answer that changes nothing keeps the same map: the window's consumers do not re-render.
       const update = (
         next: (current: ANetSessionSourceState | undefined) => ANetSessionSourceState,
       ) =>
         setSources((current) => {
+          const previous = current.get(key);
+          const value = next(previous);
+          if (previous !== undefined && keepIfSame(previous, value) === previous) return current;
           const map = new Map(current);
-          map.set(key, next(current.get(key)));
+          map.set(key, value);
           return map;
         });
       try {
@@ -157,7 +165,10 @@ export function useANetSessions(
           update((current) => ({
             supported: null,
             sessions: current?.sessions ?? null,
-            reach: { lastOkAt: current?.reach.lastOkAt ?? null, failing: "offline" },
+            reach: {
+              lastOkAt: lastOkRef.current.get(key) ?? current?.reach.lastOkAt ?? null,
+              failing: "offline",
+            },
           }));
           return sessionsPollIntervalOf({ remote, supported: null });
         }
@@ -173,14 +184,25 @@ export function useANetSessions(
           update((current) => ({
             supported: true,
             sessions: current?.sessions ?? null,
-            reach: { lastOkAt: current?.reach.lastOkAt ?? null, failing: reason },
+            reach: {
+              lastOkAt: lastOkRef.current.get(key) ?? current?.reach.lastOkAt ?? null,
+              failing: reason,
+            },
           }));
           return sessionsPollIntervalOf({ remote, supported: true });
         }
-        update(() => ({
+        lastOkRef.current.set(key, nowSeconds());
+        update((current) => ({
           supported: true,
           sessions: reply.sessions,
-          reach: { lastOkAt: nowSeconds(), failing: null },
+          // While reads succeed the time is not shown; it is kept from the first success on.
+          reach: {
+            lastOkAt:
+              current?.reach.failing === null && current.reach.lastOkAt !== null
+                ? current.reach.lastOkAt
+                : nowSeconds(),
+            failing: null,
+          },
         }));
         return sessionsPollIntervalOf({ remote, supported: true });
       } catch (error) {
@@ -445,14 +467,19 @@ export function useANetSessions(
     [refresh, service],
   );
 
-  return {
-    sources,
-    selected,
-    open,
-    openById,
-    close: () => setSelected(null),
-    refresh,
-    loadOlderTurns,
-    send,
-  };
+  const close = useCallback(() => setSelected(null), []);
+  // One object while nothing changed, so that the window's consumers re-render only on a change.
+  return useMemo(
+    (): ANetSessionsController => ({
+      sources,
+      selected,
+      open,
+      openById,
+      close,
+      refresh,
+      loadOlderTurns,
+      send,
+    }),
+    [sources, selected, open, openById, close, refresh, loadOlderTurns, send],
+  );
 }

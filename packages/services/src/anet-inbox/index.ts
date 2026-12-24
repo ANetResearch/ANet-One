@@ -26,6 +26,17 @@ export {
 } from "./contract.js";
 export { scopeANetInboxServiceForRemoteControl } from "./remoteControl.js";
 export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+  IANetInboxOneOperations,
   ANetInboxLogStoreClearResult,
   ANetInboxLogStoreStatus,
   ANetInboxStoredSessionDetail,
@@ -101,4 +112,11 @@ export type {
   ANetInboxSendResult,
   ANetInboxUpstream,
   ANetInboxVerdict,
+} from "./contract.js";
+// ANet page: pairing and device removal (ia-spec 2.8.2, 2.8.3).
+export { ANET_INBOX_PAIRING_MAX_MINUTES } from "./contract.js";
+export type {
+  ANetInboxDeviceRemoveResult,
+  ANetInboxPairing,
+  ANetInboxPairingResult,
 } from "./contract.js";

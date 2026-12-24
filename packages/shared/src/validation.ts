@@ -102,6 +102,8 @@ import { anetOneTaskModeSchema } from "./anet-one-task-mode-schema.js";
 export {
   appSettingsPatchSchema,
   appSettingsSchema,
+  INTERACTION_BEHAVIOR_JOIN_MIGRATION_VERSION,
+  migrateInteractionBehaviorJoinDefault,
   localeSchema,
   postUpdateReleaseNotesPayloadSchema,
   REPLY_LANGUAGE_MAX_LENGTH,

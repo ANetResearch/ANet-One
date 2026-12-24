@@ -2,6 +2,78 @@
 Release notes
 =============
 
+5.0.0 (2026-12-24)
+==================
+
+ANet One 5.0.0 reorganises the application around tasks. The vocabulary and
+the state rules are shared with ANet Hi 0.3.0 and are recorded in
+:doc:`task-states`.
+
+* A new layout with three places in the sidebar: *Tasks*, *Needs you* and
+  *ANet*, beside *Automations*. *New task* and *Search* sit at the top;
+  *Settings* and *Help* at the bottom (:doc:`guide`).
+* Every conversation is a task. One list holds the tasks of this computer and
+  of the owner's other computers, grouped as *Working*, *Recent* and
+  *Earlier*, by project or by task group, with a computer filter. Subagents
+  and the agents a task starts on another computer are subtasks inside their
+  parent task (:doc:`tasks`).
+* *Needs you* collects every approval, question and plan, with one count that
+  is also the badge of the Dock and the taskbar and the count in the tray
+  menu. A request is answered at the end of its task or on its card in *Needs
+  you*. A high-risk approval of ANet Inbox is allowed with *Hold to allow*,
+  which acts only when held.
+* Four states for every task: Needs you, Working, Done and Failed, with *Can
+  continue* as the detail of a Failed task that resumes with a new message.
+  Done and Failed tasks stay bold until they are opened; *Mark as unread* sets
+  them again.
+* The task screen: the header shows the place line "<place> · <project> ·
+  <state>", finished turns fold into one sentence, and the open requests of a
+  task of another computer follow its conversation. The task menu holds the
+  same items in the header and on the row, with *Share…*, *Stop* and
+  *Archive* (with *Undo*) in the header. A message sent while the task works
+  joins the current work and reads "Will be read at the next step."; *Stop
+  and send* is offered there. Where ANet Inbox can delegate, *Move to another
+  computer…* is added to the task menu.
+* *Run on* in the project menu of *New task* lists This computer, Remote
+  hosts (with Connections) and the owner's other computers. A computer whose
+  ANet Inbox offers contract 1.3 lists its projects, and the task starts
+  there in the chosen project (:doc:`computers`).
+* Subtasks on other computers: an agent can start a subtask on another of the
+  owner's computers through ANet Inbox 0.4.0. That computer accepts subtasks
+  only while *Accept subtasks from <computer>* is on in its computer panel
+  (off by default); the subtask counts within the task's limit of four working
+  subtasks, its result returns to the creating task once, and work that came
+  from another computer cannot delegate again (:doc:`developer-mode`).
+* Work survives a restart of ANet One: messages waiting in a task's queue are
+  held in their order and follow the owner's next message, a notice states
+  once that the restart stopped the work, and a stopped subagent can
+  continue.
+* The ANet page is one page without tabs: This computer, Computers, Devices
+  and Collaborators in one column, a detail panel for each row, and *Pair a
+  device* with a QR code for ANet Hi and the card pairing for ANet Card
+  (:doc:`computers`). The settings of ANet move to the new Settings group
+  ANet: Sharing, Delivery, Services, Components and Diagnostics.
+* Coding and expert features are hidden by default. Settings > Advanced
+  features has four switches, Coding tools, Agent details, Automation details
+  and Connections, that reveal them. Existing installations keep the
+  surfaces they use; the first run offers *Everyday* and *Coding*
+  (:doc:`developer-mode`). The developer mode switch moves to Settings >
+  Developer > Developer tools.
+* Settings > Notifications: switches for Needs you, requests and failures of
+  other computers, failed tasks, and finished tasks started on this computer.
+  Subtasks never notify. Deep links open *Needs you*, a task, a request, the
+  ANet page or a Settings page; they never send, answer or change settings.
+* The tray menu holds *Needs you (n)*, *New task*, *Show ANet One* and
+  *Quit*; the Dock menu holds *Needs you (n)* and *New task*.
+  The Go menu lists the places and the task navigation.
+* The everyday copy in English and Simplified Chinese uses the task
+  vocabulary of :doc:`task-states`; some technical settings keep earlier
+  words, and the other shipped languages carry the renamed labels. The check
+  ``copy-terms`` refuses the renamed words in the English and Chinese message
+  files, and the list of words that are never used in those of the task
+  screens (:doc:`fork/checks`).
+* Carries anet 0.4.0, ANet Inbox 0.4.0 and, on macOS, local core 0.3.3.
+
 4.9.1 (2026-12-13)
 ==================
 

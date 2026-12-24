@@ -10,6 +10,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
@@ -19,6 +20,7 @@ import {
   Cloud,
   FolderPlus,
   MessageCircle,
+  Monitor,
   Plus,
   SearchIcon,
   X,
@@ -44,6 +46,8 @@ import { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
 import { projectKey, projectSourceServerId } from "@/project-sidebar/view.js";
 import { useProjectSelectionDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
+import { runOnProjectGroups } from "@/project-sidebar/runOnProjectGroups.js";
 
 export function ProjectComposerMenu({
   workspacePath,
@@ -59,6 +63,9 @@ export function ProjectComposerMenu({
   triggerClassName,
   triggerIndicator,
   showEditProject = false,
+  otherComputers,
+  runOnLabel = null,
+  onRunOnThisComputer,
   children,
 }: {
   workspacePath: string;
@@ -83,14 +90,28 @@ export function ProjectComposerMenu({
   showEditProject?: boolean;
   /** 分支等控件位于项目选择器与编辑按钮之间。 */
   children?: ReactNode;
+  /**
+   * Run on (ia-spec 2.7): the section Other computers of New task, given the search text. The
+   * shell supplies it; this menu lists This computer and the remote hosts.
+   */
+  otherComputers?: (query: string) => ReactNode;
+  /** "{computer} · {project}" while the task will run on another computer; null otherwise. */
+  runOnLabel?: string | null;
+  /** A project of this computer or of a remote host was chosen: Run on returns to it. */
+  onRunOnThisComputer?: () => void;
 }) {
   const { intl } = useANetOneIntl();
   const [workspaceSearchQuery, setWorkspaceSearchQuery] = useState("");
   const showRemoteConnectionEntry = useRemoteConnectionEntryVisibility();
+  // Remote hosts are offered only with Connections on (ia-spec 2.10.2).
+  const connections = useAdvancedFeature("connections");
   // Bugfix: Web 普通模式没有完整远程 workspace 会话链路，不能只依赖全局 feature visibility。
   // 这里叠加壳层能力开关，确保本地 Web 模式的空态菜单不会露出必然失败的远程连接入口。
   const canUseRemoteWorkspace =
-    allowRemoteWorkspace && showRemoteConnectionEntry && Boolean(onOpenRemoteWorkspace);
+    connections &&
+    allowRemoteWorkspace &&
+    showRemoteConnectionEntry &&
+    Boolean(onOpenRemoteWorkspace);
   const {
     allProjects,
     projects,
@@ -270,6 +291,7 @@ export function ProjectComposerMenu({
     Boolean(service);
   const isConversationWorkspace = !currentProject;
   const canDetachProject =
+    !runOnLabel &&
     !hostId &&
     allowConversationWorkspaceSelection &&
     allowConversationWorkspaceDetach &&
@@ -288,8 +310,29 @@ export function ProjectComposerMenu({
       ].some((text) => text.toLowerCase().includes(query)),
     );
   }, [projects, workspaceSearchQuery, deviceNames, directory.hosts]);
-  const currentWorkspaceTitle =
-    currentProject?.name ?? intl.formatMessage({ id: "chat.empty.selectProject" });
+  // Run on: This computer first, then the remote hosts (with Connections), each under its heading.
+  const { thisComputer: localProjects, remoteHosts: remoteHostProjects } = runOnProjectGroups(
+    visibleProjects,
+    {
+      connections,
+      hostId,
+      entryIdOf: (project) => availability.get(projectKey(project))?.entryId,
+      hosts: directory.hosts,
+    },
+  );
+  // The Run on chip (ia-spec 2.7): "{place} · {project}", This computer and No project by default.
+  const currentHost = hostId ? directory.hosts.find((host) => host.id === hostId) : undefined;
+  const currentWorkspaceTitle = intl.formatMessage(
+    { id: "runOn.chip" },
+    {
+      place: currentHost
+        ? remoteHostLabel(currentHost)
+        : hostId
+          ? (deviceNames?.get(hostId) ?? hostId)
+          : intl.formatMessage({ id: "runOn.thisComputer" }),
+      project: currentProject?.name ?? intl.formatMessage({ id: "runOn.noProject" }),
+    },
+  );
   const currentWorkspaceIconClassName = cn(
     "size-4 text-foreground-subtle transition-opacity",
     // Bugfix: 关闭按钮和项目图标占用同一位置。只有允许脱离项目时才隐藏底层图标，
@@ -297,6 +340,78 @@ export function ProjectComposerMenu({
     canDetachProject &&
       "group-hover/workspace-chip:opacity-0 group-focus-within/workspace-chip:opacity-0",
   );
+
+  const renderProject = (project: (typeof projects)[number]) => {
+    const state = availability.get(projectKey(project));
+    const isRemoteWorkspace =
+      Boolean(state?.entryId) || Boolean(hostId && hostId === project.hostId);
+    const disabled = state?.online === false;
+    const remoteHost = directory.hosts.find((host) => host.id === project.hostId);
+    const deviceName =
+      deviceNames?.get(projectSourceServerId(project) ?? "") ||
+      (remoteHost ? remoteHostLabel(remoteHost) : undefined);
+    return (
+      <ProjectIdentityHoverCard
+        key={projectKey(project)}
+        host={remoteHost}
+        title={project.name}
+        deviceName={deviceName}
+        paths={project.roots.map((root) => root.rootPath)}
+        anchorToMenu
+        contentClassName="z-[60]"
+      >
+        <span className="block min-w-0">
+          <DropdownMenuCheckboxItem
+            data-project-id={project.id}
+            data-project-host={project.hostId}
+            data-project-name={project.name}
+            checked={!runOnLabel && currentProject === project}
+            disabled={disabled}
+            onSelect={() => {
+              logger.info("[ProjectComposerMenu] 选择项目", {
+                projectId: project.id,
+                hostId: project.hostId,
+              });
+              onRunOnThisComputer?.();
+              createProjectTask({
+                projectId: project.id,
+                ...(compactForRemoteControl ||
+                directory.hosts.some((host) => host.id === project.hostId)
+                  ? { hostId: project.hostId }
+                  : {}),
+              });
+            }}
+          >
+            {isRemoteWorkspace ? (
+              <Cloud className="size-4 text-foreground-subtle" />
+            ) : (
+              <ProjectFolderIcon
+                rootCount={project.roots.length}
+                className="size-4 text-foreground-subtle"
+              />
+            )}
+            {/* 不同字号按框居中会让设备名基线上浮；文字单独对齐基线，外层图标仍居中。 */}
+            <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate">{project.name}</span>
+              {deviceName ? (
+                <span
+                  data-testid="composer-project-device"
+                  className="max-w-36 truncate text-ui-sm text-remote-foreground-muted"
+                >
+                  {deviceName}
+                </span>
+              ) : null}
+            </span>
+            {disabled ? (
+              <span className="text-ui-xs text-foreground-subtlest">
+                {intl.formatMessage({ id: "project.offline" })}
+              </span>
+            ) : null}
+          </DropdownMenuCheckboxItem>
+        </span>
+      </ProjectIdentityHoverCard>
+    );
+  };
 
   const menu = (
     <DropdownMenu>
@@ -335,10 +450,12 @@ export function ProjectComposerMenu({
               triggerClassName,
             )}
             ref={trigger}
-            aria-label={intl.formatMessage({ id: "chat.empty.workspaceMenu" })}
+            aria-label={intl.formatMessage({ id: "runOn.label" })}
             data-testid={TID_COMPOSER_WORKSPACE_TRIGGER}
           >
-            {hostId ? (
+            {runOnLabel ? (
+              <Monitor className={currentWorkspaceIconClassName} />
+            ) : hostId ? (
               <Cloud className={currentWorkspaceIconClassName} />
             ) : (
               <ProjectFolderIcon
@@ -346,7 +463,7 @@ export function ProjectComposerMenu({
                 className={currentWorkspaceIconClassName}
               />
             )}
-            <span className="block max-w-full truncate">{currentWorkspaceTitle}</span>
+            <span className="block max-w-full truncate">{runOnLabel ?? currentWorkspaceTitle}</span>
             {triggerIndicator ?? <ChevronDownIcon className="size-3.5 text-foreground-subtle" />}
           </Button>
         </DropdownMenuTrigger>
@@ -367,9 +484,7 @@ export function ProjectComposerMenu({
             <input
               data-slot="command-input"
               value={workspaceSearchQuery}
-              placeholder={intl.formatMessage({
-                id: "chat.empty.workspaceSearchPlaceholder",
-              })}
+              placeholder={intl.formatMessage({ id: "runOn.search" })}
               onChange={(event) => setWorkspaceSearchQuery(event.target.value)}
               className="w-full text-ui-base/relaxed text-foreground outline-hidden placeholder:text-foreground-subtlest disabled:cursor-not-allowed disabled:opacity-50"
             />
@@ -385,85 +500,31 @@ export function ProjectComposerMenu({
             </div>
           ) : null}
           <div className="min-h-0 max-h-60 overflow-y-auto">
-            {visibleProjects.map((project) => {
-              const state = availability.get(projectKey(project));
-              const isRemoteWorkspace =
-                Boolean(state?.entryId) || Boolean(hostId && hostId === project.hostId);
-              const disabled = state?.online === false;
-              const remoteHost = directory.hosts.find((host) => host.id === project.hostId);
-              const deviceName =
-                deviceNames?.get(projectSourceServerId(project) ?? "") ||
-                (remoteHost ? remoteHostLabel(remoteHost) : undefined);
-              return (
-                <ProjectIdentityHoverCard
-                  key={projectKey(project)}
-                  host={remoteHost}
-                  title={project.name}
-                  deviceName={deviceName}
-                  paths={project.roots.map((root) => root.rootPath)}
-                  anchorToMenu
-                  contentClassName="z-[60]"
-                >
-                  <span className="block min-w-0">
-                    <DropdownMenuCheckboxItem
-                      data-project-id={project.id}
-                      data-project-host={project.hostId}
-                      data-project-name={project.name}
-                      checked={currentProject === project}
-                      disabled={disabled}
-                      onSelect={() => {
-                        logger.info("[ProjectComposerMenu] 选择项目", {
-                          projectId: project.id,
-                          hostId: project.hostId,
-                        });
-                        createProjectTask({
-                          projectId: project.id,
-                          ...(compactForRemoteControl ||
-                          directory.hosts.some((host) => host.id === project.hostId)
-                            ? { hostId: project.hostId }
-                            : {}),
-                        });
-                      }}
-                    >
-                      {isRemoteWorkspace ? (
-                        <Cloud className="size-4 text-foreground-subtle" />
-                      ) : (
-                        <ProjectFolderIcon
-                          rootCount={project.roots.length}
-                          className="size-4 text-foreground-subtle"
-                        />
-                      )}
-                      {/* 不同字号按框居中会让设备名基线上浮；文字单独对齐基线，外层图标仍居中。 */}
-                      <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                        {deviceName ? (
-                          <span
-                            data-testid="composer-project-device"
-                            className="max-w-36 truncate text-ui-sm text-remote-foreground-muted"
-                          >
-                            {deviceName}
-                          </span>
-                        ) : null}
-                      </span>
-                      {disabled ? (
-                        <span className="text-ui-xs text-foreground-subtlest">
-                          {intl.formatMessage({ id: "project.offline" })}
-                        </span>
-                      ) : null}
-                    </DropdownMenuCheckboxItem>
-                  </span>
-                </ProjectIdentityHoverCard>
-              );
-            })}
-            {visibleProjects.length === 0 && !error ? (
+            {/* This computer: its recent projects, No project and Choose a folder… (ia-spec 2.7). */}
+            <DropdownMenuLabel className="text-ui-sm">
+              {intl.formatMessage({ id: "runOn.thisComputer" })}
+            </DropdownMenuLabel>
+            {localProjects.map(renderProject)}
+            {localProjects.length + remoteHostProjects.length === 0 &&
+            !error &&
+            workspaceSearchQuery.trim() ? (
               <div className="px-2 py-2 text-ui-base text-foreground-subtlest">
-                {intl.formatMessage({ id: "chat.empty.workspaceSearchEmpty" })}
+                {intl.formatMessage({ id: "runOn.empty" })}
               </div>
             ) : null}
-          </div>
-
-          <div className="shrink-0">
-            <DropdownMenuSeparator />
+            {allowConversationWorkspaceSelection && !hostId ? (
+              <DropdownMenuCheckboxItem
+                data-testid={TID_COMPOSER_WORK_OUTSIDE_PROJECT}
+                checked={!runOnLabel && isConversationWorkspace}
+                onSelect={() => {
+                  onRunOnThisComputer?.();
+                  void Promise.resolve(onSelectConversationWorkspace());
+                }}
+              >
+                <MessageCircle className="size-4 text-foreground-subtle" />
+                <span>{intl.formatMessage({ id: "runOn.noProject" })}</span>
+              </DropdownMenuCheckboxItem>
+            ) : null}
             {/* 项目创建依赖共享服务，不能受本机原生打开文件夹的能力开关限制。 */}
             <DropdownMenuItem
               data-testid="composer-create-project"
@@ -471,9 +532,23 @@ export function ProjectComposerMenu({
               onSelect={() => setCreating(true)}
             >
               <FolderPlus className="size-4 text-foreground-subtle" />
-              <span>{intl.formatMessage({ id: "project.create" })}</span>
+              <span>{intl.formatMessage({ id: "runOn.chooseFolder" })}</span>
             </DropdownMenuItem>
-            {canUseRemoteWorkspace ? (
+            {remoteHostProjects.length > 0 ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-ui-sm">
+                  {intl.formatMessage({ id: "runOn.remoteHosts" })}
+                </DropdownMenuLabel>
+                {remoteHostProjects.map(renderProject)}
+              </>
+            ) : null}
+            {otherComputers?.(workspaceSearchQuery)}
+          </div>
+
+          {canUseRemoteWorkspace ? (
+            <div className="shrink-0">
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 data-testid={TID_COMPOSER_REMOTE_CONNECTION}
                 onSelect={() => {
@@ -489,18 +564,8 @@ export function ProjectComposerMenu({
                 <Cloud className="size-4 text-foreground-subtle" />
                 <span>{intl.formatMessage({ id: "chat.empty.newRemoteConnection" })}</span>
               </DropdownMenuItem>
-            ) : null}
-            {allowConversationWorkspaceSelection && !hostId ? (
-              <DropdownMenuCheckboxItem
-                data-testid={TID_COMPOSER_WORK_OUTSIDE_PROJECT}
-                checked={isConversationWorkspace}
-                onSelect={() => void Promise.resolve(onSelectConversationWorkspace())}
-              >
-                <MessageCircle className="size-4 text-foreground-subtle" />
-                <span>{intl.formatMessage({ id: "chat.empty.workOutsideProject" })}</span>
-              </DropdownMenuCheckboxItem>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </DropdownMenuContent>
       {restoredChat === chat ? (
@@ -517,8 +582,7 @@ export function ProjectComposerMenu({
                     currentProject ? (projectSourceServerId(currentProject) ?? "") : "",
                   ) ?? hostId)
                 : intl.formatMessage({ id: "project.thisComputer" }),
-              project:
-                currentProject?.name ?? intl.formatMessage({ id: "chat.empty.workOutsideProject" }),
+              project: currentProject?.name ?? intl.formatMessage({ id: "runOn.noProject" }),
             },
           )}
         </span>

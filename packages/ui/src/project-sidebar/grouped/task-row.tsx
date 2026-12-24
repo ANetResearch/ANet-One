@@ -5,17 +5,13 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { UniqueIdentifier } from "@dnd-kit/core";
 import { isCronTask } from "@anet-one/shared";
-import { ArrowUpToLine, Clock, GitBranch, ListTree, LoaderCircle, X } from "lucide-react";
+import { ArrowUpToLine, Clock, GitBranch, ListTree, X } from "lucide-react";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
 import { cn } from "@/components/lib/utils.js";
 import { Badge } from "@/components/ui/badge.js";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import {
-  deriveTaskLeadingIndicator,
-  formatTaskRelativeTime,
-  isTaskRowRenameBlockedTarget,
-} from "@/lib/taskListItemPresentation.js";
+import { isTaskRowRenameBlockedTarget } from "@/lib/taskListItemPresentation.js";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import { useTaskListItemContextActions } from "@/useTaskListItemContextActions.js";
 import {
@@ -27,6 +23,15 @@ import { GroupedTaskContextMenuContent } from "@/project-sidebar/grouped/task-co
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { TaskInteractionBadge } from "@/TaskInteractionBadge.js";
+import {
+  TaskStateIcon,
+  UnreadDot,
+  deriveTaskState,
+  formatRowTime,
+  isTaskUnread,
+  localTaskFactsOf,
+  localTaskStateInputOf,
+} from "@/task-list/index.js";
 import { TaskRowIdentityHoverCard } from "@/task-row-hover/index.js";
 import {
   TASK_GROUP_ROW_CLASS,
@@ -55,6 +60,7 @@ function GroupedTaskRowComponent({
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
+  onTogglePinTask,
   dragId,
   dragging,
   dragOverlay,
@@ -75,12 +81,14 @@ function GroupedTaskRowComponent({
   onStartRenameTask: (task: ANetOneTaskMeta) => void;
   onArchiveTask: (task: ANetOneTaskMeta) => void;
   onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
+  /** Pin / Unpin of the task menu (ia-spec 2.5.2). */
+  onTogglePinTask?: (task: ANetOneTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
   dragOverlay?: boolean;
   tooltipsDisabled?: boolean;
 }) {
-  const { intl } = useANetOneIntl();
+  const { intl, locale } = useANetOneIntl();
   const presentation = useContext(ProjectTaskListContext);
   const workspaceActionsDisabled = useOptionalTabStore((state) =>
     isWorkspaceReadOnly(state, task.workspacePath, task.workspaceIdentity),
@@ -116,23 +124,19 @@ function GroupedTaskRowComponent({
           { label: taskAttentionLabel, count: String(taskAttention.count) },
         )
       : taskAttentionLabel;
-  const leadingIndicator = deriveTaskLeadingIndicator(task, taskActivity);
   const taskTitle =
     task.title ||
     intl.formatMessage({
       id: task.forkedFromTaskId ? "taskList.forkedUntitled" : "taskList.untitled",
     });
-  const taskTimeLabel = formatTaskRelativeTime(task.updatedAt, intl);
+  const taskTimeLabel = formatRowTime(task.updatedAt, Date.now(), locale);
   const isTaskCron = isCronTask(task);
   // worktree 标识只读任务的 worktree 根目录（tasks-index worktree_root，docs/git/worktree.md §3.7）。
   const worktreeLabel = formatWorktreeLabel(intl, task.worktreeRoot);
-  const statusDotClassName =
-    leadingIndicator === "error"
-      ? // 品牌标准不以颜色表达状态：未读为实心点，出错为空心圈。
-        "bg-transparent ring-1 ring-foreground"
-      : leadingIndicator === "unread"
-        ? "bg-foreground"
-        : null;
+  // The four states (2.3.2) and the unread mark (4.3): a neutral dot with a bold title.
+  const taskState = deriveTaskState(localTaskStateInputOf(localTaskFactsOf(task))).state;
+  // Unread follows unreadAt for Done and Failed alike (U1, U6), never for Needs you (U2).
+  const isUnread = isTaskUnread(task, taskState);
   const canShowHoverActions = !dragOverlay;
   // 工作流运行行：分组行同样长在标题下；
   // drag overlay 只是纯展示，不挂确认副作用与点击入口。
@@ -166,9 +170,10 @@ function GroupedTaskRowComponent({
       )}
     >
       <span className={TASK_GROUP_ROW_LINE_CLASS}>
+        {isUnread ? <UnreadDot className="mr-0.5" /> : null}
         <TaskTitleOverflowText
           as="span"
-          className="text-foreground"
+          className={cn("text-foreground", isUnread && "font-semibold")}
           title={dragOverlay ? undefined : taskTitle}
         >
           {/* Bugfix: grouped task 标题超出时不要显示省略号，右侧渐隐能保留标题连续性，避免和右侧状态元信息挤在一起。 */}
@@ -184,7 +189,7 @@ function GroupedTaskRowComponent({
           ) : taskAttentionDisplay ? (
             <Badge
               className={cn(
-                "h-5 border-transparent bg-success/14 px-2 text-ui-base font-medium text-success dark:bg-success/18",
+                "h-5 border-transparent bg-surface-hover px-2 text-ui-base font-medium text-foreground",
                 canShowHoverActions && "group-hover/task-row:hidden",
               )}
             >
@@ -197,13 +202,7 @@ function GroupedTaskRowComponent({
               canShowHoverActions && "group-hover/task-row:hidden",
             )}
           >
-            {leadingIndicator === "loading" ? (
-              <LoaderCircle className="size-3.5 animate-spin text-foreground-subtle" />
-            ) : statusDotClassName ? (
-              <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
-                <span className={cn("size-1.5 rounded-full", statusDotClassName)} />
-              </span>
-            ) : null}
+            <TaskStateIcon state={taskState} className="size-3.5" />
             {!hasPendingInteraction && isTaskCron ? (
               // drag overlay 也复用 grouped row 元信息；clock 放时间前面，不能跟未读点互斥。
               <Clock
@@ -359,7 +358,12 @@ function GroupedTaskRowComponent({
       )}
     >
       <span className={TASK_GROUP_ROW_LINE_CLASS}>
-        <TaskTitleOverflowText as="span" className="text-foreground" title={taskTitle}>
+        {isUnread ? <UnreadDot className="mr-0.5" /> : null}
+        <TaskTitleOverflowText
+          as="span"
+          className={cn("text-foreground", isUnread && "font-semibold")}
+          title={taskTitle}
+        >
           {/* Bugfix: grouped task 标题超出时不要显示省略号，右侧渐隐能保留标题连续性，避免和右侧状态元信息挤在一起。 */}
           {taskTitle}
         </TaskTitleOverflowText>
@@ -371,22 +375,13 @@ function GroupedTaskRowComponent({
               onSnoozeCountdown={snoozeInteractionAutoResolution}
             />
           ) : taskAttentionDisplay && !shouldSuppressTaskMetadata ? (
-            <Badge className="h-5 border-transparent bg-success/14 px-2 text-ui-base font-medium text-success dark:bg-success/18">
+            <Badge className="h-5 border-transparent bg-surface-hover px-2 text-ui-base font-medium text-foreground">
               {taskAttentionDisplay}
             </Badge>
           ) : null}
           {!shouldSuppressTaskMetadata ? (
             <span className="flex shrink-0 items-center gap-1">
-              {leadingIndicator === "loading" ? (
-                <LoaderCircle className="size-3.5 animate-spin text-foreground-subtle" />
-              ) : statusDotClassName ? (
-                <span
-                  aria-hidden="true"
-                  className="flex size-4 shrink-0 items-center justify-center"
-                >
-                  <span className={cn("size-1.5 rounded-full", statusDotClassName)} />
-                </span>
-              ) : null}
+              <TaskStateIcon state={taskState} className="size-3.5" />
               {!hasPendingInteraction && isTaskCron ? (
                 // 可交互 grouped row 之前漏渲染 clock，导致 Projects 分组里的定时任务没有 icon。
                 // 这里和普通 task list 一样放在时间前面，同时不再被未读/运行状态顶掉。
@@ -462,6 +457,8 @@ function GroupedTaskRowComponent({
         // 右键菜单内容带 Radix Presence/Portal，拖拽重排时常驻挂载会触发嵌套更新循环；仅在菜单打开时挂载内容，配合路径懒加载避免拖拽过程刷 task path RPC。
         <GroupedTaskContextMenuContent
           task={task}
+          state={taskState}
+          running={isTaskListRowRunning(task)}
           currentGroupId={currentGroupId}
           groups={groups}
           intl={intl}
@@ -474,6 +471,7 @@ function GroupedTaskRowComponent({
           onStartRenameTask={onStartRenameTask}
           onArchiveTask={onArchiveTask}
           onMarkTaskAsUnread={onMarkTaskAsUnread}
+          onTogglePinTask={onTogglePinTask}
           onOpenTaskPathInFileManager={() => void handleOpenTaskPathInFileManager()}
           onCopyText={(label, text) => void handleCopyText(label, text)}
           onOpenProviderConfig={() => void handleOpenProviderConfig()}

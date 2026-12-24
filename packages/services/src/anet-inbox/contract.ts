@@ -12,11 +12,14 @@ import { createServiceDescriptor } from "../descriptors.js";
  */
 
 import type { IANetInboxGrantOperations } from "./grantContract.js";
+import type { ANetInboxDeviceRemoveResult, ANetInboxPairingResult } from "./pairingContract.js";
 import type { IANetInboxLogStoreOperations } from "./logStoreContract.js";
+import type { IANetInboxOneOperations } from "./oneContract.js";
 import type {
   IANetInboxComputerOperations,
   IANetInboxRemoteTaskOperations,
 } from "./remoteContract.js";
+import type { IANetInboxRunOnOperations } from "./runOnContract.js";
 import type { IANetInboxSessionOperations } from "./sessionContract.js";
 import type { IANetInboxTaskOperations } from "./taskContract.js";
 import type {
@@ -91,6 +94,31 @@ export {
   type ANetInboxPeerMay,
   type IANetInboxGrantOperations,
 } from "./grantContract.js";
+export type {
+  ANetInboxAcceptWorkResult,
+  ANetInboxDelegateRequest,
+  ANetInboxDelegateResult,
+  ANetInboxDelegation,
+  ANetInboxDelegationState,
+  ANetInboxOneSessionRef,
+  ANetInboxOneStatus,
+  ANetInboxOwnerComputer,
+  ANetInboxPresenceReport,
+  ANetInboxWorkOrigin,
+  IANetInboxOneOperations,
+} from "./oneContract.js";
+export {
+  ANET_INBOX_PAIRING_MAX_MINUTES,
+  type ANetInboxDeviceRemoveResult,
+  type ANetInboxPairing,
+  type ANetInboxPairingResult,
+} from "./pairingContract.js";
+export {
+  ANET_INBOX_RUN_ON_NOT_RESPONDING,
+  type ANetInboxComputerProject,
+  type ANetInboxComputerProjects,
+  type IANetInboxRunOnOperations,
+} from "./runOnContract.js";
 export {
   ANET_INBOX_LOG_STORE_DEFAULT_LIMIT_MB,
   ANET_INBOX_LOG_STORE_LIMIT_CHOICES_MB,
@@ -151,7 +179,8 @@ export {
  * 其他电脑与其任务见 IANetInboxComputerOperations、IANetInboxRemoteTaskOperations
  * （remoteContract.ts）；协作授权见 IANetInboxGrantOperations（grantContract.ts）；合同 1.2 的会话、
  * 精简记录与继续会话见 IANetInboxSessionOperations（sessionContract.ts）；会话记录本机存储的读取与清除见
- * IANetInboxLogStoreOperations（logStoreContract.ts）。
+ * IANetInboxLogStoreOperations（logStoreContract.ts）。合同 1.3 的 Run on（另一台电脑的项目与在那里
+ * 开始的任务）见 IANetInboxRunOnOperations（runOnContract.ts）。
  */
 export interface IANetInboxService
   extends
@@ -160,7 +189,9 @@ export interface IANetInboxService
     IANetInboxRemoteTaskOperations,
     IANetInboxGrantOperations,
     IANetInboxSessionOperations,
-    IANetInboxLogStoreOperations {
+    IANetInboxLogStoreOperations,
+    IANetInboxOneOperations,
+    IANetInboxRunOnOperations {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
   getPanel(): Promise<ANetInboxReply<{ readonly panel: ANetInboxPanel }>>;
@@ -179,6 +210,19 @@ export interface IANetInboxService
    * 离开时停止；设置「其他 Agent 的请求显示系统通知」关闭时不触发。
    */
   readonly onDidRequestAttention: Event<ANetInboxAttention>;
+  // ---- ANet page: pairing and device removal (ia-spec 2.8.2, 2.8.3). The switch "Accept subtasks
+  // from {name}" is listOwnerComputers and setAcceptWork (IANetInboxOneOperations).
+  /**
+   * Opens a pairing window of 1–10 minutes (`POST /v1/pair`) and returns the text for the QR code.
+   * Refused on the phone's restricted instance (remote_read_only).
+   */
+  openPairing(
+    minutes: number,
+  ): Promise<ANetInboxReply<{ readonly result: ANetInboxPairingResult }>>;
+  /** Removes a device from the owner's group (`POST /v1/devices/remove`). Refused on the phone. */
+  removeDevice(
+    id: string,
+  ): Promise<ANetInboxReply<{ readonly result: ANetInboxDeviceRemoveResult }>>;
 }
 
 /** 手机远控经 Host 回答时 Host 给出的拒绝原因：高风险请求只能在电脑或本人设备上允许。 */

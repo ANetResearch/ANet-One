@@ -26,7 +26,7 @@ import {
  * - 协作授权只读：列表照常转交；创建与撤销改变谁能使用本机的 Agent，由 Host 拒绝
  *   （remote_read_only），不送达 Inbox；
  * - 其他电脑的任务照常可读、可回答（同样受上面的回答规则约束），给它们发消息、取消与新任务
- *   照常转交；面板的变化信号照常转交，供手机即时重读；
+ *   照常转交；合同 1.3 的 Run on（读取那台电脑的项目、在其中开始任务）同样照常转交；面板的变化信号照常转交，供手机即时重读；
  * - 其他 Agent 的系统通知只属于电脑本身的窗口，手机得到空事件。
  *
  * 判断只依赖 Host 为该 attachment 选定的实例，不依赖手机发来的任何字段。
@@ -121,6 +121,10 @@ export function scopeANetInboxServiceForRemoteControl(
     sendRemoteTaskMessage: (request) => service.sendRemoteTaskMessage(request),
     cancelRemoteTask: (request) => service.cancelRemoteTask(request),
     submitRemoteTask: (request) => service.submitRemoteTask(request),
+    // Run on (contract 1.3): reading another computer's projects and starting a task there are the
+    // owner's new task, as submitRemoteTask is.
+    listComputerProjects: (request) => service.listComputerProjects(request),
+    startComputerTask: (request) => service.startComputerTask(request),
     onDidChangePanel: service.onDidChangePanel,
     listGrants: (request) => service.listGrants(request),
     createGrant: async () => ({
@@ -155,9 +159,44 @@ export function scopeANetInboxServiceForRemoteControl(
       reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
       status: { ...(await service.getLogStoreStatus()), readOnly: true },
     }),
+    // Contract 1.3: reading is allowed; the switch "Accept subtasks from" and delegation are
+    // made on the computer only; the phone is not a window of this computer (no presence).
+    getOneStatus: () => service.getOneStatus(),
+    listOwnerComputers: () => service.listOwnerComputers(),
+    setAcceptWork: async () => ({
+      state: "connected",
+      result: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+      },
+    }),
+    delegateTask: async () => ({
+      state: "connected",
+      result: {
+        outcome: "refused",
+        reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
+        detail: null,
+      },
+    }),
+    getDelegation: (request) => service.getDelegation(request),
+    cancelDelegation: async () => ({ state: "connected", delegation: null }),
+    reportPresence: async () => ({ ok: false }),
+    getWorkOrigin: (request) => service.getWorkOrigin(request),
+    onDidChangeDelegation: Event.None,
     onDidAnswerPermission: service.onDidAnswerPermission,
     onDidAnswerInteraction: service.onDidAnswerInteraction,
     // 系统通知只属于电脑本身的窗口：手机不启动面板的长轮询。
     onDidRequestAttention: Event.None,
+    // ANet page: pairing, removing a device and the accept switch change who reaches this
+    // computer; they are made on the computer only. The list of switches is read as usual.
+    openPairing: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
+    }),
+    removeDevice: async () => ({
+      state: "connected",
+      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
+    }),
   };
 }

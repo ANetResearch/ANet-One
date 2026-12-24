@@ -1,24 +1,11 @@
 /** Brazilian Portuguese copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
-  "anetLink.section.computers": "Computadores",
 
-  "anetLink.computers.title": "Outros computadores",
-  "anetLink.computers.description":
-    "Computadores a cujo ANet Inbox este computador se juntou. Suas tarefas e solicitações aparecem em Tarefas e Aprovações pendentes.",
-  "anetLink.computers.loading": "Carregando os outros computadores",
   "anetLink.computers.offline":
     "O ANet Inbox não está disponível. Não é possível ler os outros computadores.",
-  "anetLink.computers.unsupported":
-    "Outros computadores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não os oferece.",
-  "anetLink.computers.empty": "Este computador não se juntou a outro computador.",
-  "anetLink.computers.readOnly":
-    "Somente leitura. Os computadores são gerenciados no próprio computador.",
   "anetLink.computers.add": "Adicionar um computador",
   "anetLink.computers.kind.own": "Meu computador",
   "anetLink.computers.kind.peer": "Computador de outra pessoa",
-  "anetLink.computers.openTasks": "Tarefas abertas: {count}",
-  "anetLink.computers.waiting": "Aguardando decisão: {count}",
-  "anetLink.computers.joinedAt": "Associado {time}",
   "anetLink.computers.ownAid": "AID deste computador",
   "anetLink.computers.copyAid": "Copiar AID",
   "anetLink.computers.aidCopied": "AID copiado",
@@ -28,20 +15,10 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Contata o computador e declara este computador a ele como computador do contrato 1.2, com os recursos session, transcript e resume.",
   "anetLink.computers.checking": "Contatando o computador. Isso pode levar até 20 segundos.",
-  "anetLink.computers.checked": "Acessível: ANet Inbox {version}, contrato {contract}.",
-  "anetLink.computers.registered": "Este computador está registrado lá com o contrato {contract}.",
-  "anetLink.computers.unknownValue": "não informado",
   "anetLink.computers.refresh": "Atualizar tarefas",
   "anetLink.computers.refreshing":
     "Lendo as tarefas do computador. Isso pode levar até 20 segundos.",
   "anetLink.computers.refreshed": "Tarefas lidas: {count}.",
-  "anetLink.computers.remove": "Remover",
-  "anetLink.computers.removeConfirm.title": "Remover {name}?",
-  "anetLink.computers.removeConfirm.description":
-    "As cópias locais das tarefas e conversas de {name} são excluídas, e as respostas e mensagens não entregues são retiradas. {name} mantém este computador no grupo até que ele seja removido lá.",
-  "anetLink.computers.removeConfirm.keep": "Manter",
-  "anetLink.computers.removeConfirm.action": "Remover computador",
-  "anetLink.computers.removed": "{name} foi removido.",
   "anetLink.computers.actionFailed": "Não foi possível concluir a ação. Tente novamente.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -176,25 +153,8 @@ export const anetLinkRemoteMessagesPtBR: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "O ANet Inbox instalado não oferece este recurso.",
   "anetLink.remoteTasks.refusal.other": "O ANet Inbox recusou a solicitação ({reason}).",
 
-  "anetLink.section.collaborators": "Colaboradores",
-  "anetLink.collaborators.title": "Colaboradores",
-  "anetLink.collaborators.description":
-    "Dá ao computador de outra pessoa acesso aos agentes de threads determinados, por até 30 dias; pode ser revogada a qualquer momento.",
   "anetLink.collaborators.unsupported":
     "Os colaboradores exigem o ANet Inbox 0.3.0 ou posterior. A versão instalada não os oferece.",
-  "anetLink.collaborators.offline":
-    "O ANet Inbox não está disponível. Não é possível ler os colaboradores.",
-  "anetLink.collaborators.loading": "Carregando os colaboradores",
-  "anetLink.collaborators.readOnly":
-    "Somente leitura. As autorizações são feitas e revogadas no próprio computador.",
-  "anetLink.collaborators.theirSide.title": "No computador do colaborador",
-  "anetLink.collaborators.theirSide.text":
-    "No ANet One: ANet > Computadores > Adicionar um computador, com o AID deste computador. Apenas com o ANet Inbox: execute este comando.",
-  "anetLink.collaborators.add": "Adicionar um colaborador",
-  "anetLink.collaborators.showAll": "Mostrar tudo",
-  "anetLink.collaborators.empty": "Nenhuma autorização de colaborador está em vigor.",
-  "anetLink.collaborators.emptyAll":
-    "Este computador não criou nenhuma autorização de colaborador.",
   "anetLink.collaborators.threads": "Threads",
   "anetLink.collaborators.mayList": "Permitido: {may}",
   "anetLink.collaborators.may.view": "Ver tarefas",

@@ -170,8 +170,8 @@ declare global {
           request: WebRemoteControlRendererActionRequest,
         ) => Promise<WebRemoteControlRendererActionResult>,
       ): () => void;
-      /** 同步当前窗口的未读 task 数到 main 进程 */
-      syncWindowUnreadCount(count: number): void;
+      /** The window's Needs you count (menu item) and badge count (Dock badge, taskbar overlay). */
+      syncWindowUnreadCount(count: number, badgeCount?: number): void;
       syncActiveTaskSession(sessionId: string | null): void;
       /** 同步需要 main 进程即时感知的应用设置 */
       syncAppSettings?(patch: Partial<AppSettings>): void;
@@ -283,6 +283,10 @@ declare global {
       notifyWebRemoteControlAuthStateChanged(change: WebRemoteControlAuthStateChange): void;
       /** 注册支付 deep link 回调，返回 disposer */
       onPaymentCallback(cb: (url: string) => void): () => void;
+      /** 注册导航深链回调（ia-spec 2.12.2），返回 disposer */
+      onNavigationLink?(cb: (url: string) => void): () => void;
+      /** 注册应用菜单、托盘与 Dock 命令回调（ia-spec 2.14），返回 disposer */
+      onMenuCommand?(cb: (command: string) => void): () => void;
       /** 通知 main process renderer 已就绪 */
       notifyRendererReady(): void;
       /** 触发任务状态对应的系统通知 */

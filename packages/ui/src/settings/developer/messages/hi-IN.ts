@@ -1,6 +1,5 @@
 /** डेवलपर मोड और सेटिंग्स > डेवलपर > प्रॉम्प्ट (docs/anet/developer-mode.rst)। कुंजियाँ en-US.ts के समान हैं। */
 export const developerMessagesHiIN: Record<string, string> = {
-  "settings.sidebar.group.developer": "डेवलपर",
   "settings.developer.indicator": "डेवलपर मोड",
 
   "settings.developer.mode.heading": "डेवलपर मोड",

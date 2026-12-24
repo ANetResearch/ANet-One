@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import { CreditCard, Pencil, Radio, Settings2, Smartphone, Trash2 } from "lucide-react";
+import { Pencil, Settings2, Trash2 } from "lucide-react";
 import type {
   ANetLocalCardSettings,
   ANetLocalCardSettingsValues,
-  ANetLocalDevices,
   ANetLocalSectionProps,
 } from "@/anet-services/contract.js";
-import { InfoHint, TitleWithHint } from "@/components/InfoHint.js";
+import { InfoHint } from "@/components/InfoHint.js";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.js";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +26,7 @@ import {
 } from "@/components/ui/select.js";
 import { Switch } from "@/components/ui/switch.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetOneIntl, useRelativeTime } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useANetLocal, type ANetLocalController } from "@/anet-services/app/useANetLocal.js";
 import { useNowSeconds } from "@/anet-services/app/useNowSeconds.js";
 import {
@@ -41,7 +39,7 @@ import {
   CARD_VOLUME_MAX,
   CARD_VOLUME_MIN,
   cardSettingsChangeOf,
-  deviceRowsOf,
+  deviceRowOf,
   durationChoiceOf,
   nameError,
   type ANetLocalDeviceRow,
@@ -52,123 +50,12 @@ import {
   ANetLocalLoading,
   ANetLocalSectionFrame,
 } from "@/anet-services/ui/ANetLocalSectionFrame.js";
-import {
-  ANetLocalCardPairingCard,
-  ANetLocalPhonePairingCard,
-} from "@/anet-services/ui/ANetLocalPairingCards.js";
-import { ANetLocalField, ANetLocalStatus } from "@/anet-services/ui/ANetLocalStatus.js";
+import { ANetLocalCardPairingCard } from "@/anet-services/ui/ANetLocalPairingCards.js";
+import { ANetLocalStatus } from "@/anet-services/ui/ANetLocalStatus.js";
 import { useOutcomeFeedback } from "@/anet-services/ui/feedback.js";
 
-/** 倒计时与「最近联系」每秒更新（只在分区可见时）。 */
+/** 配对窗口的倒计时每秒更新（只在配对页可见时）。 */
 const NOW_TICK_MS = 1_000;
-
-const KIND_ICON = { card: CreditCard, phone: Smartphone, other: Radio } as const;
-
-function DeviceRow({
-  row,
-  nowSeconds,
-  readOnly,
-  busy,
-  onRename,
-  onSettings,
-  onRevoke,
-}: {
-  row: ANetLocalDeviceRow;
-  nowSeconds: number;
-  readOnly: boolean;
-  busy: boolean;
-  onRename: () => void;
-  onSettings: () => void;
-  onRevoke: () => void;
-}) {
-  const { intl } = useANetOneIntl();
-  const relativeTime = useRelativeTime();
-  const Icon = KIND_ICON[row.kind];
-  return (
-    <li
-      className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-      data-testid={`anet-local-device-${row.id}`}
-      data-kind={row.kind}
-    >
-      <div className="flex min-w-0 items-start gap-3">
-        <Icon className="mt-0.5 size-4 shrink-0 text-foreground-subtle" aria-hidden="true" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-ui-base text-foreground">
-            {row.name}
-            {row.displayName ? (
-              <span className="ml-2 text-ui-sm text-foreground-subtle">
-                {intl.formatMessage(
-                  { id: "anetServices.devices.displayName" },
-                  { name: row.displayName },
-                )}
-              </span>
-            ) : null}
-          </span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-ui-sm text-foreground-subtle">
-            <span>{intl.formatMessage({ id: `anetServices.devices.kind.${row.kind}` })}</span>
-            <ANetLocalStatus shape={row.shape}>
-              {intl.formatMessage({ id: row.stateId })}
-            </ANetLocalStatus>
-            {row.lastSeen !== null && row.shape !== "solid" ? (
-              <span>
-                {intl.formatMessage(
-                  { id: "anetServices.devices.lastSeen" },
-                  { time: relativeTime(row.lastSeen * 1000, nowSeconds * 1000) },
-                )}
-              </span>
-            ) : null}
-            {row.address ? <span className="font-mono text-ui-xs">{row.address}</span> : null}
-            <span>
-              {intl.formatMessage({ id: "anetServices.usage.calls24h" }, { count: row.calls24h })}
-            </span>
-            {row.pendingSync ? (
-              <span>{intl.formatMessage({ id: "anetServices.devices.pendingSync" })}</span>
-            ) : null}
-          </span>
-        </div>
-      </div>
-      {readOnly ? null : (
-        <div className="flex shrink-0 items-center gap-1">
-          {row.hasSettings ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              data-testid={`anet-local-device-${row.id}-settings`}
-              onClick={onSettings}
-            >
-              <Settings2 className="size-3.5" aria-hidden="true" />
-              {intl.formatMessage({ id: "anetServices.devices.settings" })}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            data-testid={`anet-local-device-${row.id}-rename`}
-            onClick={onRename}
-          >
-            <Pencil className="size-3.5" aria-hidden="true" />
-            {intl.formatMessage({ id: "anetServices.devices.rename" })}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            data-testid={`anet-local-device-${row.id}-revoke`}
-            onClick={onRevoke}
-          >
-            <Trash2 className="size-3.5" aria-hidden="true" />
-            {intl.formatMessage({ id: "anetServices.devices.revoke" })}
-          </Button>
-        </div>
-      )}
-    </li>
-  );
-}
 
 function RenameDialog({
   row,
@@ -475,89 +362,111 @@ function CardSettingsDialog({
   );
 }
 
-function DevicesCard({
-  devices,
-  controller,
-  nowSeconds,
+// ---------------------------------------------------------------- ANet page extension (ia-spec 2.8)
+
+/**
+ * The controls of one local-core device in the ANet page's device panel: rename, card settings,
+ * wake over the local network (cards) and revoke. The device's list row is the ANet page's own.
+ */
+export function ANetLocalDeviceControls({
+  service,
+  id,
+  readOnly = false,
 }: {
-  devices: ANetLocalDevices | null;
-  controller: ANetLocalController;
-  nowSeconds: number;
+  service: ANetLocalSectionProps["service"];
+  id: string;
+  readOnly?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const feedback = useOutcomeFeedback();
+  const controller = useANetLocal(service, { section: "devices", active: true, readOnly });
+  const devices = controller.state.devices;
+  const device = devices?.devices.find((entry) => entry.id === id) ?? null;
   const [renaming, setRenaming] = useState<ANetLocalDeviceRow | null>(null);
   const [configuring, setConfiguring] = useState<ANetLocalDeviceRow | null>(null);
   const [confirmation, setConfirmation] = useState<ANetLocalConfirmation | null>(null);
-  const rows = devices ? deviceRowsOf(devices) : null;
+  if (!device) return null;
+  const row = deviceRowOf(device);
+  const busy = controller.pending.has(`device:${row.id}`);
   return (
-    <Card data-testid="anet-local-devices">
-      <CardHeader>
-        <CardTitle>
-          <TitleWithHint hint={intl.formatMessage({ id: "anetServices.devices.description" })}>
-            {intl.formatMessage({ id: "anetServices.devices.title" })}
-          </TitleWithHint>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {rows === null ? (
-          <ANetLocalLoading />
-        ) : rows.length === 0 ? (
-          <p className="text-ui-sm text-foreground-subtle">
-            {intl.formatMessage({ id: "anetServices.devices.empty" })}
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {rows.map((row) => (
-              <DeviceRow
-                key={row.id}
-                row={row}
-                nowSeconds={nowSeconds}
-                readOnly={controller.readOnly}
-                busy={controller.pending.has(`device:${row.id}`)}
-                onRename={() => setRenaming(row)}
-                onSettings={() => setConfiguring(row)}
-                onRevoke={() =>
-                  setConfirmation({ kind: "revoke-device", id: row.id, name: row.name })
-                }
-              />
-            ))}
-          </ul>
-        )}
-        {devices && devices.wakeCards !== null ? (
-          <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Label htmlFor="anet-local-wake-cards" className="text-ui-base text-foreground">
-                {intl.formatMessage({ id: "anetServices.devices.wakeCards" })}
-              </Label>
-              <InfoHint>
-                {intl.formatMessage({ id: "anetServices.devices.wakeCards.description" })}
-              </InfoHint>
-            </span>
-            <Switch
-              id="anet-local-wake-cards"
-              checked={devices.wakeCards}
-              disabled={controller.readOnly || controller.pending.has("devices")}
-              onCheckedChange={(enabled) =>
-                void controller
-                  .changeDevices({ kind: "wake-cards", enabled })
-                  .then((reply) =>
-                    reply.kind === "done"
-                      ? feedback({ kind: "done", result: reply.result.result })
-                      : feedback(reply),
-                  )
-              }
-            />
-          </div>
+    <div className="flex flex-col gap-3" data-testid={`anet-local-device-${row.id}`}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-ui-sm text-foreground-subtle">
+        <ANetLocalStatus shape={row.shape}>
+          {intl.formatMessage({ id: row.stateId })}
+        </ANetLocalStatus>
+        {row.address ? <span className="font-mono text-ui-xs">{row.address}</span> : null}
+        <span>
+          {intl.formatMessage({ id: "anetServices.usage.calls24h" }, { count: row.calls24h })}
+        </span>
+        {row.pendingSync ? (
+          <span>{intl.formatMessage({ id: "anetServices.devices.pendingSync" })}</span>
         ) : null}
-        {devices && devices.gateway.url ? (
-          <dl className="grid grid-cols-1 gap-2 border-t border-border pt-3 sm:grid-cols-2">
-            <ANetLocalField label={intl.formatMessage({ id: "anetServices.devices.gateway" })}>
-              <code className="truncate font-mono text-ui-xs">{devices.gateway.url}</code>
-            </ANetLocalField>
-          </dl>
-        ) : null}
-      </CardContent>
+      </span>
+      {row.kind === "card" && devices && devices.wakeCards !== null ? (
+        <div className="flex items-start justify-between gap-4">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Label htmlFor="anet-local-wake-cards" className="text-ui-base text-foreground">
+              {intl.formatMessage({ id: "anetServices.devices.wakeCards" })}
+            </Label>
+            <InfoHint>
+              {intl.formatMessage({ id: "anetServices.devices.wakeCards.description" })}
+            </InfoHint>
+          </span>
+          <Switch
+            id="anet-local-wake-cards"
+            checked={devices.wakeCards}
+            disabled={controller.readOnly || controller.pending.has("devices")}
+            onCheckedChange={(enabled) =>
+              void controller
+                .changeDevices({ kind: "wake-cards", enabled })
+                .then((reply) =>
+                  reply.kind === "done"
+                    ? feedback({ kind: "done", result: reply.result.result })
+                    : feedback(reply),
+                )
+            }
+          />
+        </div>
+      ) : null}
+      {controller.readOnly ? null : (
+        <div className="flex flex-wrap items-center gap-1">
+          {row.hasSettings ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              data-testid={`anet-local-device-${row.id}-settings`}
+              onClick={() => setConfiguring(row)}
+            >
+              <Settings2 className="size-3.5" aria-hidden="true" />
+              {intl.formatMessage({ id: "anetServices.devices.settings" })}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            data-testid={`anet-local-device-${row.id}-rename`}
+            onClick={() => setRenaming(row)}
+          >
+            <Pencil className="size-3.5" aria-hidden="true" />
+            {intl.formatMessage({ id: "anetServices.devices.rename" })}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            data-testid={`anet-local-device-${row.id}-revoke`}
+            onClick={() => setConfirmation({ kind: "revoke-device", id: row.id, name: row.name })}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            {intl.formatMessage({ id: "anetServices.devices.revoke" })}
+          </Button>
+        </div>
+      )}
       <RenameDialog row={renaming} onClose={() => setRenaming(null)} controller={controller} />
       <CardSettingsDialog
         row={configuring}
@@ -579,41 +488,32 @@ function DevicesCard({
             );
         }}
       />
-    </Card>
+    </div>
   );
 }
 
-/**
- * 「设备」分区（specs/anet-local-core-link.md「Devices section」）：已配对的卡片与手机、卡片的配对窗口
- * 与配对码核对、手机配对码（二维码）、改名、撤销与卡片设置。手机远控只显示设备列表，不提供配对。
- */
-export function ANetLocalDevicesSection({
+/** The ANet Card tab of the ANet page's Pair a device: today's card pairing of the local core. */
+export function ANetLocalCardPairing({
   service,
   active,
-  readOnly = false,
-}: ANetLocalSectionProps) {
-  const controller = useANetLocal(service, { section: "devices", active, readOnly });
-  const { state } = controller;
-  const nowSeconds = useNowSeconds(NOW_TICK_MS, active && state.connection === "connected");
-  const devices = state.devices;
+}: {
+  service: ANetLocalSectionProps["service"];
+  active: boolean;
+}) {
+  const controller = useANetLocal(service, { section: "devices", active });
+  const nowSeconds = useNowSeconds(
+    NOW_TICK_MS,
+    active && controller.state.connection === "connected",
+  );
+  const devices = controller.state.devices;
   return (
-    <ANetLocalSectionFrame testId="anet-devices-section" controller={controller}>
-      <DevicesCard devices={devices} controller={controller} nowSeconds={nowSeconds} />
-      {devices && !readOnly ? (
-        <>
-          <ANetLocalCardPairingCard
-            devices={devices}
-            controller={controller}
-            nowSeconds={nowSeconds}
-          />
-          {devices.phones && state.core?.features.pairOffers ? (
-            <ANetLocalPhonePairingCard
-              devices={devices}
-              controller={controller}
-              nowSeconds={nowSeconds}
-            />
-          ) : null}
-        </>
+    <ANetLocalSectionFrame testId="anet-local-card-pairing-tab" controller={controller}>
+      {devices ? (
+        <ANetLocalCardPairingCard
+          devices={devices}
+          controller={controller}
+          nowSeconds={nowSeconds}
+        />
       ) : null}
     </ANetLocalSectionFrame>
   );

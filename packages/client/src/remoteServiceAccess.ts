@@ -32,6 +32,7 @@ import {
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
   IANetInboxService,
+  IAgentHostService,
   IANetComponentsService,
   IANetLocalService,
   IExtensionsService,
@@ -117,6 +118,11 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly anetComponentsService?: IANetComponentsService;
   /** 本机核心 ANet Local：与 anetInboxService 同样只由声明能力的连接创建（specs/anet-local-core-link.md）。 */
   readonly anetLocalService?: IANetLocalService;
+  /**
+   * The coordinator of this computer (svc:agent-host, read-only): only the desktop base attachment
+   * declares it. The notifications read subtasks from it (ia-spec 2.12.1: subtasks never notify).
+   */
+  readonly agentHostService?: IAgentHostService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
   readonly extensionViewsService?: IExtensionViewsService;
@@ -155,6 +161,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       anetInboxService?: boolean;
       anetComponentsService?: boolean;
       anetLocalService?: boolean;
+      agentHostService?: boolean;
     } = {},
   ) {
     // 远端工作区的 project 必须保留 Source 语义；只有显式能力才创建完整窗口目录组。
@@ -317,6 +324,13 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.anetLocalService = options.anetLocalService
       ? ProxyChannel.toService<IANetLocalService>(
           channelClient.getChannel(IANetLocalService.channelName),
+        )
+      : undefined;
+    // The coordinator exists only on this computer's Host: remote workspaces, the web and the phone
+    // relay do not create the proxy (the phone allowlist has no agent-host channel either).
+    this.agentHostService = options.agentHostService
+      ? ProxyChannel.toService<IAgentHostService>(
+          channelClient.getChannel(IAgentHostService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(

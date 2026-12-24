@@ -268,7 +268,7 @@ export async function resumeFromStore(
     session,
     traceContext,
   });
-  await this.discardPersistedPendingSteerInputs(traceContext);
+  const held = await this.holdPersistedPendingInputsOnResume(traceContext);
   this.pendingPreviousRuntimeAgentNotice = await collectPreviousRuntimeAgentInterruptions
     .call(this, activeMessages)
     .catch((error: unknown) => {
@@ -281,7 +281,7 @@ export async function resumeFromStore(
       });
       return undefined;
     });
-  const recoveredSteerInputCount = 0;
+  const recoveredSteerInputCount = held.heldInputs;
   const resumedTodos = await this.readSessionTodosForContext(traceContext);
   const resumedTarget = await this.readSessionTargetForContext(traceContext);
   this.injectTargetStateIntoMessageHistory(resumedTarget);

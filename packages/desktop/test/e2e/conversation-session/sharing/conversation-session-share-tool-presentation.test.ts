@@ -5,6 +5,7 @@ import {
   switchV4Mode,
   waitForV4AssistantMessageContaining,
   waitForV4Pane,
+  openV4ConversationShare,
 } from "#e2e/helpers/v4-conversation";
 import { waitForToolCallBlockByToolName } from "#e2e/helpers/conversation-session-tool";
 import { expandAssistantHistoriesWithContent } from "#e2e/helpers/conversation-session-tool-diagnostics";
@@ -33,7 +34,7 @@ describe("FETCH01 / SHARE-TOOLS01: shared readonly tool presentation", () => {
     expect(tool.text).toContain("http://example.localhost/paper");
     expect(tool.text).not.toContain("EXTRACTION_MUST_NOT_BE_VISIBLE");
     // 验证真实发布 UI 与本地 fake API；人工 review 前只保留 pending，不自行转正。
-    await $("[data-testid=conversation-share-trigger]").click();
+    await openV4ConversationShare();
     // 分享设置已合为单个浮窗；范围默认已选，敏感信息确认仍必须由用户勾选。
     await $("[data-testid=conversation-share-popover]").waitForDisplayed();
     await $("[data-testid=conversation-share-disclosure-checkbox]").waitForClickable();

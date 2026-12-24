@@ -168,6 +168,8 @@ export const ServiceChannels = {
   UsageStats: "usage-stats",
   /** 本机 ANet Inbox 的设备、待决请求与会话（specs/anet-inbox-link.md；不进手机白名单） */
   ANetInbox: "anet-inbox",
+  /** 本机 Agent 协调器：任务的子任务、等待中的消息、工作量与本人的电脑（只读；不进手机白名单） */
+  AgentHost: "agent-host",
   /** 随 ANet One 携带的 ANet 组件：状态、安装、修复、卸载（specs/anet-components.md；仅桌面本机 Host，不进手机白名单） */
   ANetComponents: "anet-components",
   /** 本机核心 ANet Local 的服务、本机推理与节点（specs/anet-local-core-link.md；手机只读） */
@@ -409,6 +411,10 @@ export const PlatformChannels = {
   PaymentCallback: "anet-one:payment-callback",
   /** Main → Renderer：外部分享页请求导入 share code。 */
   ShareImport: "anet-one:share-import",
+  /** Main → Renderer：导航深链（anet-one://needs-you、task、request、anet、settings、new；ia-spec 2.12.2），只打开界面。 */
+  NavigationLink: "anet-one:navigation-link",
+  /** Main → Renderer：应用菜单、托盘或 Dock 里由 renderer 执行的命令（DesktopMenuCommand；ia-spec 2.14）。 */
+  MenuCommand: "anet-one:menu-command",
   /** Renderer → Main：renderer 已就绪，可接收缓存的 deep link */
   RendererReady: "anet-one:renderer-ready",
   /** Renderer → Main：触发任务完成/失败的系统通知 */
@@ -1125,6 +1131,14 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.ShareImport]: {
     request: { shareCode: string };
+    response: void;
+  };
+  [PlatformChannels.NavigationLink]: {
+    request: string;
+    response: void;
+  };
+  [PlatformChannels.MenuCommand]: {
+    request: string;
     response: void;
   };
   [PlatformChannels.RendererReady]: {

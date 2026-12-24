@@ -202,10 +202,17 @@ export interface GitChangeSummary {
 }
 
 /**
- * anet：主导航「ANet」页；anet-tasks：与之同级的任务目的地（specs/anet-inbox-link.md「Tasks
- * destination」）。两者只在本机 Host 提供 ANet Inbox 服务时可达。
+ * The main views (2.1): chat, the task screen; anet-tasks, the detail of one task of another
+ * computer; needs-you, every open request; automations; plugin-store; anet, the ANet page. Every
+ * main view enters the back history (mainViewHistory.ts).
  */
-export type WorkspaceMainView = "chat" | "automations" | "plugin-store" | "anet" | "anet-tasks";
+export type WorkspaceMainView =
+  | "chat"
+  | "anet-tasks"
+  | "needs-you"
+  | "automations"
+  | "plugin-store"
+  | "anet";
 
 export interface WorkspaceShellLayoutProps extends AppProps {
   workspaceReadOnlyReason?: string;

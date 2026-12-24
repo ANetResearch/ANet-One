@@ -13,7 +13,7 @@ import {
   isRemoteLinkOpenable,
   toolInputLanguageOf,
 } from "@/anet-link/domain/markdown.js";
-import { ANetAskItem } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetAskItem } from "@/anet-link/ui/ANetAskItem.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { ANetTranscriptView } from "@/anet-link/ui/ANetTranscriptView.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";

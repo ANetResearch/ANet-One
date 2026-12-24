@@ -61,28 +61,40 @@ function argumentNames(message: string): string[] {
 
 describe("Settings navigation", () => {
   it("shows Developer > Prompts only on the desktop while developer mode is on", () => {
+    // Developer tools (the developer-mode switch) is always listed on the desktop (ia-spec 2.9.2).
     const hidden = createSettingsPageConfig({ isDesktop: true });
     expect(hidden.settingsSections.some((section) => section.id === "developerPrompts")).toBe(
       false,
     );
-    expect(hidden.settingsSectionGroups.some((group) => group.id === "developer")).toBe(false);
+    expect(
+      hidden.settingsSectionGroups
+        .find((group) => group.id === "developer")
+        ?.sections.map((section) => section.id),
+    ).toEqual(["developerTools"]);
 
     const shown = createSettingsPageConfig({ isDesktop: true, developerMode: true });
     const group = shown.settingsSectionGroups.find((candidate) => candidate.id === "developer");
-    expect(group?.titleId).toBe("settings.sidebar.group.developer");
-    expect(group?.sections.map((section) => section.id)).toEqual(["developerPrompts"]);
+    expect(group?.titleId).toBe("settingsNav.group.developer");
+    expect(group?.sections.map((section) => section.id)).toEqual([
+      "developerTools",
+      "developerPrompts",
+    ]);
 
     const phone = createSettingsPageConfig({ isDesktop: false, developerMode: true });
     expect(phone.settingsSections.some((section) => section.id === "developerPrompts")).toBe(false);
+    expect(phone.settingsSectionGroups.some((candidate) => candidate.id === "developer")).toBe(
+      false,
+    );
     expect(isSettingsSectionAvailable("developerPrompts", false)).toBe(false);
     expect(isSettingsSectionAvailable("developerPrompts", true)).toBe(true);
+    expect(isSettingsSectionAvailable("developerTools", false)).toBe(false);
   });
 
-  it("makes the switch searchable on the desktop only", () => {
+  it("makes the switch searchable on the desktop only, on Developer tools", () => {
     const item = SETTINGS_SEARCH_ITEMS.find(
       (candidate) => candidate.id === "settings.developer.mode.title",
     );
-    expect(item).toMatchObject({ section: "securityControl", visibility: "desktop" });
+    expect(item).toMatchObject({ section: "developerTools", visibility: "desktop" });
   });
 });
 

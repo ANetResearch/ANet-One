@@ -1,12 +1,14 @@
 import { getDatabaseStartupPortPayload } from "./databaseStartupRelay.js";
 import { randomUUID } from "node:crypto";
-import { release as readPlatformRelease } from "node:os";
 import { app, BrowserWindow, Menu, MessageChannelMain, nativeImage } from "electron";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
 import {
   HostMessageTypes,
   InternalChannels,
   PlatformChannels,
+  desktopMenuMessageIds,
+  formatDesktopMenuMessage,
+  getDesktopMenuMessage,
   type Locale,
 } from "@anet-one/shared";
 import { createBrowserWindow } from "./desktopWindowChrome.js";
@@ -14,14 +16,17 @@ import type { HostInitMessage, WindowBootstrapOptions } from "./desktopHostProce
 import type { StartupWorkspaceWarmupTarget } from "./startupWorkspace.js";
 import type { RemoteAssetDirs } from "./desktopRuntimeEnv.js";
 import { handleDarwinWindowCloseRequest } from "./desktopDarwinCloseBehavior.js";
-import { supportsNativeWindowsRoundedCorners } from "./desktopWindowChromeState.js";
 import {
   createWindowsTaskbarOverlayApplier,
   maxWindowUnreadCounts,
-  parseWindowUnreadCount,
-  renderTaskbarStatusDotPixels,
+  onNeedsYouCountChanged,
+  getNeedsYouCount,
+  parseWindowNeedsYouReport,
+  renderTaskbarBadgePixels,
+  setNeedsYouCount,
   syncUnreadBadgeForPlatform,
 } from "./unreadBadge.js";
+import { buildDockMenuItems } from "./desktopTraySupport.js";
 import { attachDesktopWindowSizePersistence, type DesktopWindowSize } from "./desktopWindowSize.js";
 import {
   registerMainApplicationWindow,
@@ -333,38 +338,53 @@ export function focusWorkspaceInExistingWindow(
 
 // Windows 任务栏 overlay 的 electron 侧装配：像素渲染在 unreadBadge.ts（纯逻辑，可单测），
 // 这里只负责 BrowserWindow 枚举与 nativeImage 构造。spec 见 docs/desktop/windows-taskbar-unread-badge.md
-const windowsTaskbarOverlayLayout = supportsNativeWindowsRoundedCorners(
-  process.platform,
-  readPlatformRelease(),
-)
-  ? "windows-11"
-  : "windows-10";
+// ia-spec 2.4.3 / 8.4：overlay 是中性 #3D4146 圆点加白色数字（「需要你」计数，9 以上为 9+），
+// 整张画布居中，Windows 10 与 11 同一画法。
+let overlayLocale: Locale = "en-US";
 
 const applyWindowsTaskbarOverlay = createWindowsTaskbarOverlayApplier({
   getAllWindows: () => BrowserWindow.getAllWindows(),
-  // Windows 固定把 overlay 显示为 16×16。直接传硬边 32px 圆再让 Shell 缩放会发糊、
-  // 边缘像缺口；这里提供原生 1x(16px) + 2x(32px) 纯红抗锯齿表示。
-  // label 只用于无障碍 description，屏幕阅读器仍播报具体数量。
-  createBadgeImage: () => {
+  // Windows 固定把 overlay 显示为 16×16；提供原生 1x(16px) + 2x(32px) 抗锯齿表示，避免 Shell 缩放发糊。
+  createBadgeImage: (label) => {
     const image = nativeImage.createEmpty();
     image.addRepresentation({
       scaleFactor: 1,
       width: 16,
       height: 16,
-      buffer: Buffer.from(renderTaskbarStatusDotPixels(1, windowsTaskbarOverlayLayout)),
+      buffer: Buffer.from(renderTaskbarBadgePixels(label, 1)),
     });
     image.addRepresentation({
       scaleFactor: 2,
       width: 32,
       height: 32,
-      buffer: Buffer.from(renderTaskbarStatusDotPixels(2, windowsTaskbarOverlayLayout)),
+      buffer: Buffer.from(renderTaskbarBadgePixels(label, 2)),
     });
     return image;
   },
+  describeLabel: (label) =>
+    formatDesktopMenuMessage(overlayLocale, desktopMenuMessageIds.badgeNeedsYouDescription, {
+      n: label,
+    }),
 });
+
+// The Needs you count each window reports for the tray and Dock menu (ia-spec 2.4.3, 2.14). The
+// badge counts live in the caller's map; they are 0 while Show notifications is off.
+const windowNeedsYouCountMap = new Map<number, number>();
+
+/** Forgets a closed window's counts; true when either was known. */
+export function forgetWindowUnreadCounts(
+  windowId: number,
+  windowUnreadCountMap: Map<number, number>,
+): boolean {
+  const badge = windowUnreadCountMap.delete(windowId);
+  const count = windowNeedsYouCountMap.delete(windowId);
+  return badge || count;
+}
 
 export function syncApplicationUnreadBadge(windowUnreadCountMap: Map<number, number>) {
   const totalUnreadCount = maxWindowUnreadCounts(windowUnreadCountMap);
+  // 托盘与 Dock 菜单的「需要你（n）」读未经通知开关裁剪的计数。
+  setNeedsYouCount(maxWindowUnreadCounts(windowNeedsYouCountMap));
   syncUnreadBadgeForPlatform({
     platform: process.platform,
     totalUnreadCount,
@@ -381,8 +401,8 @@ export function handleWindowUnreadCountSync(
   windowUnreadCountMap: Map<number, number>,
   logger: { warn: (...args: unknown[]) => void },
 ) {
-  const unreadCount = parseWindowUnreadCount(payload);
-  if (unreadCount == null) {
+  const report = parseWindowNeedsYouReport(payload);
+  if (report == null) {
     logger.warn("[sync-window-unread-count] invalid payload:", payload);
     return false;
   }
@@ -391,28 +411,60 @@ export function handleWindowUnreadCountSync(
     return false;
   }
 
-  if (unreadCount === 0) {
+  if (report.badge === 0) {
     windowUnreadCountMap.delete(win.id);
   } else {
-    windowUnreadCountMap.set(win.id, unreadCount);
+    windowUnreadCountMap.set(win.id, report.badge);
+  }
+  if (report.count === 0) {
+    windowNeedsYouCountMap.delete(win.id);
+  } else {
+    windowNeedsYouCountMap.set(win.id, report.count);
   }
   syncApplicationUnreadBadge(windowUnreadCountMap);
   return true;
 }
 
-export function configureDockMenu(getLabel: () => string, onShowCurrentWindow: () => void) {
+let disposeDockMenuCountListener: (() => void) | null = null;
+
+/**
+ * macOS Dock 菜单（ia-spec 2.14）：「需要你（n）」与「新建任务」。计数变化时重建；
+ * 语言变化时由调用方再次调用（替换旧的监听）。两项都先显示窗口再执行。
+ */
+export function configureDockMenu(options: {
+  getLocale: () => Locale;
+  openNeedsYou: () => void;
+  newTask: () => void;
+}) {
+  overlayLocale = options.getLocale();
   if (process.platform !== "darwin" || app.dock == null) {
     return;
   }
-
-  const dockMenu = Menu.buildFromTemplate([
-    {
-      label: getLabel(),
-      click: onShowCurrentWindow,
-    },
-  ]);
-
-  app.dock.setMenu(dockMenu);
+  const dock = app.dock;
+  const build = () => {
+    const locale = options.getLocale();
+    const items = buildDockMenuItems({
+      needsYou: formatDesktopMenuMessage(locale, desktopMenuMessageIds.dockNeedsYou, {
+        n: getNeedsYouCount(),
+      }),
+      newTask: getDesktopMenuMessage(locale, desktopMenuMessageIds.goNewTask),
+    });
+    dock.setMenu(
+      Menu.buildFromTemplate(
+        items.map((item) =>
+          "separator" in item
+            ? { type: "separator" as const }
+            : {
+                label: item.label,
+                click: item.action === "needsYou" ? options.openNeedsYou : options.newTask,
+              },
+        ),
+      ),
+    );
+  };
+  disposeDockMenuCountListener?.();
+  disposeDockMenuCountListener = onNeedsYouCountChanged(build);
+  build();
 }
 
 export function handleDesktopWindowCloseRequest(options: {

@@ -1,11 +1,19 @@
 import { app, BrowserWindow, Menu } from "electron";
 import {
+  DESKTOP_APP_SETTINGS_ITEM,
+  DESKTOP_GO_MENU,
+  DESKTOP_HELP_MENU_COMMANDS,
+  DESKTOP_VIEW_MENU_COMMANDS,
   DesktopCommandIds,
+  PlatformChannels,
   desktopMenuMessageIds,
   getDesktopMenuMessage,
   isValidShortcutBinding,
+  resolveDesktopMenuItemAccelerator,
   resolveLocaleFromLanguageTag,
   type DesktopCommandId,
+  type DesktopMenuCommand,
+  type DesktopMenuItemSpec,
   type Locale,
 } from "@anet-one/shared";
 import { buildExportLogsMenuItem } from "./desktopExportLogsMenuItem.js";
@@ -49,6 +57,67 @@ export function updateANetOneStdioTapDevMenuState() {
   const state = readANetOneStdioTapDevState();
   item.checked = state.enabled;
   item.visible = state.visible;
+}
+
+// ---- 由 renderer 执行的菜单命令（ia-spec 2.14）：Go 菜单、视图与帮助的新项、设置…、托盘与 Dock ----
+
+let resolveMenuCommandWindow: () => BrowserWindow | null = () =>
+  BrowserWindow.getFocusedWindow() ?? null;
+
+/** main 启动时登记业务窗口解析器（排除 CUA indicator 等辅助窗口）。 */
+export function configureMenuCommandWindowResolver(resolve: () => BrowserWindow | null): void {
+  resolveMenuCommandWindow = resolve;
+}
+
+/**
+ * 把菜单命令发给窗口：优先点击菜单时的焦点窗口，否则用登记的业务窗口。
+ * renderer 运行与快捷键相同的处理器；窗口未就绪时 preload 留住最后一条。
+ */
+export function sendDesktopMenuCommand(command: DesktopMenuCommand, preferred?: unknown): boolean {
+  const target =
+    preferred instanceof BrowserWindow && !preferred.isDestroyed()
+      ? preferred
+      : resolveMenuCommandWindow();
+  if (!target || target.isDestroyed()) return false;
+  target.webContents.send(PlatformChannels.MenuCommand, command);
+  return true;
+}
+
+function buildCommandMenuItems(
+  specs: readonly DesktopMenuItemSpec[],
+  options: {
+    getLabel: (id: (typeof desktopMenuMessageIds)[keyof typeof desktopMenuMessageIds]) => string;
+    executeDesktopCommand: (
+      command: DesktopCommandId,
+      senderWindow?: BrowserWindow | null,
+    ) => Promise<unknown>;
+    shortcutBindings?: Record<string, string[]>;
+    disableShortcutAccelerators?: boolean;
+  },
+): Electron.MenuItemConstructorOptions[] {
+  return specs.map((spec) => {
+    if ("separator" in spec) return { type: "separator" as const };
+    const accelerator = resolveDesktopMenuItemAccelerator(spec, {
+      platform: process.platform,
+      shortcutBindings: options.shortcutBindings,
+      disableShortcutAccelerators: options.disableShortcutAccelerators,
+    });
+    const command = spec.command;
+    return {
+      label: options.getLabel(spec.labelId),
+      ...accelerator,
+      click: (_item: unknown, window: unknown) => {
+        if (command === "newTask") {
+          void options.executeDesktopCommand(
+            DesktopCommandIds.NewTask,
+            window instanceof BrowserWindow ? window : undefined,
+          );
+          return;
+        }
+        sendDesktopMenuCommand(command, window);
+      },
+    };
+  });
 }
 
 /** 菜单通道命令的快捷键共享 options 类型（shortcutBindings 为 setting.json 里的用户覆盖）。 */
@@ -108,6 +177,13 @@ function buildApplicationMenuTemplate(options: {
   // 录制态 accelerator 为 undefined（摘掉键位，菜单项保留可点击）。
   const zoomInBinding = resolveMenuAccelerator(options, "zoomIn", "CmdOrCtrl+=");
   const zoomInVisibleAccelerator = zoomInBinding?.replace("=", "Plus");
+  const commandItems = (specs: readonly DesktopMenuItemSpec[]) =>
+    buildCommandMenuItems(specs, {
+      getLabel,
+      executeDesktopCommand: options.executeDesktopCommand,
+      shortcutBindings: options.shortcutBindings,
+      disableShortcutAccelerators: options.disableShortcutAccelerators,
+    });
 
   return [
     ...(process.platform === "darwin"
@@ -130,6 +206,8 @@ function buildApplicationMenuTemplate(options: {
                     },
                   ]
                 : []),
+              { type: "separator" as const },
+              ...commandItems([DESKTOP_APP_SETTINGS_ITEM]),
               { type: "separator" as const },
               {
                 label: getLabel(desktopMenuMessageIds.appServices),
@@ -198,11 +276,7 @@ function buildApplicationMenuTemplate(options: {
     {
       label: getLabel(desktopMenuMessageIds.view),
       submenu: [
-        {
-          label: getLabel(desktopMenuMessageIds.viewToggleFullScreen),
-          role: "togglefullscreen" as const,
-          click: () => void options.executeDesktopCommand(DesktopCommandIds.ToggleFullScreen),
-        },
+        ...commandItems(DESKTOP_VIEW_MENU_COMMANDS),
         { type: "separator" as const },
         // zoom 命令的 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）。
         {
@@ -234,7 +308,17 @@ function buildApplicationMenuTemplate(options: {
           enabled: canResetZoom,
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ResetZoom),
         },
+        { type: "separator" as const },
+        {
+          label: getLabel(desktopMenuMessageIds.viewToggleFullScreen),
+          role: "togglefullscreen" as const,
+          click: () => void options.executeDesktopCommand(DesktopCommandIds.ToggleFullScreen),
+        },
       ],
+    },
+    {
+      label: getLabel(desktopMenuMessageIds.go),
+      submenu: commandItems(DESKTOP_GO_MENU),
     },
     {
       label: getLabel(desktopMenuMessageIds.window),
@@ -274,6 +358,7 @@ function buildApplicationMenuTemplate(options: {
               { type: "separator" as const },
             ]
           : []),
+        ...commandItems(DESKTOP_HELP_MENU_COMMANDS),
         {
           label: getLabel(desktopMenuMessageIds.helpWhatsNew),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.OpenChangelog),
@@ -287,7 +372,9 @@ function buildApplicationMenuTemplate(options: {
                 type: "checkbox" as const,
                 checked: stdioTapState.enabled,
                 click: () =>
-                  void options.executeDesktopCommand(DesktopCommandIds.ToggleANetOneStdioTapDevProxy),
+                  void options.executeDesktopCommand(
+                    DesktopCommandIds.ToggleANetOneStdioTapDevProxy,
+                  ),
               },
               { type: "separator" as const },
             ]

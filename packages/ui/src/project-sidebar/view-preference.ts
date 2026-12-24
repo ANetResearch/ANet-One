@@ -1,5 +1,13 @@
 import type { ProjectSidebarView } from "@/project-sidebar/contract.js";
+import { migrateSidebarView } from "@/advanced-features/index.js";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
+
+/**
+ * The stored view of the task list, migrated on read (5.1): `projects` stays; `grouped` stays (the
+ * sidebar shows State instead once it knows that no task group exists, effectiveViewOf);
+ * `timeline`, `unread` and an absent value become `state`. The older key of the sidebar
+ * (`organizeBy`) is read only when the current one holds no view.
+ */
 export function readProjectSidebarView(
   storage: Pick<Storage, "getItem"> | null = getSafeLocalStorage(),
 ): ProjectSidebarView {
@@ -11,15 +19,12 @@ export function readProjectSidebarView(
     }
   };
   const current = read("anet-one-project-sidebar-preferences").view;
-  if (
-    current === "projects" ||
-    current === "grouped" ||
-    current === "timeline" ||
-    current === "unread"
-  )
-    return current;
-  // 原因：重构换了偏好 key；忽略旧 organizeBy 会让原本选分组的用户升级后跳回项目。
-  // 只在没有有效新选择时迁移，不能在以后重启时覆盖用户的新选择。
+  if (typeof current === "string" && current !== "") return parseProjectSidebarView(current);
   const legacy = read("anet-one-sidebar-task-preferences").organizeBy;
-  return legacy === "grouped" ? "grouped" : legacy === "chronological" ? "timeline" : "projects";
+  return legacy === "grouped" ? "grouped" : "state";
+}
+
+/** A stored or received view value as a view of this release (5.1); grouped is kept. */
+export function parseProjectSidebarView(value: unknown): ProjectSidebarView {
+  return migrateSidebarView(value, true);
 }

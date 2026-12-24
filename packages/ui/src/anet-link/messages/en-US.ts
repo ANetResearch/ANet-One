@@ -3,7 +3,6 @@
  * settings (specs/anet-inbox-link.md). The keys of every locale file must match these.
  */
 export const anetLinkTasksMessagesEnUS: Record<string, string> = {
-  "anetLink.section.routing": "Routing",
 
   "anetLink.answer.form.send": "Send answer",
   "anetLink.answer.form.skip": "Skip",
@@ -50,8 +49,8 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.tasks.result.failed": "Failed:",
   "anetLink.tasks.result.cancelled": "Cancelled:",
   "anetLink.tasks.detail.empty": "This task has no messages yet.",
-  "anetLink.tasks.detail.missing": "ANet Inbox no longer holds this task.",
-  "anetLink.tasks.detail.offline": "ANet Inbox is not available. The task cannot be read.",
+  "anetLink.tasks.detail.missing": "ANet no longer holds this task.",
+  "anetLink.tasks.detail.offline": "ANet is not available. The task cannot be read.",
   "anetLink.tasks.ask.waiting": "Waiting for a decision",
   "anetLink.tasks.ask.allowed": "Allowed",
   "anetLink.tasks.ask.allowedBy": "Allowed on {device}",
@@ -74,7 +73,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.tasks.message.from": "From {device}",
   "anetLink.tasks.message.pending": "Not yet read by the agent",
   "anetLink.tasks.message.failed": "The message could not be sent. Try again.",
-  "anetLink.tasks.message.refused": "ANet Inbox did not accept the message ({reason}).",
+  "anetLink.tasks.message.refused": "ANet did not accept the message ({reason}).",
   "anetLink.tasks.message.followup": "The message started a follow-up task.",
   "anetLink.tasks.openSession": "Open conversation",
   "anetLink.tasks.startHeld": "Start the held messages as a new task ({count})",
@@ -87,15 +86,15 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.tasks.action.cancelled": "The task is cancelled.",
   "anetLink.tasks.action.held": "The held messages started a new task.",
   "anetLink.tasks.action.failed": "The action could not be completed. Try again.",
-  "anetLink.tasks.action.refused": "ANet Inbox did not accept the action ({reason}).",
+  "anetLink.tasks.action.refused": "ANet did not accept the action ({reason}).",
 
   "anetLink.routing.title": "Routing policy",
   "anetLink.routing.description":
-    "Determines which devices receive which agent messages, and when. Stored in ANet Inbox; applies to all agents.",
+    "Determines which devices receive which agent messages, and when. Stored in ANet; applies to all agents.",
   "anetLink.routing.loading": "Loading the routing policy",
   "anetLink.routing.unsupported":
     "Routing switches require ANet Inbox 0.2.0 or later. The installed version routes with fixed rules.",
-  "anetLink.routing.offline": "ANet Inbox is not available. The routing policy cannot be read.",
+  "anetLink.routing.offline": "ANet is not available. The routing policy cannot be read.",
   "anetLink.routing.failed": "The routing policy could not be read.",
   "anetLink.routing.retry": "Read again",
   "anetLink.routing.readOnly": "Read-only. Changes are made on the computer itself.",
@@ -104,8 +103,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.routing.class.desktop": "Computers",
   "anetLink.routing.classes.title": "Devices",
   "anetLink.routing.classes.description": "The kinds of messages each class of device receives.",
-  "anetLink.routing.classes.overrides":
-    "Devices with their own switches, set in ANet Inbox: {count}.",
+  "anetLink.routing.classes.overrides": "Devices with their own switches, set in ANet: {count}.",
   "anetLink.routing.switch.decisions": "Decisions",
   "anetLink.routing.switch.lifecycle": "Start and end of tasks",
   "anetLink.routing.switch.progress": "Progress",
@@ -155,7 +153,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
     "A phone may be woken by a notification without content when a request waits for it.",
   "anetLink.routing.followups": "Messages to ended tasks start follow-up tasks",
   "anetLink.routing.followups.description":
-    "When this is off, ANet Inbox refuses messages to an ended task.",
+    "When this is off, ANet refuses messages to an ended task.",
   "anetLink.routing.redact": "Mask secrets",
   "anetLink.routing.redact.description":
     "Tokens, keys and passwords are masked in what agents send before it is stored or delivered.",
@@ -170,7 +168,7 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
     "Seconds without input after which the owner is considered away.",
   "anetLink.routing.retention.title": "Retention",
   "anetLink.routing.retention.description":
-    "How long ANet Inbox keeps data on this computer. Zero keeps it until removed.",
+    "How long ANet keeps data on this computer. Zero keeps it until removed.",
   "anetLink.routing.retention.content": "Days to keep messages and ended tasks",
   "anetLink.routing.retention.audit": "Days to keep the audit trail",
   "anetLink.routing.problems": "Some values are outside their allowed range.",
@@ -178,27 +176,19 @@ export const anetLinkTasksMessagesEnUS: Record<string, string> = {
   "anetLink.routing.save": "Save",
   "anetLink.routing.saved": "The routing policy is saved.",
   "anetLink.routing.saveFailed": "The routing policy could not be saved. Try again.",
-  "anetLink.routing.refused": "ANet Inbox did not accept the change ({reason}).",
+  "anetLink.routing.refused": "ANet did not accept the change ({reason}).",
   "anetLink.routing.reset": "Restore defaults",
   "anetLink.routing.resetConfirm.title": "Restore the default routing?",
   "anetLink.routing.resetConfirm.description":
-    "Every switch, rule and value on this tab returns to the ANet Inbox default.",
+    "Every switch, rule and value on this tab returns to the ANet default.",
   "anetLink.routing.resetConfirm.cancel": "Keep current policy",
   "anetLink.routing.resetConfirm.action": "Restore defaults",
   "anetLink.routing.resetDone": "The default routing policy is restored.",
 
-  "anetLink.taskRouting.setting": "Route this computer's sessions through ANet Inbox",
+  "anetLink.taskRouting.setting": "Route this computer's tasks through ANet",
   "anetLink.taskRouting.settingDescription":
     "Sessions of one minute or longer appear on paired devices, which can answer questions, approve plans and send messages.",
   "anetLink.notifications.setting": "Notify about other agents' requests",
   "anetLink.notifications.settingDescription":
     "A system notification for each new request or failed task while no ANet One window is in front.",
-
-  "anetLink.notification.agentUnknown": "An agent",
-  "anetLink.notification.decision.title": "{agent} is waiting for a decision",
-  "anetLink.notification.decision.titleRemote": "{agent} on {computer} is waiting for a decision",
-  "anetLink.notification.decision.body": "Open the request on the ANet page.",
-  "anetLink.notification.failed.title": "{agent}: a task failed",
-  "anetLink.notification.failed.titleRemote": "{agent} on {computer}: a task failed",
-  "anetLink.notification.failed.body": "Open the task on the ANet page.",
 };

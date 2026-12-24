@@ -22,6 +22,8 @@ export interface TaskEntry {
   planTimer: ReturnType<typeof setTimeout> | null;
   planSignature: string | null;
   inboundRunning: boolean;
+  /** Contract 1.3: a task the link took from the Inbox (it finishes it, not the router). */
+  linked?: boolean;
 }
 
 export interface SessionEntry {

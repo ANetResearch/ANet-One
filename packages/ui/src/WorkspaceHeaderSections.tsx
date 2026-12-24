@@ -73,6 +73,21 @@ import {
 } from "@/data-sync/index.js";
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
 import { useRemoteDevicePresentationInput } from "@/hooks/useSourceServerStatuses.js";
+// ── ia-o2: place line, task menu items (ia-spec 2.5) ──
+import { useANetInboxService } from "@/anet-link/index.js";
+import {
+  MoveToComputerDialog,
+  TaskHeaderPlace,
+  requestTaskStop,
+  taskScreenCapabilitiesOf,
+  useTaskDelegationPort,
+  useTaskLiveFacts,
+} from "@/task-screen/index.js";
+import { usePlatform } from "@/hooks/usePlatform.js";
+import { useConversationShareSelectionStore } from "@/store/conversationShareSelectionStore.js";
+import { localTaskStateInputOf, localTaskStateOf } from "@/v4/localTaskState.js";
+import { useHeaderTaskArchive } from "@/WorkspaceHeaderSections/useHeaderTaskArchive.js";
+// ── end ia-o2 ──
 
 export type { WorkspaceHeaderState, WorkspaceHeaderTitleSectionProps };
 export {
@@ -133,6 +148,7 @@ export function WorkspaceHeaderTitleSection({
     (state) => state.removeOptimisticTaskListItem,
   );
   const setTaskUnreadIndicator = useANetOneSessionStore((state) => state.setTaskUnreadIndicator);
+  const removeTaskState = useANetOneSessionStore((state) => state.removeTaskState);
   const [taskMenuOpen, setTaskMenuOpen] = useState(false);
   const [workspaceContextOpen, setWorkspaceContextOpen] = useState(false);
   const contextPinned = useRef(false);
@@ -333,6 +349,58 @@ export function WorkspaceHeaderTitleSection({
   // 新任务草稿还没有稳定 task 作用域，header 再展示 workspace/分支会和空态主文案重复抢焦点。
   // 草稿态继续隐藏上下文入口；已有 task 将工作区与分支收进名称前的图标提示。
   const isDraftNewTask = variant ? variant === "draft" : activeTaskId === null;
+
+  // ── ia-o2: place line "{place} · {project} · {state}" and the task menu (ia-spec 2.5) ──
+  const platform = usePlatform();
+  const liveFacts = useTaskLiveFacts(activeSessionId ?? activeTaskId);
+  const headerTaskMeta = activeTaskMeta?.taskId === activeTaskId ? activeTaskMeta : null;
+  const taskState = localTaskStateOf(headerTaskMeta, liveFacts);
+  // The running fact, not the derived state: a running turn with an open request is Needs you,
+  // yet archiving it would leave the turn alive in an archived task (as the row menu blocks it).
+  const taskTurnRunning = localTaskStateInputOf(headerTaskMeta, liveFacts).running;
+  const placeName = isRemoteWorkspace
+    ? remoteDeviceName
+    : intl.formatMessage({ id: "tasks.place.thisComputer" });
+  const placeProject =
+    activeTaskMeta?.workspacePurpose === "conversation" ? null : workspaceDisplayLabel || null;
+  const inboxService = useANetInboxService();
+  // Move to another computer… only where it works (ia-spec 0.2): the delegation methods, contract
+  // 1.3 with feature `delegate` in the Inbox's status, and not the phone's remote control.
+  const delegationPort = useTaskDelegationPort(inboxService, {
+    enabled: !isRemoteWorkspace && !_isWebRemoteControl,
+  });
+  const taskCapabilities = taskScreenCapabilitiesOf({
+    inputRoutingMode: null,
+    inboxService: delegationPort ? inboxService : null,
+  });
+  const [moveOpen, setMoveOpen] = useState(false);
+  const openShare = useConversationShareSelectionStore((state) => state.openShare);
+  const shareAvailable =
+    Boolean(activeTaskId) &&
+    platform.conversationShareAvailable === true &&
+    !_isWebRemoteControl &&
+    remoteTarget?.kind !== "server";
+  const headerArchive = useHeaderTaskArchive({
+    hasUncommittedChanges: gitSummary.isRepository && gitSummary.isDirty,
+    archive: async () => {
+      if (!resolvedTaskActionTaskId) return;
+      await services.anetOneTaskService.archiveTask({
+        taskId: resolvedTaskActionTaskId,
+        workspacePath: workspaceAbsPath,
+        ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      });
+      removeTaskState(workspaceAbsPath, resolvedTaskActionTaskId, workspaceIdentity);
+    },
+    unarchive: async () => {
+      if (!resolvedTaskActionTaskId) return;
+      await services.anetOneTaskService.unarchiveTask({
+        taskId: resolvedTaskActionTaskId,
+        workspacePath: workspaceAbsPath,
+        ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      });
+    },
+  });
+  // ── end ia-o2 ──
 
   const handleStartRenameTask = () => {
     if (!resolvedTaskActionTaskId) {
@@ -576,17 +644,19 @@ export function WorkspaceHeaderTitleSection({
         </ServiceProvider>
       ) : null}
       {!isDraftNewTask ? (
-        <h1
-          data-testid={TID_WORKSPACE_TITLE}
-          className={cn(
-            "flex min-w-12 max-w-100 shrink items-center gap-2 truncate font-semibold text-foreground @max-[560px]/workspace-header:max-w-[30vw] @max-[420px]/workspace-header:max-w-[22vw]",
-            simplifyForNarrowRemote && "max-md:max-w-[42vw]",
-            compact ? "text-[0.92rem]" : "text-ui-base",
-          )}
-          title={activeTaskTitle}
-        >
-          <span className="min-w-0 truncate">{activeTaskTitle}</span>
-          {/* {activeTaskChangeSummary ? (
+        // ia-o2: the title and, under it, the place line (ia-spec 2.5.1).
+        <div className="flex min-w-12 max-w-100 shrink flex-col justify-center leading-tight @max-[560px]/workspace-header:max-w-[30vw] @max-[420px]/workspace-header:max-w-[22vw]">
+          <h1
+            data-testid={TID_WORKSPACE_TITLE}
+            className={cn(
+              "flex min-w-12 max-w-100 shrink items-center gap-2 truncate font-semibold text-foreground @max-[560px]/workspace-header:max-w-[30vw] @max-[420px]/workspace-header:max-w-[22vw]",
+              simplifyForNarrowRemote && "max-md:max-w-[42vw]",
+              compact ? "text-[0.92rem]" : "text-ui-base",
+            )}
+            title={activeTaskTitle}
+          >
+            <span className="min-w-0 truncate">{activeTaskTitle}</span>
+            {/* {activeTaskChangeSummary ? (
           <>
             {activeTaskChangeSummary.added > 0 ? (
               <span className="text-diff-added">
@@ -600,7 +670,19 @@ export function WorkspaceHeaderTitleSection({
             ) : null}
           </>
         ) : null} */}
-        </h1>
+          </h1>
+          {!compact && !simplifyForNarrowRemote ? (
+            <TaskHeaderPlace
+              line={{
+                place: placeName,
+                project: placeProject,
+                state: taskState.state,
+                canContinue: taskState.canContinue,
+              }}
+              className="text-ui-xs"
+            />
+          ) : null}
+        </div>
       ) : null}
       <div className="flex min-w-0 shrink-0 items-center gap-1">
         {!isDraftNewTask ? (
@@ -611,7 +693,10 @@ export function WorkspaceHeaderTitleSection({
                 variant="ghost"
                 size={compact ? "icon-sm" : "icon-md"}
                 data-testid={TID_WORKSPACE_MORE_BUTTON}
-                aria-label={intl.formatMessage({ id: "common.more" })}
+                // ia-o2: the task menu (ia-spec 6.4); Share opens from it, so the share popover
+                // anchors to this trigger (it looks up `[data-share-session]`).
+                aria-label={intl.formatMessage({ id: "taskScreen.taskMenu" })}
+                data-share-session={shareAvailable && activeTaskId ? activeTaskId : undefined}
               >
                 <Ellipsis className="size-4" />
               </Button>
@@ -652,6 +737,28 @@ export function WorkspaceHeaderTitleSection({
                 disabledReason={readOnlyReason}
                 disablePinTaskAction={taskMenuMembershipLoading}
                 hideMobileUnsupportedActions={simplifyForNarrowRemote}
+                state={taskState.state}
+                running={taskTurnRunning}
+                capabilities={taskCapabilities}
+                onShareTask={
+                  shareAvailable && activeTaskId ? () => openShare(activeTaskId) : undefined
+                }
+                onStopTask={
+                  activeSessionId && taskTurnRunning
+                    ? () => {
+                        requestTaskStop(activeSessionId);
+                      }
+                    : undefined
+                }
+                onArchiveTask={resolvedTaskActionTaskId ? headerArchive.request : undefined}
+                archiveDisabledReason={
+                  taskTurnRunning
+                    ? intl.formatMessage({ id: "taskList.archiveBlockedWhileRunning" })
+                    : undefined
+                }
+                onMoveTaskToComputer={
+                  delegationPort && activeSessionId ? () => setMoveOpen(true) : undefined
+                }
                 Item={DropdownMenuItem}
                 Separator={DropdownMenuSeparator}
                 onRestartTask={
@@ -781,6 +888,20 @@ export function WorkspaceHeaderTitleSection({
           </DropdownMenu>
         ) : null}
         {dataSync.dialog}
+        {headerArchive.dialog}
+        {delegationPort && activeSessionId ? (
+          <MoveToComputerDialog
+            open={moveOpen}
+            onOpenChange={setMoveOpen}
+            port={delegationPort}
+            session={{
+              workspacePath: workspaceAbsPath,
+              workspaceIdentity: workspaceIdentity ?? null,
+              sessionId: activeSessionId,
+            }}
+            title={activeTaskMeta?.title ?? activeTaskTitle ?? ""}
+          />
+        ) : null}
         {!isDraftNewTask && workspaceActionLoading ? (
           <ControlHintTooltip
             title={workspaceActionLoadingTitle}

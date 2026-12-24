@@ -1,4 +1,9 @@
 import type { Locale } from "./protocol.js";
+import {
+  SHORTCUT_COMMANDS,
+  resolveCommandMenuAccelerator,
+  type ShortcutCommandId,
+} from "./shortcutCommands.js";
 
 export const desktopMenuMessageIds = {
   file: "titleBar.menu.file",
@@ -47,6 +52,30 @@ export const desktopMenuMessageIds = {
   trayTooltip: "tray.tooltip",
   trayOpenANetOne: "tray.menu.openANetOne",
   trayQuit: "tray.menu.quit",
+  // ia-spec 2.14 / 6.9：应用菜单「设置…」、「前往」菜单、视图与帮助的新项、托盘与 Dock 的「需要你」。
+  appSettings: "titleBar.menu.app.settings",
+  go: "titleBar.menu.go",
+  goNewTask: "titleBar.menu.go.newTask",
+  goSearch: "titleBar.menu.go.search",
+  goNeedsYou: "titleBar.menu.go.needsYou",
+  goAutomations: "titleBar.menu.go.automations",
+  goANet: "titleBar.menu.go.anet",
+  goPreviousTask: "titleBar.menu.go.previousTask",
+  goNextTask: "titleBar.menu.go.nextTask",
+  goBack: "titleBar.menu.go.back",
+  goForward: "titleBar.menu.go.forward",
+  viewToggleSidebar: "titleBar.menu.view.toggleSidebar",
+  viewToggleSidePane: "titleBar.menu.view.toggleSidePane",
+  viewToggleFullView: "titleBar.menu.view.toggleFullView",
+  viewToggleCodingTools: "titleBar.menu.view.toggleCodingTools",
+  helpIntroduction: "titleBar.menu.help.introduction",
+  helpGuide: "titleBar.menu.help.guide",
+  helpShortcuts: "titleBar.menu.help.shortcuts",
+  trayNeedsYou: "tray.needsYou",
+  trayNewTask: "tray.newTask",
+  dockNeedsYou: "dock.needsYou",
+  dockNewWindow: "dock.newWindow",
+  badgeNeedsYouDescription: "badge.needsYou.description",
 } as const;
 
 export type DesktopMenuMessageId =
@@ -67,7 +96,7 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.window": "窗口",
     "titleBar.menu.help": "帮助",
     "titleBar.menu.file.newTask": "新建任务",
-    "titleBar.menu.file.openWorkspace": "打开工作区",
+    "titleBar.menu.file.openWorkspace": "打开项目…",
     "titleBar.menu.file.closeWindow": "关闭窗口",
     "titleBar.menu.edit.undo": "撤销",
     "titleBar.menu.edit.redo": "重做",
@@ -89,11 +118,11 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.app.showAll": "全部显示",
     "titleBar.menu.app.quit": "退出 {appName}",
     "titleBar.menu.help.about": "关于 ANet One",
-    "titleBar.menu.help.whatsNew": "更新日志",
+    "titleBar.menu.help.whatsNew": "新功能",
     "titleBar.menu.help.checkForUpdates": "检查更新",
     "titleBar.menu.help.toggleDevTools": "切换开发者工具",
     "titleBar.menu.help.resourceManager": "资源管理器",
-    "titleBar.menu.help.toggleANetOneStdioTap": "抓取 Agent stdio 通信",
+    "titleBar.menu.help.toggleANetOneStdioTap": "抓取智能体 stdio 通信",
     "titleBar.menu.help.reportIssue": "问题上报",
     "titleBar.menu.help.exportLogs": "导出日志",
     "titleBar.menu.help.exportLogsUnavailable":
@@ -106,8 +135,31 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "desktopMenu.help.restartToUpdate": "重启以更新（{version}）",
     "dock.menu.showCurrentWindow": "显示当前窗口",
     "tray.tooltip": "ANet One",
-    "tray.menu.openANetOne": "打开 ANet One",
+    "tray.menu.openANetOne": "显示 ANet One",
     "tray.menu.quit": "退出",
+    "titleBar.menu.app.settings": "设置…",
+    "titleBar.menu.go": "前往",
+    "titleBar.menu.go.newTask": "新建任务",
+    "titleBar.menu.go.search": "搜索",
+    "titleBar.menu.go.needsYou": "需要你",
+    "titleBar.menu.go.automations": "自动化",
+    "titleBar.menu.go.anet": "ANet",
+    "titleBar.menu.go.previousTask": "上一个任务",
+    "titleBar.menu.go.nextTask": "下一个任务",
+    "titleBar.menu.go.back": "后退",
+    "titleBar.menu.go.forward": "前进",
+    "titleBar.menu.view.toggleSidebar": "切换左侧栏",
+    "titleBar.menu.view.toggleSidePane": "切换右侧面板",
+    "titleBar.menu.view.toggleFullView": "进入或退出全视图",
+    "titleBar.menu.view.toggleCodingTools": "切换编程工具",
+    "titleBar.menu.help.introduction": "显示介绍",
+    "titleBar.menu.help.guide": "指南",
+    "titleBar.menu.help.shortcuts": "键盘快捷键",
+    "tray.needsYou": "需要你（{n}）",
+    "tray.newTask": "新建任务",
+    "dock.needsYou": "需要你（{n}）",
+    "dock.newWindow": "新建窗口",
+    "badge.needsYou.description": "需要你：{n}",
   },
   "en-US": {
     "titleBar.menu.file": "File",
@@ -116,7 +168,7 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.window": "Window",
     "titleBar.menu.help": "Help",
     "titleBar.menu.file.newTask": "New task",
-    "titleBar.menu.file.openWorkspace": "Open workspace",
+    "titleBar.menu.file.openWorkspace": "Open project…",
     "titleBar.menu.file.closeWindow": "Close window",
     "titleBar.menu.edit.undo": "Undo",
     "titleBar.menu.edit.redo": "Redo",
@@ -155,10 +207,190 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "desktopMenu.help.restartToUpdate": "Restart to update ({version})",
     "dock.menu.showCurrentWindow": "Show current window",
     "tray.tooltip": "ANet One",
-    "tray.menu.openANetOne": "Open ANet One",
+    "tray.menu.openANetOne": "Show ANet One",
     "tray.menu.quit": "Quit",
+    "titleBar.menu.app.settings": "Settings…",
+    "titleBar.menu.go": "Go",
+    "titleBar.menu.go.newTask": "New task",
+    "titleBar.menu.go.search": "Search",
+    "titleBar.menu.go.needsYou": "Needs you",
+    "titleBar.menu.go.automations": "Automations",
+    "titleBar.menu.go.anet": "ANet",
+    "titleBar.menu.go.previousTask": "Previous task",
+    "titleBar.menu.go.nextTask": "Next task",
+    "titleBar.menu.go.back": "Back",
+    "titleBar.menu.go.forward": "Forward",
+    "titleBar.menu.view.toggleSidebar": "Toggle sidebar",
+    "titleBar.menu.view.toggleSidePane": "Toggle side pane",
+    "titleBar.menu.view.toggleFullView": "Enter or exit full view",
+    "titleBar.menu.view.toggleCodingTools": "Toggle coding tools",
+    "titleBar.menu.help.introduction": "Show introduction",
+    "titleBar.menu.help.guide": "Guide",
+    "titleBar.menu.help.shortcuts": "Keyboard shortcuts",
+    "tray.needsYou": "Needs you ({n})",
+    "tray.newTask": "New task",
+    "dock.needsYou": "Needs you ({n})",
+    "dock.newWindow": "New window",
+    "badge.needsYou.description": "Needs you: {n}",
   },
 };
+
+/**
+ * 菜单、托盘与 Dock 里由 renderer 执行的命令（ia-spec 2.14）：main 把命令 id 发给窗口
+ * （PlatformChannels.MenuCommand），renderer 运行与快捷键相同的处理器。只导航、只切换界面，
+ * 从不发送、回答或改设置之外的内容。
+ */
+export const DESKTOP_MENU_COMMANDS = [
+  "openCommandCenter",
+  "openNeedsYou",
+  "openAutomations",
+  "openANet",
+  "previousConversation",
+  "nextConversation",
+  "navigateBack",
+  "navigateForward",
+  "openSettings",
+  "toggleSidebar",
+  "toggleSidePane",
+  "toggleSidePaneFullView",
+  "toggleInterfaceMode",
+  "openOnboarding",
+  "openGuide",
+  "openKeyboardShortcuts",
+] as const;
+
+export type DesktopMenuCommand = (typeof DESKTOP_MENU_COMMANDS)[number];
+
+export function isDesktopMenuCommand(value: unknown): value is DesktopMenuCommand {
+  return typeof value === "string" && (DESKTOP_MENU_COMMANDS as readonly string[]).includes(value);
+}
+
+/** One command item of a native menu: its label, what it runs and the shortcut it shows. */
+export interface DesktopMenuCommandItemSpec {
+  readonly labelId: DesktopMenuMessageId;
+  /** A renderer command, or "newTask", which main runs as DesktopCommandIds.NewTask. */
+  readonly command: DesktopMenuCommand | "newTask";
+  /** The shortcut command whose effective binding is shown (and on macOS registered) as accelerator. */
+  readonly shortcut?: ShortcutCommandId;
+  /** The same accelerator is registered by another item (File > New task): never register it twice. */
+  readonly sharesAccelerator?: boolean;
+}
+
+export type DesktopMenuItemSpec = DesktopMenuCommandItemSpec | { readonly separator: true };
+
+const SEPARATOR = { separator: true } as const;
+
+/** Go menu (ia-spec 2.14). */
+export const DESKTOP_GO_MENU: readonly DesktopMenuItemSpec[] = [
+  {
+    labelId: "titleBar.menu.go.newTask",
+    command: "newTask",
+    shortcut: "newTask",
+    sharesAccelerator: true,
+  },
+  {
+    labelId: "titleBar.menu.go.search",
+    command: "openCommandCenter",
+    shortcut: "openCommandCenter",
+  },
+  { labelId: "titleBar.menu.go.needsYou", command: "openNeedsYou", shortcut: "openNeedsYou" },
+  { labelId: "titleBar.menu.go.automations", command: "openAutomations" },
+  { labelId: "titleBar.menu.go.anet", command: "openANet", shortcut: "openANet" },
+  SEPARATOR,
+  {
+    labelId: "titleBar.menu.go.previousTask",
+    command: "previousConversation",
+    shortcut: "previousConversation",
+  },
+  {
+    labelId: "titleBar.menu.go.nextTask",
+    command: "nextConversation",
+    shortcut: "nextConversation",
+  },
+  SEPARATOR,
+  {
+    labelId: "titleBar.menu.go.back",
+    command: "navigateBack",
+    shortcut: "navigateBack",
+  },
+  {
+    labelId: "titleBar.menu.go.forward",
+    command: "navigateForward",
+    shortcut: "navigateForward",
+  },
+];
+
+/** Window commands at the top of the View menu (ia-spec 2.14); zoom items follow. */
+export const DESKTOP_VIEW_MENU_COMMANDS: readonly DesktopMenuItemSpec[] = [
+  {
+    labelId: "titleBar.menu.view.toggleSidebar",
+    command: "toggleSidebar",
+    shortcut: "toggleSidebar",
+  },
+  {
+    labelId: "titleBar.menu.view.toggleSidePane",
+    command: "toggleSidePane",
+    shortcut: "toggleSidePane",
+  },
+  {
+    labelId: "titleBar.menu.view.toggleFullView",
+    command: "toggleSidePaneFullView",
+    shortcut: "toggleSidePaneFullView",
+  },
+  {
+    labelId: "titleBar.menu.view.toggleCodingTools",
+    command: "toggleInterfaceMode",
+    shortcut: "toggleInterfaceMode",
+  },
+];
+
+/** The first items of the Help menu (ia-spec 2.14); What's new and the support items follow. */
+export const DESKTOP_HELP_MENU_COMMANDS: readonly DesktopMenuItemSpec[] = [
+  {
+    labelId: "titleBar.menu.help.introduction",
+    command: "openOnboarding",
+    shortcut: "openOnboarding",
+  },
+  { labelId: "titleBar.menu.help.guide", command: "openGuide" },
+  { labelId: "titleBar.menu.help.shortcuts", command: "openKeyboardShortcuts" },
+];
+
+/** The macOS application menu item Settings… (ia-spec 2.14). */
+export const DESKTOP_APP_SETTINGS_ITEM: DesktopMenuCommandItemSpec = {
+  labelId: "titleBar.menu.app.settings",
+  command: "openSettings",
+  shortcut: "openSettings",
+};
+
+/**
+ * The accelerator of a command item. Window-channel commands are dispatched by the window's
+ * keyboard handler: on Windows and Linux the menu only shows their key (registerAccelerator false).
+ * On macOS a menu item always registers its key; the window receives a Command key first and calls
+ * preventDefault when it runs the command, so the menu item runs only for keys the window left
+ * alone, and then runs the same command through PlatformChannels.MenuCommand. Menu-channel
+ * commands keep the menu's registration.
+ */
+export function resolveDesktopMenuItemAccelerator(
+  item: DesktopMenuCommandItemSpec,
+  options: {
+    readonly platform: string;
+    readonly shortcutBindings?: Readonly<Record<string, readonly string[]>>;
+    readonly disableShortcutAccelerators?: boolean;
+  },
+): { readonly accelerator?: string; readonly registerAccelerator?: boolean } {
+  if (!item.shortcut || options.disableShortcutAccelerators) return {};
+  const accelerator = resolveCommandMenuAccelerator(item.shortcut, options.shortcutBindings);
+  if (accelerator === undefined) return {};
+  const isMac = options.platform === "darwin";
+  const channel = SHORTCUT_COMMANDS.find((entry) => entry.id === item.shortcut)?.channel;
+  if (channel === "menu") {
+    return item.sharesAccelerator && !isMac
+      ? { accelerator, registerAccelerator: false }
+      : { accelerator };
+  }
+  if (isMac) return { accelerator };
+  return { accelerator, registerAccelerator: false };
+}
 
 export function getDesktopMenuMessage(locale: Locale, id: DesktopMenuMessageId): string {
   return desktopMenuMessages[locale]?.[id] ?? desktopMenuMessages["en-US"][id];

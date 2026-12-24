@@ -43,7 +43,7 @@ const MOBILE_MARKER = "E2E_SESSION_LOCKS_MOBILE";
 const MOBILE_FIXTURE_ID = "session-locks-mobile-controlled";
 // 锁导致禁用时的固定提示（docs/ui/task-file-change-summary.md），中英两种界面语言。
 const LOCKED_HINTS = [
-  "会话正在运行或有待处理的请求，完成后可撤销",
+  "任务正在运行或有待处理的请求，完成后可撤销",
   "The session is running or has a pending request. You can undo after it finishes.",
 ];
 const COMPACT_FIXTURE_ID = "session-locks-compact-controlled";

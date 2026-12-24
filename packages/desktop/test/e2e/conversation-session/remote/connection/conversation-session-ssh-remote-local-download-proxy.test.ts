@@ -89,7 +89,7 @@ describe(`${CASE_MARKER}: SSH 本地下载遵循应用代理`, () => {
       );
       await expect(panel).toHaveText(expect.stringContaining("无法解析远端服务下载域名"));
       await expect(panel).toHaveText(
-        expect.stringContaining("请检查本机网络或 ANet One 的代理设置。"),
+        expect.stringContaining("请检查这台电脑的网络或 ANet One 的网络代理设置。"),
       );
       await expect(panel.$("button=更新远端")).toBeEnabled();
       const installed = await runSSHCommand(config, `cat ${serverRoot}/current.json`);

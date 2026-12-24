@@ -1,22 +1,10 @@
 /** Indonesian copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesIdID: Record<string, string> = {
-  "anetLink.section.computers": "Komputer",
 
-  "anetLink.computers.title": "Komputer lain",
-  "anetLink.computers.description":
-    "Komputer yang ANet Inbox-nya telah diikuti oleh komputer ini. Tugas dan permintaannya muncul di Tugas dan Persetujuan tertunda.",
-  "anetLink.computers.loading": "Memuat komputer lain",
   "anetLink.computers.offline": "ANet Inbox tidak tersedia. Komputer lain tidak dapat dibaca.",
-  "anetLink.computers.unsupported":
-    "Komputer lain memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
-  "anetLink.computers.empty": "Komputer ini belum bergabung dengan komputer lain.",
-  "anetLink.computers.readOnly": "Hanya baca. Komputer dikelola di komputer itu sendiri.",
   "anetLink.computers.add": "Tambahkan komputer",
   "anetLink.computers.kind.own": "Komputer saya",
   "anetLink.computers.kind.peer": "Komputer orang lain",
-  "anetLink.computers.openTasks": "Tugas terbuka: {count}",
-  "anetLink.computers.waiting": "Menunggu keputusan: {count}",
-  "anetLink.computers.joinedAt": "Bergabung {time}",
   "anetLink.computers.ownAid": "AID komputer ini",
   "anetLink.computers.copyAid": "Salin AID",
   "anetLink.computers.aidCopied": "AID disalin",
@@ -26,20 +14,10 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Menghubungi komputer tersebut dan menyatakan komputer ini kepadanya sebagai komputer kontrak 1.2, dengan fitur session, transcript, dan resume.",
   "anetLink.computers.checking": "Menghubungi komputer. Ini dapat memakan waktu hingga 20 detik.",
-  "anetLink.computers.checked": "Dapat dijangkau: ANet Inbox {version}, kontrak {contract}.",
-  "anetLink.computers.registered": "Komputer ini terdaftar di sana dengan kontrak {contract}.",
-  "anetLink.computers.unknownValue": "tidak disebutkan",
   "anetLink.computers.refresh": "Segarkan tugas",
   "anetLink.computers.refreshing":
     "Membaca tugas komputer. Ini dapat memakan waktu hingga 20 detik.",
   "anetLink.computers.refreshed": "Tugas yang dibaca: {count}.",
-  "anetLink.computers.remove": "Hapus",
-  "anetLink.computers.removeConfirm.title": "Hapus {name}?",
-  "anetLink.computers.removeConfirm.description":
-    "Salinan lokal tugas dan percakapan {name} dihapus, dan jawaban serta pesan yang belum terkirim ditarik. {name} tetap menyimpan komputer ini dalam grupnya hingga komputer ini dihapus di sana.",
-  "anetLink.computers.removeConfirm.keep": "Pertahankan",
-  "anetLink.computers.removeConfirm.action": "Hapus komputer",
-  "anetLink.computers.removed": "{name} telah dihapus.",
   "anetLink.computers.actionFailed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -178,22 +156,8 @@ export const anetLinkRemoteMessagesIdID: Record<string, string> = {
     "ANet Inbox yang terpasang tidak menyediakan fitur ini.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox menolak permintaan ({reason}).",
 
-  "anetLink.section.collaborators": "Kolaborator",
-  "anetLink.collaborators.title": "Kolaborator",
-  "anetLink.collaborators.description":
-    "Memberi komputer orang lain akses ke agen untuk utas tertentu, paling lama 30 hari; dapat dicabut kapan saja.",
   "anetLink.collaborators.unsupported":
     "Kolaborator memerlukan ANet Inbox 0.3.0 atau yang lebih baru. Versi yang terpasang tidak menyediakannya.",
-  "anetLink.collaborators.offline": "ANet Inbox tidak tersedia. Kolaborator tidak dapat dibaca.",
-  "anetLink.collaborators.loading": "Memuat kolaborator",
-  "anetLink.collaborators.readOnly": "Hanya baca. Izin dibuat dan dicabut di komputer itu sendiri.",
-  "anetLink.collaborators.theirSide.title": "Di komputer kolaborator",
-  "anetLink.collaborators.theirSide.text":
-    "Di ANet One: ANet > Komputer > Tambahkan komputer, dengan AID komputer ini. Hanya dengan ANet Inbox: jalankan perintah ini.",
-  "anetLink.collaborators.add": "Tambahkan kolaborator",
-  "anetLink.collaborators.showAll": "Tampilkan semua",
-  "anetLink.collaborators.empty": "Tidak ada izin kolaborator yang berlaku.",
-  "anetLink.collaborators.emptyAll": "Komputer ini belum membuat izin kolaborator.",
   "anetLink.collaborators.threads": "Utas",
   "anetLink.collaborators.mayList": "Diizinkan: {may}",
   "anetLink.collaborators.may.view": "Melihat tugas",

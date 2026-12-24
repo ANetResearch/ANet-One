@@ -705,7 +705,7 @@ export async function selectSSHRemoteDirectory(
       );
     }
     const open = $(`[data-testid="${TID_SSH_SUCCESS}"]`).$(
-      './/button[normalize-space(.)="在此目录打开工作区" or normalize-space(.)="Open workspace here"]',
+      './/button[normalize-space(.)="在此目录打开项目" or normalize-space(.)="Open workspace here"]',
     );
     await open.waitForEnabled();
     await open.click();

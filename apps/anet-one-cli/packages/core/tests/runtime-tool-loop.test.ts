@@ -10243,10 +10243,11 @@ describe("AgentRuntime tool loop", () => {
     await pendingTurn;
   });
 
-  it("drops a queued input together with its composer edit lock when a rebuilt runtime resumes", async () => {
+  it("drops the composer edit lock of a queued input when a rebuilt runtime resumes", async () => {
     // 编辑锁只属于当前 runtime 实例（docs/ui/composer-edit-mode.md「锁的释放」）。新 runtime
-    // 必须经 resumeFromStore 丢弃残留队列项（session_resumed），投影与空锁表才保持一致；
-    // 否则会出现「投影显示已锁、runtime 查不到锁」而无法解除、阻塞续跑。
+    // 经 resumeFromStore 把旧轮次的队列项摘出投影（held_on_resume），投影与空锁表才保持一致；
+    // 否则会出现「投影显示已锁、runtime 查不到锁」而无法解除、阻塞续跑。项本身按账本以同一 id
+    // 重新入队（spec-base 5.1）；这个记录型 store 不列出账本，所以投影里不再有它。
     const sessionId = createSessionId("runtime-edit-lock-resume");
     const eventStore = createTestSessionEventStore();
     const sessionStore = new RecordingSessionStore();
@@ -10297,8 +10298,10 @@ describe("AgentRuntime tool loop", () => {
     );
     expect(discarded?.payload).toMatchObject({
       pendingInputIds: [queued.pendingInputId],
-      reason: "session_resumed",
+      reason: "held_on_resume",
     });
+    // 摘出不是撤回：账本不因此改状态。
+    expect(sessionStore.settledSessionInputIds).not.toContain(queued.pendingInputId);
 
     finishModel.resolve();
     await pendingTurn;

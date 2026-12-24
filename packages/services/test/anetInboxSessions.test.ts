@@ -192,6 +192,78 @@ describe("sessions", () => {
     });
   });
 
+  it("reads parent and children of contract 1.3: asks is a list of request ids", async () => {
+    inbox.answers.set("POST /v1/query", {
+      status: 200,
+      body: {
+        sessions: [
+          {
+            ...SESSION,
+            id: "s-parent",
+            children: {
+              working: 1,
+              waiting: 1,
+              done: 3,
+              failed: 0,
+              asks: ["a-aji7xgkwgiiny252", "a-aji7xgkwgiiny252", "a-second"],
+            },
+          },
+          {
+            ...SESSION,
+            id: "s-quiet",
+            children: { working: 0, waiting: 0, done: 2, failed: 1, asks: [] },
+          },
+          { ...SESSION, id: "s-nil", children: { working: 1, asks: null } },
+          { ...SESSION, id: "s-child", parent: "s-parent" },
+          { ...SESSION, id: "s-plain" },
+        ],
+        more: false,
+      },
+    });
+    const reply = connected(await service().listSessions({ state: "recent" }));
+    const byId = new Map(reply.sessions.map((session) => [session.id, session]));
+    // Every session is kept: a session with children is not dropped as malformed.
+    expect([...byId.keys()].sort()).toEqual(["s-child", "s-nil", "s-parent", "s-plain", "s-quiet"]);
+    expect(byId.get("s-parent")!.children).toEqual({
+      working: 1,
+      waiting: 1,
+      done: 3,
+      failed: 0,
+      askIds: ["a-aji7xgkwgiiny252", "a-second"],
+    });
+    expect(byId.get("s-quiet")!.children).toEqual({
+      working: 0,
+      waiting: 0,
+      done: 2,
+      failed: 1,
+      askIds: [],
+    });
+    expect(byId.get("s-nil")!.children).toEqual({
+      working: 1,
+      waiting: 0,
+      done: 0,
+      failed: 0,
+      askIds: [],
+    });
+    expect(byId.get("s-child")!.parent).toBe("s-parent");
+    expect(byId.get("s-plain")).not.toHaveProperty("children");
+    expect(byId.get("s-plain")).not.toHaveProperty("parent");
+
+    inbox.answers.set("POST /v1/query", {
+      status: 200,
+      body: {
+        session: {
+          ...SESSION,
+          children: { working: 0, waiting: 1, done: 0, failed: 0, asks: ["a-1"] },
+        },
+        turns: [],
+        more: false,
+      },
+    });
+    const detail = connected(await service().getSession({ id: SESSION.id })).detail;
+    expect(detail?.session.children?.askIds).toEqual(["a-1"]);
+  });
+
   it("asks another computer through the query proxy and reports it unreachable as a reason", async () => {
     inbox.answers.set(
       `POST /v1/upstreams/${SERVER_AID}/query`,

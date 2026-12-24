@@ -5,6 +5,7 @@ import {
   TID_WORKSPACE_HEADER,
   TID_WORKSPACE_HELP_MENU_TRIGGER,
 } from "@anet-one/shared/test-ids";
+import { openPluginSettings } from "#e2e/helpers/plugin-management-lifecycle";
 import { prepareV4ConversationE2E } from "#e2e/helpers/v4-conversation";
 
 /**
@@ -169,18 +170,22 @@ describe("自动化与插件市场主视图顶栏按钮", () => {
     chatCloseRect = usesInlineWindowControls ? await readChatHeaderCloseRect() : null;
   });
 
+  // ia-spec 2.2: Automations opens from the sidebar; the plugin store from Settings > Plugins >
+  // Browse plugins (it has no sidebar entry).
+  const openAutomations = async () => {
+    const entry = $(`[data-testid="sidebar-destinations"] [data-testid="${TID_AUTOMATIONS_OPEN}"]`);
+    await entry.waitForDisplayed({ timeout: 15000 });
+    await entry.click();
+    await browser.waitUntil(async () => (await entry.getAttribute("aria-pressed")) === "true", {
+      timeoutMsg: "Automations did not become the selected view",
+    });
+  };
   for (const view of [
-    { id: "MVCA01", name: "自动化", openTestId: TID_AUTOMATIONS_OPEN },
-    { id: "MVCA02", name: "插件市场", openTestId: "plugin-store-sidebar-open" },
+    { id: "MVCA01", name: "自动化", open: openAutomations },
+    { id: "MVCA02", name: "插件市场", open: openPluginSettings },
   ]) {
     it(`${view.id}：${view.name}页右上角有帮助${usesInlineWindowControls ? "和窗口按钮" : "按钮"}`, async () => {
-      const navigation = $('[data-testid="sidebar-primary-navigation"]');
-      const entry = navigation.$(`[data-testid="${view.openTestId}"]`);
-      await entry.waitForDisplayed({ timeout: 15000 });
-      await entry.click();
-      await browser.waitUntil(async () => (await entry.getAttribute("aria-pressed")) === "true", {
-        timeoutMsg: `${view.name}入口没有进入选中态`,
-      });
+      await view.open();
       const region = $(DRAG_REGION);
       await region.waitForDisplayed({ timeout: 15000 });
       // 主视图不渲染 WorkspaceHeader，按钮只能来自这条顶栏。
@@ -333,11 +338,7 @@ describe("自动化与插件市场主视图顶栏按钮", () => {
 
   it("MVCA04：插件市场顶栏在侧栏收起时让出左上角浮层", async () => {
     await setSidebarCollapsed(false);
-    const entry = $('[data-testid="sidebar-primary-navigation"]').$(
-      '[data-testid="plugin-store-sidebar-open"]',
-    );
-    await entry.waitForDisplayed({ timeout: 15000 });
-    await entry.click();
+    await openPluginSettings();
     await $(DRAG_REGION).waitForDisplayed({ timeout: 15000 });
 
     await setSidebarCollapsed(true);

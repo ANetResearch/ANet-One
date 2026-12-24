@@ -1,0 +1,3172 @@
+Subject: Foundations of the task information architecture
+
+Foundations of the task information architecture, without a visible
+change. Four managed modules are registered in the architecture policy,
+each with its contract, example and CONTRACT.md: task-list, task-screen,
+advanced-features and native-surfaces; project-sidebar and anet-link may
+use the first two.
+
+task-list derives the state of a task (Needs you, Working, Done, Failed,
+with Can continue only for Failed) by ordered rules, and counts Needs you
+from the local tasks and the open requests of ANet Inbox, excluding
+archived tasks and a computer's own requests. The shared settings gain the
+four Advanced features switches (Coding tools, Agent details, Automation
+details, Connections; off unless stored as true) and the notification
+switches for Needs you, failures and finished tasks (on unless stored as
+false). advanced-features reads the switches from this computer's Host,
+with provisional defaults for existing installations until the migration
+has run, and holds the pure migration rules: a stored value wins, then the
+first-run choice, then the earlier interface mode. The sidebar view is
+migrated to State, Project or Task group.
+
+The task states fixture (version 1) is shared byte for byte with ANet Hi
+and excluded from formatting. Empty message files for the new modules in
+ten locales. Tests for the state rules against the fixture, the migration
+tables, the settings schemas and the parity of the new message groups.
+
+Files: 24 modified, 82 added; 0 removed files are listed in remove.txt
+---
+diff --git a/.oxfmtrc.json b/.oxfmtrc.json
+index 519c90a9..22fb4ea1 100644
+--- a/.oxfmtrc.json
++++ b/.oxfmtrc.json
+@@ -14,6 +14,7 @@
+     "third-party/native-search/licenses/**",
+     "third-party/runtime/*.txt",
+     "docs/knip/docs/LICENSE",
+-    "docs/knip/docs/licenses/**"
++    "docs/knip/docs/licenses/**",
++    "packages/ui/test/fixtures/task-states.json"
+   ]
+ }
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 9049d5a8..d58df416 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -272,6 +272,9 @@ modules:
+       - task-row-hover
+       # 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
+       - extension-slots
++      # 任务列表：状态图标、需要你的计数与合并规则；视图迁移与高级功能开关。
++      - task-list
++      - advanced-features
+     publicEntrypoints:
+       - packages/ui/src/project-sidebar/index.tsx
+       - packages/ui/src/project-sidebar/contract.ts
+@@ -370,7 +373,8 @@ modules:
+     roots:
+       - packages/ui/src/conversation-workspace-target
+     managed: true
+-    requires: [shared, ui]
++    # task-screen、advanced-features、anet-link：「运行于」各节的取舍与开关、其他电脑的项目与发送。
++    requires: [shared, ui, task-screen, advanced-features, anet-link]
+     publicEntrypoints:
+       - packages/ui/src/conversation-workspace-target/index.ts
+       - packages/ui/src/conversation-workspace-target/contract.ts
+@@ -1283,9 +1287,94 @@ modules:
+       - services
+       - shared
+       - ui
++      # 其他电脑的任务读取窗口共用的任务来源；ID 与命令输出受高级功能开关控制。
++      - task-list
++      - advanced-features
++      # 通知的点击目标与文案（native-surfaces/domain）。
++      - native-surfaces
+     publicEntrypoints:
+       - packages/ui/src/anet-link/index.ts
+       - packages/ui/src/anet-link/contract.ts
++      # 任务来源的叶子入口：轮询 hook 与请求规则，不导出任何页面，供 task-list 的来源提供者导入。
++      - packages/ui/src/anet-link/sources.ts
++    layers:
++      contract: contract.ts
++      domain: domain
++      app: app
++      ui: .
++    layerOrder: [contract, domain, app, ui]
++    owner: anet
++  # task-list：任务列表与「需要你」——四种状态、需要你的计数、合并规则、侧栏与视图（docs/anet/task-states.rst）
++  - id: task-list
++    roots:
++      - packages/ui/src/task-list
++    managed: true
++    requires:
++      - services
++      - shared
++      - ui
++      - anet-link
++    publicEntrypoints:
++      - packages/ui/src/task-list/index.ts
++      - packages/ui/src/task-list/contract.ts
++    layers:
++      contract: contract.ts
++      domain: domain
++      app: app
++      ui: .
++    layerOrder: [contract, domain, app, ui]
++    owner: anet
++  # task-screen：任务界面——标题栏与任务菜单、折叠句、药丸行、单一按钮、运行位置
++  - id: task-screen
++    roots:
++      - packages/ui/src/task-screen
++    managed: true
++    requires:
++      - ui
++      - shared
++      - task-list
++      - advanced-features
++      - anet-link
++    publicEntrypoints:
++      - packages/ui/src/task-screen/index.ts
++      - packages/ui/src/task-screen/contract.ts
++    layers:
++      contract: contract.ts
++      domain: domain
++      app: app
++      ui: .
++    layerOrder: [contract, domain, app, ui]
++    owner: anet
++  # advanced-features：设置「高级功能」的四个开关、读取它们的 hook 与一次性迁移
++  - id: advanced-features
++    roots:
++      - packages/ui/src/advanced-features
++    managed: true
++    requires:
++      - ui
++      - shared
++    publicEntrypoints:
++      - packages/ui/src/advanced-features/index.ts
++      - packages/ui/src/advanced-features/contract.ts
++    layers:
++      contract: contract.ts
++      domain: domain
++      app: app
++      ui: .
++    layerOrder: [contract, domain, app, ui]
++    owner: anet
++  # native-surfaces：通知、深链接、菜单、托盘与 Dock 的文案与路由
++  - id: native-surfaces
++    roots:
++      - packages/ui/src/native-surfaces
++    managed: true
++    requires:
++      - ui
++      - shared
++      - task-list
++    publicEntrypoints:
++      - packages/ui/src/native-surfaces/index.ts
++      - packages/ui/src/native-surfaces/contract.ts
+     layers:
+       contract: contract.ts
+       domain: domain
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index d8e03a06..8beff2c6 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -103,6 +103,7 @@ import {
+   setRecordState,
+   subscribeRecordState,
+   isDeveloperModeOn,
++  settingsPatchChangesWindowSwitches,
+ } from "@anet-one/shared";
+ import { logger } from "./logger.js";
+ import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
+@@ -1311,6 +1312,16 @@ function syncImmediateAppSettings(patch: ReturnType<typeof appSettingsPatchSchem
+       }
+     }
+   }
++
++  // ANet：高级功能与通知开关由每个窗口的界面开关读取（ui:advanced-features）。写入只经过写入窗口
++  // 自己的 Host，其他窗口不会得知；与快捷键改绑相同，通知所有窗口重读设置快照。
++  if (settingsPatchChangesWindowSwitches(patch)) {
++    for (const win of getApplicationWindowsExcludingCuaIndicator()) {
++      if (!win.isDestroyed()) {
++        win.webContents.send(PlatformChannels.SettingsChanged);
++      }
++    }
++  }
+ }
+ 
+ async function getAutoUpdatePreferences() {
+diff --git a/packages/shared/src/advancedFeatures.ts b/packages/shared/src/advancedFeatures.ts
+new file mode 100644
+index 00000000..1d4d703c
+--- /dev/null
++++ b/packages/shared/src/advancedFeatures.ts
+@@ -0,0 +1,139 @@
++import { z } from "zod";
++
++/**
++ * Advanced features (Settings > Advanced features).
++ *
++ * Four switches reveal coding and expert surfaces. Pages they hide keep their settings in effect:
++ *
++ * - `codingTools`: terminal, Git review, changes as diffs, command output, branches, worktrees and
++ *   editor buttons. Mirrored into the interface mode of the renderer store ("coding" when on).
++ * - `agentDetails`: model, mode and reasoning effort in the composer; task and agent IDs; Roles.
++ * - `automationDetails`: cron schedules and schedules created by agents.
++ * - `connections`: MCP servers, hooks, commands, remote hosts, data sync, browser control, computer
++ *   control and ANet messages.
++ *
++ * Stored in `setting.json` as `advancedFeatures`. The value is absent until the one-time migration
++ * from the interface mode has run; readers then use the defaults of an existing installation (see
++ * `ui:advanced-features`). Only the desktop application is meant to change the switches: the Host
++ * refusal of a phone attachment's settings patch that carries `advancedFeatures` is added by lane
++ * ia-o4 (`dt:host/windowHostAttachmentRpcPolicy.ts`, using `settingsPatchChangesAdvancedFeatures`);
++ * until it lands, the patch schema accepts the key from any attachment.
++ *
++ * Every window must learn about a change made in another window: writers go through
++ * `useSettings().update` (or call `platform.syncAppSettings(patch)` after writing), and the main
++ * process then tells every window to re-read the settings when
++ * `settingsPatchChangesWindowSwitches(patch)` holds.
++ */
++export interface AdvancedFeatures {
++  readonly codingTools: boolean;
++  readonly agentDetails: boolean;
++  readonly automationDetails: boolean;
++  readonly connections: boolean;
++}
++
++export type AdvancedFeatureName = keyof AdvancedFeatures;
++
++export const ADVANCED_FEATURE_NAMES: readonly AdvancedFeatureName[] = [
++  "codingTools",
++  "agentDetails",
++  "automationDetails",
++  "connections",
++];
++
++/** Every switch off: the defaults of a new installation that chooses Everyday. */
++export const DEFAULT_ADVANCED_FEATURES: AdvancedFeatures = Object.freeze({
++  codingTools: false,
++  agentDetails: false,
++  automationDetails: false,
++  connections: false,
++});
++
++/**
++ * The stored value in the full settings schema. A field that is missing or not a boolean reads as
++ * off; a value that is not an object reads as absent, so that the migration runs again instead of
++ * the whole settings file failing validation.
++ */
++export const advancedFeaturesSettingSchema = z
++  .object({
++    codingTools: z.boolean().catch(false),
++    agentDetails: z.boolean().catch(false),
++    automationDetails: z.boolean().catch(false),
++    connections: z.boolean().catch(false),
++  })
++  .optional()
++  .catch(undefined);
++
++/** The patch shape: always the complete object of four switches (whole replacement). */
++export const advancedFeaturesPatchSchema = z.object({
++  codingTools: z.boolean(),
++  agentDetails: z.boolean(),
++  automationDetails: z.boolean(),
++  connections: z.boolean(),
++});
++
++/** Reads any value leniently: a switch is on only when it is `true`. */
++export function normalizeAdvancedFeatures(value: unknown): AdvancedFeatures {
++  if (typeof value !== "object" || value === null || Array.isArray(value)) {
++    return DEFAULT_ADVANCED_FEATURES;
++  }
++  const record = value as Record<string, unknown>;
++  return {
++    codingTools: record.codingTools === true,
++    agentDetails: record.agentDetails === true,
++    automationDetails: record.automationDetails === true,
++    connections: record.connections === true,
++  };
++}
++
++/** Whether the settings hold a stored value (the migration has run). */
++export function hasStoredAdvancedFeatures(
++  settings: { advancedFeatures?: unknown } | null | undefined,
++): boolean {
++  const value = settings?.advancedFeatures;
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++/** Whether a settings patch changes the advanced features (for the Host refusal of lane ia-o4). */
++export function settingsPatchChangesAdvancedFeatures(patch: unknown): boolean {
++  return (
++    typeof patch === "object" &&
++    patch !== null &&
++    Object.prototype.hasOwnProperty.call(patch, "advancedFeatures")
++  );
++}
++
++/**
++ * Notification switches of Settings > Notifications. Absent values read as on; only an explicit
++ * `false` turns a kind off. The full settings schema gives each switch the default `true`, so a
++ * parsed `AppSettings` always carries a boolean.
++ */
++export type NotificationKindSetting = "notifyNeedsYou" | "notifyFailed" | "notifyDone";
++
++export const NOTIFICATION_KIND_SETTINGS: readonly NotificationKindSetting[] = [
++  "notifyNeedsYou",
++  "notifyFailed",
++  "notifyDone",
++];
++
++/** A notification switch in the full settings schema: default on; a value that is not a boolean reads as on. */
++export const notificationKindSettingSchema = z.boolean().default(true).catch(true);
++
++/**
++ * Whether a settings patch changes a switch that every open window reads for its gates: the
++ * advanced features or a notification switch. The main process then sends `SettingsChanged` to
++ * every window, as it does for shortcut bindings.
++ */
++export function settingsPatchChangesWindowSwitches(patch: unknown): boolean {
++  if (typeof patch !== "object" || patch === null) return false;
++  return (
++    settingsPatchChangesAdvancedFeatures(patch) ||
++    NOTIFICATION_KIND_SETTINGS.some((key) => Object.prototype.hasOwnProperty.call(patch, key))
++  );
++}
++
++export function isNotificationKindOn(
++  settings: Partial<Record<NotificationKindSetting, unknown>> | null | undefined,
++  kind: NotificationKindSetting,
++): boolean {
++  return settings?.[kind] !== false;
++}
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 4bff61f0..d084d3cb 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -275,6 +275,7 @@ export * from "./app-runtime-preferences.js";
+ export * from "./protections.js";
+ export * from "./records.js";
+ export * from "./developerMode.js";
++export * from "./advancedFeatures.js";
+ // Settings > Developer > Prompts: view types only; the registry and catalogue have their own entries
+ // (`@anet-one/shared/prompt-registry`, `@anet-one/shared/prompts`).
+ export type {
+diff --git a/packages/shared/src/protocol.ts b/packages/shared/src/protocol.ts
+index 034c0ea7..f31434ca 100644
+--- a/packages/shared/src/protocol.ts
++++ b/packages/shared/src/protocol.ts
+@@ -8,6 +8,7 @@ import type { BrowserUseDefaultBrowser } from "./browser-use/backend.js";
+ import type { AppToolSearchMode } from "./app-runtime-preferences.js";
+ import type { ProtectionSettings } from "./protections.js";
+ import type { RecordSettings } from "./records.js";
++import type { AdvancedFeatures } from "./advancedFeatures.js";
+ 
+ // ── Domain types ──
+ 
+@@ -399,6 +400,19 @@ export interface AppSettings {
+    * refused. Saved prompt overrides apply whether it is on or off.
+    */
+   developerMode?: boolean;
++  /**
++   * Settings > Advanced features (advancedFeatures.ts): four switches that reveal coding and expert
++   * surfaces. Absent until the one-time migration from the interface mode has run. Only the desktop
++   * application is meant to change it; the Host refusal of a phone attachment's patch with this key
++   * is added by lane ia-o4.
++   */
++  advancedFeatures?: AdvancedFeatures;
++  /** Settings > Notifications: a task needs the owner. Default on: the full schema fills in `true`. */
++  notifyNeedsYou?: boolean;
++  /** Settings > Notifications: a task failed. Default on: the full schema fills in `true`. */
++  notifyFailed?: boolean;
++  /** Settings > Notifications: a task started on this computer is done. Default on: the full schema fills in `true`. */
++  notifyDone?: boolean;
+   /**
+    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
+    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。
+diff --git a/packages/shared/src/validationAppSettings.ts b/packages/shared/src/validationAppSettings.ts
+index cd8b7b17..696b554e 100644
+--- a/packages/shared/src/validationAppSettings.ts
++++ b/packages/shared/src/validationAppSettings.ts
+@@ -22,6 +22,11 @@ import {
+   storedRecordSettingsSchema,
+ } from "./records.js";
+ import { developerModeSettingSchema } from "./developerMode.js";
++import {
++  advancedFeaturesPatchSchema,
++  advancedFeaturesSettingSchema,
++  notificationKindSettingSchema,
++} from "./advancedFeatures.js";
+ import {
+   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
+   embeddedBrowserViewportPreferenceSchema,
+@@ -575,6 +580,12 @@ const appSettingsObjectSchema = z.object({
+     .default(RECORDS_OFF_MIGRATION_VERSION),
+   // docs/anet/developer-mode.rst：缺省关闭；损坏的值按关闭读取。
+   developerMode: developerModeSettingSchema,
++  // Settings > Advanced features（advancedFeatures.ts）：缺省表示一次性迁移尚未运行；损坏的值按缺省读取。
++  advancedFeatures: advancedFeaturesSettingSchema,
++  // Settings > Notifications：三类本机通知，缺省开启（default true）；完整 schema 必须声明，否则显式 false 在合并后被剥离。
++  notifyNeedsYou: notificationKindSettingSchema,
++  notifyFailed: notificationKindSettingSchema,
++  notifyDone: notificationKindSettingSchema,
+   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
+   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
+     ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
+@@ -682,6 +693,11 @@ export const appSettingsPatchSchema = z.object({
+   // 同样整体替换：每次提交四个记录开关的完整对象。
+   records: recordSettingsPatchSchema.optional(),
+   developerMode: z.boolean().optional(),
++  // 整体替换：每次提交四个开关的完整对象；手机 attachment 的这项补丁由 ia-o4 在 Host 拒绝。
++  advancedFeatures: advancedFeaturesPatchSchema.optional(),
++  notifyNeedsYou: z.boolean().optional(),
++  notifyFailed: z.boolean().optional(),
++  notifyDone: z.boolean().optional(),
+   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
+   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
+   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),
+diff --git a/packages/ui/src/advanced-features/CONTRACT.md b/packages/ui/src/advanced-features/CONTRACT.md
+new file mode 100644
+index 00000000..0857e082
+--- /dev/null
++++ b/packages/ui/src/advanced-features/CONTRACT.md
+@@ -0,0 +1,20 @@
++# advanced-features
++
++设置「高级功能」的四个开关（`@anet-one/shared` 的 `advancedFeatures.ts`）：编程工具（`codingTools`）、智能体详情（`agentDetails`）、自动化详情（`automationDetails`）、连接（`connections`）。开关只决定界面上显示什么；被隐藏的页面的设置继续生效，文件与文档预览始终可见。
++
++- `useAdvancedFeatures()`：本窗口生效的四个开关（`resolveAdvancedFeatures`）。读本机 Host 的共享设置（base workspace services，从不读远端 workspace），与设置页共用同一份缓存，其他窗口改动后随主进程的 `SettingsChanged` 重读。编程工具始终随 store 的界面模式（`codingTools` 的镜像，跨窗口广播），与沿用 `useIsOfficeMode` 的界面不会不一致。设置已读到时用存储的值；`setting.json` 中没有 `advancedFeatures`（迁移尚未运行）时按界面模式给出存量安装的缺省值（`provisionalAdvancedFeatures`：编程工具随界面模式，其余三项开启），使今天可见的界面在迁移前不消失。首次读取完成之前用本机 localStorage 中的副本（`anet-one-advanced-features`，每次读到设置后写入），新开窗口不会短暂显示已隐藏的界面；没有副本时同样用存量安装的缺省值。没有 ServiceProvider 时用副本或缺省值。
++- `useAdvancedFeature(name)`：一个开关，供界面开关判断使用。
++- `migrateAdvancedFeatures(input)`：一次性迁移（纯函数）。已存的值优先并只做归一化，因此再次运行不改变任何值。否则：新装首次选择「日常」（预选）全部关闭；选择「编程」时编程工具、智能体详情、连接开启；存量安装界面模式为 `coding`，或没有界面模式但已完成引导，编程工具与智能体详情开启；界面模式为 `office`、`general` 或 `concise` 时只有智能体详情开启；两种存量情况下自动化详情按规则 A、连接按规则 C。
++  - 规则 A（`automationRuleOf`）：动态工作流不是「关闭」，或存在由智能体创建或使用自定义 cron 的自动化。
++  - 规则 C（`connectionsRuleOf`）：配置了 MCP 服务器、hook、命令、远程主机、数据同步、浏览器控制或电脑控制中的任何一项。
++- `migrateSidebarView(stored, hasTaskGroups)`：侧栏视图的首次读取——`projects` 不变；`grouped` 在存在任务分组时不变，否则为 `state`；`timeline`、`unread`、缺省与未知值为 `state`。
++- 类型：`AdvancedFeatures`、`AdvancedFeatureName`、`AdvancedFeaturesMigrationInput`、`ConnectionsConfiguration`、`AutomationConfiguration`、`FirstRunChoice`、`SidebarViewPreference`。
++- `messages/`：十种界面语言的文案表，由 `i18n/locales` 展开并入。
++
++不变量：
++
++- 开关关闭时，受它控制的控件不出现，而不是停用；快捷键不做任何事。
++- 只有桌面应用应能改变开关：手机 attachment 携带 `advancedFeatures` 的设置补丁由 Host 拒绝，这一拒绝由 ia-o4 加入（`dt:host/windowHostAttachmentRpcPolicy.ts`，判断用 `settingsPatchChangesAdvancedFeatures`）；在它合入之前补丁 schema 对任何 attachment 都接受这一项。
++- 写入开关一律经 `useSettings().update`（或写入后调用 `platform.syncAppSettings(patch)`）：主进程见到 `settingsPatchChangesWindowSwitches(patch)` 时通知所有窗口重读设置，其他窗口的开关随之更新。
++- 补丁总是四个开关的完整对象（整体替换）。
++- `domain/` 只有纯函数；迁移所需的事实（界面模式、引导、配置）由调用方读取后传入。
+diff --git a/packages/ui/src/advanced-features/app/advancedFeaturesMirror.ts b/packages/ui/src/advanced-features/app/advancedFeaturesMirror.ts
+new file mode 100644
+index 00000000..b111c78e
+--- /dev/null
++++ b/packages/ui/src/advanced-features/app/advancedFeaturesMirror.ts
+@@ -0,0 +1,70 @@
++import { useSyncExternalStore } from "react";
++import {
++  hasStoredAdvancedFeatures,
++  normalizeAdvancedFeatures,
++  type AdvancedFeatures,
++} from "@anet-one/shared";
++import { readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
++
++/**
++ * A copy of the stored switches in this computer's local storage, so that a window that opens knows
++ * them before its first settings read resolves (the interface mode is kept the same way). It is
++ * written whenever a window has read the settings: the stored value when present, and `null` when
++ * the settings hold none, so that the existing-installation defaults then apply.
++ */
++export const ADVANCED_FEATURES_MIRROR_STORAGE_KEY = "anet-one-advanced-features";
++
++let cachedRaw: string | null | undefined;
++let cachedValue: AdvancedFeatures | null = null;
++const listeners = new Set<() => void>();
++
++function parseMirror(raw: string | null): AdvancedFeatures | null {
++  if (raw === null) return null;
++  try {
++    const value: unknown = JSON.parse(raw);
++    return hasStoredAdvancedFeatures({ advancedFeatures: value })
++      ? normalizeAdvancedFeatures(value)
++      : null;
++  } catch {
++    return null;
++  }
++}
++
++/** The mirrored switches, or null when none are mirrored. One object per stored text. */
++export function readAdvancedFeaturesMirror(): AdvancedFeatures | null {
++  const raw = readSafeLocalStorage(ADVANCED_FEATURES_MIRROR_STORAGE_KEY);
++  if (raw !== cachedRaw) {
++    cachedRaw = raw;
++    cachedValue = parseMirror(raw);
++  }
++  return cachedValue;
++}
++
++/** Mirrors what a settings read returned: the stored value, or nothing when it is absent. */
++export function writeAdvancedFeaturesMirror(stored: unknown): void {
++  const next = JSON.stringify(
++    hasStoredAdvancedFeatures({ advancedFeatures: stored })
++      ? normalizeAdvancedFeatures(stored)
++      : null,
++  );
++  if (readSafeLocalStorage(ADVANCED_FEATURES_MIRROR_STORAGE_KEY) === next) return;
++  writeSafeLocalStorage(ADVANCED_FEATURES_MIRROR_STORAGE_KEY, next);
++  for (const listener of listeners) listener();
++}
++
++function subscribe(listener: () => void): () => void {
++  listeners.add(listener);
++  const onStorage = (event: StorageEvent) => {
++    if (event.key === null || event.key === ADVANCED_FEATURES_MIRROR_STORAGE_KEY) listener();
++  };
++  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
++  return () => {
++    listeners.delete(listener);
++    if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
++  };
++}
++
++/** The mirrored switches, following writes of this window and of other windows. */
++export function useAdvancedFeaturesMirror(): AdvancedFeatures | null {
++  return useSyncExternalStore(subscribe, readAdvancedFeaturesMirror, () => null);
++}
+diff --git a/packages/ui/src/advanced-features/contract.example.ts b/packages/ui/src/advanced-features/contract.example.ts
+new file mode 100644
+index 00000000..9b637a5c
+--- /dev/null
++++ b/packages/ui/src/advanced-features/contract.example.ts
+@@ -0,0 +1,12 @@
++/**
++ * advanced-features 标准用法：界面以开关决定是否显示某个面向编程或专家的控件；开关关闭时控件不出现，
++ * 而不是停用。
++ */
++import { createElement, type ReactElement } from "react";
++import { useAdvancedFeature } from "@/advanced-features/index.js";
++
++export function ExampleModelChip(props: { model: string }): ReactElement | null {
++  const agentDetails = useAdvancedFeature("agentDetails");
++  if (!agentDetails) return null;
++  return createElement("span", { "data-testid": "example-model-chip" }, props.model);
++}
+diff --git a/packages/ui/src/advanced-features/contract.ts b/packages/ui/src/advanced-features/contract.ts
+new file mode 100644
+index 00000000..cb9e3046
+--- /dev/null
++++ b/packages/ui/src/advanced-features/contract.ts
+@@ -0,0 +1,47 @@
++/**
++ * advanced-features 模块合同：设置「高级功能」的四个开关（`@anet-one/shared` 的 advancedFeatures.ts）、
++ * 读取它们的 hook 与一次性迁移的输入。开关只决定界面上显示什么；被隐藏的页面的设置继续生效。
++ */
++export type { AdvancedFeatureName, AdvancedFeatures } from "@anet-one/shared";
++
++/** First-run choice of a new installation: Everyday (preselected) or Coding. */
++export type FirstRunChoice = "everyday" | "coding";
++
++/** What is configured on this computer (rule C: Connections is on when any of these is). */
++export interface ConnectionsConfiguration {
++  readonly mcpServer: boolean;
++  readonly hook: boolean;
++  readonly command: boolean;
++  readonly remoteHost: boolean;
++  readonly dataSync: boolean;
++  readonly browserControl: boolean;
++  readonly computerControl: boolean;
++}
++
++/** Facts of rule A: Automation details is on when either holds. */
++export interface AutomationConfiguration {
++  /** Dynamic workflows is not Off (the effective mode, after the build's default). */
++  readonly dynamicWorkflowsOn: boolean;
++  /** An automation exists whose schedule an agent created or that uses a custom cron expression. */
++  readonly agentOrCronSchedule: boolean;
++}
++
++/** Input of the one-time migration (pure; the caller reads every fact). */
++export interface AdvancedFeaturesMigrationInput {
++  /** `advancedFeatures` of setting.json as stored; undefined when absent. */
++  readonly stored: unknown;
++  /** The value of the old browser-storage key `anet-one-interface-mode`; null when absent. */
++  readonly interfaceMode: string | null;
++  /** Onboarding has been completed on this computer. */
++  readonly onboardingCompleted: boolean;
++  /** The first-run choice of a new installation, when it has been made; null otherwise. */
++  readonly firstRunChoice: FirstRunChoice | null;
++  readonly connections: ConnectionsConfiguration;
++  readonly automation: AutomationConfiguration;
++}
++
++/**
++ * The sidebar's grouping after the information-architecture change: by state (default), by project,
++ * or by task group (offered only while a task group exists).
++ */
++export type SidebarViewPreference = "state" | "projects" | "grouped";
+diff --git a/packages/ui/src/advanced-features/domain/migration.ts b/packages/ui/src/advanced-features/domain/migration.ts
+new file mode 100644
+index 00000000..598c0d2e
+--- /dev/null
++++ b/packages/ui/src/advanced-features/domain/migration.ts
+@@ -0,0 +1,145 @@
++import {
++  DEFAULT_ADVANCED_FEATURES,
++  hasStoredAdvancedFeatures,
++  normalizeAdvancedFeatures,
++  type AdvancedFeatures,
++} from "@anet-one/shared";
++import type {
++  AdvancedFeaturesMigrationInput,
++  AutomationConfiguration,
++  ConnectionsConfiguration,
++  SidebarViewPreference,
++} from "@/advanced-features/contract.js";
++
++/** Interface-mode values of earlier versions that meant the office mode. */
++const OFFICE_MODES: ReadonlySet<string> = new Set(["office", "general", "concise"]);
++
++/** The switches of a new installation whose first run chooses Coding. */
++export const CODING_ADVANCED_FEATURES: AdvancedFeatures = Object.freeze({
++  codingTools: true,
++  agentDetails: true,
++  automationDetails: false,
++  connections: true,
++});
++
++/** Rule C: Connections is on when anything it reveals is configured. */
++export function connectionsRuleOf(configured: ConnectionsConfiguration): boolean {
++  return (
++    configured.mcpServer ||
++    configured.hook ||
++    configured.command ||
++    configured.remoteHost ||
++    configured.dataSync ||
++    configured.browserControl ||
++    configured.computerControl
++  );
++}
++
++/** Rule A: Automation details is on when Dynamic workflows is not Off or an expert schedule exists. */
++export function automationRuleOf(configured: AutomationConfiguration): boolean {
++  return configured.dynamicWorkflowsOn || configured.agentOrCronSchedule;
++}
++
++/**
++ * The switches of an existing installation, from the interface mode it used. Agent details is on for
++ * every existing installation, because the model picker was visible to everyone.
++ */
++export function existingInstallationFeatures(
++  coding: boolean,
++  rules: { readonly automationDetails: boolean; readonly connections: boolean },
++): AdvancedFeatures {
++  return {
++    codingTools: coding,
++    agentDetails: true,
++    automationDetails: rules.automationDetails,
++    connections: rules.connections,
++  };
++}
++
++/**
++ * The one-time migration to `advancedFeatures` (pure). A stored value wins and is only normalised,
++ * so that running the migration again changes nothing. Otherwise:
++ *
++ * | Installation                                             | Coding | Agent | Automation | Conn. |
++ * | -------------------------------------------------------- | ------ | ----- | ---------- | ----- |
++ * | New, first run chooses Everyday (preselected)            | off    | off   | off        | off   |
++ * | New, first run chooses Coding                            | on     | on    | off        | on    |
++ * | Existing, mode `coding`, or absent with onboarding done  | on     | on    | rule A     | rule C|
++ * | Existing, mode `office`, `general` or `concise`          | off    | on    | rule A     | rule C|
++ *
++ * A stored mode that is not one of the office values reads as `coding`, as the interface mode of
++ * earlier versions did. A new installation that has not made its first-run choice yet gets the
++ * Everyday defaults.
++ */
++export function migrateAdvancedFeatures(input: AdvancedFeaturesMigrationInput): AdvancedFeatures {
++  if (hasStoredAdvancedFeatures({ advancedFeatures: input.stored })) {
++    return normalizeAdvancedFeatures(input.stored);
++  }
++  if (input.firstRunChoice === "coding") return CODING_ADVANCED_FEATURES;
++  if (input.firstRunChoice === "everyday") return DEFAULT_ADVANCED_FEATURES;
++  const rules = {
++    automationDetails: automationRuleOf(input.automation),
++    connections: connectionsRuleOf(input.connections),
++  };
++  const mode = input.interfaceMode?.trim() ?? "";
++  if (mode !== "") return existingInstallationFeatures(!OFFICE_MODES.has(mode), rules);
++  if (input.onboardingCompleted) return existingInstallationFeatures(true, rules);
++  return DEFAULT_ADVANCED_FEATURES;
++}
++
++/**
++ * The switches to show while `advancedFeatures` is absent (before the migration has run, or while
++ * the settings are being read): the existing-installation defaults computed from the interface mode
++ * alone. Rules A and C need configuration this reader does not have; they read as on, which keeps
++ * every surface that is visible today visible until the migration writes the real values.
++ */
++export function provisionalAdvancedFeatures(interfaceMode: "office" | "coding"): AdvancedFeatures {
++  return existingInstallationFeatures(interfaceMode === "coding", {
++    automationDetails: true,
++    connections: true,
++  });
++}
++
++/** The switches in effect: the stored value when present, else the provisional defaults. */
++export function effectiveAdvancedFeatures(
++  stored: unknown,
++  interfaceMode: "office" | "coding",
++): AdvancedFeatures {
++  return hasStoredAdvancedFeatures({ advancedFeatures: stored })
++    ? normalizeAdvancedFeatures(stored)
++    : provisionalAdvancedFeatures(interfaceMode);
++}
++
++/**
++ * The switches a window shows (pure):
++ *
++ * - Coding tools always follows the interface mode of the renderer store, the mirror of the stored
++ *   value (`"coding"` when on), which every window receives at once. The new gates and the existing
++ *   uses of the interface mode can therefore never disagree.
++ * - Once the settings are read: the stored value, or the provisional defaults when it is absent.
++ * - Before the first read resolves: the copy kept in local storage by an earlier read, so that a
++ *   window that opens does not show hidden surfaces for a moment; without a copy, the provisional
++ *   defaults (the migration has not run yet).
++ */
++export function resolveAdvancedFeatures(input: {
++  readonly settingsLoaded: boolean;
++  readonly stored: unknown;
++  readonly mirrored: AdvancedFeatures | null;
++  readonly interfaceMode: "office" | "coding";
++}): AdvancedFeatures {
++  const base = input.settingsLoaded
++    ? effectiveAdvancedFeatures(input.stored, input.interfaceMode)
++    : (input.mirrored ?? provisionalAdvancedFeatures(input.interfaceMode));
++  return { ...base, codingTools: input.interfaceMode === "coding" };
++}
++
++/**
++ * The sidebar view on its first read after the change: `projects` stays; `grouped` stays while a
++ * task group exists and becomes `state` otherwise; `timeline`, `unread`, an absent or an unknown
++ * value become `state`. A value already migrated (`state`) stays.
++ */
++export function migrateSidebarView(stored: unknown, hasTaskGroups: boolean): SidebarViewPreference {
++  if (stored === "projects") return "projects";
++  if (stored === "grouped") return hasTaskGroups ? "grouped" : "state";
++  return "state";
++}
+diff --git a/packages/ui/src/advanced-features/index.ts b/packages/ui/src/advanced-features/index.ts
+new file mode 100644
+index 00000000..6f539ac3
+--- /dev/null
++++ b/packages/ui/src/advanced-features/index.ts
+@@ -0,0 +1,28 @@
++export {
++  useAdvancedFeature,
++  useAdvancedFeatures,
++} from "@/advanced-features/useAdvancedFeatures.js";
++export {
++  automationRuleOf,
++  CODING_ADVANCED_FEATURES,
++  connectionsRuleOf,
++  effectiveAdvancedFeatures,
++  existingInstallationFeatures,
++  migrateAdvancedFeatures,
++  migrateSidebarView,
++  provisionalAdvancedFeatures,
++  resolveAdvancedFeatures,
++} from "@/advanced-features/domain/migration.js";
++export {
++  ADVANCED_FEATURES_MIRROR_STORAGE_KEY,
++  writeAdvancedFeaturesMirror,
++} from "@/advanced-features/app/advancedFeaturesMirror.js";
++export type {
++  AdvancedFeatureName,
++  AdvancedFeatures,
++  AdvancedFeaturesMigrationInput,
++  AutomationConfiguration,
++  ConnectionsConfiguration,
++  FirstRunChoice,
++  SidebarViewPreference,
++} from "@/advanced-features/contract.js";
+diff --git a/packages/ui/src/advanced-features/messages/en-US.ts b/packages/ui/src/advanced-features/messages/en-US.ts
+new file mode 100644
+index 00000000..24357efa
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/en-US.ts
+@@ -0,0 +1,5 @@
++/**
++ * English copy (source language) of Settings > Advanced features and Notifications.
++ * The keys of every locale file must match these.
++ */
++export const advancedFeaturesMessagesEnUS: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/es-ES.ts b/packages/ui/src/advanced-features/messages/es-ES.ts
+new file mode 100644
+index 00000000..a4007a7a
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/es-ES.ts
+@@ -0,0 +1,2 @@
++/** Spanish copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesEsES: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/hi-IN.ts b/packages/ui/src/advanced-features/messages/hi-IN.ts
+new file mode 100644
+index 00000000..561380f3
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/hi-IN.ts
+@@ -0,0 +1,2 @@
++/** Hindi copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesHiIN: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/id-ID.ts b/packages/ui/src/advanced-features/messages/id-ID.ts
+new file mode 100644
+index 00000000..81dc4dec
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/id-ID.ts
+@@ -0,0 +1,2 @@
++/** Indonesian copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesIdID: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/ja-JP.ts b/packages/ui/src/advanced-features/messages/ja-JP.ts
+new file mode 100644
+index 00000000..061b48fb
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/ja-JP.ts
+@@ -0,0 +1,2 @@
++/** Japanese copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesJaJP: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/ko-KR.ts b/packages/ui/src/advanced-features/messages/ko-KR.ts
+new file mode 100644
+index 00000000..75d6e60d
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/ko-KR.ts
+@@ -0,0 +1,2 @@
++/** Korean copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesKoKR: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/pt-BR.ts b/packages/ui/src/advanced-features/messages/pt-BR.ts
+new file mode 100644
+index 00000000..3068e848
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/pt-BR.ts
+@@ -0,0 +1,2 @@
++/** Brazilian Portuguese copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesPtBR: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/ru-RU.ts b/packages/ui/src/advanced-features/messages/ru-RU.ts
+new file mode 100644
+index 00000000..367f2eed
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/ru-RU.ts
+@@ -0,0 +1,2 @@
++/** Russian copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesRuRU: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/tr-TR.ts b/packages/ui/src/advanced-features/messages/tr-TR.ts
+new file mode 100644
+index 00000000..344d6c3e
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/tr-TR.ts
+@@ -0,0 +1,2 @@
++/** Turkish copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesTrTR: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/messages/zh-CN.ts b/packages/ui/src/advanced-features/messages/zh-CN.ts
+new file mode 100644
+index 00000000..43e1a565
+--- /dev/null
++++ b/packages/ui/src/advanced-features/messages/zh-CN.ts
+@@ -0,0 +1,2 @@
++/** Simplified Chinese copy of Settings > Advanced features and Notifications (keys as in en-US.ts). */
++export const advancedFeaturesMessagesZhCN: Record<string, string> = {};
+diff --git a/packages/ui/src/advanced-features/module.ts b/packages/ui/src/advanced-features/module.ts
+new file mode 100644
+index 00000000..59ccc41f
+--- /dev/null
++++ b/packages/ui/src/advanced-features/module.ts
+@@ -0,0 +1,13 @@
++/**
++ * advanced-features 模块清单（architecture-governance managed 模块）。
++ * Renderer：设置「高级功能」的四个开关——编程工具、智能体详情、自动化详情、连接——读取它们的 hook、
++ * 一次性迁移与侧栏视图的迁移；之后加入「高级功能」与「通知」设置页。
++ * 层序 contract → domain（纯函数）→ app（迁移的运行）→ ui（hook、组件、index）。
++ * 修改 requires 时同步更新 architecture-policy.yaml（检查器会校验两者一致）。
++ */
++export const advancedFeaturesModule = {
++  id: "advanced-features",
++  requires: ["ui", "shared"],
++  provides: ["advanced-features"],
++  publicEntrypoints: ["index.ts", "contract.ts"],
++} as const;
+diff --git a/packages/ui/src/advanced-features/useAdvancedFeatures.ts b/packages/ui/src/advanced-features/useAdvancedFeatures.ts
+new file mode 100644
+index 00000000..6df4e7e2
+--- /dev/null
++++ b/packages/ui/src/advanced-features/useAdvancedFeatures.ts
+@@ -0,0 +1,50 @@
++import { useEffect, useMemo } from "react";
++import type { AdvancedFeatureName, AdvancedFeatures } from "@/advanced-features/contract.js";
++import {
++  useAdvancedFeaturesMirror,
++  writeAdvancedFeaturesMirror,
++} from "@/advanced-features/app/advancedFeaturesMirror.js";
++import { resolveAdvancedFeatures } from "@/advanced-features/domain/migration.js";
++import { useOptionalSettingsSnapshot } from "@/hooks/useSettingService.js";
++import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
++import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
++
++/**
++ * The advanced-feature switches in effect for this window (`resolveAdvancedFeatures`). They are read
++ * from the shared settings of this computer's Host (the base workspace services, never a remote
++ * workspace), the way the developer-mode switch is read by the settings page, and follow changes
++ * made in other windows (the main process tells every window to re-read). Coding tools follows the
++ * interface mode. Before the first read resolves, the copy in local storage applies; while the
++ * stored value is absent, the existing-installation defaults computed from the interface mode apply
++ * (`provisionalAdvancedFeatures`), so nothing visible today disappears before the migration. Outside
++ * a service provider (tests, previews) the copy or those defaults apply.
++ */
++export function useAdvancedFeatures(): AdvancedFeatures {
++  const services = useOptionalBaseWorkspaceServices();
++  const settings = useOptionalSettingsSnapshot(services);
++  const mirrored = useAdvancedFeaturesMirror();
++  const interfaceMode = useANetOneStoreWithDefault((state) => state.interfaceMode, "coding");
++  const settingsLoaded = settings !== null;
++  const stored = settings?.advancedFeatures;
++
++  useEffect(() => {
++    if (settingsLoaded) writeAdvancedFeaturesMirror(stored);
++  }, [settingsLoaded, stored]);
++
++  const { codingTools, agentDetails, automationDetails, connections } = resolveAdvancedFeatures({
++    settingsLoaded,
++    stored,
++    mirrored,
++    interfaceMode,
++  });
++  // The settings object is replaced on every refresh; keep one object per combination of values.
++  return useMemo(
++    () => ({ codingTools, agentDetails, automationDetails, connections }),
++    [codingTools, agentDetails, automationDetails, connections],
++  );
++}
++
++/** One switch, for a gate: `useAdvancedFeature("agentDetails")`. */
++export function useAdvancedFeature(name: AdvancedFeatureName): boolean {
++  return useAdvancedFeatures()[name];
++}
+diff --git a/packages/ui/src/anet-link/CONTRACT.md b/packages/ui/src/anet-link/CONTRACT.md
+index b645878f..3db72f70 100644
+--- a/packages/ui/src/anet-link/CONTRACT.md
++++ b/packages/ui/src/anet-link/CONTRACT.md
+@@ -12,6 +12,7 @@
+ - `useANetPermissionAnswerNotices(service)`：设备经 Inbox 回答本机权限请求后，以一行提示说明哪台设备作出了什么决定。
+ - `useANetAttentionNotifications(service, platform, enabled)` 与 `handleANetNotificationClick(id)`：窗口没有焦点时，为其他 Agent 的新请求与失败的任务显示系统通知（内容只有 Agent、上游电脑名与至多 120 个字符的摘要；`domain/attention.ts`）；点击经 `requestANetRequestOpen` 打开任务目的地并选中请求所属的会话或任务（本机或其他电脑），不属于任何一项的请求选中它自己的行（`useANetPageFocus`）。Root 的通知点击先交给 `handleANetNotificationClick`。
+ - `ANetCopyButton({ value, copyLabelId, copiedLabelId, testId, compact? })`：复制一段文字（如安装命令）的按钮，复制后短暂显示已复制；`anet-services` 用它复制节点初始化给出的命令。
++- `sources.ts`（第二个公开入口，叶子）：任务来源的轮询 hook（`useANetInbox`、`useANetTasks`、`useANetRemoteTasks`、`useANetSessions`、`useDocumentVisible`、`useNowSeconds`）、轮询间隔与请求规则（`isRequestOpen`、`waitingRequestCount`、`isOwnInboxAsk`、`rowClaims`、`taskListRowsOf`、`askPhaseOf` 等）。task-list 的 `ANetTaskSourcesProvider` 由此导入；`ANetTasksPage` 经 `@/task-list/index.js` 读取提供者，因此本文件不导出任何页面，也从不导入 task-list 或 `ui/` 下的文件，否则构成文件环。
+ - `domain/`：纯函数——轮询档位与间隔（`polling.ts`）、应答归约（`state.ts`）、请求的操作与结果（`asks.ts`，含手机远控的限制）、合同 1.1 回答表单的组成与校验（`answerForms.ts`，规则同 Inbox 的回答裁决）、任务的状态、排序与对话（`tasks.ts`）、路由策略的草稿、差异与校验（`routing.ts`）、会话分组与接收方（`conversations.ts`）、设备类型与排序（`devices.ts`）、权限桥回答说明（`permissionAnswers.ts`）、分区选择（`sections.ts`）、其他电脑的安装说明与配对文字检查（`computers.ts`）、其他电脑任务的合并列表、筛选与对话（`remoteTasks.ts`）、协作授权的表单与命令（`collaborators.ts`）、合同 1.2 的会话分组、状态、精简记录的分页与轮询规则、继续会话的说明（`sessions.ts`）、任务目的地的分组、徽标计数、通知与深链对应的行、键盘移动（`taskList.ts`）、远端链接的协议检查与代码围栏（`markdown.ts`）、会话记录存储设置的上限与大小文字（`logStore.ts`）。
+ - `app/useANetTasks.ts`：任务分区的状态。可见且已连接时每 4 秒读取未结束的任务、每 20 秒读取最近结束的任务；打开的任务详情每 3 秒刷新；关闭页面即丢弃。
+ - `app/useANetRemoteTasks.ts`：其他电脑的任务（Inbox 的镜像）。可见时每 10 秒读取未结束的、每 30 秒读取已结束的，收到面板变化信号（`onDidChangePanel`）立即重读；打开任务时先显示镜像，再经 Inbox 从那台电脑读取（至多约 20 秒，失败时保留镜像并说明原因）。
+diff --git a/packages/ui/src/anet-link/domain/taskList.ts b/packages/ui/src/anet-link/domain/taskList.ts
+index 2ab0b6f6..e374e585 100644
+--- a/packages/ui/src/anet-link/domain/taskList.ts
++++ b/packages/ui/src/anet-link/domain/taskList.ts
+@@ -50,12 +50,23 @@ export function waitingRequestCount(asks: readonly ANetInboxAsk[], nowSeconds: n
+   return asks.filter((ask) => isRequestOpen(ask, nowSeconds)).length;
+ }
+ 
++/**
++ * Whether a request is the Inbox copy of a request of this computer's own ANet One tasks (a
++ * permission bridged to the Inbox): a request of this computer's Inbox whose thread is `anet-one` or
++ * starts with `anet-one:`. The Host applies the same rule to its notifications; the Needs you count
++ * and view drop these copies, so that the request is counted and listed once, as the local one.
++ */
++export function isOwnInboxAsk(ask: Pick<ANetInboxAsk, "inbox" | "thread">): boolean {
++  const thread = ask.thread ?? "";
++  return ask.inbox === "" && (thread === "anet-one" || thread.startsWith("anet-one:"));
++}
++
+ function inboxOfRow(row: ANetTaskAreaRow): string {
+   return row.computer?.aid ?? "";
+ }
+ 
+ /** Whether a row shows a request: its session lists it as waiting, or it belongs to its task. */
+-function rowClaims(row: ANetTaskAreaRow, ask: ANetInboxAsk): boolean {
++export function rowClaims(row: ANetTaskAreaRow, ask: ANetInboxAsk): boolean {
+   if (inboxOfRow(row) !== ask.inbox) return false;
+   if (row.kind === "task") {
+     return row.task.id === ask.taskId || row.task.waiting.includes(ask.id);
+diff --git a/packages/ui/src/anet-link/index.ts b/packages/ui/src/anet-link/index.ts
+index f84d145a..2ccdc731 100644
+--- a/packages/ui/src/anet-link/index.ts
++++ b/packages/ui/src/anet-link/index.ts
+@@ -17,3 +17,4 @@ export {
+ } from "@/anet-link/app/anetPageNavigation.js";
+ export type { ANetPageProps, ANetPageSection, ANetTasksPageProps } from "@/anet-link/contract.js";
+ export { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
++export { isOwnInboxAsk } from "@/anet-link/domain/taskList.js";
+diff --git a/packages/ui/src/anet-link/messages/next/en-US.ts b/packages/ui/src/anet-link/messages/next/en-US.ts
+new file mode 100644
+index 00000000..0683cefb
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/en-US.ts
+@@ -0,0 +1,5 @@
++/**
++ * English copy (source language) of the ANet page and pairing.
++ * The keys of every locale file must match these.
++ */
++export const anetLinkNextMessagesEnUS: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/es-ES.ts b/packages/ui/src/anet-link/messages/next/es-ES.ts
+new file mode 100644
+index 00000000..cf92f4bc
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/es-ES.ts
+@@ -0,0 +1,2 @@
++/** Spanish copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesEsES: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/hi-IN.ts b/packages/ui/src/anet-link/messages/next/hi-IN.ts
+new file mode 100644
+index 00000000..aa4bd01d
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/hi-IN.ts
+@@ -0,0 +1,2 @@
++/** Hindi copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesHiIN: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/id-ID.ts b/packages/ui/src/anet-link/messages/next/id-ID.ts
+new file mode 100644
+index 00000000..214ff1c5
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/id-ID.ts
+@@ -0,0 +1,2 @@
++/** Indonesian copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesIdID: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/ja-JP.ts b/packages/ui/src/anet-link/messages/next/ja-JP.ts
+new file mode 100644
+index 00000000..e58c0f77
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/ja-JP.ts
+@@ -0,0 +1,2 @@
++/** Japanese copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesJaJP: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/ko-KR.ts b/packages/ui/src/anet-link/messages/next/ko-KR.ts
+new file mode 100644
+index 00000000..6168b28e
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/ko-KR.ts
+@@ -0,0 +1,2 @@
++/** Korean copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesKoKR: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/pt-BR.ts b/packages/ui/src/anet-link/messages/next/pt-BR.ts
+new file mode 100644
+index 00000000..4472bf57
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/pt-BR.ts
+@@ -0,0 +1,2 @@
++/** Brazilian Portuguese copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesPtBR: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/ru-RU.ts b/packages/ui/src/anet-link/messages/next/ru-RU.ts
+new file mode 100644
+index 00000000..713160c7
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/ru-RU.ts
+@@ -0,0 +1,2 @@
++/** Russian copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesRuRU: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/tr-TR.ts b/packages/ui/src/anet-link/messages/next/tr-TR.ts
+new file mode 100644
+index 00000000..9bb0bfa2
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/tr-TR.ts
+@@ -0,0 +1,2 @@
++/** Turkish copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesTrTR: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/messages/next/zh-CN.ts b/packages/ui/src/anet-link/messages/next/zh-CN.ts
+new file mode 100644
+index 00000000..f23b986c
+--- /dev/null
++++ b/packages/ui/src/anet-link/messages/next/zh-CN.ts
+@@ -0,0 +1,2 @@
++/** Simplified Chinese copy of the ANet page and pairing (keys as in en-US.ts). */
++export const anetLinkNextMessagesZhCN: Record<string, string> = {};
+diff --git a/packages/ui/src/anet-link/module.ts b/packages/ui/src/anet-link/module.ts
+index cb6a460d..5f7d4a50 100644
+--- a/packages/ui/src/anet-link/module.ts
++++ b/packages/ui/src/anet-link/module.ts
+@@ -5,7 +5,9 @@
+  */
+ export const anetLinkModule = {
+   id: "anet-link",
+-  requires: ["services", "shared", "ui"],
++  // task-list、advanced-features：任务来源与高级功能开关；native-surfaces：通知的点击目标与文案。
++  requires: ["services", "shared", "ui", "task-list", "advanced-features", "native-surfaces"],
+   provides: ["anet-link-page"],
+-  publicEntrypoints: ["index.ts", "contract.ts"],
++  // sources.ts：任务来源的叶子入口（不导出页面），避免 task-list ↔ anet-link 的文件环。
++  publicEntrypoints: ["index.ts", "contract.ts", "sources.ts"],
+ } as const;
+diff --git a/packages/ui/src/anet-link/sources.ts b/packages/ui/src/anet-link/sources.ts
+new file mode 100644
+index 00000000..ad688292
+--- /dev/null
++++ b/packages/ui/src/anet-link/sources.ts
+@@ -0,0 +1,60 @@
++/**
++ * The task sources of anet-link, as a leaf entry point: the polling hooks the Tasks destination
++ * uses, their intervals and the request rules, without any page or component.
++ *
++ * `ANetTaskSourcesProvider` of task-list holds these hooks once for the window, and `ANetTasksPage`
++ * reads the provider through `@/task-list/index.js`. Importing `@/anet-link/index.js` from task-list
++ * would close a file cycle through `ANetTasksPage`; this file keeps that path open. It must never
++ * import task-list, a page or anything under `anet-link/ui/`.
++ */
++export {
++  useANetInbox,
++  type ANetActionResult,
++  type ANetInboxController,
++} from "@/anet-link/app/useANetInbox.js";
++export {
++  useANetTasks,
++  type ANetTaskDetailState,
++  type ANetTasksController,
++  type ANetTasksState,
++} from "@/anet-link/app/useANetTasks.js";
++export {
++  useANetRemoteTasks,
++  type ANetRemoteTaskSelection,
++  type ANetRemoteTasksController,
++  type ANetRemoteTasksState,
++} from "@/anet-link/app/useANetRemoteTasks.js";
++export {
++  useANetSessions,
++  type ANetSessionSelection,
++  type ANetSessionSourceState,
++  type ANetSessionsController,
++} from "@/anet-link/app/useANetSessions.js";
++export { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
++export { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
++export {
++  ANET_DEVICES_POLL_MS,
++  ANET_OFFLINE_RECHECK_MS,
++  ANET_PANEL_POLL_MS,
++  ANET_STATUS_POLL_MS,
++} from "@/anet-link/domain/polling.js";
++export {
++  ANET_REMOTE_SESSIONS_POLL_MS,
++  ANET_SESSIONS_POLL_MS,
++  sessionRowKey,
++  taskAreaRowsOf,
++  type ANetSessionSource,
++  type ANetTaskAreaRow,
++} from "@/anet-link/domain/sessions.js";
++export { remoteTaskKey } from "@/anet-link/domain/remoteTasks.js";
++export { askPhaseOf, type ANetAskPhase } from "@/anet-link/domain/asks.js";
++export {
++  askRowKey,
++  isOwnInboxAsk,
++  isRequestOpen,
++  rowClaims,
++  taskListRowsOf,
++  waitingRequestCount,
++  type ANetAskRow,
++  type ANetTaskListRow,
++} from "@/anet-link/domain/taskList.js";
+diff --git a/packages/ui/src/conversation-workspace-target/module.ts b/packages/ui/src/conversation-workspace-target/module.ts
+index 3d47b155..b6c6a74b 100644
+--- a/packages/ui/src/conversation-workspace-target/module.ts
++++ b/packages/ui/src/conversation-workspace-target/module.ts
+@@ -4,7 +4,8 @@
+  */
+ export const conversationWorkspaceTargetModule = {
+   id: "conversation-workspace-target",
+-  requires: ["shared", "ui"],
++  // task-screen、advanced-features、anet-link：「运行于」各节的取舍与开关、其他电脑的项目与发送。
++  requires: ["shared", "ui", "task-screen", "advanced-features", "anet-link"],
+   provides: ["conversation-workspace-target"],
+   publicEntrypoints: [
+     "index.ts",
+diff --git a/packages/ui/src/hooks/useSettingService.ts b/packages/ui/src/hooks/useSettingService.ts
+index 63a52849..9a14ec0a 100644
+--- a/packages/ui/src/hooks/useSettingService.ts
++++ b/packages/ui/src/hooks/useSettingService.ts
+@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
+ import { APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL, type AppSettings } from "@anet-one/shared";
+ import type { IServiceAccessor, ISettingService } from "@anet-one/services";
+ import { useServices } from "./useServices.js";
+-import { usePlatform } from "./usePlatform.js";
++import { useOptionalPlatform, usePlatform } from "./usePlatform.js";
+ 
+ type SettingsSnapshot = {
+   settings: AppSettings | null;
+@@ -188,6 +188,47 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
+   };
+ }
+ 
++/**
++ * 只读的共享设置快照，供界面开关（ui:advanced-features 的 useAdvancedFeatures）使用：与 useSettings
++ * 共用同一份按服务隔离的缓存，因此设置页写入后立即生效；没有 ServiceProvider 或 settingService 时
++ * 返回 null，不抛出；设置尚未读到时同样返回 null。只在缓存中尚无设置时读取一次（并发读取合并为一次），
++ * 使大量挂载的开关不会各自发起读取；收到 onSettingsChanged 时重读。其他窗口经 useSettings().update
++ * 写入高级功能或通知开关时，主进程向所有窗口发送这一事件（shared 的 settingsPatchChangesWindowSwitches）。
++ */
++export function useOptionalSettingsSnapshot(services: IServiceAccessor | null): AppSettings | null {
++  const settingService = services?.settingService;
++  const platform = useOptionalPlatform();
++  const cacheKey = resolveSettingsCacheKey(undefined, settingService);
++  const [snapshot, setSnapshot] = useState<SettingsSnapshot>(() => getSettingsSnapshot(cacheKey));
++
++  useEffect(() => {
++    if (!settingService) return;
++    const listeners = listenersByKey.get(cacheKey) ?? new Set();
++    listeners.add(setSnapshot);
++    listenersByKey.set(cacheKey, listeners);
++    const current = getSettingsSnapshot(cacheKey);
++    setSnapshot(current);
++    if (!current.settings && !current.error) {
++      void refreshSharedSettings(cacheKey, () => settingService.get());
++    }
++    return () => {
++      listeners.delete(setSnapshot);
++      if (listeners.size === 0) listenersByKey.delete(cacheKey);
++    };
++  }, [cacheKey, settingService]);
++
++  useEffect(() => {
++    if (!settingService) return;
++    return (
++      platform?.onSettingsChanged?.(() => {
++        void refreshSharedSettings(cacheKey, () => settingService.get());
++      }) ?? (() => {})
++    );
++  }, [cacheKey, platform, settingService]);
++
++  return settingService ? snapshot.settings : null;
++}
++
+ /** 最近项目列表的便捷 hook */
+ export function useRecentProjects() {
+   const { settings, loading, update } = useSettings();
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index d22561b6..e0141559 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-
+ import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
+ import { anetLinkRemoteMessagesEnUS } from "@/anet-link/messages/remote/en-US.js";
+ import { anetLinkSessionsMessagesEnUS } from "@/anet-link/messages/sessions/en-US.js";
++import { anetLinkNextMessagesEnUS } from "@/anet-link/messages/next/en-US.js";
+ import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
++import { taskListMessagesEnUS } from "@/task-list/messages/en-US.js";
++import { taskScreenMessagesEnUS } from "@/task-screen/messages/en-US.js";
++import { advancedFeaturesMessagesEnUS } from "@/advanced-features/messages/en-US.js";
++import { nativeSurfacesMessagesEnUS } from "@/native-surfaces/messages/en-US.js";
+ import { securityControlMessagesEnUS } from "@/settings/security-control/messages/en-US.js";
+ import { developerMessagesEnUS } from "@/settings/developer/messages/en-US.js";
+ /** English translations */
+@@ -8310,6 +8315,11 @@ const enUS: Record<string, string> = {
+   ...anetLinkTasksMessagesEnUS,
+   ...anetLinkRemoteMessagesEnUS,
+   ...anetLinkSessionsMessagesEnUS,
++  ...anetLinkNextMessagesEnUS,
++  ...taskListMessagesEnUS,
++  ...taskScreenMessagesEnUS,
++  ...advancedFeaturesMessagesEnUS,
++  ...nativeSurfacesMessagesEnUS,
+   ...anetAgentConnectionsMessagesEnUS,
+   ...securityControlMessagesEnUS,
+   ...developerMessagesEnUS,
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index c9469b90..b482c33c 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesEsES } from "@/anet-components/messages/es-
+ import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
+ import { anetLinkRemoteMessagesEsES } from "@/anet-link/messages/remote/es-ES.js";
+ import { anetLinkSessionsMessagesEsES } from "@/anet-link/messages/sessions/es-ES.js";
++import { anetLinkNextMessagesEsES } from "@/anet-link/messages/next/es-ES.js";
+ import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
++import { taskListMessagesEsES } from "@/task-list/messages/es-ES.js";
++import { taskScreenMessagesEsES } from "@/task-screen/messages/es-ES.js";
++import { advancedFeaturesMessagesEsES } from "@/advanced-features/messages/es-ES.js";
++import { nativeSurfacesMessagesEsES } from "@/native-surfaces/messages/es-ES.js";
+ import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
+ import { developerMessagesEsES } from "@/settings/developer/messages/es-ES.js";
+ /** Spanish translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -8435,6 +8440,11 @@ const esES: Record<string, string> = {
+   ...anetLinkTasksMessagesEsES,
+   ...anetLinkRemoteMessagesEsES,
+   ...anetLinkSessionsMessagesEsES,
++  ...anetLinkNextMessagesEsES,
++  ...taskListMessagesEsES,
++  ...taskScreenMessagesEsES,
++  ...advancedFeaturesMessagesEsES,
++  ...nativeSurfacesMessagesEsES,
+   ...anetAgentConnectionsMessagesEsES,
+   ...securityControlMessagesEsES,
+   ...developerMessagesEsES,
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 7181cb3a..02e945c2 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesHiIN } from "@/anet-components/messages/hi-
+ import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
+ import { anetLinkRemoteMessagesHiIN } from "@/anet-link/messages/remote/hi-IN.js";
+ import { anetLinkSessionsMessagesHiIN } from "@/anet-link/messages/sessions/hi-IN.js";
++import { anetLinkNextMessagesHiIN } from "@/anet-link/messages/next/hi-IN.js";
+ import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
++import { taskListMessagesHiIN } from "@/task-list/messages/hi-IN.js";
++import { taskScreenMessagesHiIN } from "@/task-screen/messages/hi-IN.js";
++import { advancedFeaturesMessagesHiIN } from "@/advanced-features/messages/hi-IN.js";
++import { nativeSurfacesMessagesHiIN } from "@/native-surfaces/messages/hi-IN.js";
+ import { securityControlMessagesHiIN } from "@/settings/security-control/messages/hi-IN.js";
+ import { developerMessagesHiIN } from "@/settings/developer/messages/hi-IN.js";
+ /** Hindi translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -8031,6 +8036,11 @@ const hiIN: Record<string, string> = {
+   ...anetLinkTasksMessagesHiIN,
+   ...anetLinkRemoteMessagesHiIN,
+   ...anetLinkSessionsMessagesHiIN,
++  ...anetLinkNextMessagesHiIN,
++  ...taskListMessagesHiIN,
++  ...taskScreenMessagesHiIN,
++  ...advancedFeaturesMessagesHiIN,
++  ...nativeSurfacesMessagesHiIN,
+   ...anetAgentConnectionsMessagesHiIN,
+   ...securityControlMessagesHiIN,
+   ...developerMessagesHiIN,
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index ebc600aa..58e04b74 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesIdID } from "@/anet-components/messages/id-
+ import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
+ import { anetLinkRemoteMessagesIdID } from "@/anet-link/messages/remote/id-ID.js";
+ import { anetLinkSessionsMessagesIdID } from "@/anet-link/messages/sessions/id-ID.js";
++import { anetLinkNextMessagesIdID } from "@/anet-link/messages/next/id-ID.js";
+ import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
++import { taskListMessagesIdID } from "@/task-list/messages/id-ID.js";
++import { taskScreenMessagesIdID } from "@/task-screen/messages/id-ID.js";
++import { advancedFeaturesMessagesIdID } from "@/advanced-features/messages/id-ID.js";
++import { nativeSurfacesMessagesIdID } from "@/native-surfaces/messages/id-ID.js";
+ import { securityControlMessagesIdID } from "@/settings/security-control/messages/id-ID.js";
+ import { developerMessagesIdID } from "@/settings/developer/messages/id-ID.js";
+ /** Indonesian translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -8309,6 +8314,11 @@ const idID: Record<string, string> = {
+   ...anetLinkTasksMessagesIdID,
+   ...anetLinkRemoteMessagesIdID,
+   ...anetLinkSessionsMessagesIdID,
++  ...anetLinkNextMessagesIdID,
++  ...taskListMessagesIdID,
++  ...taskScreenMessagesIdID,
++  ...advancedFeaturesMessagesIdID,
++  ...nativeSurfacesMessagesIdID,
+   ...anetAgentConnectionsMessagesIdID,
+   ...securityControlMessagesIdID,
+   ...developerMessagesIdID,
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index c2e41f03..b9fd5cd2 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-
+ import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
+ import { anetLinkRemoteMessagesJaJP } from "@/anet-link/messages/remote/ja-JP.js";
+ import { anetLinkSessionsMessagesJaJP } from "@/anet-link/messages/sessions/ja-JP.js";
++import { anetLinkNextMessagesJaJP } from "@/anet-link/messages/next/ja-JP.js";
+ import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
++import { taskListMessagesJaJP } from "@/task-list/messages/ja-JP.js";
++import { taskScreenMessagesJaJP } from "@/task-screen/messages/ja-JP.js";
++import { advancedFeaturesMessagesJaJP } from "@/advanced-features/messages/ja-JP.js";
++import { nativeSurfacesMessagesJaJP } from "@/native-surfaces/messages/ja-JP.js";
+ import { securityControlMessagesJaJP } from "@/settings/security-control/messages/ja-JP.js";
+ import { developerMessagesJaJP } from "@/settings/developer/messages/ja-JP.js";
+ /** Japanese translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -7928,6 +7933,11 @@ const jaJP: Record<string, string> = {
+   ...anetLinkTasksMessagesJaJP,
+   ...anetLinkRemoteMessagesJaJP,
+   ...anetLinkSessionsMessagesJaJP,
++  ...anetLinkNextMessagesJaJP,
++  ...taskListMessagesJaJP,
++  ...taskScreenMessagesJaJP,
++  ...advancedFeaturesMessagesJaJP,
++  ...nativeSurfacesMessagesJaJP,
+   ...anetAgentConnectionsMessagesJaJP,
+   ...securityControlMessagesJaJP,
+   ...developerMessagesJaJP,
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index a22bd3ef..7ee08964 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-
+ import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
+ import { anetLinkRemoteMessagesKoKR } from "@/anet-link/messages/remote/ko-KR.js";
+ import { anetLinkSessionsMessagesKoKR } from "@/anet-link/messages/sessions/ko-KR.js";
++import { anetLinkNextMessagesKoKR } from "@/anet-link/messages/next/ko-KR.js";
+ import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
++import { taskListMessagesKoKR } from "@/task-list/messages/ko-KR.js";
++import { taskScreenMessagesKoKR } from "@/task-screen/messages/ko-KR.js";
++import { advancedFeaturesMessagesKoKR } from "@/advanced-features/messages/ko-KR.js";
++import { nativeSurfacesMessagesKoKR } from "@/native-surfaces/messages/ko-KR.js";
+ import { securityControlMessagesKoKR } from "@/settings/security-control/messages/ko-KR.js";
+ import { developerMessagesKoKR } from "@/settings/developer/messages/ko-KR.js";
+ /** Korean translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -7732,6 +7737,11 @@ const koKR: Record<string, string> = {
+   ...anetLinkTasksMessagesKoKR,
+   ...anetLinkRemoteMessagesKoKR,
+   ...anetLinkSessionsMessagesKoKR,
++  ...anetLinkNextMessagesKoKR,
++  ...taskListMessagesKoKR,
++  ...taskScreenMessagesKoKR,
++  ...advancedFeaturesMessagesKoKR,
++  ...nativeSurfacesMessagesKoKR,
+   ...anetAgentConnectionsMessagesKoKR,
+   ...securityControlMessagesKoKR,
+   ...developerMessagesKoKR,
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 62e02c0e..81ac32d3 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesPtBR } from "@/anet-components/messages/pt-
+ import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
+ import { anetLinkRemoteMessagesPtBR } from "@/anet-link/messages/remote/pt-BR.js";
+ import { anetLinkSessionsMessagesPtBR } from "@/anet-link/messages/sessions/pt-BR.js";
++import { anetLinkNextMessagesPtBR } from "@/anet-link/messages/next/pt-BR.js";
+ import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
++import { taskListMessagesPtBR } from "@/task-list/messages/pt-BR.js";
++import { taskScreenMessagesPtBR } from "@/task-screen/messages/pt-BR.js";
++import { advancedFeaturesMessagesPtBR } from "@/advanced-features/messages/pt-BR.js";
++import { nativeSurfacesMessagesPtBR } from "@/native-surfaces/messages/pt-BR.js";
+ import { securityControlMessagesPtBR } from "@/settings/security-control/messages/pt-BR.js";
+ import { developerMessagesPtBR } from "@/settings/developer/messages/pt-BR.js";
+ /** Brazilian Portuguese translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -8376,6 +8381,11 @@ const ptBR: Record<string, string> = {
+   ...anetLinkTasksMessagesPtBR,
+   ...anetLinkRemoteMessagesPtBR,
+   ...anetLinkSessionsMessagesPtBR,
++  ...anetLinkNextMessagesPtBR,
++  ...taskListMessagesPtBR,
++  ...taskScreenMessagesPtBR,
++  ...advancedFeaturesMessagesPtBR,
++  ...nativeSurfacesMessagesPtBR,
+   ...anetAgentConnectionsMessagesPtBR,
+   ...securityControlMessagesPtBR,
+   ...developerMessagesPtBR,
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 7dc163bf..8e423022 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesRuRU } from "@/anet-components/messages/ru-
+ import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
+ import { anetLinkRemoteMessagesRuRU } from "@/anet-link/messages/remote/ru-RU.js";
+ import { anetLinkSessionsMessagesRuRU } from "@/anet-link/messages/sessions/ru-RU.js";
++import { anetLinkNextMessagesRuRU } from "@/anet-link/messages/next/ru-RU.js";
+ import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
++import { taskListMessagesRuRU } from "@/task-list/messages/ru-RU.js";
++import { taskScreenMessagesRuRU } from "@/task-screen/messages/ru-RU.js";
++import { advancedFeaturesMessagesRuRU } from "@/advanced-features/messages/ru-RU.js";
++import { nativeSurfacesMessagesRuRU } from "@/native-surfaces/messages/ru-RU.js";
+ import { securityControlMessagesRuRU } from "@/settings/security-control/messages/ru-RU.js";
+ import { developerMessagesRuRU } from "@/settings/developer/messages/ru-RU.js";
+ /** Russian translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -7891,6 +7896,11 @@ const ruRU: Record<string, string> = {
+   ...anetLinkTasksMessagesRuRU,
+   ...anetLinkRemoteMessagesRuRU,
+   ...anetLinkSessionsMessagesRuRU,
++  ...anetLinkNextMessagesRuRU,
++  ...taskListMessagesRuRU,
++  ...taskScreenMessagesRuRU,
++  ...advancedFeaturesMessagesRuRU,
++  ...nativeSurfacesMessagesRuRU,
+   ...anetAgentConnectionsMessagesRuRU,
+   ...securityControlMessagesRuRU,
+   ...developerMessagesRuRU,
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 219a9306..1b56d68b 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesTrTR } from "@/anet-components/messages/tr-
+ import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
+ import { anetLinkRemoteMessagesTrTR } from "@/anet-link/messages/remote/tr-TR.js";
+ import { anetLinkSessionsMessagesTrTR } from "@/anet-link/messages/sessions/tr-TR.js";
++import { anetLinkNextMessagesTrTR } from "@/anet-link/messages/next/tr-TR.js";
+ import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
++import { taskListMessagesTrTR } from "@/task-list/messages/tr-TR.js";
++import { taskScreenMessagesTrTR } from "@/task-screen/messages/tr-TR.js";
++import { advancedFeaturesMessagesTrTR } from "@/advanced-features/messages/tr-TR.js";
++import { nativeSurfacesMessagesTrTR } from "@/native-surfaces/messages/tr-TR.js";
+ import { securityControlMessagesTrTR } from "@/settings/security-control/messages/tr-TR.js";
+ import { developerMessagesTrTR } from "@/settings/developer/messages/tr-TR.js";
+ /** Turkish translations（缺失 key 由 IntlProvider 回退到 en-US） */
+@@ -8318,6 +8323,11 @@ const trTR: Record<string, string> = {
+   ...anetLinkTasksMessagesTrTR,
+   ...anetLinkRemoteMessagesTrTR,
+   ...anetLinkSessionsMessagesTrTR,
++  ...anetLinkNextMessagesTrTR,
++  ...taskListMessagesTrTR,
++  ...taskScreenMessagesTrTR,
++  ...advancedFeaturesMessagesTrTR,
++  ...nativeSurfacesMessagesTrTR,
+   ...anetAgentConnectionsMessagesTrTR,
+   ...securityControlMessagesTrTR,
+   ...developerMessagesTrTR,
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 8c70ac21..c376dc74 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-
+ import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
+ import { anetLinkRemoteMessagesZhCN } from "@/anet-link/messages/remote/zh-CN.js";
+ import { anetLinkSessionsMessagesZhCN } from "@/anet-link/messages/sessions/zh-CN.js";
++import { anetLinkNextMessagesZhCN } from "@/anet-link/messages/next/zh-CN.js";
+ import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
++import { taskListMessagesZhCN } from "@/task-list/messages/zh-CN.js";
++import { taskScreenMessagesZhCN } from "@/task-screen/messages/zh-CN.js";
++import { advancedFeaturesMessagesZhCN } from "@/advanced-features/messages/zh-CN.js";
++import { nativeSurfacesMessagesZhCN } from "@/native-surfaces/messages/zh-CN.js";
+ import { securityControlMessagesZhCN } from "@/settings/security-control/messages/zh-CN.js";
+ import { developerMessagesZhCN } from "@/settings/developer/messages/zh-CN.js";
+ /** 中文翻译 */
+@@ -7876,6 +7881,11 @@ const zhCN: Record<string, string> = {
+   ...anetLinkTasksMessagesZhCN,
+   ...anetLinkRemoteMessagesZhCN,
+   ...anetLinkSessionsMessagesZhCN,
++  ...anetLinkNextMessagesZhCN,
++  ...taskListMessagesZhCN,
++  ...taskScreenMessagesZhCN,
++  ...advancedFeaturesMessagesZhCN,
++  ...nativeSurfacesMessagesZhCN,
+   ...anetAgentConnectionsMessagesZhCN,
+   ...securityControlMessagesZhCN,
+   ...developerMessagesZhCN,
+diff --git a/packages/ui/src/native-surfaces/CONTRACT.md b/packages/ui/src/native-surfaces/CONTRACT.md
+new file mode 100644
+index 00000000..e6197962
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/CONTRACT.md
+@@ -0,0 +1,12 @@
++# native-surfaces
++
++系统通知、深链接、应用菜单（「前往」菜单）、托盘与 Dock 的文案与路由。
++
++- `NativeSurface`：本模块提供文案与路由的系统界面——通知、深链接、菜单、托盘、Dock。
++- `messages/`：十种界面语言的文案表，由 `i18n/locales` 展开并入。
++
++不变量：
++
++- Dock 徽标、托盘与任务栏只显示「需要你」的计数（`task-list` 的 `needsYouCount`），从不显示未读数。
++- 深链接只打开界面并选中目标，从不发送或改变任何内容；未知的链接被忽略。
++- 子任务从不发出通知。
+diff --git a/packages/ui/src/native-surfaces/contract.example.ts b/packages/ui/src/native-surfaces/contract.example.ts
+new file mode 100644
+index 00000000..356fe5b4
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/contract.example.ts
+@@ -0,0 +1,9 @@
++/**
++ * native-surfaces 标准用法：Dock、任务栏与托盘显示同一个「需要你」计数；没有请求时不显示数字。
++ */
++import type { NativeSurface } from "@/native-surfaces/index.js";
++
++export function exampleBadgeText(surface: NativeSurface, needsYou: number): string {
++  if (surface === "notification" || surface === "deep-link" || needsYou <= 0) return "";
++  return needsYou > 99 ? "99+" : String(needsYou);
++}
+diff --git a/packages/ui/src/native-surfaces/contract.ts b/packages/ui/src/native-surfaces/contract.ts
+new file mode 100644
+index 00000000..a5d43cf3
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/contract.ts
+@@ -0,0 +1,7 @@
++/**
++ * native-surfaces 模块合同：系统通知、深链接、应用菜单、托盘与 Dock 的文案与路由。
++ * 计数只用 task-list 的「需要你」计数，从不使用未读数。
++ */
++
++/** The system surfaces this module writes copy and routes for. */
++export type NativeSurface = "notification" | "deep-link" | "menu" | "tray" | "dock";
+diff --git a/packages/ui/src/native-surfaces/index.ts b/packages/ui/src/native-surfaces/index.ts
+new file mode 100644
+index 00000000..6e34a9f4
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/index.ts
+@@ -0,0 +1 @@
++export type { NativeSurface } from "@/native-surfaces/contract.js";
+diff --git a/packages/ui/src/native-surfaces/messages/en-US.ts b/packages/ui/src/native-surfaces/messages/en-US.ts
+new file mode 100644
+index 00000000..1babc142
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/en-US.ts
+@@ -0,0 +1,5 @@
++/**
++ * English copy (source language) of notifications, menus, the tray and the Dock.
++ * The keys of every locale file must match these.
++ */
++export const nativeSurfacesMessagesEnUS: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/es-ES.ts b/packages/ui/src/native-surfaces/messages/es-ES.ts
+new file mode 100644
+index 00000000..e93d451d
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/es-ES.ts
+@@ -0,0 +1,2 @@
++/** Spanish copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesEsES: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/hi-IN.ts b/packages/ui/src/native-surfaces/messages/hi-IN.ts
+new file mode 100644
+index 00000000..a388fee0
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/hi-IN.ts
+@@ -0,0 +1,2 @@
++/** Hindi copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesHiIN: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/id-ID.ts b/packages/ui/src/native-surfaces/messages/id-ID.ts
+new file mode 100644
+index 00000000..45fc6a43
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/id-ID.ts
+@@ -0,0 +1,2 @@
++/** Indonesian copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesIdID: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/ja-JP.ts b/packages/ui/src/native-surfaces/messages/ja-JP.ts
+new file mode 100644
+index 00000000..f776a3c2
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/ja-JP.ts
+@@ -0,0 +1,2 @@
++/** Japanese copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesJaJP: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/ko-KR.ts b/packages/ui/src/native-surfaces/messages/ko-KR.ts
+new file mode 100644
+index 00000000..60facac5
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/ko-KR.ts
+@@ -0,0 +1,2 @@
++/** Korean copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesKoKR: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/pt-BR.ts b/packages/ui/src/native-surfaces/messages/pt-BR.ts
+new file mode 100644
+index 00000000..ccb3ac40
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/pt-BR.ts
+@@ -0,0 +1,2 @@
++/** Brazilian Portuguese copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesPtBR: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/ru-RU.ts b/packages/ui/src/native-surfaces/messages/ru-RU.ts
+new file mode 100644
+index 00000000..3de519c6
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/ru-RU.ts
+@@ -0,0 +1,2 @@
++/** Russian copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesRuRU: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/tr-TR.ts b/packages/ui/src/native-surfaces/messages/tr-TR.ts
+new file mode 100644
+index 00000000..47b4c9eb
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/tr-TR.ts
+@@ -0,0 +1,2 @@
++/** Turkish copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesTrTR: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/messages/zh-CN.ts b/packages/ui/src/native-surfaces/messages/zh-CN.ts
+new file mode 100644
+index 00000000..453cd07b
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/messages/zh-CN.ts
+@@ -0,0 +1,2 @@
++/** Simplified Chinese copy of notifications, menus, the tray and the Dock (keys as in en-US.ts). */
++export const nativeSurfacesMessagesZhCN: Record<string, string> = {};
+diff --git a/packages/ui/src/native-surfaces/module.ts b/packages/ui/src/native-surfaces/module.ts
+new file mode 100644
+index 00000000..f190a78e
+--- /dev/null
++++ b/packages/ui/src/native-surfaces/module.ts
+@@ -0,0 +1,12 @@
++/**
++ * native-surfaces 模块清单（architecture-governance managed 模块）。
++ * Renderer：系统通知、深链接、应用菜单、托盘与 Dock 的文案与路由。
++ * 层序 contract → domain（纯函数）→ app（状态）→ ui（组件、index）。
++ * 修改 requires 时同步更新 architecture-policy.yaml（检查器会校验两者一致）。
++ */
++export const nativeSurfacesModule = {
++  id: "native-surfaces",
++  requires: ["ui", "shared", "task-list"],
++  provides: ["native-surfaces"],
++  publicEntrypoints: ["index.ts", "contract.ts"],
++} as const;
+diff --git a/packages/ui/src/project-sidebar/module.ts b/packages/ui/src/project-sidebar/module.ts
+index 2fcdc9b6..dce49347 100644
+--- a/packages/ui/src/project-sidebar/module.ts
++++ b/packages/ui/src/project-sidebar/module.ts
+@@ -18,6 +18,9 @@ export const projectSidebarModule = {
+     "task-row-hover",
+     // 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
+     "extension-slots",
++    // 任务列表：状态图标、需要你的计数与合并规则；视图迁移与高级功能开关。
++    "task-list",
++    "advanced-features",
+   ],
+   provides: ["project-sidebar"],
+   publicEntrypoints: [
+diff --git a/packages/ui/src/task-list/CONTRACT.md b/packages/ui/src/task-list/CONTRACT.md
+new file mode 100644
+index 00000000..7202bddb
+--- /dev/null
++++ b/packages/ui/src/task-list/CONTRACT.md
+@@ -0,0 +1,16 @@
++# task-list
++
++任务列表与「需要你」（`docs/anet/task-states.rst`）。任务是各处唯一的单位：本机 ANet One 的对话、Inbox 报告的会话、发给 Inbox Agent 的任务与委派都是任务；子任务只在父任务内显示。
++
++- `deriveTaskState(input)`：四种状态，先匹配者胜——需要你（任务或其子任务有待决请求）、进行中（轮次在运行、有排队输入或子任务在工作）、未完成（最后一轮出错、被停止或被中断）、已完成（其他情况，含尚无轮次结束）。「可继续」只是未完成的细节，其他状态下为 false。
++- `needsYouCount(local, asks)`：需要你的唯一计数 = 未归档本机任务的待决请求（有摘要时为 `permissionCount + userInputCount`，否则每个待决交互计 1）+ 未过期、仍待决、且不是本机请求在 Inbox 中副本的 Inbox 请求。侧栏、Dock、任务栏与托盘显示同一个数。
++- `isOwnInboxRequest(ask)`：Inbox 请求是否为本机 ANet One 任务的副本（本机 Inbox、`thread` 为 `anet-one` 或以 `anet-one:` 开头）；与 `anet-link` 的 `isOwnInboxAsk` 规则相同。
++- `localRequestCountOf(task)`：一项本机任务计入的请求数。
++- 类型：`TaskState`、`TaskOutcome`、`TaskStateInput`、`TaskStateView`、`TaskSource`、`TaskRowKey`（`{place, source, id}`，place 为 `"this"` 或那台电脑的 AID）、`LocalRequestCounts`、`InboxAskRef`、`NeedsYouSnapshot`。
++- `messages/`：十种界面语言的文案表，由 `i18n/locales` 展开并入。
++
++不变量：
++
++- `domain/` 只有纯函数，不读时钟、存储或网络；调用方传入已判断的 `open` 与 `expired`。
++- 状态规则与 ANet Hi 相同，两边都以 `packages/ui/test/fixtures/task-states.json` 为测试输入；规则改变时两个仓库的文件在同一版本中一起改。
++- 只有四种状态出现在界面上；红色从不表示状态或计数。
+diff --git a/packages/ui/src/task-list/contract.example.ts b/packages/ui/src/task-list/contract.example.ts
+new file mode 100644
+index 00000000..6d46a01e
+--- /dev/null
++++ b/packages/ui/src/task-list/contract.example.ts
+@@ -0,0 +1,27 @@
++/**
++ * task-list 标准用法：由一项任务的事实得到它的状态，由本机任务与 Inbox 请求得到「需要你」的计数。
++ */
++import {
++  deriveTaskState,
++  needsYouCount,
++  type InboxAskRef,
++  type LocalRequestCounts,
++  type TaskStateView,
++} from "@/task-list/index.js";
++
++export function exampleStateOfStoppedTask(): TaskStateView {
++  // A turn stopped by the owner: Failed, and a new message continues the work.
++  return deriveTaskState({
++    openRequests: 0,
++    running: false,
++    outcome: "stopped",
++    canContinue: true,
++  });
++}
++
++export function exampleBadgeCount(
++  local: readonly LocalRequestCounts[],
++  asks: readonly InboxAskRef[],
++): number {
++  return needsYouCount(local, asks).count;
++}
+diff --git a/packages/ui/src/task-list/contract.ts b/packages/ui/src/task-list/contract.ts
+new file mode 100644
+index 00000000..f60ebb8d
+--- /dev/null
++++ b/packages/ui/src/task-list/contract.ts
+@@ -0,0 +1,40 @@
++/**
++ * task-list 模块合同：任务的四种状态与「需要你」的计数（docs/anet/task-states.rst）。
++ * 纯函数在 domain/（taskStates.ts、needsYou.ts），由 index.ts 导出；本文件只有类型。
++ */
++export type TaskState = "needs-you" | "working" | "done" | "failed";
++export type TaskOutcome = "ok" | "error" | "stopped" | "interrupted" | null;
++export interface TaskStateInput {
++  readonly openRequests: number;
++  readonly running: boolean;
++  readonly outcome: TaskOutcome;
++  readonly canContinue: boolean;
++}
++export interface TaskStateView {
++  readonly state: TaskState;
++  readonly canContinue: boolean;
++}
++export type TaskSource = "local" | "inbox-session" | "inbox-task" | "remote-task" | "delegation";
++export interface TaskRowKey {
++  readonly place: string; // "this" or the agent id of the computer
++  readonly source: TaskSource;
++  readonly id: string;
++}
++export interface LocalRequestCounts {
++  readonly archived: boolean;
++  readonly permissionCount: number | null; // null: the task has no pending-interaction summary
++  readonly userInputCount: number | null;
++  readonly pendingInteractions: number;
++}
++export interface InboxAskRef {
++  readonly id: string;
++  readonly open: boolean;
++  readonly expired: boolean;
++  readonly inbox: string;
++  readonly thread: string | null;
++}
++export interface NeedsYouSnapshot {
++  readonly count: number;
++  readonly localCount: number;
++  readonly inboxCount: number;
++}
+diff --git a/packages/ui/src/task-list/domain/needsYou.ts b/packages/ui/src/task-list/domain/needsYou.ts
+new file mode 100644
+index 00000000..7eb04fc7
+--- /dev/null
++++ b/packages/ui/src/task-list/domain/needsYou.ts
+@@ -0,0 +1,43 @@
++import type { InboxAskRef, LocalRequestCounts, NeedsYouSnapshot } from "@/task-list/contract.js";
++
++/**
++ * Whether an Inbox request is the copy of a request of this computer's own ANet One tasks (a
++ * permission bridged to the Inbox). Such a copy is not counted and not listed in Needs you, so that
++ * the request is counted once, as the local one. The rule is the one the Host applies to its
++ * notifications and the one `isOwnInboxAsk` of `anet-link` applies to the asks it lists; the test
++ * `taskStates.test.ts` keeps the two equal.
++ */
++export function isOwnInboxRequest(ask: Pick<InboxAskRef, "inbox" | "thread">): boolean {
++  const thread = ask.thread ?? "";
++  return ask.inbox === "" && (thread === "anet-one" || thread.startsWith("anet-one:"));
++}
++
++/** Open requests of one local task: the summary counts when present, else one per pending interaction. */
++export function localRequestCountOf(task: LocalRequestCounts): number {
++  if (task.archived) return 0;
++  if (task.permissionCount !== null || task.userInputCount !== null) {
++    return nonNegative(task.permissionCount) + nonNegative(task.userInputCount);
++  }
++  return nonNegative(task.pendingInteractions);
++}
++
++/**
++ * The one count of Needs you on this computer: open requests of local tasks that are not archived,
++ * plus the open, unexpired Inbox requests that are not copies of local ones. Request ids are distinct
++ * across the two parts, so the sum counts every request once. The sidebar, the Dock, the taskbar and
++ * the tray all show this number.
++ */
++export function needsYouCount(
++  local: readonly LocalRequestCounts[],
++  asks: readonly InboxAskRef[],
++): NeedsYouSnapshot {
++  const localCount = local.reduce((sum, task) => sum + localRequestCountOf(task), 0);
++  const inboxCount = asks.filter(
++    (ask) => ask.open && !ask.expired && !isOwnInboxRequest(ask),
++  ).length;
++  return { count: localCount + inboxCount, localCount, inboxCount };
++}
++
++function nonNegative(value: number | null): number {
++  return value !== null && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
++}
+diff --git a/packages/ui/src/task-list/domain/taskStates.ts b/packages/ui/src/task-list/domain/taskStates.ts
+new file mode 100644
+index 00000000..6542b247
+--- /dev/null
++++ b/packages/ui/src/task-list/domain/taskStates.ts
+@@ -0,0 +1,21 @@
++import type { TaskStateInput, TaskStateView } from "@/task-list/contract.js";
++
++/**
++ * The four states of a task (docs/anet/task-states.rst), first match wins:
++ *
++ * 1. Needs you: the task, or one of its subtasks, has an open request.
++ * 2. Working: a turn runs, input is queued to run, or a subtask works.
++ * 3. Failed: the last turn ended with an error, was stopped or was interrupted.
++ * 4. Done: otherwise (the last turn ended normally, or no turn has ended yet).
++ *
++ * *Can continue* is a detail of Failed only; elsewhere it is reported as false. The same rules are
++ * implemented by ANet Hi and both are tested against `packages/ui/test/fixtures/task-states.json`.
++ */
++export function deriveTaskState(input: TaskStateInput): TaskStateView {
++  if (input.openRequests > 0) return { state: "needs-you", canContinue: false };
++  if (input.running) return { state: "working", canContinue: false };
++  if (input.outcome === "error" || input.outcome === "stopped" || input.outcome === "interrupted") {
++    return { state: "failed", canContinue: input.canContinue };
++  }
++  return { state: "done", canContinue: false };
++}
+diff --git a/packages/ui/src/task-list/index.ts b/packages/ui/src/task-list/index.ts
+new file mode 100644
+index 00000000..7951f003
+--- /dev/null
++++ b/packages/ui/src/task-list/index.ts
+@@ -0,0 +1,17 @@
++export { deriveTaskState } from "@/task-list/domain/taskStates.js";
++export {
++  isOwnInboxRequest,
++  localRequestCountOf,
++  needsYouCount,
++} from "@/task-list/domain/needsYou.js";
++export type {
++  InboxAskRef,
++  LocalRequestCounts,
++  NeedsYouSnapshot,
++  TaskOutcome,
++  TaskRowKey,
++  TaskSource,
++  TaskState,
++  TaskStateInput,
++  TaskStateView,
++} from "@/task-list/contract.js";
+diff --git a/packages/ui/src/task-list/messages/en-US.ts b/packages/ui/src/task-list/messages/en-US.ts
+new file mode 100644
+index 00000000..e3f72efc
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/en-US.ts
+@@ -0,0 +1,5 @@
++/**
++ * English copy (source language) of the task list and Needs you.
++ * The keys of every locale file must match these.
++ */
++export const taskListMessagesEnUS: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/es-ES.ts b/packages/ui/src/task-list/messages/es-ES.ts
+new file mode 100644
+index 00000000..1df6764e
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/es-ES.ts
+@@ -0,0 +1,2 @@
++/** Spanish copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesEsES: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/hi-IN.ts b/packages/ui/src/task-list/messages/hi-IN.ts
+new file mode 100644
+index 00000000..83350da8
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/hi-IN.ts
+@@ -0,0 +1,2 @@
++/** Hindi copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesHiIN: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/id-ID.ts b/packages/ui/src/task-list/messages/id-ID.ts
+new file mode 100644
+index 00000000..e2225849
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/id-ID.ts
+@@ -0,0 +1,2 @@
++/** Indonesian copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesIdID: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/ja-JP.ts b/packages/ui/src/task-list/messages/ja-JP.ts
+new file mode 100644
+index 00000000..5a552eb0
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/ja-JP.ts
+@@ -0,0 +1,2 @@
++/** Japanese copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesJaJP: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/ko-KR.ts b/packages/ui/src/task-list/messages/ko-KR.ts
+new file mode 100644
+index 00000000..a1a25041
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/ko-KR.ts
+@@ -0,0 +1,2 @@
++/** Korean copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesKoKR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/pt-BR.ts b/packages/ui/src/task-list/messages/pt-BR.ts
+new file mode 100644
+index 00000000..ebe3d37e
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/pt-BR.ts
+@@ -0,0 +1,2 @@
++/** Brazilian Portuguese copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesPtBR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/ru-RU.ts b/packages/ui/src/task-list/messages/ru-RU.ts
+new file mode 100644
+index 00000000..818c2e40
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/ru-RU.ts
+@@ -0,0 +1,2 @@
++/** Russian copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesRuRU: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/tr-TR.ts b/packages/ui/src/task-list/messages/tr-TR.ts
+new file mode 100644
+index 00000000..a4611655
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/tr-TR.ts
+@@ -0,0 +1,2 @@
++/** Turkish copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesTrTR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/messages/zh-CN.ts b/packages/ui/src/task-list/messages/zh-CN.ts
+new file mode 100644
+index 00000000..afc74291
+--- /dev/null
++++ b/packages/ui/src/task-list/messages/zh-CN.ts
+@@ -0,0 +1,2 @@
++/** Simplified Chinese copy of the task list and Needs you (keys as in en-US.ts). */
++export const taskListMessagesZhCN: Record<string, string> = {};
+diff --git a/packages/ui/src/task-list/module.ts b/packages/ui/src/task-list/module.ts
+new file mode 100644
+index 00000000..d5aa6ffa
+--- /dev/null
++++ b/packages/ui/src/task-list/module.ts
+@@ -0,0 +1,12 @@
++/**
++ * task-list 模块清单（architecture-governance managed 模块）。
++ * Renderer：任务列表与「需要你」——四种状态、需要你的计数、合并规则、侧栏与视图（docs/anet/task-states.rst）。
++ * 层序 contract → domain（纯函数）→ app（来源与计数的 provider）→ ui（组件、index）。
++ * 修改 requires 时同步更新 architecture-policy.yaml（检查器会校验两者一致）。
++ */
++export const taskListModule = {
++  id: "task-list",
++  requires: ["services", "shared", "ui", "anet-link"],
++  provides: ["task-list"],
++  publicEntrypoints: ["index.ts", "contract.ts"],
++} as const;
+diff --git a/packages/ui/src/task-screen/CONTRACT.md b/packages/ui/src/task-screen/CONTRACT.md
+new file mode 100644
+index 00000000..b4f14846
+--- /dev/null
++++ b/packages/ui/src/task-screen/CONTRACT.md
+@@ -0,0 +1,12 @@
++# task-screen
++
++任务界面：标题栏（标题、「位置 · 项目 · 状态」与任务菜单）、对话（已结束的轮次折叠为一句）、对话末尾的请求、药丸行（子任务、步骤、更改）、排队行与单一按钮的输入框；以及「新任务」与「运行位置」。桌面与 ANet Hi 的任务界面由相同的部分按相同的顺序组成。
++
++- `TaskScreenCapabilities`：控件依赖的服务——转向（_Stop and send_ 与 "Will be read at the next step."）、委派（_Move to another computer…_，服务方法 `delegateTask`）、交接（_Continue on phone_、_Open on {computer}_）与第二意见（_Second opinion_）。
++- `messages/`：十种界面语言的文案表，由 `i18n/locales` 展开并入。
++
++不变量：
++
++- 控件只在它依赖的服务存在时出现；服务不存在时控件不出现，而不是停用。
++- 面向编程与专家的控件（命令输出、差异、模型与模式、ID）受 `advanced-features` 的开关控制。
++- 状态只有 `task-list` 的四种；红色从不表示状态。
+diff --git a/packages/ui/src/task-screen/contract.example.ts b/packages/ui/src/task-screen/contract.example.ts
+new file mode 100644
+index 00000000..df2206f1
+--- /dev/null
++++ b/packages/ui/src/task-screen/contract.example.ts
+@@ -0,0 +1,9 @@
++/**
++ * task-screen 标准用法：控件只在服务存在时出现。没有转向（steering）服务时，输入框的按钮菜单
++ * 不含 Stop and send。
++ */
++import type { TaskScreenCapabilities } from "@/task-screen/index.js";
++
++export function exampleComposerMenuItems(capabilities: TaskScreenCapabilities): readonly string[] {
++  return capabilities.steering ? ["send", "stop-and-send"] : ["send"];
++}
+diff --git a/packages/ui/src/task-screen/contract.ts b/packages/ui/src/task-screen/contract.ts
+new file mode 100644
+index 00000000..e2a36378
+--- /dev/null
++++ b/packages/ui/src/task-screen/contract.ts
+@@ -0,0 +1,18 @@
++/**
++ * task-screen 模块合同：任务界面——标题栏与任务菜单、对话的折叠句、请求、药丸行、排队行、单一按钮的
++ * 输入框，以及「新任务」与「运行位置」。
++ *
++ * 控件只在它依赖的服务存在时出现，从不以停用状态加一句缺少版本的说明出现。
++ */
++
++/** Services that controls of the task screen depend on; a control is absent while its service is. */
++export interface TaskScreenCapabilities {
++  /** Steering of the running turn: *Stop and send* and "Will be read at the next step.". */
++  readonly steering: boolean;
++  /** Delegation to another computer (`delegateTask`): *Move to another computer…*. */
++  readonly delegation: boolean;
++  /** Handover between devices: *Continue on phone*, *Open on {computer}*. */
++  readonly handover: boolean;
++  /** A second agent's review of a result: *Second opinion*. */
++  readonly secondOpinion: boolean;
++}
+diff --git a/packages/ui/src/task-screen/index.ts b/packages/ui/src/task-screen/index.ts
+new file mode 100644
+index 00000000..b2f7cc09
+--- /dev/null
++++ b/packages/ui/src/task-screen/index.ts
+@@ -0,0 +1 @@
++export type { TaskScreenCapabilities } from "@/task-screen/contract.js";
+diff --git a/packages/ui/src/task-screen/messages/en-US.ts b/packages/ui/src/task-screen/messages/en-US.ts
+new file mode 100644
+index 00000000..043f78d5
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/en-US.ts
+@@ -0,0 +1,5 @@
++/**
++ * English copy (source language) of the task screen, New task and Run on.
++ * The keys of every locale file must match these.
++ */
++export const taskScreenMessagesEnUS: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/es-ES.ts b/packages/ui/src/task-screen/messages/es-ES.ts
+new file mode 100644
+index 00000000..16effc79
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/es-ES.ts
+@@ -0,0 +1,2 @@
++/** Spanish copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesEsES: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/hi-IN.ts b/packages/ui/src/task-screen/messages/hi-IN.ts
+new file mode 100644
+index 00000000..955fe48f
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/hi-IN.ts
+@@ -0,0 +1,2 @@
++/** Hindi copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesHiIN: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/id-ID.ts b/packages/ui/src/task-screen/messages/id-ID.ts
+new file mode 100644
+index 00000000..dd0cbd27
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/id-ID.ts
+@@ -0,0 +1,2 @@
++/** Indonesian copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesIdID: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/ja-JP.ts b/packages/ui/src/task-screen/messages/ja-JP.ts
+new file mode 100644
+index 00000000..bf436426
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/ja-JP.ts
+@@ -0,0 +1,2 @@
++/** Japanese copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesJaJP: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/ko-KR.ts b/packages/ui/src/task-screen/messages/ko-KR.ts
+new file mode 100644
+index 00000000..23f18943
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/ko-KR.ts
+@@ -0,0 +1,2 @@
++/** Korean copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesKoKR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/pt-BR.ts b/packages/ui/src/task-screen/messages/pt-BR.ts
+new file mode 100644
+index 00000000..191a7e19
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/pt-BR.ts
+@@ -0,0 +1,2 @@
++/** Brazilian Portuguese copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesPtBR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/ru-RU.ts b/packages/ui/src/task-screen/messages/ru-RU.ts
+new file mode 100644
+index 00000000..cfa2b5e6
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/ru-RU.ts
+@@ -0,0 +1,2 @@
++/** Russian copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesRuRU: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/tr-TR.ts b/packages/ui/src/task-screen/messages/tr-TR.ts
+new file mode 100644
+index 00000000..23598e56
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/tr-TR.ts
+@@ -0,0 +1,2 @@
++/** Turkish copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesTrTR: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/messages/zh-CN.ts b/packages/ui/src/task-screen/messages/zh-CN.ts
+new file mode 100644
+index 00000000..e0c9b161
+--- /dev/null
++++ b/packages/ui/src/task-screen/messages/zh-CN.ts
+@@ -0,0 +1,2 @@
++/** Simplified Chinese copy of the task screen, New task and Run on (keys as in en-US.ts). */
++export const taskScreenMessagesZhCN: Record<string, string> = {};
+diff --git a/packages/ui/src/task-screen/module.ts b/packages/ui/src/task-screen/module.ts
+new file mode 100644
+index 00000000..2bce5a93
+--- /dev/null
++++ b/packages/ui/src/task-screen/module.ts
+@@ -0,0 +1,12 @@
++/**
++ * task-screen 模块清单（architecture-governance managed 模块）。
++ * Renderer：任务界面——标题栏与任务菜单、折叠句、请求、药丸行、单一按钮的输入框、新任务与运行位置。
++ * 层序 contract → domain（纯函数）→ app（状态）→ ui（组件、index）。
++ * 修改 requires 时同步更新 architecture-policy.yaml（检查器会校验两者一致）。
++ */
++export const taskScreenModule = {
++  id: "task-screen",
++  requires: ["ui", "shared", "task-list", "advanced-features", "anet-link"],
++  provides: ["task-screen"],
++  publicEntrypoints: ["index.ts", "contract.ts"],
++} as const;
+diff --git a/packages/ui/test/advancedFeaturesMigration.test.ts b/packages/ui/test/advancedFeaturesMigration.test.ts
+new file mode 100644
+index 00000000..56eeda6b
+--- /dev/null
++++ b/packages/ui/test/advancedFeaturesMigration.test.ts
+@@ -0,0 +1,360 @@
++import { describe, expect, it } from "vitest";
++import {
++  appSettingsPatchSchema,
++  appSettingsSchema,
++  DEFAULT_ADVANCED_FEATURES,
++  hasStoredAdvancedFeatures,
++  isNotificationKindOn,
++  normalizeAdvancedFeatures,
++  settingsPatchChangesAdvancedFeatures,
++  settingsPatchChangesWindowSwitches,
++} from "@anet-one/shared";
++import {
++  effectiveAdvancedFeatures,
++  migrateAdvancedFeatures,
++  migrateSidebarView,
++  provisionalAdvancedFeatures,
++  resolveAdvancedFeatures,
++  type AdvancedFeaturesMigrationInput,
++  type ConnectionsConfiguration,
++} from "@/advanced-features/index.js";
++
++const NOTHING_CONFIGURED: ConnectionsConfiguration = {
++  mcpServer: false,
++  hook: false,
++  command: false,
++  remoteHost: false,
++  dataSync: false,
++  browserControl: false,
++  computerControl: false,
++};
++
++function input(overrides: Partial<AdvancedFeaturesMigrationInput>): AdvancedFeaturesMigrationInput {
++  return {
++    stored: undefined,
++    interfaceMode: null,
++    onboardingCompleted: false,
++    firstRunChoice: null,
++    connections: NOTHING_CONFIGURED,
++    automation: { dynamicWorkflowsOn: false, agentOrCronSchedule: false },
++    ...overrides,
++  };
++}
++
++const ALL_ON = {
++  codingTools: true,
++  agentDetails: true,
++  automationDetails: true,
++  connections: true,
++};
++
++describe("migrateAdvancedFeatures: rows of the defaults table", () => {
++  it("new installation, first run chooses Everyday: every switch off", () => {
++    expect(migrateAdvancedFeatures(input({ firstRunChoice: "everyday" }))).toEqual({
++      codingTools: false,
++      agentDetails: false,
++      automationDetails: false,
++      connections: false,
++    });
++  });
++
++  it("new installation before the first-run choice: the preselected Everyday", () => {
++    expect(migrateAdvancedFeatures(input({}))).toEqual(DEFAULT_ADVANCED_FEATURES);
++  });
++
++  it("new installation, first run chooses Coding: Coding tools, Agent details and Connections", () => {
++    expect(migrateAdvancedFeatures(input({ firstRunChoice: "coding" }))).toEqual({
++      codingTools: true,
++      agentDetails: true,
++      automationDetails: false,
++      connections: true,
++    });
++  });
++
++  it("the first-run choice wins over a mode written by the same first run", () => {
++    expect(
++      migrateAdvancedFeatures(input({ firstRunChoice: "everyday", interfaceMode: "coding" })),
++    ).toEqual(DEFAULT_ADVANCED_FEATURES);
++  });
++
++  it("existing installation in coding mode: Coding tools and Agent details, rules A and C", () => {
++    expect(migrateAdvancedFeatures(input({ interfaceMode: "coding" }))).toEqual({
++      codingTools: true,
++      agentDetails: true,
++      automationDetails: false,
++      connections: false,
++    });
++  });
++
++  it("existing installation without a mode and with onboarding completed reads as coding", () => {
++    expect(migrateAdvancedFeatures(input({ onboardingCompleted: true }))).toEqual({
++      codingTools: true,
++      agentDetails: true,
++      automationDetails: false,
++      connections: false,
++    });
++  });
++
++  it("existing installation in office, general or concise mode: Agent details only, rules A and C", () => {
++    for (const interfaceMode of ["office", "general", "concise"]) {
++      expect(migrateAdvancedFeatures(input({ interfaceMode, onboardingCompleted: true }))).toEqual({
++        codingTools: false,
++        agentDetails: true,
++        automationDetails: false,
++        connections: false,
++      });
++    }
++  });
++
++  it("an unknown stored mode reads as coding, as earlier versions did", () => {
++    expect(migrateAdvancedFeatures(input({ interfaceMode: "expert" })).codingTools).toBe(true);
++  });
++});
++
++describe("migrateAdvancedFeatures: rules A and C", () => {
++  it("rule C turns Connections on for each configured kind", () => {
++    for (const kind of Object.keys(NOTHING_CONFIGURED) as (keyof ConnectionsConfiguration)[]) {
++      const connections = { ...NOTHING_CONFIGURED, [kind]: true };
++      for (const interfaceMode of ["coding", "office"]) {
++        expect(migrateAdvancedFeatures(input({ interfaceMode, connections })).connections).toBe(
++          true,
++        );
++      }
++    }
++  });
++
++  it("rule A turns Automation details on for Dynamic workflows or an expert schedule", () => {
++    for (const automation of [
++      { dynamicWorkflowsOn: true, agentOrCronSchedule: false },
++      { dynamicWorkflowsOn: false, agentOrCronSchedule: true },
++    ]) {
++      for (const interfaceMode of ["coding", "office"]) {
++        expect(
++          migrateAdvancedFeatures(input({ interfaceMode, automation })).automationDetails,
++        ).toBe(true);
++      }
++    }
++  });
++
++  it("rules A and C do not apply to new installations", () => {
++    const configured = {
++      connections: { ...NOTHING_CONFIGURED, mcpServer: true },
++      automation: { dynamicWorkflowsOn: true, agentOrCronSchedule: true },
++    };
++    expect(migrateAdvancedFeatures(input({ ...configured, firstRunChoice: "everyday" }))).toEqual(
++      DEFAULT_ADVANCED_FEATURES,
++    );
++    expect(
++      migrateAdvancedFeatures(input({ ...configured, firstRunChoice: "coding" })).automationDetails,
++    ).toBe(false);
++  });
++});
++
++describe("migrateAdvancedFeatures: a stored value", () => {
++  it("wins over every other fact, so a second run changes nothing", () => {
++    const stored = {
++      codingTools: false,
++      agentDetails: true,
++      automationDetails: false,
++      connections: true,
++    };
++    const first = migrateAdvancedFeatures(input({ stored, interfaceMode: "coding" }));
++    expect(first).toEqual(stored);
++    expect(migrateAdvancedFeatures(input({ stored: first, firstRunChoice: "coding" }))).toEqual(
++      stored,
++    );
++  });
++
++  it("is normalised: anything but true is off", () => {
++    expect(
++      migrateAdvancedFeatures(input({ stored: { codingTools: "yes", connections: true } })),
++    ).toEqual({
++      codingTools: false,
++      agentDetails: false,
++      automationDetails: false,
++      connections: true,
++    });
++  });
++});
++
++describe("switches in effect before the migration", () => {
++  it("keeps today's surfaces visible and follows the interface mode for Coding tools", () => {
++    expect(provisionalAdvancedFeatures("coding")).toEqual(ALL_ON);
++    expect(provisionalAdvancedFeatures("office")).toEqual({ ...ALL_ON, codingTools: false });
++    expect(effectiveAdvancedFeatures(undefined, "office")).toEqual({
++      ...ALL_ON,
++      codingTools: false,
++    });
++    expect(effectiveAdvancedFeatures(null, "coding")).toEqual(ALL_ON);
++  });
++
++  it("uses the stored value once present", () => {
++    expect(effectiveAdvancedFeatures(DEFAULT_ADVANCED_FEATURES, "coding")).toEqual(
++      DEFAULT_ADVANCED_FEATURES,
++    );
++  });
++});
++
++describe("resolveAdvancedFeatures: the switches a window shows", () => {
++  const EVERYDAY = DEFAULT_ADVANCED_FEATURES;
++
++  it("before the first settings read, uses the mirrored copy instead of the provisional defaults", () => {
++    expect(
++      resolveAdvancedFeatures({
++        settingsLoaded: false,
++        stored: undefined,
++        mirrored: EVERYDAY,
++        interfaceMode: "office",
++      }),
++    ).toEqual(EVERYDAY);
++  });
++
++  it("before the first read and without a copy, uses the provisional defaults", () => {
++    expect(
++      resolveAdvancedFeatures({
++        settingsLoaded: false,
++        stored: undefined,
++        mirrored: null,
++        interfaceMode: "office",
++      }),
++    ).toEqual({ ...ALL_ON, codingTools: false });
++  });
++
++  it("once read, the stored value wins over the copy, and absence gives the provisional defaults", () => {
++    expect(
++      resolveAdvancedFeatures({
++        settingsLoaded: true,
++        stored: { ...EVERYDAY, connections: true },
++        mirrored: EVERYDAY,
++        interfaceMode: "office",
++      }),
++    ).toEqual({ ...EVERYDAY, connections: true });
++    expect(
++      resolveAdvancedFeatures({
++        settingsLoaded: true,
++        stored: undefined,
++        mirrored: EVERYDAY,
++        interfaceMode: "coding",
++      }),
++    ).toEqual(ALL_ON);
++  });
++
++  it("Coding tools always follows the interface mode, so it cannot drift from useIsOfficeMode", () => {
++    for (const settingsLoaded of [true, false]) {
++      expect(
++        resolveAdvancedFeatures({
++          settingsLoaded,
++          stored: ALL_ON,
++          mirrored: ALL_ON,
++          interfaceMode: "office",
++        }).codingTools,
++      ).toBe(false);
++      expect(
++        resolveAdvancedFeatures({
++          settingsLoaded,
++          stored: EVERYDAY,
++          mirrored: EVERYDAY,
++          interfaceMode: "coding",
++        }).codingTools,
++      ).toBe(true);
++    }
++  });
++});
++
++describe("migrateSidebarView", () => {
++  it("keeps projects", () => {
++    expect(migrateSidebarView("projects", false)).toBe("projects");
++    expect(migrateSidebarView("projects", true)).toBe("projects");
++  });
++
++  it("keeps grouped while a task group exists, else state", () => {
++    expect(migrateSidebarView("grouped", true)).toBe("grouped");
++    expect(migrateSidebarView("grouped", false)).toBe("state");
++  });
++
++  it("turns timeline, unread, absent and unknown values into state", () => {
++    for (const stored of ["timeline", "unread", undefined, null, "", "chronological", 3]) {
++      expect(migrateSidebarView(stored, true)).toBe("state");
++    }
++  });
++
++  it("keeps an already migrated value", () => {
++    expect(migrateSidebarView("state", true)).toBe("state");
++  });
++});
++
++describe("settings schema", () => {
++  it("keeps advancedFeatures absent until the migration writes it", () => {
++    expect(appSettingsSchema.parse({}).advancedFeatures).toBeUndefined();
++    expect(hasStoredAdvancedFeatures(appSettingsSchema.parse({}))).toBe(false);
++  });
++
++  it("stores the four switches and reads a missing or broken field as off", () => {
++    expect(appSettingsSchema.parse({ advancedFeatures: ALL_ON }).advancedFeatures).toEqual(ALL_ON);
++    expect(
++      appSettingsSchema.parse({ advancedFeatures: { codingTools: true, connections: "on" } })
++        .advancedFeatures,
++    ).toEqual({
++      codingTools: true,
++      agentDetails: false,
++      automationDetails: false,
++      connections: false,
++    });
++  });
++
++  it("reads a value that is not an object as absent instead of failing the settings", () => {
++    const parsed = appSettingsSchema.parse({ advancedFeatures: "coding", locale: "en-US" });
++    expect(parsed.advancedFeatures).toBeUndefined();
++    expect(parsed.locale).toBe("en-US");
++  });
++
++  it("accepts only the complete object in a patch", () => {
++    expect(appSettingsPatchSchema.parse({ advancedFeatures: ALL_ON })).toEqual({
++      advancedFeatures: ALL_ON,
++    });
++    expect(() =>
++      appSettingsPatchSchema.parse({ advancedFeatures: { codingTools: true } }),
++    ).toThrow();
++  });
++
++  it("detects a patch that changes the switches", () => {
++    expect(settingsPatchChangesAdvancedFeatures({ advancedFeatures: ALL_ON })).toBe(true);
++    expect(settingsPatchChangesAdvancedFeatures({ advancedFeatures: undefined })).toBe(true);
++    expect(settingsPatchChangesAdvancedFeatures({ locale: "en-US" })).toBe(false);
++    expect(settingsPatchChangesAdvancedFeatures(null)).toBe(false);
++  });
++
++  it("detects a patch that every window must re-read", () => {
++    expect(settingsPatchChangesWindowSwitches({ advancedFeatures: ALL_ON })).toBe(true);
++    expect(settingsPatchChangesWindowSwitches({ notifyNeedsYou: false })).toBe(true);
++    expect(settingsPatchChangesWindowSwitches({ notifyFailed: true })).toBe(true);
++    expect(settingsPatchChangesWindowSwitches({ notifyDone: false })).toBe(true);
++    expect(settingsPatchChangesWindowSwitches({ locale: "en-US" })).toBe(false);
++    expect(settingsPatchChangesWindowSwitches(undefined)).toBe(false);
++  });
++
++  it("normalises any value", () => {
++    expect(normalizeAdvancedFeatures(undefined)).toEqual(DEFAULT_ADVANCED_FEATURES);
++    expect(normalizeAdvancedFeatures([true])).toEqual(DEFAULT_ADVANCED_FEATURES);
++    expect(normalizeAdvancedFeatures(ALL_ON)).toEqual(ALL_ON);
++  });
++
++  it("keeps an explicit false of the notification switches and defaults them to on", () => {
++    const parsed = appSettingsSchema.parse({ notifyNeedsYou: false, notifyDone: true });
++    expect(parsed.notifyNeedsYou).toBe(false);
++    // Default true in the full schema: a truthy read is correct for every installation.
++    expect(parsed.notifyFailed).toBe(true);
++    expect(appSettingsSchema.parse({})).toMatchObject({
++      notifyNeedsYou: true,
++      notifyFailed: true,
++      notifyDone: true,
++    });
++    expect(appSettingsSchema.parse({ notifyDone: "off" }).notifyDone).toBe(true);
++    expect(appSettingsPatchSchema.parse({})).toEqual({});
++    expect(isNotificationKindOn(parsed, "notifyNeedsYou")).toBe(false);
++    expect(isNotificationKindOn(parsed, "notifyFailed")).toBe(true);
++    expect(isNotificationKindOn(parsed, "notifyDone")).toBe(true);
++    expect(isNotificationKindOn(null, "notifyDone")).toBe(true);
++    expect(appSettingsPatchSchema.parse({ notifyFailed: false })).toEqual({ notifyFailed: false });
++  });
++});
+diff --git a/packages/ui/test/advancedFeaturesWindows.test.ts b/packages/ui/test/advancedFeaturesWindows.test.ts
+new file mode 100644
+index 00000000..33bd9bf2
+--- /dev/null
++++ b/packages/ui/test/advancedFeaturesWindows.test.ts
+@@ -0,0 +1,217 @@
++// @vitest-environment jsdom
++import { act, createElement, type ReactNode } from "react";
++import { createRoot, type Root } from "react-dom/client";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import type { IServiceAccessor } from "@anet-one/services";
++import {
++  DEFAULT_ADVANCED_FEATURES,
++  settingsPatchChangesWindowSwitches,
++  type AdvancedFeatures,
++  type AppSettings,
++  type IPlatformService,
++} from "@anet-one/shared";
++import {
++  ADVANCED_FEATURES_MIRROR_STORAGE_KEY,
++  useAdvancedFeatures,
++} from "@/advanced-features/index.js";
++import { usePlatform, PlatformProvider } from "@/hooks/usePlatform.js";
++import { useSettings } from "@/hooks/useSettingService.js";
++import { ServiceProvider } from "@/hooks/useServices.js";
++
++/**
++ * The advanced features across windows: a change made in one window reaches the gates of every other
++ * window, and a window that opens shows the mirrored switches before its first settings read.
++ *
++ * Each simulated window has its own setting service (its own Host and its own settings cache) and its
++ * own platform; they share one settings file and one main process, as the desktop application does.
++ */
++
++const ALL_ON: AdvancedFeatures = {
++  codingTools: true,
++  agentDetails: true,
++  automationDetails: true,
++  connections: true,
++};
++
++interface FakeWindow {
++  readonly services: IServiceAccessor;
++  readonly platform: IPlatformService;
++  readonly settingsChanged: Set<() => void>;
++  release: (() => void) | null;
++}
++
++function createDesktop(initial: Partial<AppSettings>) {
++  let file: AppSettings = { ...initial } as AppSettings;
++  const windows: FakeWindow[] = [];
++
++  function openWindow(options: { holdFirstRead?: boolean } = {}): FakeWindow {
++    let hold = options.holdFirstRead === true;
++    const win: FakeWindow = {
++      settingsChanged: new Set(),
++      release: null,
++      services: null as unknown as IServiceAccessor,
++      platform: null as unknown as IPlatformService,
++    };
++    const settingService = {
++      get: () =>
++        hold
++          ? new Promise<AppSettings>((resolve) => {
++              win.release = () => {
++                hold = false;
++                resolve({ ...file });
++              };
++            })
++          : Promise.resolve({ ...file }),
++      update: async (patch: Partial<AppSettings>) => {
++        file = { ...file, ...patch };
++      },
++    };
++    const send = async () => {};
++    win.services = {
++      settingService,
++      botsService: { syncAppRuntimePreferences: send },
++      anetOneAgentService: { syncAppRuntimePreferences: send },
++      broadcastService: { send },
++    } as unknown as IServiceAccessor;
++    win.platform = {
++      onSettingsChanged: (callback: () => void) => {
++        win.settingsChanged.add(callback);
++        return () => win.settingsChanged.delete(callback);
++      },
++      // The main process: syncImmediateAppSettings tells every window to re-read these switches.
++      syncAppSettings: (patch: Partial<AppSettings>) => {
++        if (!settingsPatchChangesWindowSwitches(patch)) return;
++        for (const other of windows) for (const listener of other.settingsChanged) listener();
++      },
++    } as unknown as IPlatformService;
++    windows.push(win);
++    return win;
++  }
++
++  return { openWindow };
++}
++
++function within(win: FakeWindow, child: ReactNode) {
++  return createElement(
++    PlatformProvider,
++    { platform: win.platform },
++    createElement(ServiceProvider, { services: win.services, children: child }),
++  );
++}
++
++let seen: AdvancedFeatures | null = null;
++function GateProbe() {
++  seen = useAdvancedFeatures();
++  return null;
++}
++
++let writeSettings: ((patch: Partial<AppSettings>) => Promise<void>) | null = null;
++function SettingsPageProbe() {
++  usePlatform();
++  writeSettings = useSettings().update;
++  return null;
++}
++
++async function flush() {
++  await act(async () => {
++    await new Promise((resolve) => setTimeout(resolve, 0));
++  });
++}
++
++describe("advanced features in more than one window", () => {
++  const roots: Root[] = [];
++
++  beforeEach(() => {
++    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
++    window.localStorage.clear();
++    seen = null;
++    writeSettings = null;
++  });
++
++  afterEach(async () => {
++    for (const root of roots.splice(0)) await act(async () => root.unmount());
++  });
++
++  function mount(node: ReactNode) {
++    const root = createRoot(document.createElement("div"));
++    roots.push(root);
++    return act(async () => root.render(node));
++  }
++
++  it("updates the gates of a second window after a change made in the first", async () => {
++    const desktop = createDesktop({ advancedFeatures: ALL_ON });
++    const windowA = desktop.openWindow();
++    const windowB = desktop.openWindow();
++    await mount(within(windowA, createElement(SettingsPageProbe)));
++    await mount(within(windowB, createElement(GateProbe)));
++    await flush();
++    expect(seen).toMatchObject({ agentDetails: true, connections: true });
++
++    await act(async () => writeSettings?.({ advancedFeatures: DEFAULT_ADVANCED_FEATURES }));
++    await flush();
++    // Coding tools follows the interface mode (no store here: coding); the others follow the file.
++    expect(seen).toEqual({ ...DEFAULT_ADVANCED_FEATURES, codingTools: true });
++
++    await act(async () => writeSettings?.({ advancedFeatures: ALL_ON }));
++    await flush();
++    expect(seen).toEqual(ALL_ON);
++  });
++
++  it("does not make other windows re-read for a patch without these switches", async () => {
++    const desktop = createDesktop({});
++    const windowA = desktop.openWindow();
++    const windowB = desktop.openWindow();
++    let reads = 0;
++    const get = windowB.services.settingService.get.bind(windowB.services.settingService);
++    windowB.services.settingService.get = () => {
++      reads += 1;
++      return get();
++    };
++    await mount(within(windowA, createElement(SettingsPageProbe)));
++    await mount(within(windowB, createElement(GateProbe)));
++    await flush();
++    const before = reads;
++    await act(async () => writeSettings?.({ locale: "en-US" }));
++    await flush();
++    expect(reads).toBe(before);
++  });
++
++  it("shows the mirrored switches before the first settings read of a new window resolves", async () => {
++    const everyday = { ...DEFAULT_ADVANCED_FEATURES };
++    const desktop = createDesktop({ advancedFeatures: everyday });
++    // A window read the settings earlier and left its copy.
++    const first = desktop.openWindow();
++    await mount(within(first, createElement(GateProbe)));
++    await flush();
++    expect(
++      JSON.parse(window.localStorage.getItem(ADVANCED_FEATURES_MIRROR_STORAGE_KEY) ?? "null"),
++    ).toEqual(everyday);
++
++    const opened = desktop.openWindow({ holdFirstRead: true });
++    await mount(within(opened, createElement(GateProbe)));
++    // Before the read resolves: Agent details, Automation details and Connections stay hidden.
++    expect(seen).toMatchObject({
++      agentDetails: false,
++      automationDetails: false,
++      connections: false,
++    });
++    await act(async () => opened.release?.());
++    await flush();
++    expect(seen).toMatchObject({
++      agentDetails: false,
++      automationDetails: false,
++      connections: false,
++    });
++  });
++
++  it("without a copy, uses the existing-installation defaults until the settings are read", async () => {
++    const desktop = createDesktop({});
++    const opened = desktop.openWindow({ holdFirstRead: true });
++    await mount(within(opened, createElement(GateProbe)));
++    expect(seen).toEqual(ALL_ON);
++    await act(async () => opened.release?.());
++    await flush();
++    expect(seen).toEqual(ALL_ON);
++    expect(window.localStorage.getItem(ADVANCED_FEATURES_MIRROR_STORAGE_KEY)).toBe("null");
++  });
++});
+diff --git a/packages/ui/test/fixtures/task-states.json b/packages/ui/test/fixtures/task-states.json
+new file mode 100644
+index 00000000..455c9669
+--- /dev/null
++++ b/packages/ui/test/fixtures/task-states.json
+@@ -0,0 +1,50 @@
++{
++  "version": 1,
++  "states": [
++    { "name": "open request wins over running",
++      "input": { "openRequests": 1, "running": true, "outcome": null, "canContinue": false },
++      "expect": { "state": "needs-you", "canContinue": false } },
++    { "name": "open request wins over a failed last turn",
++      "input": { "openRequests": 2, "running": false, "outcome": "error", "canContinue": false },
++      "expect": { "state": "needs-you", "canContinue": false } },
++    { "name": "running",
++      "input": { "openRequests": 0, "running": true, "outcome": "ok", "canContinue": false },
++      "expect": { "state": "working", "canContinue": false } },
++    { "name": "error",
++      "input": { "openRequests": 0, "running": false, "outcome": "error", "canContinue": false },
++      "expect": { "state": "failed", "canContinue": false } },
++    { "name": "stopped, can continue",
++      "input": { "openRequests": 0, "running": false, "outcome": "stopped", "canContinue": true },
++      "expect": { "state": "failed", "canContinue": true } },
++    { "name": "interrupted by a restart",
++      "input": { "openRequests": 0, "running": false, "outcome": "interrupted", "canContinue": true },
++      "expect": { "state": "failed", "canContinue": true } },
++    { "name": "ended normally",
++      "input": { "openRequests": 0, "running": false, "outcome": "ok", "canContinue": false },
++      "expect": { "state": "done", "canContinue": false } },
++    { "name": "no turn ended yet",
++      "input": { "openRequests": 0, "running": false, "outcome": null, "canContinue": false },
++      "expect": { "state": "done", "canContinue": false } },
++    { "name": "can continue is ignored outside failed",
++      "input": { "openRequests": 0, "running": false, "outcome": "ok", "canContinue": true },
++      "expect": { "state": "done", "canContinue": false } }
++  ],
++  "desktopCount": [
++    { "name": "summary counts and own Inbox copy",
++      "local": [ { "archived": false, "permissionCount": 1, "userInputCount": 1, "pendingInteractions": 0 },
++                 { "archived": true,  "permissionCount": 3, "userInputCount": 0, "pendingInteractions": 0 },
++                 { "archived": false, "permissionCount": null, "userInputCount": null, "pendingInteractions": 1 } ],
++      "asks":  [ { "id": "a1", "open": true,  "expired": false, "inbox": "",     "thread": "anet-one:s1" },
++                 { "id": "a2", "open": true,  "expired": false, "inbox": "",     "thread": "agent-x" },
++                 { "id": "a3", "open": true,  "expired": true,  "inbox": "aid9", "thread": null },
++                 { "id": "a4", "open": false, "expired": false, "inbox": "aid9", "thread": null },
++                 { "id": "a5", "open": true,  "expired": false, "inbox": "aid9", "thread": "anet-one" } ],
++      "expect": 5 }
++  ],
++  "phoneCount": [
++    { "name": "approvals, Inbox questions and questions of Hi; queued tasks are not counted",
++      "approvals": ["v1", "inbt_q1"], "inboxQuestions": ["inbt_q1", "q2"], "hiQuestions": ["h1"],
++      "queuedTasks": 2,
++      "expect": 4 }
++  ]
++}
+diff --git a/packages/ui/test/taskMessagesScaffold.test.ts b/packages/ui/test/taskMessagesScaffold.test.ts
+new file mode 100644
+index 00000000..5205bba7
+--- /dev/null
++++ b/packages/ui/test/taskMessagesScaffold.test.ts
+@@ -0,0 +1,167 @@
++import { describe, expect, it } from "vitest";
++import { taskListMessagesEnUS } from "@/task-list/messages/en-US.js";
++import { taskListMessagesEsES } from "@/task-list/messages/es-ES.js";
++import { taskListMessagesHiIN } from "@/task-list/messages/hi-IN.js";
++import { taskListMessagesIdID } from "@/task-list/messages/id-ID.js";
++import { taskListMessagesJaJP } from "@/task-list/messages/ja-JP.js";
++import { taskListMessagesKoKR } from "@/task-list/messages/ko-KR.js";
++import { taskListMessagesPtBR } from "@/task-list/messages/pt-BR.js";
++import { taskListMessagesRuRU } from "@/task-list/messages/ru-RU.js";
++import { taskListMessagesTrTR } from "@/task-list/messages/tr-TR.js";
++import { taskListMessagesZhCN } from "@/task-list/messages/zh-CN.js";
++import { taskScreenMessagesEnUS } from "@/task-screen/messages/en-US.js";
++import { taskScreenMessagesEsES } from "@/task-screen/messages/es-ES.js";
++import { taskScreenMessagesHiIN } from "@/task-screen/messages/hi-IN.js";
++import { taskScreenMessagesIdID } from "@/task-screen/messages/id-ID.js";
++import { taskScreenMessagesJaJP } from "@/task-screen/messages/ja-JP.js";
++import { taskScreenMessagesKoKR } from "@/task-screen/messages/ko-KR.js";
++import { taskScreenMessagesPtBR } from "@/task-screen/messages/pt-BR.js";
++import { taskScreenMessagesRuRU } from "@/task-screen/messages/ru-RU.js";
++import { taskScreenMessagesTrTR } from "@/task-screen/messages/tr-TR.js";
++import { taskScreenMessagesZhCN } from "@/task-screen/messages/zh-CN.js";
++import { advancedFeaturesMessagesEnUS } from "@/advanced-features/messages/en-US.js";
++import { advancedFeaturesMessagesEsES } from "@/advanced-features/messages/es-ES.js";
++import { advancedFeaturesMessagesHiIN } from "@/advanced-features/messages/hi-IN.js";
++import { advancedFeaturesMessagesIdID } from "@/advanced-features/messages/id-ID.js";
++import { advancedFeaturesMessagesJaJP } from "@/advanced-features/messages/ja-JP.js";
++import { advancedFeaturesMessagesKoKR } from "@/advanced-features/messages/ko-KR.js";
++import { advancedFeaturesMessagesPtBR } from "@/advanced-features/messages/pt-BR.js";
++import { advancedFeaturesMessagesRuRU } from "@/advanced-features/messages/ru-RU.js";
++import { advancedFeaturesMessagesTrTR } from "@/advanced-features/messages/tr-TR.js";
++import { advancedFeaturesMessagesZhCN } from "@/advanced-features/messages/zh-CN.js";
++import { nativeSurfacesMessagesEnUS } from "@/native-surfaces/messages/en-US.js";
++import { nativeSurfacesMessagesEsES } from "@/native-surfaces/messages/es-ES.js";
++import { nativeSurfacesMessagesHiIN } from "@/native-surfaces/messages/hi-IN.js";
++import { nativeSurfacesMessagesIdID } from "@/native-surfaces/messages/id-ID.js";
++import { nativeSurfacesMessagesJaJP } from "@/native-surfaces/messages/ja-JP.js";
++import { nativeSurfacesMessagesKoKR } from "@/native-surfaces/messages/ko-KR.js";
++import { nativeSurfacesMessagesPtBR } from "@/native-surfaces/messages/pt-BR.js";
++import { nativeSurfacesMessagesRuRU } from "@/native-surfaces/messages/ru-RU.js";
++import { nativeSurfacesMessagesTrTR } from "@/native-surfaces/messages/tr-TR.js";
++import { nativeSurfacesMessagesZhCN } from "@/native-surfaces/messages/zh-CN.js";
++import { anetLinkNextMessagesEnUS } from "@/anet-link/messages/next/en-US.js";
++import { anetLinkNextMessagesEsES } from "@/anet-link/messages/next/es-ES.js";
++import { anetLinkNextMessagesHiIN } from "@/anet-link/messages/next/hi-IN.js";
++import { anetLinkNextMessagesIdID } from "@/anet-link/messages/next/id-ID.js";
++import { anetLinkNextMessagesJaJP } from "@/anet-link/messages/next/ja-JP.js";
++import { anetLinkNextMessagesKoKR } from "@/anet-link/messages/next/ko-KR.js";
++import { anetLinkNextMessagesPtBR } from "@/anet-link/messages/next/pt-BR.js";
++import { anetLinkNextMessagesRuRU } from "@/anet-link/messages/next/ru-RU.js";
++import { anetLinkNextMessagesTrTR } from "@/anet-link/messages/next/tr-TR.js";
++import { anetLinkNextMessagesZhCN } from "@/anet-link/messages/next/zh-CN.js";
++import enUSTable from "@/i18n/locales/en-US.js";
++import esESTable from "@/i18n/locales/es-ES.js";
++import hiINTable from "@/i18n/locales/hi-IN.js";
++import idIDTable from "@/i18n/locales/id-ID.js";
++import jaJPTable from "@/i18n/locales/ja-JP.js";
++import koKRTable from "@/i18n/locales/ko-KR.js";
++import ptBRTable from "@/i18n/locales/pt-BR.js";
++import ruRUTable from "@/i18n/locales/ru-RU.js";
++import trTRTable from "@/i18n/locales/tr-TR.js";
++import zhCNTable from "@/i18n/locales/zh-CN.js";
++
++/*
++ * Message files of the task list, the task screen, Advanced features, the system surfaces and the
++ * ANet page: every locale has the keys of en-US, and every key reaches the locale table through
++ * its spread in i18n/locales.
++ */
++type Table = Record<string, string>;
++
++const TABLES: Record<string, Table> = {
++  "en-US": enUSTable,
++  "es-ES": esESTable,
++  "hi-IN": hiINTable,
++  "id-ID": idIDTable,
++  "ja-JP": jaJPTable,
++  "ko-KR": koKRTable,
++  "pt-BR": ptBRTable,
++  "ru-RU": ruRUTable,
++  "tr-TR": trTRTable,
++  "zh-CN": zhCNTable,
++};
++
++const GROUPS: Record<string, Record<string, Table>> = {
++  "task-list/messages": {
++    "en-US": taskListMessagesEnUS,
++    "es-ES": taskListMessagesEsES,
++    "hi-IN": taskListMessagesHiIN,
++    "id-ID": taskListMessagesIdID,
++    "ja-JP": taskListMessagesJaJP,
++    "ko-KR": taskListMessagesKoKR,
++    "pt-BR": taskListMessagesPtBR,
++    "ru-RU": taskListMessagesRuRU,
++    "tr-TR": taskListMessagesTrTR,
++    "zh-CN": taskListMessagesZhCN,
++  },
++  "task-screen/messages": {
++    "en-US": taskScreenMessagesEnUS,
++    "es-ES": taskScreenMessagesEsES,
++    "hi-IN": taskScreenMessagesHiIN,
++    "id-ID": taskScreenMessagesIdID,
++    "ja-JP": taskScreenMessagesJaJP,
++    "ko-KR": taskScreenMessagesKoKR,
++    "pt-BR": taskScreenMessagesPtBR,
++    "ru-RU": taskScreenMessagesRuRU,
++    "tr-TR": taskScreenMessagesTrTR,
++    "zh-CN": taskScreenMessagesZhCN,
++  },
++  "advanced-features/messages": {
++    "en-US": advancedFeaturesMessagesEnUS,
++    "es-ES": advancedFeaturesMessagesEsES,
++    "hi-IN": advancedFeaturesMessagesHiIN,
++    "id-ID": advancedFeaturesMessagesIdID,
++    "ja-JP": advancedFeaturesMessagesJaJP,
++    "ko-KR": advancedFeaturesMessagesKoKR,
++    "pt-BR": advancedFeaturesMessagesPtBR,
++    "ru-RU": advancedFeaturesMessagesRuRU,
++    "tr-TR": advancedFeaturesMessagesTrTR,
++    "zh-CN": advancedFeaturesMessagesZhCN,
++  },
++  "native-surfaces/messages": {
++    "en-US": nativeSurfacesMessagesEnUS,
++    "es-ES": nativeSurfacesMessagesEsES,
++    "hi-IN": nativeSurfacesMessagesHiIN,
++    "id-ID": nativeSurfacesMessagesIdID,
++    "ja-JP": nativeSurfacesMessagesJaJP,
++    "ko-KR": nativeSurfacesMessagesKoKR,
++    "pt-BR": nativeSurfacesMessagesPtBR,
++    "ru-RU": nativeSurfacesMessagesRuRU,
++    "tr-TR": nativeSurfacesMessagesTrTR,
++    "zh-CN": nativeSurfacesMessagesZhCN,
++  },
++  "anet-link/messages/next": {
++    "en-US": anetLinkNextMessagesEnUS,
++    "es-ES": anetLinkNextMessagesEsES,
++    "hi-IN": anetLinkNextMessagesHiIN,
++    "id-ID": anetLinkNextMessagesIdID,
++    "ja-JP": anetLinkNextMessagesJaJP,
++    "ko-KR": anetLinkNextMessagesKoKR,
++    "pt-BR": anetLinkNextMessagesPtBR,
++    "ru-RU": anetLinkNextMessagesRuRU,
++    "tr-TR": anetLinkNextMessagesTrTR,
++    "zh-CN": anetLinkNextMessagesZhCN,
++  },
++};
++
++describe("message files of the new modules", () => {
++  for (const [group, byLocale] of Object.entries(GROUPS)) {
++    it(`${group}: every locale has the keys of en-US`, () => {
++      const source = Object.keys(byLocale["en-US"]).sort();
++      for (const [locale, messages] of Object.entries(byLocale)) {
++        expect(Object.keys(messages).sort(), `${group} ${locale}`).toEqual(source);
++      }
++    });
++
++    it(`${group}: every value reaches the locale table`, () => {
++      for (const [locale, messages] of Object.entries(byLocale)) {
++        for (const [key, value] of Object.entries(messages)) {
++          expect(TABLES[locale][key], `${group} ${locale} ${key}`).toBe(value);
++        }
++      }
++    });
++
++    it(`${group}: no English value contains an exclamation mark`, () => {
++      for (const value of Object.values(byLocale["en-US"])) expect(value).not.toContain("!");
++    });
++  }
++});
+diff --git a/packages/ui/test/taskStates.test.ts b/packages/ui/test/taskStates.test.ts
+new file mode 100644
+index 00000000..7214b5f5
+--- /dev/null
++++ b/packages/ui/test/taskStates.test.ts
+@@ -0,0 +1,184 @@
++import fs from "node:fs";
++import path from "node:path";
++import { describe, expect, it } from "vitest";
++import { isOwnInboxAsk } from "@/anet-link/domain/taskList.js";
++import {
++  deriveTaskState,
++  isOwnInboxRequest,
++  localRequestCountOf,
++  needsYouCount,
++  type InboxAskRef,
++  type LocalRequestCounts,
++  type TaskStateInput,
++  type TaskStateView,
++} from "@/task-list/index.js";
++
++// The same file is the test input of ANet Hi (HiCoreTests/Fixtures/task-states.json); a change to
++// the rules changes both files in the same release.
++const FIXTURE = path.join(__dirname, "fixtures/task-states.json");
++
++interface TaskStatesFixture {
++  readonly version: number;
++  readonly states: readonly {
++    readonly name: string;
++    readonly input: TaskStateInput;
++    readonly expect: TaskStateView;
++  }[];
++  readonly desktopCount: readonly {
++    readonly name: string;
++    readonly local: readonly LocalRequestCounts[];
++    readonly asks: readonly InboxAskRef[];
++    readonly expect: number;
++  }[];
++  readonly phoneCount: readonly unknown[];
++}
++
++const fixture = JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as TaskStatesFixture;
++
++describe("task states fixture", () => {
++  it("is version 1 and has every section", () => {
++    expect(fixture.version).toBe(1);
++    expect(fixture.states.length).toBeGreaterThan(0);
++    expect(fixture.desktopCount.length).toBeGreaterThan(0);
++    expect(fixture.phoneCount.length).toBeGreaterThan(0);
++  });
++
++  for (const row of fixture.states) {
++    it(`state: ${row.name}`, () => {
++      expect(deriveTaskState(row.input)).toEqual(row.expect);
++    });
++  }
++
++  for (const row of fixture.desktopCount) {
++    it(`desktop count: ${row.name}`, () => {
++      expect(needsYouCount(row.local, row.asks).count).toBe(row.expect);
++    });
++  }
++
++  it("splits the desktop count into its local and Inbox parts", () => {
++    const [row] = fixture.desktopCount;
++    expect(needsYouCount(row.local, row.asks)).toEqual({ count: 5, localCount: 3, inboxCount: 2 });
++  });
++});
++
++describe("deriveTaskState", () => {
++  it("lets an open request win over every other fact", () => {
++    for (const outcome of ["ok", "error", "stopped", "interrupted", null] as const) {
++      expect(
++        deriveTaskState({ openRequests: 3, running: true, outcome, canContinue: true }),
++      ).toEqual({ state: "needs-you", canContinue: false });
++    }
++  });
++
++  it("reports Working while a turn runs, whatever the last outcome", () => {
++    expect(
++      deriveTaskState({ openRequests: 0, running: true, outcome: "error", canContinue: true }),
++    ).toEqual({ state: "working", canContinue: false });
++  });
++
++  it("reports Failed without Can continue when the work cannot resume", () => {
++    expect(
++      deriveTaskState({ openRequests: 0, running: false, outcome: "stopped", canContinue: false }),
++    ).toEqual({ state: "failed", canContinue: false });
++  });
++});
++
++describe("needsYouCount", () => {
++  const ask = (overrides: Partial<InboxAskRef>): InboxAskRef => ({
++    id: "a",
++    open: true,
++    expired: false,
++    inbox: "aid1",
++    thread: null,
++    ...overrides,
++  });
++
++  it("is zero without tasks or requests", () => {
++    expect(needsYouCount([], [])).toEqual({ count: 0, localCount: 0, inboxCount: 0 });
++  });
++
++  it("uses the summary counts when present and the pending interactions otherwise", () => {
++    expect(
++      localRequestCountOf({
++        archived: false,
++        permissionCount: 2,
++        userInputCount: 0,
++        pendingInteractions: 7,
++      }),
++    ).toBe(2);
++    expect(
++      localRequestCountOf({
++        archived: false,
++        permissionCount: null,
++        userInputCount: null,
++        pendingInteractions: 2,
++      }),
++    ).toBe(2);
++    expect(
++      localRequestCountOf({
++        archived: false,
++        permissionCount: 1,
++        userInputCount: null,
++        pendingInteractions: 4,
++      }),
++    ).toBe(1);
++  });
++
++  it("never counts archived tasks or negative values", () => {
++    expect(
++      localRequestCountOf({
++        archived: true,
++        permissionCount: 1,
++        userInputCount: 1,
++        pendingInteractions: 1,
++      }),
++    ).toBe(0);
++    expect(
++      localRequestCountOf({
++        archived: false,
++        permissionCount: -1,
++        userInputCount: Number.NaN,
++        pendingInteractions: 3,
++      }),
++    ).toBe(0);
++  });
++
++  it("counts a bridged permission once, as the local request", () => {
++    const local: LocalRequestCounts[] = [
++      { archived: false, permissionCount: 1, userInputCount: 0, pendingInteractions: 0 },
++    ];
++    // With the bridge on, the Inbox holds a copy in the thread of the local task.
++    expect(needsYouCount(local, [ask({ inbox: "", thread: "anet-one:s1" })]).count).toBe(1);
++    // With the bridge off, there is no copy.
++    expect(needsYouCount(local, []).count).toBe(1);
++  });
++
++  it("counts requests of this computer's Inbox that belong to other agents", () => {
++    expect(needsYouCount([], [ask({ inbox: "", thread: "agent-x" })]).inboxCount).toBe(1);
++    expect(needsYouCount([], [ask({ inbox: "", thread: null })]).inboxCount).toBe(1);
++    expect(needsYouCount([], [ask({ inbox: "", thread: "anet-one-other" })]).inboxCount).toBe(1);
++  });
++});
++
++describe("own Inbox copies", () => {
++  const cases: { inbox: string; thread: string | null }[] = [
++    { inbox: "", thread: "anet-one" },
++    { inbox: "", thread: "anet-one:s1" },
++    { inbox: "", thread: "anet-one-other" },
++    { inbox: "", thread: "agent-x" },
++    { inbox: "", thread: null },
++    { inbox: "aid9", thread: "anet-one" },
++    { inbox: "aid9", thread: "anet-one:s1" },
++    { inbox: "aid9", thread: null },
++  ];
++
++  it("follows the same rule in task-list and anet-link", () => {
++    for (const item of cases) {
++      expect(isOwnInboxRequest(item)).toBe(isOwnInboxAsk(item));
++    }
++    expect(cases.filter((item) => isOwnInboxRequest(item))).toEqual([
++      { inbox: "", thread: "anet-one" },
++      { inbox: "", thread: "anet-one:s1" },
++    ]);
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index aa0564e8..52fd095a 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -225,6 +225,10 @@
+   "packages/ui/test/anetComponents.test.ts",
+   "packages/ui/test/anetAgentConnections.test.ts",
+   "packages/ui/test/anetLocalSections.test.ts",
++  "packages/ui/test/taskStates.test.ts",
++  "packages/ui/test/advancedFeaturesMigration.test.ts",
++  "packages/ui/test/advancedFeaturesWindows.test.ts",
++  "packages/ui/test/taskMessagesScaffold.test.ts",
+   "packages/ui/test/agentRuntimeIdCompat.test.ts",
+   "packages/ui/test/anetLink.test.ts",
+   "packages/ui/test/anetLinkRemoteControl.test.ts",

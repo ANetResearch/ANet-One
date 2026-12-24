@@ -1,0 +1,138 @@
+Subject: Version 5.0.0
+
+Version 5.0.0: package version, documentation release (the documentation
+version 5.0 and the guide's release), release notes (the layout with three
+places, Needs you, one task list across computers, the ANet page as one
+page, Advanced features hidden by default, subtasks on other computers, Run
+on with projects, work that survives a restart), README news in English and
+Chinese; the Chinese README uses 你 throughout. Third-party inventory: the
+hashes of package.json and of the copied message component, regenerated.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index 9737b331..02f40470 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 5.0.0: a new layout with three places in the sidebar (Tasks, Needs you, ANet); Needs you collects every approval, question and plan with one count; one task list holds the tasks of this computer and of the owner's other computers; the ANet page is one page without tabs; coding and expert features are hidden by default and revealed in Settings > Advanced features; agents can start subtasks on the owner's other computers; Run on starts a task on another computer in one of its projects; work survives a restart of ANet One. Carries anet 0.4.0, ANet Inbox 0.4.0 and local core 0.3.3.
+ - **2026-12** ANet One 4.9.1: ANet One for Windows on x64 (unsigned installer; carries the anet daemon only), anet 0.4.0 with a disk-space check before its data conversion, invisible characters shown in edits, and the real host shown beside misleading links. Carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3.
+ - **2026-12** ANet One 4.9.0: Tasks is its own destination in the navigation, with one view per session (open requests, the conversation by turn, the message field); text from agents and other computers is shown as formatted Markdown, with invisible and direction-changing characters made visible; conversation logs are kept locally within a disk limit (100 MB by default) and synchronised in the background. Carries ANet Inbox 0.3.2.
+ - **2026-12** ANet One 4.8.2: Claude Code sessions on the ANet page: turns grouped by session, the prompt and result of each turn, the compact conversation on request (where the computer's ANet Inbox shares it), continuing an ended session, and Allow for this session. Carries ANet Inbox 0.3.2.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 72f1ea62..53435110 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -6,7 +6,7 @@
+ 
+ **面向桌面、浏览器与终端的智能体工作台。**
+ 
+-在自己的电脑上，用您选择的模型服务，让多个 AI 智能体协同规划、分工并交付真实工作。
++在自己的电脑上，用你选择的模型服务，让多个 AI 智能体协同规划、分工并交付真实工作。
+ 
+ [![Release](https://img.shields.io/github/v/release/ANetResearch/ANet-One?style=flat-square&color=E60000&label=release)](https://github.com/ANetResearch/ANet-One/releases/latest)
+ [![License](https://img.shields.io/badge/license-Apache--2.0-111316?style=flat-square)](LICENSE)
+@@ -25,23 +25,24 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 5.0.0：新的布局，侧边栏分为三处（「任务」「需要你」「ANet」）；「需要你」汇集所有审批、问题与计划，并显示一个计数；一个任务列表包含这台电脑与本人其他电脑上的任务；ANet 页面合为一页，不再分标签；编程与专家功能默认隐藏，可在「设置」›「高级功能」中显示；智能体可以在本人的其他电脑上启动子任务；「运行位置」可在另一台电脑的某个项目中启动任务；ANet One 重启后，工作可以继续。随附 anet 0.4.0、ANet Inbox 0.4.0 与本地核心 0.3.3。
+ - **2026-12** ANet One 4.9.1：提供 Windows x64 版本（安装程序未签名；只随附 anet 守护进程）；随附 anet 0.4.0，转换节点数据前检查磁盘空间；编辑内容中的不可见字符以可见方式标出；文字与目标不符的链接旁显示实际主机。随附 anet 0.4.0、ANet Inbox 0.3.2 与本机核心 0.3.3。
+ - **2026-12** ANet One 4.9.0：「任务」成为导航中的独立入口，每个会话一个视图（未决请求、按轮次分隔的对话、消息输入框）；来自 Agent 与其他电脑的文本按 Markdown 格式显示，不可见字符与改变书写方向的字符以可见方式标出；会话记录在本机保存并在后台同步，受磁盘上限约束（默认 100 MB）。随附 ANet Inbox 0.3.2。
+ - **2026-12** ANet One 4.8.2：ANet 页面按会话显示 Claude Code 的工作：每一轮的提示与结果、按需查看的精简对话（需该电脑的 ANet Inbox 开启共享）、继续已结束的会话，以及“本会话内允许”。随附 ANet Inbox 0.3.2。
+ - **2026-12** ANet One 4.8.1：说明文字收入信息提示 (i)；本机核心无应答时自动重启；固件 0.6.0 的卡片支持静默请求与语音回答。随附 ANet Inbox 0.3.1 与 ANet Local 0.3.3。
+ - **2026-12** ANet One 4.8.0：ANet 页面集中显示各代理的任务与决策，提供路由开关、其他电脑与协作者，可在组件页连接 Claude Code，开发者模式支持导出与导入已修改的提示词。随附 ANet Inbox 0.3.0 与 ANet Local 0.3.2。
+ - **2026-12** ANet One 4.7.0：控制权交还用户。每项防护都是开关；本机记录默认关闭，开启后才记录；开发者模式可在应用运行时查看并修改全部提示词。ANet Inbox 0.2.0 将任务、提问与决策路由到本人的设备。
+-- **2026-12** ANet One 4.6.0：不含遥测。源码中的埋点、遥测、安装标识、诊断采集与内容限制均已移除。ANet One 只连接您配置的模型服务商与服务，以及 GitHub Releases 上的更新源。
++- **2026-12** ANet One 4.6.0：不含遥测。源码中的埋点、遥测、安装标识、诊断采集与内容限制均已移除。ANet One 只连接你配置的模型服务商与服务，以及 GitHub Releases 上的更新源。
+ - **2026-12** ANet One 4.5.0：合为一个应用。本机核心在 ANet One 内部后台运行，其设备、模型、数据与诊断成为 ANet 页面的分区。
+ - **2026-12** ANet One 4.4.0：接入服务。ANet One 安装 anet 守护进程、ANet Inbox 与 ANet Local，在本机启动推理服务，向 hub 注册节点，并将服务提供给本人设备、指定对象或所有人，按调用方限频并统计用量。智能体的权限请求可送达本人的 ANet Card 与手机。
+ - **2026-12** ANet One 4.3.0：新增 ANet 页面。本机装有 ANet Inbox 时，ANet One 显示本人设备（ANet Card、手机、电脑）、Claude Code 等智能体等待处理的审批请求，以及与这些智能体的对话。
+-- **2026-12** ANet One 4.2.0：新版本线的首个发布。无需注册账号；模型来自您配置的服务商（内置 gravitex 预设）；所有在线服务在配置之前均不启用；面向 Apple 芯片的 macOS 安装包已签名并经 Apple 公证。
++- **2026-12** ANet One 4.2.0：新版本线的首个发布。无需注册账号；模型来自你配置的服务商（内置 gravitex 预设）；所有在线服务在配置之前均不启用；面向 Apple 芯片的 macOS 安装包已签名并经 Apple 公证。
+ 
+ ## 为什么是 ANet One
+ 
+-多数 AI 编程工具是挂在编辑器旁的对话框。ANet One 是为多轮次工作设计的工作台：项目、任务、智能体、工具与结果集中在一处，多个智能体围绕同一目标协作，每一步都在您的掌控之中。
++多数 AI 编程工具是挂在编辑器旁的对话框。ANet One 是为多轮次工作设计的工作台：项目、任务、智能体、工具与结果集中在一处，多个智能体围绕同一目标协作，每一步都在你的掌控之中。
+ 
+-- **完全自主运行。** 一切都在您的电脑或您通过 SSH 连接的服务器上运行；没有登录，没有遥测，产品背后没有任何厂商服务。
++- **完全自主运行。** 一切都在你的电脑或你通过 SSH 连接的服务器上运行；没有登录，没有遥测，产品背后没有任何厂商服务。
+ - **自选模型。** 可使用 gravitex 预设、任意 OpenAI 兼容或 Anthropic 兼容接口，或贵机构自行运营的模型服务。
+ - **一个运行时，三种界面。** 桌面应用、网页界面和终端界面共用同一个智能体运行时、同一批项目和同一份历史记录。
+ 
+@@ -59,7 +60,7 @@
+ 1. **安装**：从[最新发布](https://github.com/ANetResearch/ANet-One/releases/latest)下载并安装桌面应用。
+ 2. **添加模型服务商**：首次启动时，ANet One 会打开"设置 › 模型设置"。在"预设"中选择 **gravitex** 并粘贴 API 密钥；或选择自定义服务商，填写任意 OpenAI 兼容或 Anthropic 兼容服务的接口地址与密钥。
+ 3. **打开项目**：选择本地文件夹、Git 工作树，或通过 SSH 连接的远程主机上的文件夹。
+-4. **描述任务**：智能体会规划、编辑文件、运行命令与工具，需要您批准的操作会先征得同意；改动可在内置的差异视图和终端中审阅。
++4. **描述任务**：智能体会规划、编辑文件、运行命令与工具，需要你批准的操作会先征得同意；改动可在内置的差异视图和终端中审阅。
+ 
+ 同一个运行时也可在终端中使用：
+ 
+diff --git a/package-lock.json b/package-lock.json
+index 38d31a62..a8520e3a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.9.1",
++  "version": "5.0.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.9.1",
++      "version": "5.0.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 611cd3df..5c28cd8f 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "4.9.1",
++  "version": "5.0.0",
+   "private": true,
+   "type": "module",
+   "imports": {
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index 9e6701e1..f98a5b1f 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "c81c02cddd1006254530ad0031e283338398d8b626f17607e09895d255adbbcc",
++    "package.json": "057653dc4757f4ae94be4f750c09f93fe4aeb4ffafd58904cb2aaeef3523f46e",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",
+@@ -1753,7 +1753,7 @@
+     "packages/ui/src/components/ai-elements/markdown-list.tsx": "ecf50ad4f48cd460ddcf90db7b463671f915d8c22c7cb8e7760ff3b02282c7f1",
+     "packages/ui/src/components/ai-elements/markdown-table.tsx": "ed1bd8b90c2042eceeac18b21e2a44b009291c46cf8c64a1aade3a5b00dd613a",
+     "packages/ui/src/components/ai-elements/mermaid-block.tsx": "7d51cd475ec1fb5434fed0c29e6070899dd687ab55f2fa452c48648d7f253464",
+-    "packages/ui/src/components/ai-elements/message.tsx": "209df85ad8fcbe085a51510210e0e00fe75f42049ec58113a483fe4827e8266a",
++    "packages/ui/src/components/ai-elements/message.tsx": "b371ca1ed311bf620d8c2e32e130efb24762016fcc11f6a424cfc18172c6e380",
+     "packages/ui/src/components/ai-elements/node.tsx": "4f6146529e7f1f507b87df256ae38dcf3930d3f9fc07f00aea60dc2617a05f42",
+     "packages/ui/src/components/ai-elements/package-info.tsx": "d8fd7a36b69575934f39e51fc0c94f032b59edde117f312628c69434ad91c392",
+     "packages/ui/src/components/ai-elements/panel.tsx": "a7cbff293efd237999587cd3f1aa57a5b55e680de1276976b556541f17f61ee7",
+@@ -18942,7 +18942,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/message.tsx",
+-          "sha256": "209df85ad8fcbe085a51510210e0e00fe75f42049ec58113a483fe4827e8266a"
++          "sha256": "b371ca1ed311bf620d8c2e32e130efb24762016fcc11f6a424cfc18172c6e380"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/node.tsx",

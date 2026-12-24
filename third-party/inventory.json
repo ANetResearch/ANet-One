@@ -539,7 +539,7 @@
     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
-    "package.json": "c81c02cddd1006254530ad0031e283338398d8b626f17607e09895d255adbbcc",
+    "package.json": "057653dc4757f4ae94be4f750c09f93fe4aeb4ffafd58904cb2aaeef3523f46e",
     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",
@@ -1753,7 +1753,7 @@
     "packages/ui/src/components/ai-elements/markdown-list.tsx": "ecf50ad4f48cd460ddcf90db7b463671f915d8c22c7cb8e7760ff3b02282c7f1",
     "packages/ui/src/components/ai-elements/markdown-table.tsx": "ed1bd8b90c2042eceeac18b21e2a44b009291c46cf8c64a1aade3a5b00dd613a",
     "packages/ui/src/components/ai-elements/mermaid-block.tsx": "7d51cd475ec1fb5434fed0c29e6070899dd687ab55f2fa452c48648d7f253464",
-    "packages/ui/src/components/ai-elements/message.tsx": "209df85ad8fcbe085a51510210e0e00fe75f42049ec58113a483fe4827e8266a",
+    "packages/ui/src/components/ai-elements/message.tsx": "b371ca1ed311bf620d8c2e32e130efb24762016fcc11f6a424cfc18172c6e380",
     "packages/ui/src/components/ai-elements/node.tsx": "4f6146529e7f1f507b87df256ae38dcf3930d3f9fc07f00aea60dc2617a05f42",
     "packages/ui/src/components/ai-elements/package-info.tsx": "d8fd7a36b69575934f39e51fc0c94f032b59edde117f312628c69434ad91c392",
     "packages/ui/src/components/ai-elements/panel.tsx": "a7cbff293efd237999587cd3f1aa57a5b55e680de1276976b556541f17f61ee7",
@@ -18942,7 +18942,7 @@
         },
         {
           "file": "packages/ui/src/components/ai-elements/message.tsx",
-          "sha256": "209df85ad8fcbe085a51510210e0e00fe75f42049ec58113a483fe4827e8266a"
+          "sha256": "b371ca1ed311bf620d8c2e32e130efb24762016fcc11f6a424cfc18172c6e380"
         },
         {
           "file": "packages/ui/src/components/ai-elements/node.tsx",

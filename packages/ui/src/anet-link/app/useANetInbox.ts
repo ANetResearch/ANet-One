@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
@@ -60,7 +60,17 @@ function errorText(error: unknown): string {
  * - 回答期间该请求的按钮停用，直到面板刷新反映新状态。
  * - 不保存任何 Inbox 数据到磁盘；状态只存在于页面打开期间。
  */
-export function useANetInbox(service: IANetInboxService, active: boolean): ANetInboxController {
+export function useANetInbox(
+  service: IANetInboxService,
+  active: boolean,
+  /**
+   * panel: false reads only the status and the devices (the ANet page shows no requests);
+   * devices: false leaves out the devices (the window's task sources show none).
+   */
+  options: { readonly panel?: boolean; readonly devices?: boolean } = {},
+): ANetInboxController {
+  const readPanel = options.panel !== false;
+  const readDevices = options.devices !== false;
   const documentVisible = useDocumentVisible();
   const [state, dispatch] = useReducer(reduceANetView, INITIAL_ANET_VIEW_STATE);
   const [answering, setAnswering] = useState<ReadonlySet<string>>(() => new Set());
@@ -123,7 +133,13 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
     let disposed = false;
     for (const kind of POLL_KINDS) {
       const interval = plan[kind];
-      if (interval === null) continue;
+      if (
+        interval === null ||
+        (kind === "panel" && !readPanel) ||
+        (kind === "devices" && !readDevices)
+      ) {
+        continue;
+      }
       const arm = (delay: number) => {
         const timer = setTimeout(() => {
           timers.delete(timer);
@@ -146,7 +162,7 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
     };
-  }, [pollingClass, read]);
+  }, [pollingClass, read, readPanel, readDevices]);
 
   const answer = useCallback(
     async (
@@ -202,5 +218,9 @@ export function useANetInbox(service: IANetInboxService, active: boolean): ANetI
     void read("status");
   }, [read]);
 
-  return { state, answering, answer, send, recheck };
+  // One object while nothing changed, so that the window's consumers re-render only on a change.
+  return useMemo(
+    () => ({ state, answering, answer, send, recheck }),
+    [state, answering, answer, send, recheck],
+  );
 }

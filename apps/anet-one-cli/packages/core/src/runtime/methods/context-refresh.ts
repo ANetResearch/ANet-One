@@ -1,4 +1,4 @@
-import { formatLocalIsoDate, type TraceContext } from "@anet-one/contracts";
+import { formatLocalIsoDate, type MessageId, type TraceContext } from "@anet-one/contracts";
 import { buildCurrentDateSection } from "../../context/sections/current-date.js";
 import {
   instructionFileRecord,
@@ -739,6 +739,7 @@ export async function persistAnnouncements(
   attachments: readonly RuntimeAttachmentEntry[],
   traceContext: TraceContext,
   model?: Model,
+  onPersisted?: (messageId: MessageId) => void,
 ): Promise<void> {
   for (const entry of attachments) {
     // 持久化成功才算已宣告；同一历史同时负责恢复、去重和 provider 投影。
@@ -748,6 +749,7 @@ export async function persistAnnouncements(
     const persisted = await persistRuntimeReminderMessage.call(runtime, entry, traceContext, {
       model,
       anchor: buildProjectionAnchor(traceContext, "synthetic"),
+      ...(onPersisted ? { onPersisted } : {}),
     });
     commitTurnRequestEntries(runtime, state, [persisted]);
   }

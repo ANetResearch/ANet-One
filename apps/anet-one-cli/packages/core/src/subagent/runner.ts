@@ -883,7 +883,12 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
         return undefined;
       if (isTerminalRuntimeTask(task)) return undefined;
 
-      const stopped = createBackgroundStoppedTask(registry, task, stopOptions?.initiator);
+      const stopped = createBackgroundStoppedTask(
+        registry,
+        task,
+        stopOptions?.initiator,
+        stopOptions?.reason,
+      );
       if (!stopped) return undefined;
       // 终态更新会唤醒 waiter 并清理 map，必须先持有本次执行的控制器引用。
       const controller = abortControllers.get(taskId);
@@ -965,7 +970,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
         const stopped = await Promise.allSettled(
           Object.values(registry.all())
             .filter((task) => task.type === "local_agent" && !isTerminalRuntimeTask(task))
-            .map((task) => port.stopTask!(task.taskId)),
+            .map((task) => port.stopTask!(task.taskId, { reason: "shutdown" })),
         );
         shutdown.abort(new Error("Session runtime closed"));
         for (const controller of abortControllers.values())
@@ -2527,6 +2532,7 @@ async function finalizeBackgroundFailure(
 
 interface StoppedBackgroundAgentTask {
   initiator: SubagentStopOptions["initiator"];
+  reason?: SubagentStopOptions["reason"];
   previousTask: RuntimeTaskSnapshot;
   task: RuntimeTaskSnapshot;
   totalDurationMs: number;
@@ -2547,6 +2553,7 @@ function createBackgroundStoppedTask(
   registry: RuntimeTaskRegistry,
   task: RuntimeTaskSnapshot,
   initiator: SubagentStopOptions["initiator"],
+  reason?: SubagentStopOptions["reason"],
 ): StoppedBackgroundAgentTask | undefined {
   const current = registry.get(task.taskId);
   if (!current || isTerminalRuntimeTask(current)) return undefined;
@@ -2564,7 +2571,14 @@ function createBackgroundStoppedTask(
   };
 
   const traceContext = traceContextFromRuntimeTask(stopped);
-  return { initiator, previousTask: current, task: stopped, totalDurationMs, traceContext };
+  return {
+    initiator,
+    ...(reason ? { reason } : {}),
+    previousTask: current,
+    task: stopped,
+    totalDurationMs,
+    traceContext,
+  };
 }
 
 /** 停止入口的 killed 通知；后台任务在提交 killed 的同一段同步代码里入队（见 stopTask）。 */
@@ -2594,7 +2608,7 @@ async function finalizeBackgroundStopped(
 ): Promise<RuntimeTaskSnapshot | undefined> {
   let artifactFailure: { error: unknown } | undefined;
   try {
-    await writeStoppedAgentArtifacts(stopped.task);
+    await writeStoppedAgentArtifacts(stopped.task, stopped.reason);
   } catch (error) {
     // killed 已提交；产物写入失败不能阻断结束事件，否则后续 Stop 被拒后胶囊永久残留。
     // 先完成取消和终态发布，再向调用方报告原始文件错误。
@@ -2938,7 +2952,10 @@ async function writeFailedAgentArtifacts(
   });
 }
 
-async function writeStoppedAgentArtifacts(task: RuntimeTaskSnapshot): Promise<void> {
+async function writeStoppedAgentArtifacts(
+  task: RuntimeTaskSnapshot,
+  reason?: SubagentStopOptions["reason"],
+): Promise<void> {
   if (!task.outputFile) return;
   const outputDir = dirname(task.outputFile);
   const content = `${BACKGROUND_AGENT_STOPPED_STATE.message}\n`;
@@ -2960,6 +2977,8 @@ async function writeStoppedAgentArtifacts(task: RuntimeTaskSnapshot): Promise<vo
           profileId: task.agentType,
           prompt: task.prompt,
           status: BACKGROUND_AGENT_STOPPED_STATE.subagentEventStatus,
+          // runtime 关闭时的统一停止：下一代进程据此报告「被重启中断、可继续」（spec-base 5.1）。
+          ...(reason ? { stopReason: reason } : {}),
           taskOutputFile: join(outputDir, "task.output"),
           updatedAt: new Date().toISOString(),
         },
@@ -2993,6 +3012,8 @@ const SUBAGENT_RUN_METADATA_STATUSES = new Set<string>([
 
 export interface SubagentRunMetadata {
   status: SubagentRunMetadataStatus;
+  /** status 为 stopped 时：shutdown 表示 runtime 关闭（退出、重启）时的统一停止。 */
+  stopReason?: "shutdown";
   /** 最近一次 SendMessage 恢复的时间（毫秒）；同一个 agentId 之前那次运行的通知早于它。 */
   resumedAt?: number;
   /** 终态写下的时间（毫秒）。 */
@@ -3099,10 +3120,25 @@ async function readMetadataIn(
       ...(description ? { description } : {}),
       ...(parentSessionId ? { parentSessionId } : {}),
       ...(profileId ? { profileId } : {}),
+      ...(metadata.status === "stopped" && metadata.stopReason === "shutdown"
+        ? { stopReason: "shutdown" as const }
+        : {}),
     };
   } catch {
     return undefined;
   }
+}
+
+/**
+ * 这次运行是否被 runtime 关闭或进程退出中断（spec-base 5.1 interrupted）：关闭时的统一停止
+ * （stopped + shutdown），或停在 running / parked（进程意外退出，没有写下终态）。
+ */
+export function isInterruptedSubagentRun(metadata: SubagentRunMetadata | undefined): boolean {
+  return (
+    metadata?.status === "running" ||
+    metadata?.status === "parked" ||
+    (metadata?.status === "stopped" && metadata.stopReason === "shutdown")
+  );
 }
 
 function nonEmptyString(value: unknown): string | undefined {

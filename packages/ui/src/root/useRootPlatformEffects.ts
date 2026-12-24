@@ -8,9 +8,17 @@ import { readV4ComposerDraft, V4_DRAFT_SCOPE_ROOT } from "@/v4/composer/composer
 import { readComposerWorkspaceScope } from "@/v4/composer/composerDraftStore.js";
 import { useComposerClientNamespace } from "@/hooks/useServices.js";
 import { isWorkspaceTab, type TabStoreState, type WindowTabState } from "@/store/tabStore.js";
-import { useTabStore } from "@/store/TabStoreProvider.js";
+import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { logger } from "@/logger.js";
-import { handleANetNotificationClick } from "@/anet-link/index.js";
+import { addNewTaskOnListener, handleANetNotificationClick } from "@/anet-link/index.js";
+import { chooseRunOn } from "@/task-screen/index.js";
+import { runCodingToolsToggle } from "@/advanced-features/index.js";
+import { useANetOneStore } from "@/store/StoreProvider.js";
+import {
+  routeNativeMenuCommand,
+  routeRootNavigationLink,
+  openLocalTaskById,
+} from "@/root/rootNativeSurfaceRoutes.js";
 import { resolveImportedComposerConfig } from "@/v4/composer/newTaskDraft.js";
 import { dismissToast, toast, updateToast } from "@/components/ui/toast.js";
 import { matchesPrimaryShortcut } from "@/lib/keyboardShortcuts.js";
@@ -109,6 +117,12 @@ export function useRootPlatformEffects({
   const importOperationRef = useRef<string | null>(null);
   const lastImportProgressToastRef = useRef<{ phase: string; at: number } | null>(null);
   const importToastIdRef = useRef<number | null>(null);
+  const tabStoreApi = useTabStoreApi();
+  const setNewUserOnboardingOpen = useANetOneStore((state) => state.setNewUserOnboardingOpen);
+  const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
+  const interfaceMode = useANetOneStore((state) => state.interfaceMode);
+  const interfaceModeRef = useRef(interfaceMode);
+  interfaceModeRef.current = interfaceMode;
 
   useEffect(() => {
     // 启动时必须先完成 provider 启动检查，再恢复历史/初始 workspace。
@@ -199,6 +213,16 @@ export function useRootPlatformEffects({
     startDraftInWorkspace,
   ]);
 
+  // "New task on {name}" (ANet page): New task opens with Run on set to that computer (ia-spec 2.7).
+  useEffect(
+    () =>
+      addNewTaskOnListener(({ aid, name }) => {
+        chooseRunOn({ kind: "computer", aid, name, project: null });
+        startNewTaskFromActiveWorkspace("anet-new-task-on");
+      }),
+    [startNewTaskFromActiveWorkspace],
+  );
+
   useEffect(() => {
     const disposeFocusTab = platform.onFocusTab((path: string) => {
       logger.info("[Root] onFocusTab:", path);
@@ -267,30 +291,41 @@ export function useRootPlatformEffects({
       : () => {};
     const disposeNotificationClick = platform.onTaskNotificationClick((taskId: string) => {
       logger.info("[Root] onTaskNotificationClick:", taskId);
-      // ANet Inbox 的通知（其他 Agent 的请求与失败的任务）：打开 ANet 页并定位到该请求。
+      // ANet Inbox 的通知（其他电脑与 Inbox 智能体的请求、失败的任务）：打开该任务并定位到请求，
+      // 没有任务认领的请求打开「需要你」并选中它（ia-spec 2.12.1）。
       if (handleANetNotificationClick(taskId)) return;
-      // 遍历所有 workspace 找到 taskId 所属的 workspace，然后激活对应 tab 并切换任务
-      const workspaces = useANetOneSessionStore.getState().workspaces;
-      for (const [workspacePath, workspaceState] of Object.entries(workspaces)) {
-        const taskMeta = workspaceState.taskListCache?.find((task) => task.taskId === taskId);
-        const hasTask = workspaceState.activeTaskId === taskId || Boolean(taskMeta);
-        if (hasTask) {
-          const targetWorkspacePath = taskMeta?.workspacePath ?? workspacePath;
-          const targetWorkspaceIdentity = taskMeta?.workspaceIdentity;
-          // 通知点击会从全局 workspace store 反查 task。
-          // 远端任务必须用 task meta 自带的 workspaceIdentity 激活和选中，否则会落到 path-only 桶。
-          activateTabByPath(
-            targetWorkspacePath,
-            targetWorkspaceIdentity ? { workspaceIdentity: targetWorkspaceIdentity } : undefined,
-          );
-          useANetOneSessionStore
-            .getState()
-            .setActiveTaskId(targetWorkspacePath, taskId, targetWorkspaceIdentity);
-          return;
-        }
+      // 本机任务：打开任务；通知来自请求时把该请求带到眼前（ui:native-surfaces 的请求定位）。
+      if (!openLocalTaskById(taskId, activateTabByPath, { focusNotifiedRequest: true })) {
+        logger.warn("[Root] onTaskNotificationClick: task not found in any workspace:", taskId);
       }
-      logger.warn("[Root] onTaskNotificationClick: task not found in any workspace:", taskId);
     });
+    // 导航深链（ia-spec 2.12.2）：只导航，不发送、不回答、不改设置。
+    const disposeNavigationLink = platform.onNavigationLink
+      ? platform.onNavigationLink((url) => {
+          routeRootNavigationLink(url, {
+            activateTabByPath,
+            startNewTask: () => startNewTaskFromActiveWorkspace("deep-link"),
+            openSettingsTab: () => tabStoreApi.getState().openSettingsTab(),
+          });
+        })
+      : () => {};
+    // 应用菜单、托盘与 Dock 的命令（ia-spec 2.14）。
+    const disposeMenuCommand = platform.onMenuCommand
+      ? platform.onMenuCommand((command) => {
+          routeNativeMenuCommand(command, {
+            platform,
+            openSettingsTab: () => tabStoreApi.getState().openSettingsTab(),
+            openIntroduction: () => setNewUserOnboardingOpen(true),
+            toggleCodingTools: () => {
+              // The menu item runs the same action as ⇧⌘U (advanced-features). Before the
+              // introduction has mounted, only the session's mode flips.
+              if (runCodingToolsToggle()) return;
+              const mode = interfaceModeRef.current;
+              setInterfaceMode(mode === "office" ? "coding" : "office");
+            },
+          });
+        })
+      : () => {};
     const disposeUpdateCheckResult = platform.onUpdateCheckResult
       ? platform.onUpdateCheckResult((payload) => {
           logger.info("[Root] onUpdateCheckResult:", payload.kind);
@@ -344,13 +379,18 @@ export function useRootPlatformEffects({
       disposeOpenWorkspacePath();
       disposeShareImport();
       disposeNotificationClick();
+      disposeNavigationLink();
+      disposeMenuCommand();
       disposeUpdateCheckResult();
     };
   }, [
     activeWorkspaceIdentity,
     activeWorkspacePath,
     platform,
+    setInterfaceMode,
+    setNewUserOnboardingOpen,
     startNewTaskFromActiveWorkspace,
+    tabStoreApi,
     tabs,
   ]);
 

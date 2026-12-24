@@ -1024,7 +1024,7 @@ async function waitForGitReview() {
         clickTrace: bridge.__gitReviewClickTrace,
         navigation: bridge.__anetOneTabStoreE2E?.getState().tabs,
         activePath: bridge.__anetOneTabStoreE2E?.getState().activeWorkspacePath,
-        interfaceMode: localStorage.getItem("anet-one-interface-mode"),
+        advancedFeatures: localStorage.getItem("anet-one-advanced-features"),
         sidePaneTabs: [...document.querySelectorAll("[data-side-pane-tab-id]")].map((el) => ({
           id: el.getAttribute("data-side-pane-tab-id"),
           state: el.getAttribute("data-state"),

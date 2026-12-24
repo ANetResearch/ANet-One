@@ -68,6 +68,8 @@ import {
   AutomationTrashIcon,
 } from "@/settings/AutomationDesignPrimitives.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
+import { isAgentCreatedAutomation } from "@/settings/automationExpertSchedule.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 import {
@@ -176,7 +178,9 @@ export function canRestartAutomation(
   return automation.lifecycleStatus === "failed";
 }
 
-export function canToggleAutomation(automation: Pick<ANetOneAutomation, "lifecycleStatus">): boolean {
+export function canToggleAutomation(
+  automation: Pick<ANetOneAutomation, "lifecycleStatus">,
+): boolean {
   return automation.lifecycleStatus !== "completed" && automation.lifecycleStatus !== "failed";
 }
 
@@ -372,8 +376,18 @@ export function AutomationsSection({
   const confirmDialog = useConfirmDialog();
   const { settings: sharedSettings, update: updateSharedSettings } = useSettings();
 
-  const automations = useAutomationManagementStore((state) => state.automations);
-  const automationCreateLimitReached = automations.length >= AUTOMATION_CREATE_LIMIT;
+  const allAutomations = useAutomationManagementStore((state) => state.automations);
+  const automationCreateLimitReached = allAutomations.length >= AUTOMATION_CREATE_LIMIT;
+  // Settings > Advanced features > Automation details (ia-spec 2.10.2): without it, schedules
+  // that agents created are not listed and only plain frequencies are offered. They keep running.
+  const automationDetails = useAdvancedFeature("automationDetails");
+  const automations = useMemo(
+    () =>
+      automationDetails
+        ? allAutomations
+        : allAutomations.filter((automation) => !isAgentCreatedAutomation(automation)),
+    [allAutomations, automationDetails],
+  );
   const loading = useAutomationManagementStore((state) => state.loading);
   const operationId = useAutomationManagementStore((state) => state.operationId);
   const runsCache = useAutomationManagementStore((state) => state.runsCache);
@@ -398,7 +412,9 @@ export function AutomationsSection({
   // 动态工作流灰度：未命中就没有「工作流」标签，
   // 页面退回单一的「自动化」。快照未就绪时 enabled 为 false，宁可标题晚半拍长出切换，也不先闪
   // 一个标签再收起——中枢很少是用户进 app 后第一眼看的东西。
-  const { enabled: dynamicWorkflowEnabled } = useDynamicWorkflowAvailability();
+  // Dynamic workflows appear only with Automation details (ia-spec 2.10.2).
+  const { enabled: dynamicWorkflowAvailable } = useDynamicWorkflowAvailability();
+  const dynamicWorkflowEnabled = dynamicWorkflowAvailable && automationDetails;
   // 顶级标签「自动化 / 工作流」：页标题即切换。中枢已是跨项目视图，记忆不再按项目分桶，用 app 级单 key。
   const [storedPageTab, setPageTabState] = useState<AutomationsPageTab>(() =>
     readAutomationsPageTab(),
@@ -475,8 +491,9 @@ export function AutomationsSection({
     const currentWorkspaceKey = workspacePath
       ? resolveWorkspaceKey({ workspacePath, workspaceIdentity })
       : null;
+    // A link to one automation opens it even when the list leaves it out.
     const result = resolveAutomationDetailNavigation(
-      automations,
+      allAutomations,
       openAutomationId,
       currentWorkspaceKey !== null && loadedWorkspaceKey === currentWorkspaceKey,
     );
@@ -489,7 +506,7 @@ export function AutomationsSection({
     }
     onOpenAutomationConsumed?.();
   }, [
-    automations,
+    allAutomations,
     intl,
     loadedWorkspaceKey,
     onOpenAutomationConsumed,
@@ -736,6 +753,7 @@ export function AutomationsSection({
     return (
       <>
         <AutomationEditView
+          expertSchedules={automationDetails}
           editing={view.mode === "edit" ? view.automation : null}
           initialDraft={view.mode === "create" ? view.draft : null}
           defaultWorkspacePath={workspacePath}

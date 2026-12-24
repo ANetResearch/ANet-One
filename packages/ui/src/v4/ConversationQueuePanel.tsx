@@ -438,7 +438,8 @@ function ConversationQueuePanelImpl({
             {intl.formatMessage({
               id:
                 queue.pauseReason === "stopped"
-                  ? "chat.queue.paused.stopped"
+                  ? // ia-o2: ia-spec 4.1 T5, the queue after the owner's Stop.
+                    "taskScreen.queue.paused"
                   : queue.pauseReason === "error"
                     ? "chat.queue.paused.error"
                     : "chat.queue.paused.generic",

@@ -1,6 +1,5 @@
 /** Spanish copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesEsES: Record<string, string> = {
-  "anetLink.section.routing": "Enrutamiento",
 
   "anetLink.answer.form.send": "Enviar respuesta",
   "anetLink.answer.form.skip": "Omitir",
@@ -195,13 +194,4 @@ export const anetLinkTasksMessagesEsES: Record<string, string> = {
   "anetLink.notifications.setting": "Notificar las solicitudes de otros agentes",
   "anetLink.notifications.settingDescription":
     "Notificación del sistema por cada solicitud nueva o tarea fallida mientras ninguna ventana de ANet One está en primer plano.",
-
-  "anetLink.notification.agentUnknown": "Un agente",
-  "anetLink.notification.decision.title": "{agent} está a la espera de una decisión",
-  "anetLink.notification.decision.titleRemote":
-    "{agent} en {computer} está a la espera de una decisión",
-  "anetLink.notification.decision.body": "Abra la solicitud en la página ANet.",
-  "anetLink.notification.failed.title": "{agent}: una tarea ha fallado",
-  "anetLink.notification.failed.titleRemote": "{agent} en {computer}: una tarea ha fallado",
-  "anetLink.notification.failed.body": "Abra la tarea en la página ANet.",
 };

@@ -2,7 +2,12 @@ import { anetAgentConnectionsMessagesEsES } from "@/anet-components/messages/es-
 import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
 import { anetLinkRemoteMessagesEsES } from "@/anet-link/messages/remote/es-ES.js";
 import { anetLinkSessionsMessagesEsES } from "@/anet-link/messages/sessions/es-ES.js";
+import { anetLinkNextMessagesEsES } from "@/anet-link/messages/next/es-ES.js";
 import { anetServicesMessagesEsES } from "@/anet-services/messages/es-ES.js";
+import { taskListMessagesEsES } from "@/task-list/messages/es-ES.js";
+import { taskScreenMessagesEsES } from "@/task-screen/messages/es-ES.js";
+import { advancedFeaturesMessagesEsES } from "@/advanced-features/messages/es-ES.js";
+import { nativeSurfacesMessagesEsES } from "@/native-surfaces/messages/es-ES.js";
 import { securityControlMessagesEsES } from "@/settings/security-control/messages/es-ES.js";
 import { developerMessagesEsES } from "@/settings/developer/messages/es-ES.js";
 /** Spanish translations（缺失 key 由 IntlProvider 回退到 en-US） */
@@ -349,7 +354,7 @@ const esES: Record<string, string> = {
   "preview.image.copied": "Imagen copiada",
   "preview.image.copyFailed":
     "No se pudo copiar la imagen. Comprueba el acceso al portapapeles e inténtalo de nuevo.",
-  "archives.nav": "Gestión de archivados",
+  "archives.nav": "Archivo",
   "conversationShare.manage.nav": "Compartidos",
   "conversationShare.manage.loading": "Cargando…",
   "conversationShare.manage.loadFailed": "No se pudieron cargar tus elementos compartidos.",
@@ -465,7 +470,7 @@ const esES: Record<string, string> = {
   "archives.loading": "Cargando sesiones archivadas…",
   "archives.empty": "No hay sesiones archivadas",
   "archives.noResults": "No hay sesiones archivadas que coincidan",
-  "projectManagement.nav": "Gestión de proyectos",
+  "projectManagement.nav": "Proyectos",
   "projectManagement.intro":
     "Quitar un proyecto lo saca de la barra lateral y del selector de proyectos. Sus sesiones siguen en Recientes y en la búsqueda, y no se toca nada en el disco.",
   "projectManagement.manage": "Gestionar proyectos…",
@@ -652,7 +657,6 @@ const esES: Record<string, string> = {
   "project.addFolder": "Añadir carpeta al proyecto",
   "project.projects": "Proyectos",
   "project.timeline": "Cronología",
-  "project.view": "Filtrar vista",
   "taskGroup.newGroup": "Nuevo grupo",
   "taskGroup.emptyDropZoneAction": "Crea una tarea o arrastra una aquí.",
   "taskGroup.renameAction": "Cambiar nombre",
@@ -666,7 +670,6 @@ const esES: Record<string, string> = {
   "taskGroup.colorFailed": "No se pudo actualizar el color del grupo",
   "taskGroup.ungroupFailed": "No se pudieron desagrupar las tareas",
   "taskGroup.updateFailed": "No se pudo actualizar el orden de los grupos",
-  "taskGroup.view": "Por grupo",
   "taskGroup.add": "Nuevo grupo",
   "taskGroup.defaultTitle": "Nuevo grupo",
   "taskGroup.move": "Mover al grupo",
@@ -692,9 +695,6 @@ const esES: Record<string, string> = {
   "taskGroup.color.green": "Verde",
   "taskGroup.color.blue": "Azul",
   "taskGroup.color.purple": "Morado",
-  "project.viewByProject": "Por proyecto",
-  "project.viewRecentlyUpdated": "Actualizados recientemente",
-  "project.viewUnread": "No leídos",
   "project.archived": "Archivados",
   "project.sort": "Ordenar proyectos",
   "project.manual": "Orden de proyectos",
@@ -1048,10 +1048,10 @@ const esES: Record<string, string> = {
   "occupationOnboarding.stepMode": "Modo de interfaz",
   "occupationOnboarding.modeTitle": "Elige tu modo de interfaz",
   "occupationOnboarding.modeDescription": "¿Cómo quieres que ANet One muestre su trabajo?",
-  "occupationOnboarding.coding": "Modo programación",
+  "occupationOnboarding.coding": "Programación",
   "occupationOnboarding.codingDescription":
     "Quiero ver el código, la salida de los comandos y los detalles de los cambios durante todo el proceso de desarrollo.",
-  "occupationOnboarding.officeMode": "Modo oficina",
+  "occupationOnboarding.officeMode": "Uso diario",
   "occupationOnboarding.officeModeDescription":
     "Me centro en el progreso y los resultados de las tareas, sin necesidad de ver código, salida de comandos ni otros detalles técnicos.",
   "chat.initialization.failed": "Error de inicialización. No se pueden enviar mensajes.",
@@ -1079,17 +1079,18 @@ const esES: Record<string, string> = {
   "occupationOnboarding.heroTitle": "Agentes que trabajan en conjunto",
   "occupationOnboarding.heroDescription":
     "Aborda objetivos complejos con varios agentes.\nMantén el control, estés donde estés.",
-  "occupationOnboarding.preferences": "Personaliza tu asistente de trabajo",
-  "occupationOnboarding.preferencesDescription": "Elige qué funciones activar.",
-  "occupationOnboarding.migration": "Migrar conversaciones",
+  "occupationOnboarding.preferences": "Preferencias",
+  "occupationOnboarding.preferencesDescription":
+    "Elija las funciones que desea activar. Cada una puede cambiarse más tarde en Ajustes.",
+  "occupationOnboarding.migration": "Importar tareas",
   "occupationOnboarding.migrationDescription":
-    "Migra el historial de conversaciones desde Claude Code",
-  "occupationOnboarding.memory": "Activar la memoria del espacio de trabajo",
+    "Importa el historial de tareas de otra aplicación de agentes.",
+  "occupationOnboarding.memory": "Memoria",
   "occupationOnboarding.memoryDescription":
-    "Permite que ANet One recuerde tus preferencias y el contexto de tu trabajo.",
-  "occupationOnboarding.suggestions": "Activar sugerencias proactivas de tareas",
+    "ANet One conserva las preferencias y el contexto de trabajo entre tareas.",
+  "occupationOnboarding.suggestions": "Sugerencias de tareas",
   "occupationOnboarding.suggestionsDescription":
-    "Muestra sugerencias en las conversaciones nuevas. Haz clic para rellenar el cuadro de mensaje.",
+    "Sugiere tareas en Nueva tarea. Al elegir una sugerencia, se rellena el campo de mensaje.",
   "occupationOnboarding.close": "Salir de la introducción",
   "plugin.discovery.confirmTitle": "Plugin oficial recomendado",
   "plugin.discovery.official": "Marketplace oficial de ANet One",
@@ -1638,7 +1639,7 @@ const esES: Record<string, string> = {
   "quickPick.section.config": "Configuración",
   "quickPick.section.app": "Aplicación",
   "quickPick.command.newTask": "Nueva tarea",
-  "quickPick.command.openWorkspace": "Abrir espacio de trabajo",
+  "quickPick.command.openWorkspace": "Abrir proyecto…",
   "quickPick.command.openFile": "Buscar archivos",
   "quickPick.command.settings": "Configuración",
   "quickPick.command.previousConversation": "Tarea anterior",
@@ -1772,10 +1773,10 @@ const esES: Record<string, string> = {
     "Respondió a una solicitud de aprobación o a una pregunta",
   "extensions.permissions.action.setPermissionMode": "Cambió el modo de permisos",
   "extensions.permissions.action.failed": "{action} (falló)",
-  "commandCenter.placeholder": "Buscar acciones, tareas o archivos",
+  "commandCenter.placeholder": "Buscar tareas, proyectos, configuración y comandos",
   "commandCenter.open": "Buscar",
   "commandCenter.noResults": "No hay resultados relacionados",
-  "commandCenter.scopeTabs": "Secciones del centro de comandos",
+  "commandCenter.scopeTabs": "Secciones de búsqueda",
   "commandCenter.scope.all": "Todo",
   "commandCenter.scope.commands": "Acciones",
   "commandCenter.scope.conversations": "Tareas",
@@ -2377,6 +2378,7 @@ const esES: Record<string, string> = {
   "subagentDirectory.status.failed": "Error",
   "subagentDirectory.status.cancelled": "Cancelado",
   "subagentDirectory.status.lost": "Perdido",
+  "subagentDirectory.status.interrupted": "Interrumpido",
   "workflowDirectory.title": "Ejecuciones de flujos de trabajo",
   "workflowDirectory.running": "En ejecución",
   "workflowDirectory.runningEmpty": "No hay flujos de trabajo en ejecución",
@@ -3000,21 +3002,11 @@ const esES: Record<string, string> = {
   "fileActions.copyAbsolutePath": "Copiar ruta absoluta",
   "fileActions.copyRelativePath": "Copiar ruta relativa",
   "appHeader.copyTaskPath": "Copiar ruta de la tarea",
-  "appHeader.copyClaudeJsonlPath": "Copiar ruta del JSONL",
-  "appHeader.copySessionId": "Copiar ID de sesión",
-  "appHeader.reloadSession": "Recargar sesión",
+  "appHeader.copySessionId": "Copiar ID de la tarea",
   "appHeader.reloadSessionSuccess": "Sesión recargada",
   "appHeader.reloadSessionFailed": "No se pudo recargar la sesión",
   "appHeader.workspaceSessionActionLoading": "Aplicando cambios de la sesión...",
   "appHeader.copyLogPath": "Copiar ruta del registro",
-  "appHeader.goToProviderConfig": "Ir a la configuración",
-  "appHeader.goToProviderConfigPrefix": "Ir a la configuración de",
-  "appHeader.goToProviderConfigSuffix": "",
-  "appHeader.openProviderConfigWithEditorPrefix": "Abrir con",
-  "appHeader.openProviderConfigWithEditorMiddle": "el archivo de configuración de",
-  "appHeader.openProviderConfigWithEditorSuffix": "",
-  "appHeader.openProviderConfigInEditorFailed":
-    "No se pudo abrir la configuración del proveedor en {editor}",
   "workspaceHeader.help.menu": "Ayuda",
   "workspaceHeader.help.issueReport": "Informar de un problema",
   "workspaceHeader.help.reportVulnerability": "Informar de una vulnerabilidad",
@@ -3023,7 +3015,6 @@ const esES: Record<string, string> = {
   "titleBar.menu.view": "Ver",
   "titleBar.menu.help": "Ayuda",
   "titleBar.menu.file.newTask": "Nueva tarea",
-  "titleBar.menu.file.openWorkspace": "Abrir espacio de trabajo",
   "titleBar.menu.file.closeWindow": "Cerrar ventana",
   "titleBar.windowMenu": "Menú de ventana",
   "titleBar.window.minimize": "Minimizar ventana",
@@ -3559,7 +3550,7 @@ const esES: Record<string, string> = {
   "settings.source.versionDetails":
     "Actual v{current} · Mínima compatible v{minimum} · Las tareas remotas se pausan brevemente durante la actualización",
   "settings.source.managementTitle": "Conexiones remotas",
-  "settings.remoteDevicesTitle": "Dispositivos remotos",
+  "settings.remoteDevicesTitle": "Hosts remotos",
   "settings.remoteDevicesDescription":
     "Administra tus servidores, distribuciones de WSL y contenedores de Docker.",
   "settings.source.newConnection": "Nueva conexión",
@@ -3871,11 +3862,9 @@ const esES: Record<string, string> = {
     "{count} servidor(es) MCP del espacio de trabajo pendiente(s) de confianza. Los cambios de confianza se aplican a los chats nuevos o reiniciados; puedes seguir chateando.",
   "chat.workspaceMcpPending.review": "Revisar",
   "chat.workspaceMcpPending.dismiss": "Descartar",
-  "taskList.title": "Lista de tareas",
   "taskList.newThread": "Nueva tarea",
   "taskList.forkedUntitled": "Nueva tarea",
   "taskList.noTasks": "Aún no hay tareas",
-  "taskList.noUnreadTasks": "No hay tareas sin leer",
   "taskList.loading": "Cargando tareas...",
   "taskList.remoteConnectionUnknown": "Conexión remota no disponible",
   "taskList.showMore": "Mostrar más",
@@ -4031,15 +4020,11 @@ const esES: Record<string, string> = {
   "sidebar.exportLogs": "Exportar registros",
   "sidebar.exportLogs.pending": "Exportando registros...",
   "sidebar.exportLogs.error": "No se pudieron exportar los registros: {error}",
-  "sidebar.newTask": "Nueva tarea",
   "settings.title": "Configuración",
-  "settings.breadcrumbLabel": "Ruta de configuración",
+  "settings.breadcrumbLabel": "Ubicación",
   "settings.subtitle":
     "Cambia de sección principal a la izquierda y edita los detalles en el panel de la derecha.",
   "settings.navLabel": "Secciones",
-  "settings.sidebar.group.basics": "Básico",
-  "settings.sidebar.group.agentCapabilities": "Capacidades del agente",
-  "settings.sidebar.group.dataAndStats": "Datos y estadísticas",
   "settings.nav.generalDescription": "Idioma y experiencia de la ventana actual",
   "settings.nav.appearanceDescription":
     "Tema, tamaño de fuente de la interfaz y presentación del código",
@@ -4047,11 +4032,6 @@ const esES: Record<string, string> = {
   "settings.themeCardDescription":
     "Usa el tema claro, el oscuro o sigue la configuración del sistema",
   "chat.empty.greeting.office": "Describa la tarea para comenzar",
-  "settings.interfaceMode": "Modo de interfaz",
-  "settings.interfaceMode.office": "Modo oficina",
-  "settings.interfaceMode.coding": "Modo programación",
-  "settings.interfaceMode.description":
-    "El modo oficina se centra en resúmenes y resultados. El modo programación muestra comandos, salida y cambios en el código.",
   "chat.toolCall.execute.conciseCompleted": "Comando ejecutado",
   "chat.contextOptimization.started": "Optimizando la conversación",
   "chat.contextOptimization.skipped": "No es necesario optimizar la conversación",
@@ -4107,8 +4087,8 @@ const esES: Record<string, string> = {
   "settings.shortcuts.command.composerSend": "Enviar mensaje",
   "settings.shortcuts.command.composerInsertNewline":
     "Insertar salto de línea en el editor de mensajes",
-  "settings.shortcuts.command.openWorkspace": "Abrir espacio de trabajo",
-  "settings.shortcuts.command.closeActiveContext": "Cerrar contexto actual",
+  "settings.shortcuts.command.openWorkspace": "Abrir proyecto…",
+  "settings.shortcuts.command.closeActiveContext": "Cerrar",
   "settings.shortcuts.command.toggleSidebar": "Mostrar/ocultar barra lateral",
   "settings.shortcuts.command.switchTheme": "Alternar tema claro/oscuro",
   "settings.shortcuts.command.toggleSidePane": "Mostrar/ocultar panel lateral",
@@ -4116,16 +4096,16 @@ const esES: Record<string, string> = {
   "settings.shortcuts.command.toggleTerminal": "Mostrar/ocultar terminal",
   "settings.shortcuts.command.previousConversation": "Tarea anterior",
   "settings.shortcuts.command.nextConversation": "Tarea siguiente",
-  "settings.shortcuts.command.toggleInterfaceMode": "Alternar modo programación/oficina",
-  "settings.shortcuts.command.openOnboarding": "Mostrar/ocultar la introducción",
+  "settings.shortcuts.command.toggleInterfaceMode":
+    "Mostrar u ocultar herramientas de programación",
+  "settings.shortcuts.command.openOnboarding": "Mostrar la introducción",
   "settings.shortcuts.command.navigateBack": "Ir atrás",
   "settings.shortcuts.command.navigateForward": "Ir adelante",
-  "settings.shortcuts.command.openTasks": "Abrir tareas",
-  "settings.shortcuts.command.openModelMenu": "Abrir menú de modelos",
-  "settings.shortcuts.command.cycleSessionMode": "Cambiar modo de sesión",
-  "settings.shortcuts.command.cycleThoughtLevel": "Cambiar nivel de razonamiento",
+  "settings.shortcuts.command.openModelMenu": "Elegir modelo",
+  "settings.shortcuts.command.cycleSessionMode": "Cambiar modo",
+  "settings.shortcuts.command.cycleThoughtLevel": "Cambiar la intensidad de razonamiento",
   "settings.shortcuts.command.findInTask": "Buscar en la tarea",
-  "settings.shortcuts.command.openCommandCenter": "Abrir centro de comandos",
+  "settings.shortcuts.command.openCommandCenter": "Buscar",
   "settings.shortcuts.command.openSettings": "Abrir configuración",
   "settings.shortcuts.command.zoomIn": "Acercar",
   "settings.shortcuts.command.zoomOut": "Alejar",
@@ -4273,21 +4253,12 @@ const esES: Record<string, string> = {
   "settings.autoDownloadAndInstallUpdates": "Descargar e instalar actualizaciones automáticamente",
   "settings.autoDownloadAndInstallUpdatesDescription":
     "Si está activado, las actualizaciones empiezan a descargarse en cuanto se detectan. Si hay tareas en ejecución, el reinicio seguirá requiriendo confirmación.",
-  "settings.notification": "Notificaciones de tareas",
   "settings.notificationDescription":
     "Envía notificaciones de escritorio cuando una tarea se completa, falla o necesita aprobación.",
   "settings.notificationSound": "Sonido de notificación",
   "settings.notificationSoundDescription":
     "Con las notificaciones activadas, puedes silenciar por separado el sonido de las notificaciones de tareas.",
-  "notification.taskWithTitle": "Tarea: {title}",
   "notification.taskWaiting": "Tarea en espera de tu confirmación",
-  "notification.completed": "Tarea completada",
-  "notification.completedBody": "Tarea completada",
-  "notification.error": "Se produjo un error en la tarea",
-  "notification.permissionRequired": "Se necesita tu confirmación",
-  "notification.inputRequired": "Se necesita tu respuesta",
-  "notification.planApprovalRequired": "Plan pendiente de aprobación",
-  "notification.planApprovalBody": "Revisa el plan para continuar.",
   "notification.command": "Comando: {command}",
   "notification.file": "Archivo: {paths}",
   "settings.closeToTrayOnWindows": "Ocultar en la bandeja al cerrar la ventana",
@@ -4336,7 +4307,6 @@ const esES: Record<string, string> = {
   "settings.performanceMode": "Modo de rendimiento",
   "settings.performanceModeDescription":
     "Simplifica la salida renderizada para mejorar el rendimiento.",
-  "settings.taskAutoArchive": "Archivar automáticamente sesiones antiguas",
   "settings.taskAutoArchiveDescription":
     "Archiva periódicamente las sesiones cuya última actividad supere el período de conservación; las sesiones fijadas y en ejecución nunca se ven afectadas.",
   "settings.taskAutoArchiveDays": "Período de archivado",
@@ -4426,7 +4396,7 @@ const esES: Record<string, string> = {
   "settings.migration.failedTitle": "Errores",
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "No se encontró la sesión de origen o ya no coincide con el filtro de espacio de trabajo actual.",
-  "settings.usageTitle": "Estadísticas de uso",
+  "settings.usageTitle": "Uso",
   "settings.usageDescription":
     "Consulta estadísticas aproximadas de actividad y uso de modelos agregadas a partir de las sesiones locales.",
   "resourceManager.storage.summaryTotal": "Espacio total usado por ANet One",
@@ -4492,7 +4462,7 @@ const esES: Record<string, string> = {
     "Archivos sin clasificar y copias obsoletas que quedaron tras cambiar el directorio de datos.",
   "resourceManager.storage.confirmDescription.backups":
     "Estas copias permiten recuperar los datos si una actualización o migración falla; eliminarlas no se puede deshacer.",
-  "settings.browser.title": "Browser Use",
+  "settings.browser.title": "Control del navegador",
   "settings.browser.control.title": "Activar el control del navegador",
   "settings.browser.control.description":
     "Activa el plugin oficial Browser Use para que las nuevas sesiones puedan acceder a páginas web y controlarlas mediante un navegador.",
@@ -4618,7 +4588,7 @@ const esES: Record<string, string> = {
   "settings.previewBadge.active": "Activo",
   "settings.previewBadge.light": "Claro",
   "settings.previewBadge.dark": "Oscuro",
-  "settings.modelProviderTitle": "Configuración del modelo",
+  "settings.modelProviderTitle": "Modelos",
   "settings.mcpTitle": "Servidores MCP",
   "settings.mcp.trust.action": "Confiar",
   "settings.mcp.trust.revoke": "Revocar confianza",
@@ -5310,7 +5280,7 @@ const esES: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large":
     "SKILL.md es demasiado grande; contenido truncado",
   "settings.skills.diagnostics.code.skill_not_found": "Habilidad no encontrada",
-  "settings.subagents.title": "Subagentes",
+  "settings.subagents.title": "Roles",
   "settings.subagents.description":
     "Administra los archivos Markdown de subagentes de usuario que utiliza ANet One Agent.",
   "settings.subagents.workspaceScopeUnsupported":
@@ -5834,7 +5804,7 @@ const esES: Record<string, string> = {
   "settings.hooks.review.reason.host_unavailable": "Esta conexión no puede revisar este hook",
   "settings.hooks.review.reason.rejected": "Solicitud rechazada",
   "settings.hooks.title": "Hooks",
-  "settings.workspaceFileSearch.title": "Ámbito de búsqueda del espacio de trabajo",
+  "settings.workspaceFileSearch.title": "Ámbito de búsqueda de archivos",
   "settings.workspaceFileSearch.description":
     "Edita las reglas de .anetoneignore (sintaxis de gitignore) que delimitan la búsqueda de archivos del espacio de trabajo. Se aplican en la siguiente búsqueda tras guardar.",
   "settings.workspaceFileSearch.templateHint":
@@ -6227,7 +6197,6 @@ const esES: Record<string, string> = {
   "chat.queue.releaseEdit": "Liberar",
   "chat.queue.remove": "Quitar mensaje de la cola",
   "chat.queue.turnSteer.steering": "Guiando la conversación",
-  "chat.queue.paused.stopped": "La cola se pausó porque detuviste la respuesta actual",
   "chat.queue.paused.error": "La cola se pausó porque la respuesta falló",
   "chat.queue.paused.generic": "La cola está en pausa",
   "chat.queue.resume": "Continuar",
@@ -7792,10 +7761,8 @@ const esES: Record<string, string> = {
   "taskList.workflowRun.moreStations": "+{count}",
   "taskList.workflowRun.liveCount": "{count} flujos de trabajo en ejecución",
   "taskGroup.cronGroupName": "Tareas programadas",
-  "workspace.openScheduledSettings": "Automatizaciones",
   "settings.automations.title": "Automatizaciones",
   "automations.breadcrumbLabel": "Ruta de automatización",
-  "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Abre un espacio de trabajo para gestionar sus tareas programadas.",
   "automations.workspace.label": "Proyecto",
   "automations.description": "Programa tareas recurrentes que se ejecutan automáticamente.",
@@ -7816,7 +7783,7 @@ const esES: Record<string, string> = {
   "automations.statusFilter.completed": "Completadas",
   "automations.statusFilter.failed": "Fallidas",
   "automations.statusFilter.empty": "Ninguna tarea coincide con este filtro",
-  "automations.keepAwakeBanner": "Mantén tu equipo activo mientras ANet One ejecuta un chat.",
+  "automations.keepAwakeBanner": "Mantener el equipo activo mientras una tarea está en curso.",
   "modelSelection.invalidated.fallback":
     "La selección de modelo anterior ya no está disponible. Se cambió al modelo predeterminado actual; revísalo antes de continuar.",
   "modelSelection.invalidated.reselect":
@@ -8138,7 +8105,7 @@ const esES: Record<string, string> = {
   "cuaPermission.ready": "Permisos listos",
   "cuaPermission.ready.sessionValidationHint":
     "ANet One verificará las herramientas de Computer Use con la sesión exacta cuando se inicie tu primera sesión.",
-  "settings.computerUse.title": "Computer Use",
+  "settings.computerUse.title": "Control del ordenador",
   "settings.computerUse.toggleLabel": "Activar Computer Use",
   "settings.computerUse.toggleDescription":
     "Al activarlo se activa Computer Use, junto con su servidor MCP y sus habilidades.",
@@ -8302,55 +8269,13 @@ const esES: Record<string, string> = {
     "No se pudo ejecutar la sincronización en este dispositivo",
   "remoteSync.providers.error.unknown": "Error desconocido",
   // ANet 页（specs/anet-inbox-link.md）
-  "anetLink.nav": "ANet",
   "anetLink.title": "ANet",
-  "anetLink.description":
-    "Este ordenador en ANet: servicios locales, dispositivos emparejados, aprobaciones y conversaciones con agentes.",
-  "anetLink.connection.checking": "Conectando con ANet Inbox",
-  "anetLink.connection.connected": "Conectado a ANet Inbox",
-  "anetLink.connection.inbox": "Inbox",
   "anetLink.connection.version": "Versión",
-  "anetLink.connection.nodeAid": "AID del nodo",
-  "anetLink.connection.copyAid": "Copiar el AID del nodo",
-  "anetLink.connection.copied": "AID del nodo copiado",
-  "anetLink.connection.node": "Nodo ANet",
-  "anetLink.connection.nodeRunning": "En ejecución",
-  "anetLink.connection.nodeRunningVersion": "En ejecución, versión {version}",
-  "anetLink.connection.nodeStopped": "Detenido",
-  "anetLink.offline.notInstalled.title": "ANet Inbox no está instalado",
-  "anetLink.offline.notInstalled.description":
-    "Conecta este equipo con los dispositivos y agentes de ANet. El siguiente comando instala ANet Inbox y lo inicia al iniciar sesión.",
-  "anetLink.offline.notInstalled.running":
-    "Si ANet Inbox ya está instalado, inícielo con {command}.",
   "anetLink.offline.copyCommand": "Copiar el comando",
   "anetLink.offline.commandCopied": "Comando copiado",
   "anetLink.offline.recheck": "Volver a comprobar",
-  "anetLink.offline.unsupported.title": "ANet Inbox no está disponible en este sistema",
-  "anetLink.offline.unsupported.description":
-    "Esta versión de ANet One se conecta a ANet Inbox en macOS y Linux.",
   "anetLink.offline.unavailable.title": "ANet Inbox no responde",
-  "anetLink.offline.unavailable.description":
-    "ANet Inbox parece estar instalado, pero no ha respondido. Reinicie ANet Inbox y vuelva a comprobarlo.",
-  "anetLink.offline.reason": "Motivo: {reason} ({detail})",
-  "anetLink.offline.failure.connection-failed": "error de conexión",
-  "anetLink.offline.failure.timeout": "sin respuesta en 5 segundos",
-  "anetLink.offline.failure.bad-response": "respuesta ilegible",
-  "anetLink.offline.failure.inbox-error": "error notificado por ANet Inbox",
-  "anetLink.devices.title": "Dispositivos",
-  "anetLink.devices.loading": "Cargando dispositivos",
-  "anetLink.devices.empty": "No hay dispositivos emparejados con ANet Inbox.",
-  "anetLink.devices.emptyHint": "Para emparejar un dispositivo, ejecute {command} en este equipo.",
-  "anetLink.devices.kind.card": "ANet Card",
-  "anetLink.devices.kind.phone": "Teléfono",
-  "anetLink.devices.kind.desktop": "Equipo",
-  "anetLink.devices.kind.registrar": "Equipo de registro",
   "anetLink.devices.kind.other": "Otro dispositivo",
-  "anetLink.devices.lastSeen": "Última conexión: {time}",
-  "anetLink.devices.lastSeenJustNow": "Última conexión: ahora mismo",
-  "anetLink.devices.neverSeen": "Sin conexiones registradas",
-  "anetLink.approvals.title": "Aprobaciones pendientes",
-  "anetLink.approvals.loading": "Cargando solicitudes",
-  "anetLink.approvals.empty": "No hay solicitudes pendientes de decisión.",
   "anetLink.approvals.from": "De {inbox}",
   "anetLink.approvals.risk.low": "Riesgo bajo",
   "anetLink.approvals.risk.medium": "Riesgo medio",
@@ -8422,18 +8347,20 @@ const esES: Record<string, string> = {
   "anetLink.permissionBridge.settingDescription":
     "Las solicitudes de permiso también se envían a los dispositivos vinculados con ANet Inbox; se aplica la primera respuesta. Los dispositivos solo pueden permitir una vez o denegar. Requiere ANet Inbox.",
   "anetLink.permissionBridge.saveError": "No se pudo guardar el ajuste.",
-  "anetLink.permissionBridge.allowed":
-    "El permiso para {tool} se permitió una vez en {device} mediante ANet Inbox.",
-  "anetLink.permissionBridge.denied":
-    "El permiso para {tool} se denegó en {device} mediante ANet Inbox.",
+  "anetLink.permissionBridge.allowed": "{tool} se permitió una vez en {device}.",
+  "anetLink.permissionBridge.denied": "{tool} se denegó en {device}.",
   "anetLink.permissionBridge.allowedOnDevice":
-    "El permiso para {tool} se permitió una vez en un dispositivo emparejado mediante ANet Inbox.",
-  "anetLink.permissionBridge.deniedOnDevice":
-    "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
+    "{tool} se permitió una vez en un dispositivo emparejado.",
+  "anetLink.permissionBridge.deniedOnDevice": "{tool} se denegó en un dispositivo emparejado.",
   ...anetServicesMessagesEsES,
   ...anetLinkTasksMessagesEsES,
   ...anetLinkRemoteMessagesEsES,
   ...anetLinkSessionsMessagesEsES,
+  ...anetLinkNextMessagesEsES,
+  ...taskListMessagesEsES,
+  ...taskScreenMessagesEsES,
+  ...advancedFeaturesMessagesEsES,
+  ...nativeSurfacesMessagesEsES,
   ...anetAgentConnectionsMessagesEsES,
   ...securityControlMessagesEsES,
   ...developerMessagesEsES,

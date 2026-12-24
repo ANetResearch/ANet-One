@@ -2443,7 +2443,11 @@ function seedE2EStartupState(specs: string[] = []) {
               // 运行中再改 setting.json 会被 app 启动态写回覆盖，导致实际仍跑 queue。
               anetOneInteractionBehavior: "guide",
             }
-          : {}),
+          : {
+              // 产品缺省已改为 guide（决定 D3）；既有用例按此前的缺省 queue 录制，这里显式保持。
+              anetOneInteractionBehavior: "queue",
+            }),
+        interactionBehaviorJoinMigrationVersion: 1,
         // Records on this computer（docs/anet/control.rst）：产品缺省全部关闭。E2E 依赖 worker 专属的
         // 运行日志、用量统计与调试快照来定性失败，这里显式打开这三项（模型 I/O 记录保持产品缺省）。
         records: {
@@ -2453,6 +2457,15 @@ function seedE2EStartupState(specs: string[] = []) {
           debugSnapshots: true,
         },
         recordsOffMigrationVersion: 1,
+        // Settings > Advanced features: the existing cases were recorded with every surface shown
+        // (model and mode chips, terminal, Roles, remote hosts), before the switches existed. The
+        // baseline keeps all four on; a case about the switches sets them itself.
+        advancedFeatures: {
+          codingTools: true,
+          agentDetails: true,
+          automationDetails: true,
+          connections: true,
+        },
         // 「子智能体总在后台运行」产品缺省开启。既有用例的回放按旧形态录制（Agent 可前台、
         // tools 段带 run_in_background），这里统一关闭；开启形态由专门用例保留产品缺省。
         ...(workerSpecsContain(specs, AGENT_ALWAYS_BACKGROUND_SPEC)

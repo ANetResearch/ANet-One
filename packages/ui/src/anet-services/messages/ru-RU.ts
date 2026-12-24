@@ -1,11 +1,5 @@
 /** Русские тексты разделов «Сервисы» и «Модели» страницы ANet. */
 export const anetServicesMessagesRuRU: Record<string, string> = {
-  "anetLink.section.overview": "Обзор",
-  "anetServices.section.services": "Сервисы",
-  "anetServices.section.devices": "Устройства",
-  "anetServices.section.models": "Модели",
-  "anetServices.section.data": "Данные",
-  "anetServices.section.diagnostics": "Диагностика",
 
   "anetServices.checking": "Подключение к локальному ядру",
   "anetServices.loading": "Загрузка",
@@ -418,19 +412,10 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "Не поддерживается в этой версии macOS.",
   "anetServices.engines.voices": "Голосов: {count}",
 
-  "anetServices.devices.title": "Устройства",
-  "anetServices.devices.description":
-    "ANet Card и телефоны, сопряжённые с локальным ядром этого компьютера.",
-  "anetServices.devices.empty": "Сопряжённых устройств нет.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Телефон",
-  "anetServices.devices.kind.other": "Устройство",
   "anetServices.devices.state.online": "Подключено",
   "anetServices.devices.state.offline": "Не подключено",
   "anetServices.devices.state.never": "Ни разу не подключалось",
-  "anetServices.devices.lastSeen": "Последняя связь: {time}",
   "anetServices.devices.pendingSync": "Изменения ожидают передачи на устройство",
-  "anetServices.devices.displayName": "На карте отображается как {name}",
   "anetServices.devices.settings": "Настройки",
   "anetServices.devices.rename": "Переименовать",
   "anetServices.devices.revoke": "Удалить",
@@ -444,7 +429,6 @@ export const anetServicesMessagesRuRU: Record<string, string> = {
   "anetServices.devices.wakeCards": "Пробуждать карты по локальной сети",
   "anetServices.devices.wakeCards.description":
     "Сопряжённые карты в той же сети пробуждаются, когда для них есть ответ или уведомление.",
-  "anetServices.devices.gateway": "Шлюз карт",
 
   "anetServices.pairing.title": "Сопряжение карты",
   "anetServices.pairing.description":

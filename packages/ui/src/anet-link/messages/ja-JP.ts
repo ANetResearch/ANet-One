@@ -1,6 +1,5 @@
 /** Japanese copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesJaJP: Record<string, string> = {
-  "anetLink.section.routing": "ルーティング",
 
   "anetLink.answer.form.send": "回答を送信",
   "anetLink.answer.form.skip": "スキップ",
@@ -191,12 +190,4 @@ export const anetLinkTasksMessagesJaJP: Record<string, string> = {
   "anetLink.notifications.setting": "他のエージェントのリクエストを通知",
   "anetLink.notifications.settingDescription":
     "ANet One のウィンドウが前面にないとき、新しいリクエストや失敗したタスクごとにシステム通知を表示します。",
-
-  "anetLink.notification.agentUnknown": "エージェント",
-  "anetLink.notification.decision.title": "{agent} が決定を待っています",
-  "anetLink.notification.decision.titleRemote": "{computer} の {agent} が決定を待っています",
-  "anetLink.notification.decision.body": "ANet ページでリクエストを開いてください。",
-  "anetLink.notification.failed.title": "{agent} のタスクが失敗しました",
-  "anetLink.notification.failed.titleRemote": "{computer} の {agent} のタスクが失敗しました",
-  "anetLink.notification.failed.body": "ANet ページでタスクを開いてください。",
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ANetInboxReply,
   ANetInboxTask,
@@ -46,6 +46,13 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+const NO_TASKS: readonly ANetInboxTask[] = [];
+
+/** The next list, or the current one when the answer is the same: no change, no re-render. */
+export function keepIfSame<T>(current: T, next: T): T {
+  return current === next || JSON.stringify(current) === JSON.stringify(next) ? current : next;
+}
+
 /**
  * The Tasks destination's state (specs/anet-inbox-link.md, "Tasks destination"): the tasks of every agent
  * and the detail of the task the owner opened. Reads only while the section is visible and the
@@ -53,7 +60,7 @@ function errorText(error: unknown): string {
  */
 export function useANetTasks(service: IANetInboxService, active: boolean): ANetTasksController {
   const [open, setOpen] = useState<readonly ANetInboxTask[] | null>(null);
-  const [ended, setEnded] = useState<readonly ANetInboxTask[]>([]);
+  const [ended, setEnded] = useState<readonly ANetInboxTask[]>(NO_TASKS);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<ANetTaskDetailState | null>(null);
   const selectedId = selected?.id ?? null;
@@ -66,13 +73,13 @@ export function useANetTasks(service: IANetInboxService, active: boolean): ANetT
         readFailing.current = false;
         if (reply.state !== "connected") {
           setOpen(null);
-          setEnded([]);
+          setEnded(NO_TASKS);
           setSupported(null);
           return;
         }
         setSupported(reply.supported);
-        if (state === "open") setOpen(reply.tasks);
-        else setEnded(reply.tasks);
+        if (state === "open") setOpen((current) => keepIfSame(current, reply.tasks));
+        else setEnded((current) => keepIfSame(current, reply.tasks));
       } catch (error) {
         if (!readFailing.current) {
           logger.warn("[ANet] 读取任务失败，下次轮询重试", { error: errorText(error) });
@@ -151,29 +158,38 @@ export function useANetTasks(service: IANetInboxService, active: boolean): ANetT
   // Stable, so that a section can open a task from an effect.
   const openTask = useCallback((id: string) => setSelected({ id, detail: null, reason: null }), []);
 
-  return {
-    state: {
+  const close = useCallback(() => setSelected(null), []);
+  const state = useMemo(
+    (): ANetTasksState => ({
       supported,
       tasks: open === null ? null : mergeTaskLists(open, ended, ENDED_SHOWN),
-    },
-    selected,
-    open: openTask,
-    close: () => setSelected(null),
-    refresh,
-    sendMessage: (id, text) =>
-      act(async () => {
-        const reply = await service.sendTaskMessage({ id, text });
-        return reply.state === "connected" ? { state: reply.state, value: reply.sent } : reply;
-      }),
-    cancel: (id) =>
-      act(async () => {
-        const reply = await service.cancelTask({ id });
-        return reply.state === "connected" ? { state: reply.state, value: reply.action } : reply;
-      }),
-    startHeld: (id) =>
-      act(async () => {
-        const reply = await service.startHeldMessages({ id });
-        return reply.state === "connected" ? { state: reply.state, value: reply.action } : reply;
-      }),
-  };
+    }),
+    [supported, open, ended],
+  );
+  // One object while nothing changed, so that the window's consumers re-render only on a change.
+  return useMemo(
+    (): ANetTasksController => ({
+      state,
+      selected,
+      open: openTask,
+      close,
+      refresh,
+      sendMessage: (id, text) =>
+        act(async () => {
+          const reply = await service.sendTaskMessage({ id, text });
+          return reply.state === "connected" ? { state: reply.state, value: reply.sent } : reply;
+        }),
+      cancel: (id) =>
+        act(async () => {
+          const reply = await service.cancelTask({ id });
+          return reply.state === "connected" ? { state: reply.state, value: reply.action } : reply;
+        }),
+      startHeld: (id) =>
+        act(async () => {
+          const reply = await service.startHeldMessages({ id });
+          return reply.state === "connected" ? { state: reply.state, value: reply.action } : reply;
+        }),
+    }),
+    [state, selected, openTask, close, refresh, act, service],
+  );
 }

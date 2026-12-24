@@ -1,22 +1,10 @@
 /** Korean copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
-  "anetLink.section.computers": "컴퓨터",
 
-  "anetLink.computers.title": "다른 컴퓨터",
-  "anetLink.computers.description":
-    "이 컴퓨터가 ANet Inbox에 참여한 컴퓨터입니다. 해당 작업과 요청은 작업 및 승인 대기 요청에 표시됩니다.",
-  "anetLink.computers.loading": "다른 컴퓨터를 불러오는 중",
   "anetLink.computers.offline": "ANet Inbox를 사용할 수 없습니다. 다른 컴퓨터를 읽을 수 없습니다.",
-  "anetLink.computers.unsupported":
-    "다른 컴퓨터 기능에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이 기능을 제공하지 않습니다.",
-  "anetLink.computers.empty": "이 컴퓨터는 다른 컴퓨터에 참여하지 않았습니다.",
-  "anetLink.computers.readOnly": "읽기 전용입니다. 컴퓨터 관리는 컴퓨터 자체에서 합니다.",
   "anetLink.computers.add": "컴퓨터 추가",
   "anetLink.computers.kind.own": "내 컴퓨터",
   "anetLink.computers.kind.peer": "다른 사람의 컴퓨터",
-  "anetLink.computers.openTasks": "진행 중인 작업: {count}",
-  "anetLink.computers.waiting": "결정 대기: {count}",
-  "anetLink.computers.joinedAt": "{time} 참여",
   "anetLink.computers.ownAid": "이 컴퓨터의 AID",
   "anetLink.computers.copyAid": "AID 복사",
   "anetLink.computers.aidCopied": "AID를 복사했습니다",
@@ -26,19 +14,9 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
   "anetLink.computers.checkHint":
     "컴퓨터에 연결하고 이 컴퓨터를 계약 1.2의 컴퓨터(기능: session, transcript, resume)로 선언합니다.",
   "anetLink.computers.checking": "컴퓨터에 연결하는 중입니다. 최대 20초가 걸릴 수 있습니다.",
-  "anetLink.computers.checked": "연결 가능: ANet Inbox {version}, 계약 {contract}.",
-  "anetLink.computers.registered": "이 컴퓨터는 상대 측에 계약 {contract}(으)로 등록되어 있습니다.",
-  "anetLink.computers.unknownValue": "명시되지 않음",
   "anetLink.computers.refresh": "작업 새로 고침",
   "anetLink.computers.refreshing": "컴퓨터의 작업을 읽는 중입니다. 최대 20초가 걸릴 수 있습니다.",
   "anetLink.computers.refreshed": "읽은 작업: {count}.",
-  "anetLink.computers.remove": "제거",
-  "anetLink.computers.removeConfirm.title": "{name}을(를) 제거하시겠습니까?",
-  "anetLink.computers.removeConfirm.description":
-    "이 컴퓨터에 있는 {name}의 작업과 대화 사본이 삭제되고, 전달되지 않은 답변과 메시지는 철회됩니다. {name}은(는) 그쪽에서 제거될 때까지 이 컴퓨터를 그룹에 유지합니다.",
-  "anetLink.computers.removeConfirm.keep": "유지",
-  "anetLink.computers.removeConfirm.action": "컴퓨터 제거",
-  "anetLink.computers.removed": "{name}을(를) 제거했습니다.",
   "anetLink.computers.actionFailed": "작업을 완료하지 못했습니다. 다시 시도하십시오.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -169,22 +147,8 @@ export const anetLinkRemoteMessagesKoKR: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "설치된 ANet Inbox는 이 기능을 제공하지 않습니다.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox가 요청을 거부했습니다({reason}).",
 
-  "anetLink.section.collaborators": "협업자",
-  "anetLink.collaborators.title": "협업자",
-  "anetLink.collaborators.description":
-    "다른 사람의 컴퓨터가 지정한 스레드의 에이전트에 최대 30일 동안 접근하도록 허용합니다. 언제든지 취소할 수 있습니다.",
   "anetLink.collaborators.unsupported":
     "협업자 기능에는 ANet Inbox 0.3.0 이상이 필요합니다. 설치된 버전은 이를 제공하지 않습니다.",
-  "anetLink.collaborators.offline": "ANet Inbox를 사용할 수 없습니다. 협업자를 읽을 수 없습니다.",
-  "anetLink.collaborators.loading": "협업자를 불러오는 중",
-  "anetLink.collaborators.readOnly": "읽기 전용입니다. 권한 부여와 취소는 컴퓨터 자체에서 합니다.",
-  "anetLink.collaborators.theirSide.title": "협업자의 컴퓨터에서",
-  "anetLink.collaborators.theirSide.text":
-    "ANet One: ANet > 컴퓨터 > 컴퓨터 추가에서 이 컴퓨터의 AID를 입력합니다. ANet Inbox만 있는 경우: 다음 명령을 실행합니다.",
-  "anetLink.collaborators.add": "협업자 추가",
-  "anetLink.collaborators.showAll": "모두 표시",
-  "anetLink.collaborators.empty": "유효한 협업자 권한이 없습니다.",
-  "anetLink.collaborators.emptyAll": "이 컴퓨터는 협업자 권한을 만든 적이 없습니다.",
   "anetLink.collaborators.threads": "스레드",
   "anetLink.collaborators.mayList": "허용: {may}",
   "anetLink.collaborators.may.view": "작업 보기",

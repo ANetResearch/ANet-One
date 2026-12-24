@@ -1,11 +1,5 @@
 /** ANet sayfasının "Hizmetler" ve "Modeller" bölümlerinin Türkçe metinleri. */
 export const anetServicesMessagesTrTR: Record<string, string> = {
-  "anetLink.section.overview": "Genel bakış",
-  "anetServices.section.services": "Hizmetler",
-  "anetServices.section.devices": "Cihazlar",
-  "anetServices.section.models": "Modeller",
-  "anetServices.section.data": "Veriler",
-  "anetServices.section.diagnostics": "Tanılama",
 
   "anetServices.checking": "Yerel çekirdeğe bağlanılıyor",
   "anetServices.loading": "Yükleniyor",
@@ -413,19 +407,10 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "Bu macOS sürümünde desteklenmiyor.",
   "anetServices.engines.voices": "Sesler: {count}",
 
-  "anetServices.devices.title": "Cihazlar",
-  "anetServices.devices.description":
-    "Bu bilgisayarın yerel çekirdeğiyle eşleştirilmiş ANet Card cihazları ve telefonlar.",
-  "anetServices.devices.empty": "Eşleştirilmiş cihaz yok.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Telefon",
-  "anetServices.devices.kind.other": "Cihaz",
   "anetServices.devices.state.online": "Bağlı",
   "anetServices.devices.state.offline": "Bağlı değil",
   "anetServices.devices.state.never": "Hiç bağlanmadı",
-  "anetServices.devices.lastSeen": "Son bağlantı: {time}",
   "anetServices.devices.pendingSync": "Cihaza iletilmeyi bekleyen değişiklikler var",
-  "anetServices.devices.displayName": "Kartta {name} olarak gösterilir",
   "anetServices.devices.settings": "Ayarlar",
   "anetServices.devices.rename": "Yeniden adlandır",
   "anetServices.devices.revoke": "Kaldır",
@@ -439,7 +424,6 @@ export const anetServicesMessagesTrTR: Record<string, string> = {
   "anetServices.devices.wakeCards": "Kartları yerel ağ üzerinden uyandır",
   "anetServices.devices.wakeCards.description":
     "Aynı ağdaki eşleştirilmiş kartlar, kendileri için bekleyen bir yanıt veya bildirim olduğunda uyandırılır.",
-  "anetServices.devices.gateway": "Kart ağ geçidi",
 
   "anetServices.pairing.title": "Kart eşleştir",
   "anetServices.pairing.description":

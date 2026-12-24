@@ -1,0 +1,58 @@
+/**
+ * English copy (source language) of Settings > Advanced features and Notifications.
+ * The keys of every locale file must match these.
+ */
+export const advancedFeaturesMessagesEnUS: Record<string, string> = {
+  "settingsNav.back": "Back to tasks",
+  "settingsNav.group.general": "General",
+  "settingsNav.group.agents": "Agents",
+  "settingsNav.group.anet": "ANet",
+  "settingsNav.group.data": "Data",
+  "settingsNav.group.advanced": "Advanced features",
+  "settingsNav.group.developer": "Developer",
+  "settingsNav.notifications": "Notifications",
+  "settingsNav.anetSharing": "Sharing",
+  "settingsNav.anetDelivery": "Delivery",
+  "settingsNav.anetServices": "Services",
+  "settingsNav.anetServicesModels": "Models for services",
+  "settingsNav.anetComponents": "Components",
+  "settingsNav.anetDiagnostics": "Diagnostics",
+  "settingsNav.anetMessages": "ANet messages",
+  "settingsNav.advancedFeatures": "Advanced features",
+  "settingsNav.developerTools": "Developer tools",
+  "settingsNav.browsePlugins": "Browse plugins",
+  "settingsNav.autoArchive": "Auto-archive old tasks",
+  "settingsNav.importTasks": "Import tasks",
+  "advanced.intro":
+    "These switches show tools for coding and expert work. Pages they hide keep their settings in effect.",
+  "advanced.codingTools": "Coding tools",
+  "advanced.codingTools.description":
+    "Terminal, Git review, changes as diffs, command output, branches, worktrees and editor buttons.",
+  "advanced.agentDetails": "Agent details",
+  "advanced.agentDetails.description":
+    "Model, mode and reasoning effort in the composer; task and agent IDs; Roles.",
+  "advanced.automationDetails": "Automation details",
+  "advanced.automationDetails.description": "Cron schedules and schedules created by agents.",
+  "advanced.connections": "Connections",
+  "advanced.connections.description":
+    "MCP servers, hooks, commands, remote hosts, data sync, browser control, computer control and ANet messages.",
+  "advanced.reveal": "Turn on {switch} to show {page}.",
+  "advanced.readOnlyRemote": "Advanced features can be changed only on this computer.",
+  "advanced.saveError": "The setting could not be saved.",
+  "notify.title": "Notifications",
+  "notify.show": "Show notifications",
+  "notify.needsYou": "Needs you",
+  "notify.needsYou.description": "Requests of tasks on this computer.",
+  "notify.otherComputers": "Requests and failures of other computers",
+  "notify.failed": "Failed tasks",
+  "notify.done": "Done, for tasks started on this computer",
+  "notify.subtasks": "Subtasks do not send notifications.",
+  "firstRun.title": "Welcome to ANet One",
+  "firstRun.question": "Choose a starting setup.",
+  "firstRun.everyday": "Everyday",
+  "firstRun.everyday.description": "Documents, research, planning and everyday work.",
+  "firstRun.coding": "Coding",
+  "firstRun.coding.description": "Adds the terminal, Git review, model details and connections.",
+  "firstRun.later": "This can be changed later in Settings > Advanced features.",
+  "firstRun.continue": "Continue",
+};

@@ -53,6 +53,7 @@ import {
   getAssistantSummaryChangeFiles,
   type ConversationAssistantWorkRenderItem,
 } from "@/v4/conversationAssistantWorkItems.js";
+import { formatAssistantFoldSentence } from "@/v4/conversationFoldSentence.js";
 import { ConversationAgentToolCallRow } from "@/v4/ConversationAgentToolCallRow.js";
 import { ConversationFileSummaryPanel } from "@/v4/ConversationFileSummaryPanel.js";
 import {
@@ -187,7 +188,7 @@ function ConversationAssistantWorkContent({
   assistantCodeCommentProjectionEnabled?: boolean;
   historyContainer?: { chunkKey: string; open: boolean };
 }) {
-  const { intl } = useANetOneIntl();
+  const { intl, locale } = useANetOneIntl();
   const summaryBoundary = useContext(SummaryGroupBoundaryContext);
   const groups = useMemo(() => groupConsecutiveAssistantSummaries(items), [items]);
   const groupKeys = useContinuousGroupKeys(groups, (group) => ({
@@ -222,12 +223,10 @@ function ConversationAssistantWorkContent({
           const completed = !(
             summaryBoundary.taskRunning && summaryBoundary.tailRowId === last.row.rowId
           );
-          const statistics = formatAssistantSummaryStatistics(
-            group.items,
-            intl,
-            context.workspacePath,
-            completed,
-          );
+          // ia-o2: a completed group reads as one sentence of counts (ia-spec 4.1 T2).
+          const statistics =
+            (completed ? formatAssistantFoldSentence(group.items, intl, locale) : null) ??
+            formatAssistantSummaryStatistics(group.items, intl, context.workspacePath, completed);
           const changes = getAssistantSummaryChangeFiles(group.items, context.workspacePath);
           return (
             <ConsecutiveSummaryGroup
@@ -274,6 +273,7 @@ function ConversationAssistantWorkContent({
     context,
     assistantCodeCommentProjectionEnabled,
     intl,
+    locale,
     summaryBoundary.taskRunning,
     summaryBoundary.tailRowId,
   ]);

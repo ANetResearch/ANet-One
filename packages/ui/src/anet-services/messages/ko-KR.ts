@@ -1,11 +1,5 @@
 /** ANet 페이지 '서비스'·'모델' 섹션의 한국어 문구. */
 export const anetServicesMessagesKoKR: Record<string, string> = {
-  "anetLink.section.overview": "개요",
-  "anetServices.section.services": "서비스",
-  "anetServices.section.devices": "기기",
-  "anetServices.section.models": "모델",
-  "anetServices.section.data": "데이터",
-  "anetServices.section.diagnostics": "진단",
 
   "anetServices.checking": "로컬 코어에 연결하는 중",
   "anetServices.loading": "불러오는 중",
@@ -405,18 +399,10 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "이 버전의 macOS에서는 지원되지 않습니다.",
   "anetServices.engines.voices": "음성: {count}",
 
-  "anetServices.devices.title": "기기",
-  "anetServices.devices.description": "이 컴퓨터의 로컬 코어와 페어링된 ANet Card와 휴대폰입니다.",
-  "anetServices.devices.empty": "페어링된 기기가 없습니다.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "휴대폰",
-  "anetServices.devices.kind.other": "기기",
   "anetServices.devices.state.online": "연결됨",
   "anetServices.devices.state.offline": "연결되지 않음",
   "anetServices.devices.state.never": "연결된 적 없음",
-  "anetServices.devices.lastSeen": "마지막 확인: {time}",
   "anetServices.devices.pendingSync": "기기에 아직 전달되지 않은 변경 사항이 있습니다",
-  "anetServices.devices.displayName": "카드에 표시되는 이름: {name}",
   "anetServices.devices.settings": "설정",
   "anetServices.devices.rename": "이름 변경",
   "anetServices.devices.revoke": "제거",
@@ -429,7 +415,6 @@ export const anetServicesMessagesKoKR: Record<string, string> = {
   "anetServices.devices.wakeCards": "로컬 네트워크를 통해 카드 깨우기",
   "anetServices.devices.wakeCards.description":
     "같은 네트워크에 있는 페어링된 카드에 전달할 응답이나 알림이 있으면 해당 카드를 깨웁니다.",
-  "anetServices.devices.gateway": "카드 게이트웨이",
 
   "anetServices.pairing.title": "카드 페어링",
   "anetServices.pairing.description":

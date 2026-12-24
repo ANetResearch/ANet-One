@@ -46,8 +46,8 @@ function readSidebarRowIndicator(task: SSHLifecycleTask): Promise<SidebarRowIndi
       return {
         exists: Boolean(taskRow),
         inWorkspace: Boolean(taskRow && workspaceRow?.contains(taskRow)),
-        running: Boolean(taskRow?.querySelector(".animate-spin")),
-        error: Boolean(taskRow?.querySelector('[data-error-indicator="true"]')),
+        running: Boolean(taskRow?.querySelector('[data-task-state="working"]')),
+        error: Boolean(taskRow?.querySelector('[data-task-state="failed"]')),
       };
     },
     // querySelector 接收 CSS selector；裸 test id 会被当作标签名而始终找不到任务。

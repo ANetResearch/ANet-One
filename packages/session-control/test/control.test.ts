@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCliSessionControl } from "#session-control/application/cli/index";
 import { createAppSessionControl } from "#session-control/application/app/index";
-import { createTestPorts } from "#session-control/testing/index";
+import { createOperationFeed, createTestPorts } from "#session-control/testing/index";
 import {
+  appCreateSessionInputSchema,
   appListProjectsInputSchema,
   appListSessionsInputSchema,
+  appSendToSessionInputSchema,
+  appWaitSessionsInputSchema,
   cliCreateSessionInputSchema,
+  cliWaitSessionsInputSchema,
+  createSessionResultSchema,
+  sendToSessionResultSchema,
   type AppScope,
   type AppSessionRef,
   type CliSessionRef,
@@ -43,7 +49,8 @@ describe("strict schemas and independent facades", () => {
       "sendToSession",
       "waitSessions",
     ]);
-    expect(Object.keys(appFixture().control)).toHaveLength(12);
+    // 13：ListComputers（spec-base 5.4）。
+    expect(Object.keys(appFixture().control)).toHaveLength(13);
   });
   it("rejects unknown fields, blank input and spoofed context", async () => {
     const { control, ctx, ports } = cliFixture();
@@ -652,5 +659,188 @@ describe("App side effect boundaries", () => {
       ),
     ).rejects.toMatchObject({ code: "cancelled" });
     expect(ports.calls).toEqual([]);
+  });
+});
+
+describe("agent tools of the App variant (spec-base 5.4)", () => {
+  it("accepts brief, notify and computer on CreateSession, and behaviour on SendToSession", () => {
+    const project = { kind: "app" as const, projectId: "p" };
+    expect(
+      appCreateSessionInputSchema.tool.safeParse({
+        project,
+        prompt: "Write the tables.",
+        brief: "The figures are in data/march.csv.",
+        notify: false,
+        computer: "studio",
+      }).success,
+    ).toBe(true);
+    // 12 KiB 按 UTF-8 字节计：4,097 个三字节字符超过上限。
+    expect(
+      appCreateSessionInputSchema.tool.safeParse({
+        project,
+        prompt: "x",
+        brief: "表".repeat(4_097),
+      }).success,
+    ).toBe(false);
+    expect(
+      appSendToSessionInputSchema.safeParse({
+        sessionId: "sess_target",
+        prompt: "Use the March figures.",
+        behaviour: "after",
+        requestId: "r",
+      }).success,
+    ).toBe(true);
+    expect(
+      appSendToSessionInputSchema.safeParse({
+        sessionId: "sess_target",
+        prompt: "Stop now.",
+        behaviour: "interrupt",
+        requestId: "r",
+      }).success,
+    ).toBe(false);
+    // subscribe 只在 App 位置。
+    expect(
+      appWaitSessionsInputSchema.tool.safeParse({
+        operations: [{ sessionId: "sess_target", commandId: "c" }],
+        mode: "all",
+        subscribe: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      cliWaitSessionsInputSchema.tool.safeParse({
+        operations: [{ sessionId: "sess_target", commandId: "c" }],
+        mode: "all",
+        subscribe: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("describes a queued creation without a session and a joined message with its feedback", () => {
+    expect(
+      createSessionResultSchema.safeParse({
+        requestId: "r",
+        creation: "queued",
+        firstInput: "unknown",
+        delivery: "unknown",
+        feedback: "Queued as number 1.",
+      }).success,
+    ).toBe(true);
+    expect(
+      createSessionResultSchema.safeParse({
+        requestId: "r",
+        creation: "queued",
+        firstInput: "unknown",
+        delivery: "unknown",
+      }).success,
+    ).toBe(false);
+    // 交给另一台电脑的创建：没有本机会话，带 delegation 与 feedback。
+    const delegated = {
+      requestId: "r",
+      creation: "delegated",
+      firstInput: "unknown",
+      delivery: "unknown",
+      delegation: { id: "dlg1", computer: "Laptop" },
+      feedback: "Sent to Laptop.",
+    };
+    expect(createSessionResultSchema.safeParse(delegated).success).toBe(true);
+    expect(
+      createSessionResultSchema.safeParse({ ...delegated, delegation: undefined }).success,
+    ).toBe(false);
+    expect(createSessionResultSchema.safeParse({ ...delegated, session: appTarget }).success).toBe(
+      false,
+    );
+    expect(
+      createSessionResultSchema.safeParse({
+        requestId: "r",
+        creation: "queued",
+        firstInput: "unknown",
+        delivery: "unknown",
+        feedback: "Queued as number 1.",
+        delegation: { id: "dlg1", computer: "Laptop" },
+      }).success,
+    ).toBe(false);
+    const operation = { session: appTarget, sessionId: appTarget.sessionId, commandId: "c" };
+    expect(
+      sendToSessionResultSchema.safeParse({
+        requestId: "r",
+        session: appTarget,
+        operation,
+        admission: "accepted",
+        delivery: "joined",
+        feedback: "Joined the current work; it will be read at the next step.",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("subscribes at once instead of waiting, after the same authorization", async () => {
+    const { ctx, ports } = appFixture();
+    const subscribe = vi.fn(async () => ({ feedback: "You will be notified." }));
+    ports.app.subscriptions = { subscribe };
+    const control2 = createAppSessionControl(ports.app);
+    const result = await control2.waitSessions(ctx, {
+      operations: [{ session: appTarget, commandId: "c" }],
+      mode: "all",
+      subscribe: true,
+    });
+    expect(result).toMatchObject({ status: "subscribed", feedback: "You will be notified." });
+    // 订阅之后读一次当前状态：仍在进行的操作照常订阅。
+    expect(result.operations[0]).toMatchObject({ status: "unknown", epoch: "test-epoch" });
+    expect(subscribe).toHaveBeenCalledWith(
+      ctx,
+      [appTarget],
+      [expect.objectContaining({ fence: "test-epoch" })],
+    );
+    expect(ports.calls.some((call) => call.method === "authorize")).toBe(true);
+    // 不能订阅自己。
+    await expect(
+      control2.waitSessions(ctx, {
+        operations: [{ session: appRoot, commandId: "c" }],
+        mode: "all",
+        subscribe: true,
+      }),
+    ).rejects.toMatchObject({ code: "self_wait" });
+    // 没有订阅端口时明确说明不可用。
+    const bare = appFixture();
+    await expect(
+      bare.control.waitSessions(bare.ctx, {
+        operations: [{ session: appTarget, commandId: "c" }],
+        mode: "all",
+        subscribe: true,
+      }),
+    ).rejects.toMatchObject({ code: "unavailable" });
+  });
+
+  it("subscribing to an operation that already finished returns its result at once", async () => {
+    const { ctx, ports } = appFixture();
+    const subscribe = vi.fn(async () => ({
+      feedback: "You will be notified when it finishes, fails or needs the owner.",
+    }));
+    ports.app.subscriptions = { subscribe };
+    const operation = { session: appTarget, sessionId: appTarget.sessionId, commandId: "c" };
+    ports.app.observations.open = async () =>
+      createOperationFeed({ operation, epoch: "e1", revision: 3, status: "completed" });
+    const result = await createAppSessionControl(ports.app).waitSessions(ctx, {
+      operations: [{ session: appTarget, commandId: "c" }],
+      mode: "all",
+      subscribe: true,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.operations[0]).toMatchObject({ status: "completed", revision: 3 });
+    expect(result.feedback).toMatch(/already finished/);
+    // 订阅仍然建立：那个会话以后的回合照常通知。
+    expect(subscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists computers, and none without the port", async () => {
+    const { control, ctx, ports } = appFixture();
+    await expect(control.listComputers(ctx, {})).resolves.toEqual({ computers: [] });
+    const computers = [
+      { name: "studio", aid: "aid-1", thisComputer: true, available: true, acceptsWork: true },
+      { name: "laptop", aid: "aid-2", thisComputer: false, available: null, acceptsWork: false },
+    ];
+    ports.app.computers = { listComputers: async () => ({ computers }) };
+    await expect(createAppSessionControl(ports.app).listComputers(ctx, {})).resolves.toEqual({
+      computers,
+    });
   });
 });

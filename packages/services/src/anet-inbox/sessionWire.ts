@@ -48,6 +48,18 @@ export const wireSessionSchema = z.object({
   last: wireSessionLastSchema.nullish(),
   transcript: z.boolean().nullish(),
   resumable: z.boolean().nullish(),
+  // 合同 1.3 特性 subtasks：父会话的键与子任务计数；1.2 与没有该特性的 Inbox 不给出。
+  parent: optionalText,
+  children: z
+    .object({
+      working: optionalNumber,
+      waiting: optionalNumber,
+      done: optionalNumber,
+      failed: optionalNumber,
+      // 子任务的待决请求：请求 id 的列表（Go 的 []string，没有时为空列表或 null）。
+      asks: listOf(z.string().min(1)),
+    })
+    .nullish(),
 });
 export type WireSession = z.output<typeof wireSessionSchema>;
 

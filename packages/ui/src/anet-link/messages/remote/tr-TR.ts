@@ -1,22 +1,10 @@
 /** Turkish copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
-  "anetLink.section.computers": "Bilgisayarlar",
 
-  "anetLink.computers.title": "Diğer bilgisayarlar",
-  "anetLink.computers.description":
-    "Bu bilgisayarın ANet Inbox'ına katıldığı bilgisayarlar. Görevleri ve istekleri Görevler ile Bekleyen onaylar bölümlerinde görünür.",
-  "anetLink.computers.loading": "Diğer bilgisayarlar yükleniyor",
   "anetLink.computers.offline": "ANet Inbox kullanılamıyor. Diğer bilgisayarlar okunamıyor.",
-  "anetLink.computers.unsupported":
-    "Diğer bilgisayarlar için ANet Inbox 0.3.0 veya sonrası gerekir. Yüklü sürüm bu özelliği sunmuyor.",
-  "anetLink.computers.empty": "Bu bilgisayar başka bir bilgisayara katılmadı.",
-  "anetLink.computers.readOnly": "Salt okunur. Bilgisayarlar, bilgisayarın kendisinde yönetilir.",
   "anetLink.computers.add": "Bilgisayar ekle",
   "anetLink.computers.kind.own": "Bilgisayarım",
   "anetLink.computers.kind.peer": "Başka bir kişinin bilgisayarı",
-  "anetLink.computers.openTasks": "Açık görevler: {count}",
-  "anetLink.computers.waiting": "Karar bekleyenler: {count}",
-  "anetLink.computers.joinedAt": "Katılma: {time}",
   "anetLink.computers.ownAid": "Bu bilgisayarın AID'si",
   "anetLink.computers.copyAid": "AID'yi kopyala",
   "anetLink.computers.aidCopied": "AID kopyalandı",
@@ -26,20 +14,10 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Bilgisayara bağlanır ve bu bilgisayarı ona session, transcript ve resume özellikleriyle sözleşme 1.2 bilgisayarı olarak bildirir.",
   "anetLink.computers.checking": "Bilgisayara bağlanılıyor. Bu işlem 20 saniye kadar sürebilir.",
-  "anetLink.computers.checked": "Erişilebilir: ANet Inbox {version}, sözleşme {contract}.",
-  "anetLink.computers.registered": "Bu bilgisayar orada sözleşme {contract} ile kayıtlı.",
-  "anetLink.computers.unknownValue": "belirtilmemiş",
   "anetLink.computers.refresh": "Görevleri yenile",
   "anetLink.computers.refreshing":
     "Bilgisayarın görevleri okunuyor. Bu işlem 20 saniye kadar sürebilir.",
   "anetLink.computers.refreshed": "Okunan görevler: {count}.",
-  "anetLink.computers.remove": "Kaldır",
-  "anetLink.computers.removeConfirm.title": "{name} kaldırılsın mı?",
-  "anetLink.computers.removeConfirm.description":
-    "{name} görevlerinin ve konuşmalarının yerel kopyası silinir, teslim edilmemiş yanıtlar ve iletiler geri çekilir. {name}, orada da kaldırılana kadar bu bilgisayarı grubunda tutar.",
-  "anetLink.computers.removeConfirm.keep": "Tut",
-  "anetLink.computers.removeConfirm.action": "Bilgisayarı kaldır",
-  "anetLink.computers.removed": "{name} kaldırıldı.",
   "anetLink.computers.actionFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -172,23 +150,8 @@ export const anetLinkRemoteMessagesTrTR: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "Yüklü ANet Inbox bu özelliği sunmuyor.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox isteği reddetti ({reason}).",
 
-  "anetLink.section.collaborators": "Ortak çalışanlar",
-  "anetLink.collaborators.title": "Ortak çalışanlar",
-  "anetLink.collaborators.description":
-    "Başka bir kişinin bilgisayarına, belirli iş parçacıklarının ajanlarına en fazla 30 gün erişim verir; istendiğinde iptal edilebilir.",
   "anetLink.collaborators.unsupported":
     "Ortak çalışanlar için ANet Inbox 0.3.0 veya üzeri gerekir. Yüklü sürüm bunları sunmuyor.",
-  "anetLink.collaborators.offline": "ANet Inbox kullanılamıyor. Ortak çalışanlar okunamıyor.",
-  "anetLink.collaborators.loading": "Ortak çalışanlar yükleniyor",
-  "anetLink.collaborators.readOnly":
-    "Salt okunur. İzinler bilgisayarın kendisinde verilir ve iptal edilir.",
-  "anetLink.collaborators.theirSide.title": "Ortak çalışanın bilgisayarında",
-  "anetLink.collaborators.theirSide.text":
-    "ANet One'da: ANet > Bilgisayarlar > Bilgisayar ekle, bu bilgisayarın AID'si ile. Yalnızca ANet Inbox varsa: bu komutu çalıştırın.",
-  "anetLink.collaborators.add": "Ortak çalışan ekle",
-  "anetLink.collaborators.showAll": "Tümünü göster",
-  "anetLink.collaborators.empty": "Geçerli bir ortak çalışan izni yok.",
-  "anetLink.collaborators.emptyAll": "Bu bilgisayar hiç ortak çalışan izni oluşturmadı.",
   "anetLink.collaborators.threads": "İş parçacıkları",
   "anetLink.collaborators.mayList": "İzin verilenler: {may}",
   "anetLink.collaborators.may.view": "Görevleri görme",

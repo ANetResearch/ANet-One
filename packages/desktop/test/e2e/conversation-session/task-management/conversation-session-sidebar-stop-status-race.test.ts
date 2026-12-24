@@ -159,7 +159,7 @@ async function waitForTaskLoadingIndicator(taskId: string, expected: boolean, ti
             Boolean(
               document
                 .querySelector<HTMLElement>(`[data-testid="${taskItemTestId}"]`)
-                ?.querySelector(".animate-spin"),
+                ?.querySelector('[data-task-state="working"]'),
             ),
           testId(TID_TASK_ITEM, taskId),
         )
@@ -186,7 +186,7 @@ async function installSidebarIndicatorProbe(taskId: string) {
       const sample = () => {
         const row = document.querySelector<HTMLElement>(`[data-testid="${taskItemTestId}"]`);
         if (!row) return;
-        const loading = Boolean(row.querySelector(".animate-spin"));
+        const loading = Boolean(row.querySelector('[data-task-state="working"]'));
         if (!loading) {
           probe.seenTerminal = true;
         } else if (probe.seenTerminal) {

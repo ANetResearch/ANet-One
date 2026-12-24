@@ -1,53 +1,20 @@
 import { RefreshCw } from "lucide-react";
-import type { ANetInboxOffline } from "@/anet-link/contract.js";
-import { TitleWithHint } from "@/components/InfoHint.js";
+import { useState } from "react";
 import { Button } from "@/components/ui/button.js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Spinner } from "@/components/ui/spinner.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import { StatusDot } from "@/settings/StatusDot.js";
-import { ANetCopyButton } from "@/anet-link/ui/ANetCopyButton.js";
+import { ANetCommandLine } from "@/anet-link/ui/ANetPageParts.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 
-/** Inbox README 的安装命令：声明能力，并在登录时启动 Inbox。 */
+/** ANet Inbox's installation command: declares the capabilities and starts the Inbox at login. */
 export const ANET_INBOX_INSTALL_COMMAND = "anet-inbox install --service";
-/** 已安装但未运行时的启动命令。 */
-export const ANET_INBOX_SERVE_COMMAND = "anet-inbox serve";
 
-function CommandLine({ command }: { command: string }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface py-1 pr-1 pl-3">
-      <code className="min-w-0 flex-1 truncate font-mono text-ui-sm text-foreground">
-        {command}
-      </code>
-      <ANetCopyButton
-        value={command}
-        copyLabelId="anetLink.offline.copyCommand"
-        copiedLabelId="anetLink.offline.commandCopied"
-        testId="anet-copy-command"
-      />
-    </div>
-  );
-}
-
-function failureLabelId(offline: Extract<ANetInboxOffline, { state: "unavailable" }>): string {
-  return `anetLink.offline.failure.${offline.reason}`;
-}
-
-/**
- * Inbox 未安装、不支持或不应答时的说明。只给出能用的操作：复制命令、再次检查。背景说明放在标题后的
- * (i) 中；不应答时的处理步骤仍直接显示。
- */
-export function ANetOfflineNotice({
-  offline,
-  onRecheck,
-}: {
-  offline: ANetInboxOffline;
-  onRecheck: () => void;
-}) {
+function RecheckButton({ onRecheck }: { onRecheck: () => void }) {
   const { intl } = useANetOneIntl();
-  const recheck = (
+  return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="sm"
       className="w-fit"
       data-testid="anet-recheck"
@@ -57,74 +24,102 @@ export function ANetOfflineNotice({
       {intl.formatMessage({ id: "anetLink.offline.recheck" })}
     </Button>
   );
+}
 
-  if (offline.state === "unsupported") {
+/**
+ * The connection is shown only when the content may be stale (ia-spec 2.8.1): while the Inbox
+ * answers the page has no banner; when it does not, this line heads the page.
+ */
+export function ANetStaleNotice({ onRecheck }: { onRecheck: () => void }) {
+  const { intl } = useANetOneIntl();
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+      role="status"
+      data-testid="anet-stale"
+    >
+      <p className="text-ui-sm text-foreground">{intl.formatMessage({ id: "anetPage.stale" })}</p>
+      <RecheckButton onRecheck={onRecheck} />
+    </div>
+  );
+}
+
+/**
+ * The setup states of ia-spec 2.8.4: macOS or Linux without ANet Inbox shows one sentence and
+ * Set up ANet; Windows shows that ANet is not yet available. Check again and the command line are
+ * offered only where Set up ANet is not (no components service: the Inbox is installed by hand),
+ * and the command line also with Coding tools.
+ */
+export function ANetSetupNotice({
+  state,
+  setUp,
+  onRecheck,
+}: {
+  state: "not-set-up" | "unavailable";
+  setUp: (() => Promise<boolean>) | null;
+  onRecheck: () => void;
+}) {
+  const { intl } = useANetOneIntl();
+  const codingTools = useAdvancedFeature("codingTools");
+  const [running, setRunning] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (state === "unavailable") {
     return (
-      <Card data-testid="anet-offline" data-state="unsupported">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StatusDot tone="red" />
-            <TitleWithHint
-              hint={intl.formatMessage({ id: "anetLink.offline.unsupported.description" })}
-            >
-              {intl.formatMessage({ id: "anetLink.offline.unsupported.title" })}
-            </TitleWithHint>
-          </CardTitle>
-        </CardHeader>
-      </Card>
+      <p
+        className="text-ui-base text-foreground-subtle"
+        data-testid="anet-setup"
+        data-state="windows"
+      >
+        {intl.formatMessage({ id: "anetPage.windows" })}
+      </p>
     );
   }
 
-  if (offline.state === "unavailable") {
-    return (
-      <Card data-testid="anet-offline" data-state="unavailable">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StatusDot tone="red" />
-            {intl.formatMessage({ id: "anetLink.offline.unavailable.title" })}
-          </CardTitle>
-          <CardDescription>
-            {intl.formatMessage({ id: "anetLink.offline.unavailable.description" })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-ui-sm break-words text-foreground-subtle">
-            {intl.formatMessage(
-              { id: "anetLink.offline.reason" },
-              {
-                reason: intl.formatMessage({ id: failureLabelId(offline) }),
-                detail: offline.detail,
-              },
-            )}
-          </p>
-          {recheck}
-        </CardContent>
-      </Card>
-    );
-  }
+  const run = async () => {
+    if (!setUp) return;
+    setRunning(true);
+    setFailed(false);
+    try {
+      const done = await setUp();
+      setFailed(!done);
+    } catch {
+      setFailed(true);
+    } finally {
+      setRunning(false);
+      onRecheck();
+    }
+  };
 
   return (
-    <Card data-testid="anet-offline" data-state="not-installed">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <StatusDot tone="red" />
-          <TitleWithHint
-            hint={intl.formatMessage({ id: "anetLink.offline.notInstalled.description" })}
+    <div className="flex flex-col gap-3" data-testid="anet-setup" data-state="not-set-up">
+      <p className="text-ui-base text-foreground">
+        {intl.formatMessage({ id: "anetPage.setup.body" })}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {setUp ? (
+          <Button
+            type="button"
+            disabled={running}
+            onClick={() => void run()}
+            data-testid="anet-setup-action"
           >
-            {intl.formatMessage({ id: "anetLink.offline.notInstalled.title" })}
-          </TitleWithHint>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <CommandLine command={ANET_INBOX_INSTALL_COMMAND} />
-        <p className="text-ui-sm text-foreground-subtle">
-          {intl.formatMessage(
-            { id: "anetLink.offline.notInstalled.running" },
-            { command: ANET_INBOX_SERVE_COMMAND },
-          )}
+            {running ? <Spinner className="size-4" /> : null}
+            {intl.formatMessage({
+              id: running ? "anetPage.setup.running" : "anetPage.setup.action",
+            })}
+          </Button>
+        ) : null}
+        {setUp ? null : <RecheckButton onRecheck={onRecheck} />}
+      </div>
+      {failed ? (
+        <p className="text-ui-sm text-foreground" role="alert" data-testid="anet-setup-failed">
+          {intl.formatMessage({ id: "anetPage.setup.failed" })}
         </p>
-        {recheck}
-      </CardContent>
-    </Card>
+      ) : null}
+      {!setUp || failed || codingTools ? (
+        <ANetCommandLine commands={[ANET_INBOX_INSTALL_COMMAND]} testId="anet-setup-commands" />
+      ) : null}
+    </div>
   );
 }

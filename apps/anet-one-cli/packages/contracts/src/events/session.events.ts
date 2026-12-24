@@ -609,6 +609,8 @@ export interface TurnSteerEditLockChangedPayload {
 
 export interface QueueAutoDrainChangedPayload {
   autoDrain: boolean;
+  /** restart：恢复时保留下来的队列暂停，直到本人发消息或继续（spec-base 5.1）。 */
+  reason?: "restart";
 }
 
 export interface FollowupModeChangedPayload {

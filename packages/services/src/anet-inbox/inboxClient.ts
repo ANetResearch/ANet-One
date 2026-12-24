@@ -33,7 +33,9 @@ import {
 } from "./inboxWire.js";
 import type { ANetInboxGrantBody } from "./grantContract.js";
 import { ANET_ONE_INBOX_CONTRACT, ANET_ONE_INBOX_FEATURES } from "./sessionContract.js";
+import { createANetInboxOneApi, type ANetInboxOneApi } from "./oneClient.js";
 import { wireResumeSentSchema, type WireResumeSent } from "./sessionWire.js";
+import { wirePairSchema, type WirePair } from "./pairingWire.js";
 import {
   wireGrantSchema,
   wireGrantsSchema,
@@ -125,7 +127,8 @@ export class ANetInboxApiError extends Error {
   }
 }
 
-export interface ANetInboxClient {
+/** The local interface; contract 1.3 for ANet One in ANetInboxOneApi (oneClient.ts). */
+export interface ANetInboxClient extends ANetInboxOneApi {
   /** GET /v1/status */
   status(): Promise<WireStatus>;
   /** GET /v1/devices */
@@ -239,6 +242,11 @@ export interface ANetInboxClient {
   createGrant(body: ANetInboxGrantBody): Promise<WireGrant>;
   /** POST /v1/grants/revoke */
   revokeGrant(body: { id: string }): Promise<void>;
+  // ---- ANet page: pairing, device removal, accept switch (ia-spec 2.8.2, 2.8.3)
+  /** POST /v1/pair: opens a pairing window of `minutes` (1–10). */
+  openPair(body: { minutes: number }): Promise<WirePair>;
+  /** POST /v1/devices/remove */
+  removeDevice(body: { aid: string }): Promise<void>;
 }
 
 /** 单次请求的选项：截止时间与中止信号。 */
@@ -387,6 +395,7 @@ export function createANetInboxClient(options: {
   }
 
   return {
+    ...createANetInboxOneApi(call, timeoutMs, remoteTimeoutMs),
     status: () => call("GET", "/v1/status", undefined, wireStatusSchema),
     devices: async () => (await call("GET", "/v1/devices", undefined, wireDevicesSchema)).devices,
     panel: () => call("GET", "/v1/panel", undefined, wirePanelSchema),
@@ -556,6 +565,11 @@ export function createANetInboxClient(options: {
     createGrant: (body) => call("POST", "/v1/grants", body, wireGrantSchema),
     revokeGrant: async (body) => {
       await call("POST", "/v1/grants/revoke", body, wireOkSchema);
+    },
+    // ---- ANet page: pairing, device removal, accept switch (ia-spec 2.8.2, 2.8.3)
+    openPair: (body) => call("POST", "/v1/pair", body, wirePairSchema),
+    removeDevice: async (body) => {
+      await call("POST", "/v1/devices/remove", body, wireOkSchema);
     },
   };
 }

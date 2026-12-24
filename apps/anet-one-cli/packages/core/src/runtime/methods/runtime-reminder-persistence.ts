@@ -44,6 +44,7 @@ export async function persistRuntimeReminderMessage<T extends RuntimeMessageEntr
   try {
     await this.persistMessage(record.info, traceContext);
     for (const part of record.parts) await this.persistPart(part, traceContext);
+    options.onPersisted?.(record.info.id);
     return timed;
   } catch (error) {
     await removeRuntimePersistenceMessagesBestEffort.call(this, [record.info.id], traceContext);
@@ -53,6 +54,8 @@ export async function persistRuntimeReminderMessage<T extends RuntimeMessageEntr
 
 interface RuntimeReminderMessageOptions {
   created?: number;
+  /** 写入成功后告知消息 id（恢复的后台通知据此把账本记为 promoted）。 */
+  onPersisted?: (messageId: MessageId) => void;
   model?: Model;
   anchor?: MessageProjectionAnchor;
 }

@@ -1,6 +1,5 @@
 /** Russian copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesRuRU: Record<string, string> = {
-  "anetLink.section.routing": "Маршрутизация",
 
   "anetLink.answer.form.send": "Отправить ответ",
   "anetLink.answer.form.skip": "Пропустить",
@@ -190,13 +189,4 @@ export const anetLinkTasksMessagesRuRU: Record<string, string> = {
   "anetLink.notifications.setting": "Уведомлять о запросах других агентов",
   "anetLink.notifications.settingDescription":
     "Системное уведомление о каждом новом запросе или задаче с ошибкой, когда ни одно окно ANet One не находится на переднем плане.",
-
-  "anetLink.notification.agentUnknown": "Агент",
-  "anetLink.notification.decision.title": "{agent} ожидает решения",
-  "anetLink.notification.decision.titleRemote": "{agent} на компьютере {computer} ожидает решения",
-  "anetLink.notification.decision.body": "Откройте запрос на странице ANet.",
-  "anetLink.notification.failed.title": "{agent}: задача завершилась с ошибкой",
-  "anetLink.notification.failed.titleRemote":
-    "{agent} на компьютере {computer}: задача завершилась с ошибкой",
-  "anetLink.notification.failed.body": "Откройте задачу на странице ANet.",
 };

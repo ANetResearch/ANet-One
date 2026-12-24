@@ -2163,9 +2163,11 @@ export function createConversationV4Gateway(
           childSessionIds: subagents.childSessionIds,
           parentMessageIdsByChildId: subagents.parentMessageIdsByChildId,
           running: subagents.running,
-          // lost 没有已确认的执行终态，不将它当作完成摘要。
+          // lost 与 interrupted（被重启中断、可继续）都没有已确认的执行终态，不将它当作完成摘要。
           ended: subagents.ended.items.flatMap((item) =>
-            item.status === "lost" ? [] : [{ ...item, status: item.status }],
+            item.status === "lost" || item.status === "interrupted"
+              ? []
+              : [{ ...item, status: item.status }],
           ),
         },
         ...(source.sharedContextImport ? { sharedContextImport: source.sharedContextImport } : {}),

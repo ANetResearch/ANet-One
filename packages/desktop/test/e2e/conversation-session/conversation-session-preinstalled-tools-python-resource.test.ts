@@ -55,7 +55,7 @@ describe("Python 真实预装资源（待审核）", () => {
         await confirmation.waitForDisplayed();
         expect(await confirmation.getText()).toContain(
           locale === "zh-CN"
-            ? "Agent 额外安装的 Python 包也会删除。"
+            ? "智能体额外安装的 Python 包也会删除。"
             : "Python packages added by the Agent will also be deleted.",
         );
         await browser.saveScreenshot(

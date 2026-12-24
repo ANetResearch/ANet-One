@@ -387,10 +387,13 @@ export function ANetRoutingSection({
   service,
   active,
   remoteControl,
+  showAgentRules = true,
 }: {
   service: IANetInboxService;
   active: boolean;
   remoteControl: boolean;
+  /** The per-agent rules; Settings > ANet > Delivery lists them only with Agent details on. */
+  showAgentRules?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const routing = useANetRouting(service, active);
@@ -481,7 +484,9 @@ export function ANetRoutingSection({
         ) : null}
       </div>
       <ClassesGroup draft={draft} edit={edit} readOnly={readOnly} />
-      <AgentsGroup draft={draft} edit={edit} readOnly={readOnly} invalidRules={invalidRules} />
+      {showAgentRules ? (
+        <AgentsGroup draft={draft} edit={edit} readOnly={readOnly} invalidRules={invalidRules} />
+      ) : null}
       <Group
         title={intl.formatMessage({ id: "anetLink.routing.apps.title" })}
         description={intl.formatMessage({ id: "anetLink.routing.apps.description" })}

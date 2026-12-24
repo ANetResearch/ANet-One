@@ -1,12 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { IPlatformService } from "@anet-one/shared";
 import type { ANetInboxAttention, IANetInboxService } from "@/anet-link/contract.js";
 import { requestANetRequestOpen } from "@/anet-link/app/anetPageNavigation.js";
 import {
   AttentionTargets,
-  attentionCopyOf,
+  attentionSubjectOf,
+  attentionTaskTitleOf,
   isAttentionNotificationId,
 } from "@/anet-link/domain/attention.js";
+import { notificationCopyOf } from "@/native-surfaces/index.js";
+import { useANetTaskSources } from "@/task-list/index.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { revealInvisibleText } from "@/components/ai-elements/message.js";
@@ -32,15 +35,23 @@ export function useANetAttentionNotifications(
   enabled: boolean,
 ): void {
   const { intl } = useANetOneIntl();
+  // The window's rows name the task a request belongs to (2.12.1); read when a notice arrives.
+  const sources = useANetTaskSources();
+  const rowsRef = useRef(sources?.rows ?? []);
+  rowsRef.current = sources?.rows ?? [];
   useEffect(() => {
     if (!service || !platform || !enabled) return;
     let subscription: ReturnType<IANetInboxService["onDidRequestAttention"]> | undefined;
     try {
       subscription = service.onDidRequestAttention((attention) => {
-        const copy = attentionCopyOf(
+        const subject = attentionSubjectOf(
           attention,
-          intl.formatMessage({ id: "anetLink.notification.agentUnknown" }),
+          attentionTaskTitleOf(attention, rowsRef.current),
         );
+        const copy = notificationCopyOf(subject, (descriptor, values) =>
+          intl.formatMessage(descriptor, values),
+        );
+        if (!copy) return;
         const taskId = rememberANetNotification(attention);
         try {
           platform.showTaskNotification({
@@ -48,8 +59,8 @@ export function useANetAttentionNotifications(
             status: attention.kind === "decision" ? "permission_request" : "failed",
             requestId: attention.id,
             // Agents' text with invisible or direction-changing characters is written out visibly.
-            title: revealInvisibleText(intl.formatMessage({ id: copy.titleId }, copy.titleValues)),
-            body: revealInvisibleText(copy.body ?? intl.formatMessage({ id: copy.bodyId })),
+            title: revealInvisibleText(copy.title),
+            body: revealInvisibleText(copy.body),
           });
         } catch (error) {
           logger.warn("[ANet] notification not shown", {
