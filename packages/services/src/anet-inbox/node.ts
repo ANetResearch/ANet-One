@@ -29,6 +29,7 @@ export {
   type ANetInboxStartSessionRequest,
   type ANetOneLocalProject,
 } from "./oneLink.js";
+export type { ANetInboxOwnerActivity } from "./ownerPresence.js";
 export { TASKS_FOLDER_NAME, tasksFolderPath } from "./oneProjects.js";
 export {
   createANetInboxOneHostPorts,

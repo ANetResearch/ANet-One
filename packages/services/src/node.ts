@@ -419,6 +419,7 @@ import {
   createANetInboxOneHostPorts,
   createANetInboxOneLink,
   type ANetInboxOneLink,
+  type ANetInboxOwnerActivity,
 } from "./anet-inbox/node.js";
 import { logStoreLimitMbOf } from "./anet-inbox/index.js";
 import { readBotGroupRuntimeSnapshot } from "./anet-one-agent/groupRuntimeSnapshot.js";
@@ -1188,6 +1189,12 @@ export function createLocalServices(options: {
   hostApiNetworkTransport?: HostApiNetworkTransport;
   /** Desktop Host 注入 Main 推送的 Agent 回复语言（null 为未设置）；远端与 Web 不注入，CLI 读到 null。 */
   resolveReplyLanguage?: () => string | null;
+  /**
+   * The owner's activity at this computer, pushed by Main (input idle time, lock state, arrival
+   * time); the ANet Inbox link reports the owner's presence from it. Only the desktop Host injects
+   * it; where Main reads none (Linux) it stays null and the link keeps the window rule of 5.0.0.
+   */
+  resolveOwnerActivity?: () => ANetInboxOwnerActivity | null;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   /**
@@ -2936,6 +2943,8 @@ export function createLocalServices(options: {
           }
         : {}),
       originsPath: join(resolveAppConfigDir(), "anet-inbox", "work-origins.json"),
+      // The owner's presence from the input idle time and the lock state (desktop Host only).
+      ...(options?.resolveOwnerActivity ? { ownerActivity: options.resolveOwnerActivity } : {}),
     });
     const inboxService = createANetInboxService({
       logStore,

@@ -609,15 +609,16 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
       const patch = routingPatchOf(change);
       return withInbox(async (client) => ({
         update: await refusalAware<ANetInboxRoutingResult>(
-          async () => ({
-            outcome: "saved" as const,
-            reason: null,
-            routing: mapRouting(
+          async () => {
+            const routing = mapRouting(
               Object.keys(patch).length > 0
                 ? await client.patchRouting(patch)
                 : await client.routing(),
-            ),
-          }),
+            );
+            // The link's owner presence follows the away threshold.
+            options.oneLink?.policyChanged();
+            return { outcome: "saved" as const, reason: null, routing };
+          },
           (error) => ({
             outcome: "refused" as const,
             reason: refusalReasonOf(error),
@@ -629,11 +630,11 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     resetRouting: () =>
       withInbox(async (client) => ({
         update: await refusalAware<ANetInboxRoutingResult>(
-          async () => ({
-            outcome: "saved" as const,
-            reason: null,
-            routing: mapRouting(await client.resetRouting()),
-          }),
+          async () => {
+            const routing = mapRouting(await client.resetRouting());
+            options.oneLink?.policyChanged();
+            return { outcome: "saved" as const, reason: null, routing };
+          },
           (error) => ({
             outcome: "refused" as const,
             reason: refusalReasonOf(error),

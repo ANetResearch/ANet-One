@@ -2,6 +2,22 @@
 Release notes
 =============
 
+5.0.1 (unreleased)
+==================
+
+* Owner presence for ANet Inbox. On macOS and Windows, ANet One reports to
+  the computer's ANet Inbox whether the owner is at the computer: present
+  while the screen is unlocked and the keyboard or pointer was used within the
+  Inbox's away threshold (120 seconds by default), absent when the screen
+  locks, the computer sleeps or the threshold passes. While the owner is
+  present, results arrive on phones without an alert and requests routed
+  *When away from the computer* are asked at the computer; once the owner has
+  left, phones are alerted again. Only present or absent is reported; the idle
+  time and the lock state stay in ANet One (:doc:`fork/services`).
+* An open window of ANet One counts as shown only while the owner is at the
+  computer, so that a window left open no longer keeps the owner's phones
+  silent after the owner has left.
+
 5.0.0 (2026-12-24)
 ==================
 

@@ -26,6 +26,7 @@ import {
   type ANetOnePublishedProjects,
 } from "./oneProjects.js";
 import { isOpenDelegation, mapDelegation, shownWindowOf, type WindowPresence } from "./oneWork.js";
+import { createOwnerPresenceReporter, type ANetInboxOwnerActivity } from "./ownerPresence.js";
 import {
   createWorkRunner,
   type ANetInboxStartSessionRequest,
@@ -65,6 +66,8 @@ export type { ANetInboxStartSessionRequest, ANetInboxWorkFact } from "./oneWorkR
  *   Questions, plan approvals and the owner's messages of that task follow the task routing.
  * - Copies of sessions (5.5, D2): transcriptPublisher.ts, while a device may read transcripts.
  * - Presence (6.3): the windows' visibility and shown task, every 60 seconds while visible.
+ *   With the owner's activity (ANet One 5.0.1, ownerPresence.ts) the owner's presence at this
+ *   computer is reported as well, and windows count as visible only while the owner is present.
  * - Delegation (6.6, sending side): delegate() for the runtime's CreateSession with a computer;
  *   changes of the delegations sent are followed with a waiting read while anyone listens or a
  *   delegation is open.
@@ -115,6 +118,14 @@ export interface ANetInboxOneLinkOptions {
   taskOf?(target: ANetInboxSessionTarget): string | null;
   /** The parent task of a subtask session on this computer; null for a top-level session. */
   parentOf?(target: ANetInboxSessionTarget): ANetInboxSessionTarget | null;
+  /**
+   * The owner's activity at this computer (input idle time and lock state, from Main). Without it,
+   * or while it returns null (no sample has arrived), no owner presence is reported and windows
+   * report their visibility as in ANet One 5.0.0.
+   */
+  ownerActivity?(): ANetInboxOwnerActivity | null;
+  /** How often the owner's activity is evaluated (tests; default 5 seconds). */
+  readonly ownerPresenceCheckMs?: number;
   /** The file that keeps work origins; null keeps them in memory. */
   readonly originsPath?: string | null;
   /** The Documents folder (default ~/Documents). */
@@ -158,6 +169,8 @@ export interface ANetInboxOneLink {
   statusOf(client: ANetInboxClient): Promise<ANetInboxOneStatus>;
   /** A window's presence. */
   reportPresence(report: ANetInboxPresenceReport): void;
+  /** The Inbox's routing policy changed here: its away threshold is read again. */
+  policyChanged(): void;
   /** Delegates a subtask; the client is the service's. */
   delegate(
     client: ANetInboxClient,
@@ -250,6 +263,19 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       : {}),
   });
 
+  const ownerPresence = options.ownerActivity
+    ? createOwnerPresenceReporter({
+        activity: options.ownerActivity,
+        now,
+        onChange: () => sendPresence(false),
+        onFailure: noteFailure,
+        onSuccess: noteSuccess,
+        ...(options.ownerPresenceCheckMs !== undefined
+          ? { checkMs: options.ownerPresenceCheckMs }
+          : {}),
+      })
+    : null;
+
   const work: WorkRunner = createWorkRunner({
     origins,
     publisher,
@@ -276,6 +302,7 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
     wanted = { transcripts: false, toolOutput: false };
     published = null;
     publishedSignature = null;
+    ownerPresence?.stop();
     stopPresence();
     syncDelegationFollow();
   }
@@ -346,6 +373,8 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       noteSuccess("hello");
       const wasActive = active !== null;
       active = { client, capability };
+      // Each check reads the away threshold again (a policy changed elsewhere).
+      ownerPresence?.start(client);
       if (one.transcripts !== wanted.transcripts || one.tool_output !== wanted.toolOutput) {
         wanted = { transcripts: one.transcripts, toolOutput: one.tool_output };
         publisher.setWanted(one.transcripts, one.tool_output);
@@ -463,8 +492,11 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
   }
 
   function aggregatePresence(): { visible: boolean; focus: string } {
-    const { visible, shown } = shownWindowOf(windows, now());
-    return { visible, focus: visible ? focusTokenOf(shown?.target ?? null) : "" };
+    const shownWindow = shownWindowOf(windows, now());
+    // With the owner's activity, a window counts as visible only while the owner is present;
+    // while that is unknown (no sample yet, as on Linux) the rule of 5.0.0 applies.
+    const visible = shownWindow.visible && (ownerPresence?.present() ?? true);
+    return { visible, focus: visible ? focusTokenOf(shownWindow.shown?.target ?? null) : "" };
   }
 
   function sendPresence(force: boolean): void {
@@ -659,6 +691,9 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       });
       sendPresence(false);
     },
+    policyChanged() {
+      if (!disposed) ownerPresence?.policyChanged();
+    },
     async delegate(client, request) {
       await firstCheck?.catch(() => undefined);
       const status = await client.status();
@@ -730,6 +765,7 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       workAbort?.abort();
       delegationAbort?.abort();
       stopPresence();
+      ownerPresence?.dispose();
       work.dispose();
       publisher.dispose();
       delegationChanges.dispose();

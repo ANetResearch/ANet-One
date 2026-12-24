@@ -1024,6 +1024,18 @@ export const hostRecordsChangedMessageSchema = z
   })
   .strict();
 
+export const hostOwnerActivityChangedMessageSchema = z
+  .object({
+    type: z.literal("owner-activity-changed"),
+    activity: z
+      .object({
+        idleS: z.number().int().nonnegative().safe(),
+        locked: z.boolean(),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const hostProviderProvisioningExecuteMessageSchema = z
   .object({
     type: z.literal("provider-provisioning-execute"),
@@ -1151,6 +1163,7 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostReplyLanguageChangedMessageSchema,
   hostProtectionsChangedMessageSchema,
   hostRecordsChangedMessageSchema,
+  hostOwnerActivityChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
   hostProviderProvisioningLaneResultMessageSchema,
 ]);

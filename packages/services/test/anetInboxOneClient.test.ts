@@ -187,6 +187,27 @@ describe("ANet Inbox client, contract 1.3", () => {
     ]);
   });
 
+  it("reports the owner's presence and its end (ANet One 5.0.1)", async () => {
+    let present = false;
+    await serve((req, res) => {
+      present = (req.body as { present: boolean }).present;
+      sendJson(res, 200, { present });
+    });
+    const client = createANetInboxClient({ socketPath });
+    expect(await client.ownerPresence({ present: true, ttl_s: 45 })).toEqual({ present: true });
+    expect(await client.ownerPresence({ present: false })).toEqual({ present: false });
+    expect(recorded).toEqual([
+      { method: "POST", url: "/v1/presence", body: { present: true, ttl_s: 45 } },
+      { method: "POST", url: "/v1/presence", body: { present: false } },
+    ]);
+  });
+
+  it("refuses an answer of the presence route without its member", async () => {
+    await serve((_req, res) => sendJson(res, 200, { ok: true }));
+    const client = createANetInboxClient({ socketPath });
+    await expect(client.ownerPresence({ present: true, ttl_s: 45 })).rejects.toBeTruthy();
+  });
+
   it("lists computers, switches acceptance and follows delegations", async () => {
     const delegation = {
       id: "d-1",

@@ -48,12 +48,19 @@ import {
   ipcMain,
   MessageChannelMain,
   nativeImage,
+  powerMonitor,
   protocol,
   session,
   webContents,
 } from "electron";
 import { randomUUID } from "node:crypto";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
+import {
+  createOwnerActivityMonitor,
+  ownerActivitySupported,
+  postOwnerActivity,
+  type OwnerActivityMonitor,
+} from "./ownerActivityMonitor.js";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { homedir, hostname } from "node:os";
@@ -745,6 +752,8 @@ const windowWorkspaceMap = new Map<number, Set<string>>();
 const windowTaskRealtimeHostIdMap = new Map<number, string>();
 const windowUnreadCountMap = new Map<number, number>();
 const windowHostProcessMap = new Map<number, ElectronUtilityProcess>();
+// The owner's activity (input idle time, lock state) for the ANet Inbox link of every Host.
+let ownerActivityMonitor: OwnerActivityMonitor | null = null;
 const closingWindows = new WeakSet<BrowserWindow>();
 let quitConfirmationOpen = false;
 let activeDataBaseDirMigration: {
@@ -2180,6 +2189,8 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
       // 登记新 Window Host；它的服务就绪（window-ready）后监管器再牵线扩展进程。
       const host = windowHostProcessMap.get(windowKey);
       if (host) extensionHostSupervisor?.trackWindowHost(host);
+      const activity = ownerActivityMonitor?.current();
+      if (host && activity) postOwnerActivity(host, activity);
     },
     awaitFirstHostSpawnDecision,
     spawnHostProcess: (win, label, initMessage) =>
@@ -2412,6 +2423,16 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
 });
 
 app.whenReady().then(async () => {
+  if (ownerActivitySupported()) {
+    ownerActivityMonitor = createOwnerActivityMonitor({
+      source: powerMonitor,
+      publish: (activity) => {
+        for (const child of windowHostProcessMap.values()) postOwnerActivity(child, activity);
+      },
+      onError: (error) => logger.debug("[owner-activity] sample failed", error),
+    });
+    app.once("will-quit", () => ownerActivityMonitor?.dispose());
+  }
   installLocalMediaPreviewProtocol(session.defaultSession.protocol, {
     isPathAuthorized: localMediaPreviewPathRegistry.isAuthorized,
   });

@@ -1361,6 +1361,12 @@ let windowHostExtensions: WindowHostExtensions | null = null;
  * 值由 Main 持有；这里只认 InitLocal 初值与 reply-language-changed，不读 setting.json。
  */
 let replyLanguage: string | null = null;
+/**
+ * The owner's activity at this computer (owner-activity-changed from Main, with the time it
+ * arrived); the ANet Inbox link derives the owner's presence from it. Null before the first sample
+ * and where Main reads none.
+ */
+let ownerActivity: { idleS: number; locked: boolean; at: number } | null = null;
 let activeHostApiNetworkTransport: HostApiNetworkTransport | null = null;
 let sourceServerDirectory: SourceServerDirectory | null = null;
 let sourceServerConnectionManager: SourceServerConnectionManager | null = null;
@@ -2731,6 +2737,10 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     replyLanguage = msg.replyLanguage;
     return;
   }
+  if (msg.type === HostMessageTypes.OwnerActivityChanged) {
+    ownerActivity = { ...msg.activity, at: Date.now() };
+    return;
+  }
   if (msg.type === HostMessageTypes.ProtectionsChanged) {
     // Settings > Security and control 在其他窗口提交（docs/anet/control.rst）；Agent 服务随之推给 CLI。
     setProtectionState(msg.protections);
@@ -3817,6 +3827,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               settingService,
               hostApiNetworkTransport,
               resolveReplyLanguage: () => replyLanguage,
+              resolveOwnerActivity: () => ownerActivity,
               authorizeLocalMediaPreviewPath,
               // launch.md「The user's choice」：本机用户选择变化后，推给本窗口所有在线的远程 Host。
               forwardDynamicWorkflowUserMode: (mode) => {
