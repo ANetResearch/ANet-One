@@ -115,6 +115,7 @@ export function SettingsRow({
   control,
   detail,
   controlLayout = "default",
+  descriptionShown = false,
 }: {
   searchId?: SettingsSearchId;
   label: ReactNode;
@@ -122,6 +123,8 @@ export function SettingsRow({
   control: ReactNode;
   detail?: ReactNode;
   controlLayout?: "default" | "wide";
+  /** The description as a muted line under the label instead of a hint (ia-spec 2.10.1). */
+  descriptionShown?: boolean;
 }) {
   const { ref, highlighted } = useSettingsSearchTarget(searchId);
   return (
@@ -149,9 +152,18 @@ export function SettingsRow({
         <div
           className={cn("min-w-0", controlLayout !== "wide" && "compact-web:flex-[999_1_10rem]")}
         >
-          <div className="text-ui-base font-medium text-foreground">
-            <TitleWithHint hint={description}>{label}</TitleWithHint>
-          </div>
+          {descriptionShown ? (
+            <>
+              <div className="text-ui-base font-medium text-foreground">{label}</div>
+              {description ? (
+                <p className="mt-0.5 text-ui-sm text-foreground-subtle">{description}</p>
+              ) : null}
+            </>
+          ) : (
+            <div className="text-ui-base font-medium text-foreground">
+              <TitleWithHint hint={description}>{label}</TitleWithHint>
+            </div>
+          )}
         </div>
         <div
           className={cn(

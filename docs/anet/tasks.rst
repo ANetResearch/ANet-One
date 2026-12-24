@@ -199,8 +199,8 @@ the task (or the agent of a request no task claims), the age and the place.
 * A request from ANet Inbox (another computer, or an agent of ANet Inbox) is
   answered on the card, with the answer forms of `Answering requests`_.
 * A request of a task of this computer shows its kind, the tool and *Open
-  task*, which opens the task; it is answered there, below the
-  conversation.
+  task*, which opens the task with the request in view; it is answered
+  there, below the conversation.
 * After an answer the card reads "Answered." for two seconds and leaves. An
   answer that ANet Inbox refuses leaves the card in place with the error.
 * With no request, the view reads "Nothing needs you."
@@ -616,7 +616,8 @@ and shows the task concerned.
 
 A notification of another computer or agent carries a summary of at most 120
 characters and never contains details, previews, commands or paths. Clicking
-a notification opens the task, whose open requests follow its conversation;
+a notification opens the task, with a notified request in view below its
+conversation;
 a request that no task claims opens *Needs you* with the request selected.
 
 Mobile remote control

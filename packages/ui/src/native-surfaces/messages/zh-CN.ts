@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesZhCN: Record<string, string> = {
   "titleBar.menu.help.introduction": "显示介绍",
   "titleBar.menu.help.guide": "指南",
   "titleBar.menu.help.shortcuts": "键盘快捷键",
+  "titleBar.menu.help.whatsNew": "新功能",
   "tray.needsYou": "需要你（{n}）",
   "tray.newTask": "新建任务",
   "tray.show": "显示 ANet One",

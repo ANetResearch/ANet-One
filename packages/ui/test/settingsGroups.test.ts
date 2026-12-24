@@ -184,7 +184,7 @@ describe("intents", () => {
         switch: format(destination.hidden.switchTitleId),
         page: format(destination.hidden.titleId),
       }),
-    ).toBe("Turn on Connections to show MCP Servers.");
+    ).toBe("Turn on Connections to show MCP servers.");
     expect(resolveSettingsDestination("worktrees", config)).toMatchObject({
       kind: "reveal",
       hidden: { switchName: "codingTools" },
@@ -265,7 +265,7 @@ describe("search", () => {
       expect(entry.sectionLabel).toBe("Advanced features");
     }
     const mcp = forHidden.find((entry) => entry.section === "mcp");
-    expect(mcp?.label).toBe("Turn on Connections to show MCP Servers.");
+    expect(mcp?.label).toBe("Turn on Connections to show MCP servers.");
     // A setting of a hidden page is never listed by itself.
     const hiddenSettings = SETTINGS_SEARCH_ITEMS.filter((item) => hiddenIds.has(item.section));
     for (const item of hiddenSettings) {

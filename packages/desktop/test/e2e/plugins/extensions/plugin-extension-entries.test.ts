@@ -32,6 +32,7 @@ import {
 } from "#e2e/helpers/v4-conversation";
 import {
   capturePluginManualReview,
+  openPluginSettings,
   requirePluginManualReview,
   setPluginPresentation,
 } from "#e2e/helpers/plugin-management-lifecycle";
@@ -161,13 +162,13 @@ async function clickNavItem(itemId: string): Promise<void> {
   expect(clicked).toBe(true);
 }
 
-/** 左侧主导航的「插件市场」按钮是否选中：用来确认导航条目没有切换主视图。 */
+/**
+ * Which main view is open: the plugin store (its root is shown) or Automations (its sidebar entry is
+ * pressed). Used to confirm that a nav entry did not switch the main view.
+ */
 async function readMainView(): Promise<{ pluginStore: boolean; automations: boolean }> {
   return browser.execute(() => ({
-    pluginStore:
-      document
-        .querySelector('[data-testid="plugin-store-sidebar-open"]')
-        ?.getAttribute("aria-pressed") === "true",
+    pluginStore: Boolean(document.querySelector('[data-testid="plugin-store-root"]')),
     automations:
       document
         .querySelector('[data-testid="automations-open"], [data-testid="sidebar-automations-open"]')
@@ -356,14 +357,17 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
     expect(zhItems.find((item) => item.id === NAV_VIEW_ITEM)?.text).toContain("E2E 导航视图");
     expect(zhItems.find((item) => item.id === NAV_SURFACE_ITEM)?.text).toContain("E2E MCP 面板");
     expect(zhItems.map((item) => item.id)).toEqual(await expectedNavOrder(zhItems, "zh-CN"));
-    evidence.navAfterPluginStore = await browser.execute((itemTestId) => {
-      const store = document.querySelector('[data-testid="plugin-store-sidebar-open"]');
+    // ia-spec 2.2: the extension slot follows Automations and ANet below the task list.
+    evidence.navAfterDestinations = await browser.execute((itemTestId) => {
+      const automations = document.querySelector('[data-testid="automations-open"]');
       const first = document.querySelector(`[data-testid="${itemTestId}"]`);
       return Boolean(
-        store && first && store.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+        automations &&
+        first &&
+        automations.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
       );
     }, TID_NAV_PRIMARY_ITEM);
-    expect(evidence.navAfterPluginStore).toBe(true);
+    expect(evidence.navAfterDestinations).toBe(true);
     const screenshots: string[] = [];
     for (const [locale, theme] of [
       ["zh-CN", "anet-light"],
@@ -412,9 +416,8 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
 
     // (c) 导航 → MCP App 页面，根草稿路径：停在插件市场（没有对话窗格的会话）时点击，
     // 先进根草稿、回到对话，再在预热会话就绪后打开页面。
-    await browser.execute(() =>
-      document.querySelector<HTMLElement>('[data-testid="plugin-store-sidebar-open"]')?.click(),
-    );
+    // The store opens from Settings > Plugins > Browse plugins (the sidebar entry was removed).
+    await openPluginSettings();
     await browser.waitUntil(async () => (await readMainView()).pluginStore, {
       timeout: 15000,
       timeoutMsg: "the plugin store main view should open",

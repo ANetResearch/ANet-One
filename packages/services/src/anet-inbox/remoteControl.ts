@@ -159,7 +159,7 @@ export function scopeANetInboxServiceForRemoteControl(
       reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL,
       status: { ...(await service.getLogStoreStatus()), readOnly: true },
     }),
-    // Contract 1.3: reading is allowed; the switch "Accept work from agents on" and delegation are
+    // Contract 1.3: reading is allowed; the switch "Accept subtasks from" and delegation are
     // made on the computer only; the phone is not a window of this computer (no presence).
     getOneStatus: () => service.getOneStatus(),
     listOwnerComputers: () => service.listOwnerComputers(),
@@ -195,11 +195,6 @@ export function scopeANetInboxServiceForRemoteControl(
       result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
     }),
     removeDevice: async () => ({
-      state: "connected",
-      result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
-    }),
-    listComputerAccept: () => service.listComputerAccept(),
-    setComputerAccept: async () => ({
       state: "connected",
       result: { outcome: "refused", reason: ANET_INBOX_REMOTE_READ_ONLY_REFUSAL, detail: null },
     }),

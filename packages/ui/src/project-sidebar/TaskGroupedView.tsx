@@ -277,6 +277,8 @@ export function TaskGroupedView({
     },
     onMarkTaskAsUnread: (task: ProjectTask) =>
       action(() => mutate(task, { kind: "mark-unread" }), "taskList.markAsUnreadFailed"),
+    onTogglePinTask: (task: ProjectTask) =>
+      action(() => mutate(task, { kind: "pin", pinned: !task.pinned }), "taskList.pinFailed"),
   };
   // Bug 根因：一条任务活动会重建整组行回调，击穿所有未变任务的 memo。
   // 行事件只转发到最近已提交的实现，既稳定引用，也不捕获过期的任务/分组和远端地址。
@@ -296,6 +298,7 @@ export function TaskGroupedView({
       onMoveTaskToTop: (task: ProjectTask) => rowActionsRef.current.onMoveTaskToTop(task),
       onStartRenameTask: (task: ProjectTask) => rowActionsRef.current.onStartRenameTask(task),
       onMarkTaskAsUnread: (task: ProjectTask) => rowActionsRef.current.onMarkTaskAsUnread(task),
+      onTogglePinTask: (task: ProjectTask) => rowActionsRef.current.onTogglePinTask(task),
     }),
     [],
   );

@@ -3,13 +3,17 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ANetInboxComputer, IANetInboxService } from "@anet-one/services";
+import { useANetComputerAccept } from "@/anet-link/app/useANetComputerAccept.js";
+import type { ANetComputersController } from "@/anet-link/app/useANetComputers.js";
 import { useANetInboxPresence } from "@/anet-link/app/useANetInboxPresence.js";
-import { ANetComputersSection } from "@/anet-link/ui/ANetComputersSection.js";
+import { mergeComputers } from "@/anet-link/domain/anetPage.js";
+import { ANetComputerDetail } from "@/anet-link/ui/ANetComputersSection.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 
-/* The switch "Accept work from agents on <computer>" in the Computers tab and the window's
-   presence report (contract 1.3), against a fake ANet Inbox service. */
+/* The switch "Accept subtasks from {name}" of the computer panel (ia-spec 2.8.2, D4) through the
+   one accept-switch API of the service (listOwnerComputers, setAcceptWork; contract 1.3), and the
+   window's presence report, against a fake ANet Inbox service. */
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast.js", () => ({ toast: toastMock }));
@@ -32,6 +36,19 @@ function fakeService(overrides: Record<string, unknown>): IANetInboxService {
     },
   }) as unknown as IANetInboxService;
 }
+
+const COMPUTERS_CONTROLLER: ANetComputersController = {
+  load: { kind: "loading" },
+  ownAid: null,
+  ownName: null,
+  activity: new Map(),
+  reload: () => {},
+  join: async () => ({ kind: "offline" }),
+  addPeer: async () => ({ kind: "offline" }),
+  check: async () => {},
+  refresh: async () => {},
+  remove: async () => ({ kind: "offline" }),
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -57,13 +74,39 @@ const flush = async () => {
   }
 };
 
-async function renderSection(service: IANetInboxService, remoteControl = false): Promise<void> {
+/** The panel of one computer row, with the page's accept controller (as ANetPage builds it). */
+function Panel({
+  service,
+  upstream,
+  remoteControl,
+}: {
+  service: IANetInboxService;
+  upstream: ANetInboxComputer;
+  remoteControl: boolean;
+}) {
+  const accept = useANetComputerAccept(service, true);
+  const [row] = mergeComputers([upstream], null, accept.computers);
+  return createElement(ANetComputerDetail, {
+    row: row!,
+    service,
+    controller: COMPUTERS_CONTROLLER,
+    accept,
+    remoteControl,
+    onClose: () => {},
+  });
+}
+
+async function renderPanel(
+  service: IANetInboxService,
+  upstream: ANetInboxComputer = computer("inbox-2", "Server"),
+  remoteControl = false,
+): Promise<void> {
   await act(async () =>
     root.render(
       createElement(ANetOneIntlProvider, {
         initialLocale: "en-US",
         children: createElement(TooltipProvider, {
-          children: createElement(ANetComputersSection, { service, active: true, remoteControl }),
+          children: createElement(Panel, { service, upstream, remoteControl }),
         }),
       }),
     ),
@@ -71,56 +114,56 @@ async function renderSection(service: IANetInboxService, remoteControl = false):
   await flush();
 }
 
-const switches = () =>
-  [...container.querySelectorAll('[data-testid="anet-computer-accept-work"]')].map((row) => ({
+const panelSwitch = () => {
+  const row = document.querySelector('[data-testid="anet-computer-accept"]');
+  if (!row) return null;
+  return {
     text: row.textContent ?? "",
-    control: row.querySelector('[role="switch"]') as HTMLButtonElement,
-  }));
+    control: row.querySelector('[data-testid="anet-computer-accept-switch"]') as HTMLButtonElement,
+  };
+};
 
-describe("the switch Accept work from agents", () => {
+describe("the switch Accept subtasks from {name}", () => {
   const listed = {
-    listComputers: async () => ({
-      state: "connected",
-      supported: true,
-      computers: [
-        computer("inbox-2", "Server"),
-        computer("peer-1", "Partner", true),
-        computer("inbox-3", "Laptop"),
-      ],
-    }),
     listOwnerComputers: async () => ({
       state: "connected",
       supported: true,
-      // The peer is listed too: the row still has no switch for it.
+      // The peer is listed too: its panel still has no switch.
       computers: [owner("inbox-2", "Server"), owner("peer-1", "Partner")],
     }),
   };
 
-  it("appears only for the owner's computers that the Inbox lists, off by default", async () => {
-    await renderSection(fakeService(listed));
-    const shown = switches();
-    expect(shown).toHaveLength(1);
-    expect(shown[0]!.text).toContain("Accept work from agents on Server");
-    expect(shown[0]!.control.getAttribute("aria-checked")).toBe("false");
-    expect(shown[0]!.control.disabled).toBe(false);
+  it("appears in the panel of the owner's computers that the Inbox lists, off by default", async () => {
+    await renderPanel(fakeService(listed));
+    const shown = panelSwitch();
+    expect(shown).not.toBeNull();
+    expect(shown!.text).toContain("Accept subtasks from Server");
+    expect(shown!.text).toContain(
+      "Agents on Server may start subtasks on this computer. The protections and approvals of this computer still apply.",
+    );
+    expect(shown!.control.getAttribute("aria-checked")).toBe("false");
+    expect(shown!.control.disabled).toBe(false);
+  });
+
+  it("is absent for another person's computer", async () => {
+    await renderPanel(fakeService(listed), computer("peer-1", "Partner", true));
+    expect(panelSwitch()).toBeNull();
   });
 
   it("is absent with an Inbox older than contract 1.3", async () => {
-    await renderSection(
+    await renderPanel(
       fakeService({
         ...listed,
         listOwnerComputers: async () => ({ state: "connected", supported: false, computers: [] }),
       }),
     );
-    expect(switches()).toHaveLength(0);
+    expect(panelSwitch()).toBeNull();
   });
 
-  it("is read-only in the phone's remote control", async () => {
+  it("is absent in the phone's remote control, where the panel only reads", async () => {
     const setAcceptWork = vi.fn();
-    await renderSection(fakeService({ ...listed, setAcceptWork }), true);
-    const [shown] = switches();
-    expect(shown!.control.disabled).toBe(true);
-    await act(async () => shown!.control.click());
+    await renderPanel(fakeService({ ...listed, setAcceptWork }), undefined, true);
+    expect(panelSwitch()).toBeNull();
     expect(setAcceptWork).not.toHaveBeenCalled();
   });
 
@@ -134,34 +177,33 @@ describe("the switch Accept work from agents", () => {
               state: "connected",
               result: {
                 outcome: "done",
-                reason: null,
-                detail: null,
                 computer: owner(request.computer, "Server", request.accept),
               },
             });
         }),
     );
-    await renderSection(fakeService({ ...listed, setAcceptWork }));
-    await act(async () => switches()[0]!.control.click());
+    await renderPanel(fakeService({ ...listed, setAcceptWork }));
+    await act(async () => panelSwitch()!.control.click());
     expect(setAcceptWork).toHaveBeenCalledWith({ computer: "inbox-2", accept: true });
-    expect(switches()[0]!.control.disabled).toBe(true);
+    expect(panelSwitch()!.control.disabled).toBe(true);
     await act(async () => release!());
     await flush();
-    expect(switches()[0]!.control.disabled).toBe(false);
-    expect(switches()[0]!.control.getAttribute("aria-checked")).toBe("true");
+    expect(panelSwitch()!.control.disabled).toBe(false);
+    expect(panelSwitch()!.control.getAttribute("aria-checked")).toBe("true");
     expect(toastMock).not.toHaveBeenCalled();
   });
 
   it("says so when the Inbox refuses the change", async () => {
     const setAcceptWork = vi.fn(async () => ({
       state: "connected",
-      result: { outcome: "refused", reason: "unknown_computer", detail: null, computer: null },
+      result: { outcome: "refused", reason: "unknown_computer", detail: null },
     }));
-    await renderSection(fakeService({ ...listed, setAcceptWork }));
-    await act(async () => switches()[0]!.control.click());
+    await renderPanel(fakeService({ ...listed, setAcceptWork }));
+    await act(async () => panelSwitch()!.control.click());
     await flush();
-    expect(toastMock).toHaveBeenCalledWith("The setting could not be changed.");
-    expect(switches()[0]!.control.getAttribute("aria-checked")).toBe("false");
+    expect(toastMock).toHaveBeenCalledTimes(1);
+    expect(String(toastMock.mock.calls[0]![0])).not.toContain("unknown_computer");
+    expect(panelSwitch()!.control.getAttribute("aria-checked")).toBe("false");
   });
 });
 

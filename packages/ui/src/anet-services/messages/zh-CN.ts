@@ -1,11 +1,5 @@
 /** ANet 页「服务」与「模型」分区的简体中文文案。 */
 export const anetServicesMessagesZhCN: Record<string, string> = {
-  "anetLink.section.overview": "概览",
-  "anetServices.section.services": "服务",
-  "anetServices.section.devices": "设备",
-  "anetServices.section.models": "模型",
-  "anetServices.section.data": "数据",
-  "anetServices.section.diagnostics": "诊断",
 
   "anetServices.checking": "正在连接本地核心",
   "anetServices.loading": "正在读取",
@@ -365,18 +359,10 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "此版本的 macOS 不支持。",
   "anetServices.engines.voices": "声音：{count}",
 
-  "anetServices.devices.title": "设备",
-  "anetServices.devices.description": "与这台电脑的本地核心配对的 ANet Card 与手机。",
-  "anetServices.devices.empty": "尚未配对任何设备。",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "手机",
-  "anetServices.devices.kind.other": "设备",
   "anetServices.devices.state.online": "已连接",
   "anetServices.devices.state.offline": "未连接",
   "anetServices.devices.state.never": "从未连接",
-  "anetServices.devices.lastSeen": "最近联系：{time}",
   "anetServices.devices.pendingSync": "有修改等待送达设备",
-  "anetServices.devices.displayName": "在卡片上显示为 {name}",
   "anetServices.devices.settings": "设置",
   "anetServices.devices.rename": "重命名",
   "anetServices.devices.revoke": "移除",
@@ -388,7 +374,6 @@ export const anetServicesMessagesZhCN: Record<string, string> = {
   "anetServices.devices.wakeCards": "经局域网唤醒卡片",
   "anetServices.devices.wakeCards.description":
     "有回复或通知等待同一网络中的已配对卡片时，唤醒该卡片。",
-  "anetServices.devices.gateway": "卡片网关",
 
   "anetServices.pairing.title": "配对卡片",
   "anetServices.pairing.description": "打开配对窗口后在卡片上发起配对；仅当两端配对码一致时确认。",

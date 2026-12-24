@@ -205,8 +205,8 @@ describe(`${CASE_MARKER}: 项目平铺与远程无项目入口停用`, () => {
     // 上一次视图选择的菜单仍在退出时，trigger 点击会被吞掉；先等菜单卸载。
     await $('[role="menu"]').waitForExist({ reverse: true, timeout: 10_000 });
     await $('[data-testid="sidebar-view-menu"]').click();
-    await $('[data-testid="sidebar-view-timeline"]').waitForDisplayed();
-    await $('[data-testid="sidebar-view-timeline"]').click();
+    await $('[data-testid="sidebar-view-state"]').waitForDisplayed();
+    await $('[data-testid="sidebar-view-state"]').click();
     // 先等时间线菜单退出，再开启下次选择，避免关闭动画吞掉紧接的 trigger click。
     await $('[role="menu"]').waitForExist({ reverse: true, timeout: 10_000 });
     expect((await readRemoteTabSnapshot(IDENTITY_A)).remoteSessionId).toBeNull();

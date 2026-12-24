@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ANetInboxAsk } from "@anet-one/services";
 import type { ANetOneTaskMeta, IPlatformService } from "@anet-one/shared";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
+import { StoreContext } from "@/store/StoreProvider.js";
+import type { ANetOneStore } from "@/store/index.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import {
   NeedsYouProvider,
@@ -184,10 +186,34 @@ describe("the provider", () => {
       });
     const first = [source(withSummary(meta({ taskId: "t-1" }), 2, 0))];
     await act(async () => root.render(render(first)));
-    expect(syncWindowUnreadCount).toHaveBeenLastCalledWith(2);
+    // The menu count, then the badge count.
+    expect(syncWindowUnreadCount).toHaveBeenLastCalledWith(2, 2);
     expect(seen!.count).toBe(2);
     await act(async () => root.render(render([])));
-    expect(syncWindowUnreadCount).toHaveBeenLastCalledWith(0);
+    expect(syncWindowUnreadCount).toHaveBeenLastCalledWith(0, 0);
     expect(seen!.count).toBe(0);
+  });
+
+  it("keeps the menu count with Show notifications off and gates only the badge", async () => {
+    const syncWindowUnreadCount = vi.fn();
+    const platform = { syncWindowUnreadCount } as unknown as IPlatformService;
+    // The store holds Settings > General > Show notifications = off.
+    const store = {
+      subscribe: () => () => {},
+      getState: () => ({ notificationEnabled: false }),
+    } as unknown as ANetOneStore;
+    const first = [source(withSummary(meta({ taskId: "t-1" }), 2, 0))];
+    await act(async () =>
+      root.render(
+        createElement(StoreContext.Provider, {
+          value: store,
+          children: createElement(PlatformProvider, {
+            platform,
+            children: createElement(NeedsYouProvider, { local: first, children: null }),
+          }),
+        }),
+      ),
+    );
+    expect(syncWindowUnreadCount).toHaveBeenLastCalledWith(2, 0);
   });
 });

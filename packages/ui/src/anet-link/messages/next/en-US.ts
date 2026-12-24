@@ -85,7 +85,7 @@ export const anetLinkNextMessagesEnUS: Record<string, string> = {
   "anetDetail.networkConnected": "Connected",
   "anetDetail.networkConnectedVersion": "Connected · version {version}",
   "anetDetail.networkNotResponding": "Not responding",
-  "anetDetail.refusal.unknown_device": "This device is no longer paired with this computer.",
+  "anetDetail.refusal.unknown_device": "The device is no longer paired with this computer.",
   "anetDetail.refusal.unknown_computer": "ANet no longer knows this computer.",
   "anetDetail.refusal.not_writer":
     "Another ANet program on this computer manages pairing. Pair the device through that program.",

@@ -714,7 +714,7 @@ describe("归档管理", () => {
         .waitFor({ state: "detached" });
       await page.getByTestId("settings-back-button").tap();
       await page.getByTestId("sidebar-view-menu").tap();
-      await page.getByTestId("sidebar-view-timeline").tap();
+      await page.getByTestId("sidebar-view-state").tap();
       const restored = page.getByTestId("task-item-arm-removed");
       await restored.waitFor();
       await restored.click({ button: "right" });

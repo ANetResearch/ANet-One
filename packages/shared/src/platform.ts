@@ -1077,8 +1077,12 @@ export interface IPlatformService {
     ) => Promise<WebRemoteControlRendererActionResult>,
   ): () => void;
 
-  /** 同步当前窗口的未读 task 数给宿主环境，用于 Dock / 任务栏徽标聚合 */
-  syncWindowUnreadCount(count: number): void;
+  /**
+   * The window's Needs you count (ia-spec 2.4.3) for the host: `count` feeds the tray and Dock menu
+   * item "Needs you ({n})"; `badgeCount` (default `count`) feeds the Dock badge and the taskbar
+   * overlay, which Settings > General > Show notifications may turn off.
+   */
+  syncWindowUnreadCount(count: number, badgeCount?: number): void;
   /** 当前窗口 active task 变化；Main 只在该窗口前台时发布全局 PiP focus。 */
   syncActiveTaskSession(sessionId: string | null): void;
 

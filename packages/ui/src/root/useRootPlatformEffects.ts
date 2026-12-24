@@ -10,7 +10,9 @@ import { useComposerClientNamespace } from "@/hooks/useServices.js";
 import { isWorkspaceTab, type TabStoreState, type WindowTabState } from "@/store/tabStore.js";
 import { useTabStore, useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { logger } from "@/logger.js";
-import { handleANetNotificationClick } from "@/anet-link/index.js";
+import { addNewTaskOnListener, handleANetNotificationClick } from "@/anet-link/index.js";
+import { chooseRunOn } from "@/task-screen/index.js";
+import { runCodingToolsToggle } from "@/advanced-features/index.js";
 import { useANetOneStore } from "@/store/StoreProvider.js";
 import {
   routeNativeMenuCommand,
@@ -211,6 +213,16 @@ export function useRootPlatformEffects({
     startDraftInWorkspace,
   ]);
 
+  // "New task on {name}" (ANet page): New task opens with Run on set to that computer (ia-spec 2.7).
+  useEffect(
+    () =>
+      addNewTaskOnListener(({ aid, name }) => {
+        chooseRunOn({ kind: "computer", aid, name, project: null });
+        startNewTaskFromActiveWorkspace("anet-new-task-on");
+      }),
+    [startNewTaskFromActiveWorkspace],
+  );
+
   useEffect(() => {
     const disposeFocusTab = platform.onFocusTab((path: string) => {
       logger.info("[Root] onFocusTab:", path);
@@ -305,6 +317,9 @@ export function useRootPlatformEffects({
             openSettingsTab: () => tabStoreApi.getState().openSettingsTab(),
             openIntroduction: () => setNewUserOnboardingOpen(true),
             toggleCodingTools: () => {
+              // The menu item runs the same action as ⇧⌘U (advanced-features). Before the
+              // introduction has mounted, only the session's mode flips.
+              if (runCodingToolsToggle()) return;
               const mode = interfaceModeRef.current;
               setInterfaceMode(mode === "office" ? "coding" : "office");
             },

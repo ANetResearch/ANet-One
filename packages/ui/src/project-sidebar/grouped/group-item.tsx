@@ -77,6 +77,7 @@ export function GroupItem({
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
+  onTogglePinTask,
   newGroupSetup,
   onNewGroupSetupStarted,
   collapsed,
@@ -110,6 +111,8 @@ export function GroupItem({
   onStartRenameTask: (task: ANetOneTaskMeta) => void;
   onArchiveTask: (task: ANetOneTaskMeta) => void;
   onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
+  /** Pin / Unpin of the task menu (ia-spec 2.5.2). */
+  onTogglePinTask?: (task: ANetOneTaskMeta) => void;
   newGroupSetup: boolean;
   onNewGroupSetupStarted: (groupId: string) => void;
   collapsed: boolean;
@@ -734,6 +737,7 @@ export function GroupItem({
                     onStartRenameTask={onStartRenameTask}
                     onArchiveTask={onArchiveTask}
                     onMarkTaskAsUnread={onMarkTaskAsUnread}
+                    onTogglePinTask={onTogglePinTask}
                     activeDragTaskKey={activeDragTaskKey}
                     tooltipsDisabled={tooltipsDisabled}
                   />
@@ -762,6 +766,7 @@ export function GroupItem({
                       onStartRenameTask={onStartRenameTask}
                       onArchiveTask={onArchiveTask}
                       onMarkTaskAsUnread={onMarkTaskAsUnread}
+                      onTogglePinTask={onTogglePinTask}
                       activeDragTaskKey={activeDragTaskKey}
                       tooltipsDisabled={tooltipsDisabled}
                     />

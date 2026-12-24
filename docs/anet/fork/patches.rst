@@ -541,3 +541,10 @@ Current patches
        projects are read and a task is started there in a chosen project
        through ANet Inbox 0.4.0 (``specs/anet-inbox-link.md``,
        :doc:`services`).
+   * - ``0124-ia-integration.patch``
+     - Integration of the information architecture: one accept switch with
+       contract 1.3 presence, subtasks read from the coordinator, Run on in
+       the draft's project menu, requests brought into view, one task state
+       for rows and header, Hold to allow for high-risk approvals, quiet
+       window sources, translations, and the removal of 131 unused message
+       keys in every locale.

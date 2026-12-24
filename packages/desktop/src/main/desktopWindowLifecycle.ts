@@ -21,7 +21,7 @@ import {
   maxWindowUnreadCounts,
   onNeedsYouCountChanged,
   getNeedsYouCount,
-  parseWindowUnreadCount,
+  parseWindowNeedsYouReport,
   renderTaskbarBadgePixels,
   setNeedsYouCount,
   syncUnreadBadgeForPlatform,
@@ -367,10 +367,24 @@ const applyWindowsTaskbarOverlay = createWindowsTaskbarOverlayApplier({
     }),
 });
 
+// The Needs you count each window reports for the tray and Dock menu (ia-spec 2.4.3, 2.14). The
+// badge counts live in the caller's map; they are 0 while Show notifications is off.
+const windowNeedsYouCountMap = new Map<number, number>();
+
+/** Forgets a closed window's counts; true when either was known. */
+export function forgetWindowUnreadCounts(
+  windowId: number,
+  windowUnreadCountMap: Map<number, number>,
+): boolean {
+  const badge = windowUnreadCountMap.delete(windowId);
+  const count = windowNeedsYouCountMap.delete(windowId);
+  return badge || count;
+}
+
 export function syncApplicationUnreadBadge(windowUnreadCountMap: Map<number, number>) {
   const totalUnreadCount = maxWindowUnreadCounts(windowUnreadCountMap);
-  // 托盘与 Dock 菜单的「需要你（n）」跟随同一计数。
-  setNeedsYouCount(totalUnreadCount);
+  // 托盘与 Dock 菜单的「需要你（n）」读未经通知开关裁剪的计数。
+  setNeedsYouCount(maxWindowUnreadCounts(windowNeedsYouCountMap));
   syncUnreadBadgeForPlatform({
     platform: process.platform,
     totalUnreadCount,
@@ -387,8 +401,8 @@ export function handleWindowUnreadCountSync(
   windowUnreadCountMap: Map<number, number>,
   logger: { warn: (...args: unknown[]) => void },
 ) {
-  const unreadCount = parseWindowUnreadCount(payload);
-  if (unreadCount == null) {
+  const report = parseWindowNeedsYouReport(payload);
+  if (report == null) {
     logger.warn("[sync-window-unread-count] invalid payload:", payload);
     return false;
   }
@@ -397,10 +411,15 @@ export function handleWindowUnreadCountSync(
     return false;
   }
 
-  if (unreadCount === 0) {
+  if (report.badge === 0) {
     windowUnreadCountMap.delete(win.id);
   } else {
-    windowUnreadCountMap.set(win.id, unreadCount);
+    windowUnreadCountMap.set(win.id, report.badge);
+  }
+  if (report.count === 0) {
+    windowNeedsYouCountMap.delete(win.id);
+  } else {
+    windowNeedsYouCountMap.set(win.id, report.count);
   }
   syncApplicationUnreadBadge(windowUnreadCountMap);
   return true;

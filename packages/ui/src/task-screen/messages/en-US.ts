@@ -3,17 +3,7 @@
  * The keys of every locale file must match these.
  */
 export const taskScreenMessagesEnUS: Record<string, string> = {
-  // 6.1 Shared vocabulary
-  "tasks.state.needsYou": "Needs you",
-  "tasks.state.working": "Working",
-  "tasks.state.done": "Done",
-  "tasks.state.failed": "Failed",
-  "tasks.detail.canContinue": "Can continue",
-  "tasks.kind.approval": "Approval",
-  "tasks.kind.question": "Question",
-  "tasks.kind.plan": "Plan",
-  "tasks.place.thisComputer": "This computer",
-  "tasks.noProject": "No project",
+  // 6.1 Shared vocabulary: the state, kind and place labels are in task-list/messages.
   "taskScreen.request.allowOnce": "Allow once",
   "taskScreen.request.allowTask": "Allow in this task",
   "taskScreen.request.hold": "Hold to allow",
@@ -33,7 +23,6 @@ export const taskScreenMessagesEnUS: Record<string, string> = {
   "taskScreen.taskMenu": "Task menu",
   "taskScreen.openInEditor": "Open in editor",
   "taskScreen.placeLine": "{place} · {project} · {state}",
-  "taskScreen.requests": "Requests",
   "taskMenu.pin": "Pin",
   "taskMenu.unpin": "Unpin",
   "taskMenu.rename": "Rename…",
@@ -108,18 +97,25 @@ export const taskScreenMessagesEnUS: Record<string, string> = {
   "runOn.notResponding": "Not responding",
   "runOn.project": "Project",
   "runOn.refusedProject": "The project is not available on {computer}.",
+  "runOn.notSent": "{computer} is not responding. The task was not sent.",
   "runOn.refused": "{computer} did not accept the task: {reason}",
   "taskScreen.reason.delegationOff": "Accepting work from this computer is switched off there.",
   "taskScreen.reason.oneHop": "A subtask cannot be passed on again.",
   "taskScreen.reason.tooMany": "Too many subtasks from this computer are open there.",
-  "taskScreen.reason.notSupported": "ANet Inbox on one of the computers does not support this yet.",
+  "taskScreen.reason.notSupported": "ANet on one of the computers does not support this yet.",
   "taskScreen.reason.remoteReadOnly": "Tasks cannot be moved from the phone.",
   "taskScreen.reason.unknownComputer": "The computer is no longer joined.",
   "taskScreen.reason.tooLarge": "The description is too long.",
+  "taskScreen.reason.unknownRole": "The role is not known there.",
+  "taskScreen.reason.notOwner": "The computer does not belong to the same owner.",
+  "taskScreen.reason.ambiguousComputer": "More than one computer has that name.",
+  "taskScreen.reason.badText": "The text was not accepted.",
   "taskScreen.reason.other": "No reason was given.",
   "runOn.empty": "Nothing matches the search.",
   "runOn.sent": "The task was sent to {computer}.",
   "runOn.sendFailed": "The task could not be sent. Try again.",
+  "runOn.loading": "The projects of {computer} are still being read. The task was not sent.",
+  "runOn.textTooLong": "The task text is longer than 4,000 characters. The task was not sent.",
   "runOn.textOnly":
     "Only text can be sent to another computer. Remove the attachments, or run the task on this computer.",
 };

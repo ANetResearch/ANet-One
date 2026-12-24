@@ -1,7 +1,16 @@
 import { RemoteTaskDeviceLabel } from "@/remote-connection/RemoteTaskDeviceLabel.js";
 /* eslint-disable max-lines -- task item 同时承载默认列表和 timeline 两行布局的共享交互，先保持动作链路集中避免归档/置顶回归。 */
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Clock, CloudUpload, GitBranch, ListTree, Pin, Smartphone } from "lucide-react";
+import {
+  Archive,
+  Clock,
+  CloudUpload,
+  Ellipsis,
+  GitBranch,
+  ListTree,
+  Pin,
+  Smartphone,
+} from "lucide-react";
 import { isCronTask, type ANetOneTaskMeta } from "@anet-one/shared";
 import {
   TID_TASK_ARCHIVE,
@@ -25,6 +34,7 @@ import {
   isTaskListRowRunning,
 } from "@/v4/taskListRowActivity.js";
 import { TaskListItemContextMenu } from "@/TaskListItemContextMenu.js";
+import { rowStopHandlerOf } from "@/TaskActionMenuContent.js";
 import { TaskInteractionBadge } from "@/TaskInteractionBadge.js";
 import { useTaskListItemContextActions } from "@/useTaskListItemContextActions.js";
 import { useModelTrajectoryStore } from "@/store/modelTrajectoryStore.js";
@@ -553,10 +563,36 @@ export const MemoTaskItem = memo(function TaskListItem({
         <ListTree className="size-3.5" />
       </TaskRowActionButton>
     ) : null;
+  // More (ia-spec 2.3.2): opens the row's task menu, the same menu as a right-click, at the button.
+  const moreActionNode =
+    !hasPendingInteraction && !isArchiveConfirming && shouldMountWorkspaceTaskActions ? (
+      <TaskRowActionButton
+        label={intl.formatMessage({ id: "tasks.more" })}
+        showTooltip
+        testId={`task-more-${task.taskId}`}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.dispatchEvent(
+            new MouseEvent("contextmenu", {
+              bubbles: true,
+              cancelable: true,
+              button: 2,
+              clientX: rect.left,
+              clientY: rect.bottom,
+            }),
+          );
+        }}
+      >
+        <Ellipsis className="size-3.5" />
+      </TaskRowActionButton>
+    ) : null;
   const taskActionGroupNode =
-    fileTreeActionNode || archiveActionNode ? (
+    fileTreeActionNode || moreActionNode || archiveActionNode ? (
       <span data-task-row-actions="true" className="flex shrink-0 items-center gap-0.5">
         {fileTreeActionNode}
+        {moreActionNode}
         {archiveActionNode}
       </span>
     ) : null;
@@ -915,10 +951,13 @@ export function TaskListItemContextMenuContent({
     (state) =>
       disableTaskActions || isWorkspaceReadOnly(state, task.workspacePath, task.workspaceIdentity),
   );
-  const archiveDisabledReason =
-    !isArchived && isTaskListRowRunning(task)
-      ? intl.formatMessage({ id: "taskList.archiveBlockedWhileRunning" })
-      : undefined;
+  const rowRunning = !isArchived && isTaskListRowRunning(task);
+  const archiveDisabledReason = rowRunning
+    ? intl.formatMessage({ id: "taskList.archiveBlockedWhileRunning" })
+    : undefined;
+  // ia-spec 2.5.2: the row's own state and running fact; Stop where the task's screen is open in
+  // this window and can stop the turn.
+  const rowState = deriveTaskState(localTaskStateInputOf(localTaskFactsOf(task))).state;
   const workspaceActionsDisabledReason = workspaceActionsDisabled
     ? (disabledReason ?? intl.formatMessage({ id: "workspaceSidebar.unavailableLocalDirectory" }))
     : undefined;
@@ -962,6 +1001,9 @@ export function TaskListItemContextMenuContent({
       disableTaskActions={workspaceActionsDisabled}
       disabledReason={workspaceActionsDisabledReason}
       archiveDisabledReason={archiveDisabledReason}
+      state={rowState}
+      running={rowRunning}
+      onStopTask={rowStopHandlerOf(task.taskId, rowRunning)}
       onTogglePinTask={() => {
         onTogglePinTask(task.taskId, !isPinned);
       }}

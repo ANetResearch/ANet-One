@@ -1,6 +1,5 @@
 /** Geliştirici modu ve Ayarlar > Geliştirici > İstemler (docs/anet/developer-mode.rst). Anahtarlar en-US.ts ile aynıdır. */
 export const developerMessagesTrTR: Record<string, string> = {
-  "settings.sidebar.group.developer": "Geliştirici",
   "settings.developer.indicator": "Geliştirici modu",
 
   "settings.developer.mode.heading": "Geliştirici modu",

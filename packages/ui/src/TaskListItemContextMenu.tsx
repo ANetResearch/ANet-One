@@ -75,7 +75,6 @@ export function TaskListItemContextMenu({
 }) {
   return (
     <ContextMenuContent className="w-52">
-      {organizationActions}
       <TaskActionMenuContent
         intl={intl}
         isPinned={isPinned}
@@ -106,6 +105,9 @@ export function TaskListItemContextMenu({
         onStopTask={onStopTask}
         onShareTask={onShareTask}
       />
+      {/* The items of ia-spec 2.5.2 come first, in the header menu's order; the row's own
+          organization items (task groups) follow them and bring their own divider. */}
+      {organizationActions}
     </ContextMenuContent>
   );
 }

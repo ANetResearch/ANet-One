@@ -202,8 +202,8 @@ describe("WPL-015 Marketplace installed roundtrip E2E", () => {
     ).toBeUndefined();
 
     await clickTestIdByDom(TID_SETTINGS_BACK_BUTTON);
-    await clickTestIdByDom("plugin-store-sidebar-open");
-    await waitForPluginControl("plugin-store-root", {}, 30000);
+    // The store opens from Settings > Plugins > Browse plugins (the sidebar entry was removed).
+    await openPluginSettings();
     await clickTestIdByDom("desktop-top-nav-back");
     await browser.waitUntil(async () => !(await hasPluginControl("plugin-store-root")));
     expect(await hasPluginControl("plugin-settings-scope-trigger")).toBe(false);

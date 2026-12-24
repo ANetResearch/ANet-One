@@ -1,6 +1,5 @@
 /** Japanese copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesJaJP: Record<string, string> = {
-  "anetLink.section.routing": "ルーティング",
 
   "anetLink.answer.form.send": "回答を送信",
   "anetLink.answer.form.skip": "スキップ",

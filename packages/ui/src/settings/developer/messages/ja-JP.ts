@@ -1,6 +1,5 @@
 /** 開発者モードと 設定 > 開発者 > プロンプト（docs/anet/developer-mode.rst）。キーは en-US.ts と同じです。 */
 export const developerMessagesJaJP: Record<string, string> = {
-  "settings.sidebar.group.developer": "開発者",
   "settings.developer.indicator": "開発者モード",
 
   "settings.developer.mode.heading": "開発者モード",

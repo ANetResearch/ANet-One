@@ -113,6 +113,8 @@ export interface ANetInboxOneLinkOptions {
   labelOf?(target: ANetInboxSessionTarget): string | null;
   /** The task routing's current task of a session. */
   taskOf?(target: ANetInboxSessionTarget): string | null;
+  /** The parent task of a subtask session on this computer; null for a top-level session. */
+  parentOf?(target: ANetInboxSessionTarget): ANetInboxSessionTarget | null;
   /** The file that keeps work origins; null keeps them in memory. */
   readonly originsPath?: string | null;
   /** The Documents folder (default ~/Documents). */
@@ -228,6 +230,7 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
     readTail: options.readTail,
     readRowsBefore: options.readRowsBefore,
     ...(options.labelOf ? { labelOf: options.labelOf } : {}),
+    ...(options.parentOf ? { parentOf: options.parentOf } : {}),
     taskOf: (target) =>
       origins.openTaskOf(sessionKeyOf(target)) ?? options.taskOf?.(target) ?? null,
     ...(options.confirmGone ? { confirmGone: options.confirmGone } : {}),

@@ -197,7 +197,8 @@ export function NeedsYouView({
     onResult: (result: NeedsYouAnswerResult) => void,
   ): ReactNode;
   onOpenLocalTask(source: NeedsYouLocalSource): void;
-  onOpenRemote(target: RemoteTaskEntry["target"]): void;
+  /** Opens the task of another computer; with a request, the detail scrolls to it. */
+  onOpenRemote(target: RemoteTaskEntry["target"], ask?: ANetInboxAsk): void;
 }) {
   const { intl, locale } = useANetOneIntl();
   const text = useTaskRowText();
@@ -308,11 +309,13 @@ export function NeedsYouView({
                   <p className="text-ui-base text-foreground">
                     {card.row.kind === "plan"
                       ? intl.formatMessage({ id: "needsYou.waitingPlan" })
-                      : card.row.kind === "approval" && card.row.toolName
-                        ? intl.formatMessage(
-                            { id: "needsYou.waitingApproval" },
-                            { tool: card.row.toolName },
-                          )
+                      : card.row.kind === "approval"
+                        ? card.row.toolName
+                          ? intl.formatMessage(
+                              { id: "needsYou.waitingApproval" },
+                              { tool: card.row.toolName },
+                            )
+                          : intl.formatMessage({ id: "needsYou.waitingApprovalGeneric" })
                         : intl.formatMessage({ id: "needsYou.waitingAnswer" })}
                   </p>
                   {card.row.count > 1 ? (
@@ -354,7 +357,7 @@ export function NeedsYouView({
                         variant="ghost"
                         size="sm"
                         data-testid="needs-you-open-task"
-                        onClick={() => onOpenRemote(card.target!)}
+                        onClick={() => onOpenRemote(card.target!, card.ask)}
                       >
                         {intl.formatMessage({ id: "needsYou.openTask" })}
                       </Button>

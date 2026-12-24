@@ -1,6 +1,5 @@
 /** Hindi copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesHiIN: Record<string, string> = {
-  "anetLink.section.routing": "रूटिंग",
 
   "anetLink.answer.form.send": "उत्तर भेजें",
   "anetLink.answer.form.skip": "छोड़ें",

@@ -812,10 +812,13 @@ behaves as 4.9.1.
   (`reportPresence`); the Host sends `POST /v1/one/presence` when this changes and every 60
   seconds while a window is visible. A window silent for 150 seconds counts as gone. The task is
   named by its Inbox session key or task id; a remote workspace's task is not named.
-- **Accept work from agents on a computer (decision D4).** `listOwnerComputers` and
-  `setAcceptWork` read and set the Inbox's per-computer switch, off by default. The Computers
-  tab shows it in the row of each of the owner's own computers the Inbox knows; the phone sees
-  it read-only, and the Host refuses a change from the phone (`remote_read_only`).
+- **Accept subtasks from a computer (decision D4).** `listOwnerComputers` and
+  `setAcceptWork` read and set the Inbox's per-computer switch, off by default. They are the one
+  accept-switch API of the service. The ANet page shows the switch "Accept subtasks from {name}"
+  in the detail panel of each of the owner's own computers the Inbox knows (ia-spec 2.8.2); the
+  panel on the phone only reads and has no switch, and the Host refuses a change from the phone
+  (`remote_read_only`). The last contact of these computers gives the page's Connected state
+  while it is younger than the contract 1.3 presence window (180 seconds).
 - **Delegation (6.6, sending side).** `delegateTask({computer, brief, title?, project?, role?,
   notify?, session, id?})` publishes the delegating session first, then sends
   `POST /v1/delegations` with the session and its current task as parent. The answer is the

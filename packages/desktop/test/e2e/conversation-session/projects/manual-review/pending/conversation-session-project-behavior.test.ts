@@ -57,7 +57,8 @@ describe("虚拟项目旧产品体验", () => {
     if (
       !home ||
       !(
-        isE2EHomeDirName(basename(home)) || basename(home).startsWith("anet-one-project-behavior-e2e-")
+        isE2EHomeDirName(basename(home)) ||
+        basename(home).startsWith("anet-one-project-behavior-e2e-")
       )
     )
       throw new Error("isolated project behavior E2E HOME required");
@@ -599,7 +600,10 @@ describe("虚拟项目旧产品体验", () => {
     expect(await $('[data-testid="project-task-sort-created"]').isExisting()).toBe(false);
     await browser.keys("Escape");
     await browser.execute(() => {
-      localStorage.setItem("anet-one-sidebar-task-preferences", JSON.stringify({ sortBy: "created" }));
+      localStorage.setItem(
+        "anet-one-sidebar-task-preferences",
+        JSON.stringify({ sortBy: "created" }),
+      );
       const key = "anet-one-project-sidebar-preferences";
       localStorage.setItem(
         key,
@@ -631,25 +635,17 @@ describe("虚拟项目旧产品体验", () => {
     await $('[role="dialog"] [cmdk-input]').waitForDisplayed();
     await browser.keys("Escape");
     await $('[data-testid="sidebar-view-menu"]').click();
-    // 视图单选包含未读，图标和勾选沿用同一菜单。
-    expect(
-      await $$('[role="menuitemradio"]').map((item) => item.getAttribute("data-testid")),
-    ).toEqual([
-      "sidebar-view-projects",
-      "sidebar-view-grouped",
-      "sidebar-view-timeline",
-      "sidebar-view-unread",
-    ]);
-    expect(await $('[data-testid="sidebar-view-projects"] svg.lucide-folder').isDisplayed()).toBe(
-      true,
+    // ia-spec 2.3.1: Group by State, Project or Task group (the last only when a group exists); the
+    // options are words, and there is no unread view.
+    const viewOptions = await $$('[role="menuitemradio"]').map((item) =>
+      item.getAttribute("data-testid"),
     );
-    expect(await $('[data-testid="sidebar-view-timeline"] svg.lucide-clock').isDisplayed()).toBe(
-      true,
-    );
+    expect(viewOptions.slice(0, 2)).toEqual(["sidebar-view-state", "sidebar-view-projects"]);
+    expect(viewOptions).not.toContain("sidebar-view-unread");
     await browser.saveScreenshot(
       join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "sidebar-view-icons.png"),
     );
-    await $('[data-testid="sidebar-view-timeline"]').click();
+    await $('[data-testid="sidebar-view-state"]').click();
     const timeline = $('[data-testid="project-timeline-tasks"]');
     await timeline.waitForDisplayed();
     expect(await $('[data-testid="project-pinned-tasks"]').isExisting()).toBe(false);
@@ -729,7 +725,9 @@ describe("虚拟项目旧产品体验", () => {
       join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "sidebar-view.json"),
       JSON.stringify({ before, expected, actual }, null, 2),
     );
-    await browser.saveScreenshot(join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "sidebar-recent.png"));
+    await browser.saveScreenshot(
+      join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "sidebar-recent.png"),
+    );
     await captureLayouts(undefined, "sidebar-recent");
     await $('[data-testid="sidebar-view-menu"]').click();
     await $('[data-testid="sidebar-view-projects"]').click();
@@ -739,7 +737,9 @@ describe("虚拟项目旧产品体验", () => {
     expect(await $(rowSelector).$("[data-task-workspace-label]").isExisting()).toBe(false);
   });
 
-  it("SBV07：按未读分页、重载、已读移除与空态，切换不改变导航", async () => {
+  // The unread view was removed (ia-spec 2.3.1): unread rows stay in the State view with the unread
+  // mark, which goes when the task is read; neither change moves the navigation.
+  it("SBV07：State view unread mark, kept on reload and cleared when read", async () => {
     const before = await readNavigation();
     const root = join(DEFAULT_WORKSPACE, ".anet-one-e2e", "project-behavior");
     const setUnread = (index: number, unread: boolean) =>
@@ -757,34 +757,20 @@ describe("虚拟项目旧产品体验", () => {
       // 使用真实 Host 命令产生未读及失效事件，不修改 UI 投影。
       for (let index = 7; index < 30; index++) await setUnread(index, true);
       await $('[data-testid="sidebar-view-menu"]').click();
-      const option = $('[data-testid="sidebar-view-unread"]');
-      expect(await option.$("svg.lucide-bell").isDisplayed()).toBe(true);
-      await option.click();
-      const unread = $('[data-testid="project-unread-tasks"]');
-      await unread.waitForDisplayed();
-      expect(await unread.$$(taskSelector).length).toBe(20);
-      expect(await unread.$(taskSelector).getText()).toContain("E2E_BEHAVIOR_07");
-      expect(await $('[data-testid="project-pinned-tasks"]').isExisting()).toBe(false);
-      await unread.$('[data-task-list-show-more="true"]').click();
-      expect(await unread.$$(taskSelector).map((row) => row.getAttribute("data-testid"))).toEqual(
-        Array.from({ length: 23 }, (_, index) => `task-item-e2e-behavior-${index + 7}`),
-      );
+      await $('[data-testid="sidebar-view-state"]').click();
+      const list = $('[data-testid="task-list-state"]');
+      await list.waitForDisplayed();
+      const mark = '[data-testid="task-item-e2e-behavior-29"] [data-unread-indicator="true"]';
+      await $(mark).waitForDisplayed();
       expect(await readNavigation()).toEqual(before);
       await captureLayouts(async () => {
-        await unread.waitForDisplayed();
+        await list.waitForDisplayed();
       }, "sidebar-unread");
-      await refreshProjectSidebar('[data-testid="project-unread-tasks"]');
-      expect(await unread.$$(taskSelector).length).toBe(20);
-      await $('[data-testid="sidebar-view-menu"]').click();
-      expect(await option.getAttribute("aria-checked")).toBe("true");
-      await browser.keys("Escape");
+      await refreshProjectSidebar('[data-testid="task-list-state"]');
+      await $(mark).waitForDisplayed();
       await installHandoffRpcProbe();
       for (let index = 7; index < 30; index++) await setUnread(index, false);
-      await $('[data-testid="project-no-tasks"]').waitForDisplayed();
-      expect(await $('[data-testid="project-no-tasks"]').getText()).toMatch(
-        /暂无未读任务|No unread tasks/,
-      );
-      expect(await unread.isExisting()).toBe(false);
+      await $(mark).waitForExist({ reverse: true });
       expect(await readNavigation()).toEqual(before);
     } finally {
       await setUnread(29, true);
@@ -883,15 +869,8 @@ describe("虚拟项目旧产品体验", () => {
         (await $(`[data-testid="${TID_AUTOMATIONS_OPEN}"]`).getAttribute("aria-pressed")) ===
         "true",
     );
-    await $('[data-testid="plugin-store-sidebar-open"]').click();
-    await browser.waitUntil(
-      async () =>
-        (await $('[data-testid="plugin-store-sidebar-open"]').getAttribute("aria-pressed")) ===
-        "true",
-    );
-    expect(await $(`[data-testid="${TID_AUTOMATIONS_OPEN}"]`).getAttribute("aria-pressed")).toBe(
-      "false",
-    );
+    // The plugin store has no sidebar entry (ia-spec 2.2); Automations alone is pressed.
+    expect(await $('[data-testid="plugin-store-sidebar-open"]').isExisting()).toBe(false);
     await $(rowSelector).$('[data-testid="virtual-project-toggle"]').click();
     await $(rowSelector).$('[data-testid="virtual-project-unread"]').waitForDisplayed();
     await $(rowSelector).scrollIntoView({ block: "end" });
@@ -1274,7 +1253,6 @@ async function captureLayouts(
         const toolbar = await browser.execute(() => {
           const search = document.querySelector('[data-testid="sidebar-search-open"]')!;
           const filter = document.querySelector('[data-testid="sidebar-view-menu"]')!;
-          const store = document.querySelector('[data-testid="plugin-store-sidebar-open"]')!;
           const a = search.getBoundingClientRect(),
             b = filter.getBoundingClientRect();
           return {
@@ -1283,7 +1261,6 @@ async function captureLayouts(
             radius: getComputedStyle(search).borderTopLeftRadius,
             background: getComputedStyle(search).backgroundColor,
             border: getComputedStyle(search).borderTopColor,
-            belowStore: a.top >= store.getBoundingClientRect().bottom,
             inside: a.left >= 0 && b.right <= innerWidth,
           };
         });
@@ -1291,7 +1268,6 @@ async function captureLayouts(
         expect(toolbar.filterHeight).toBe(24);
         expect(toolbar.background).toBe("rgba(0, 0, 0, 0)");
         expect(toolbar.border).toBe("rgba(0, 0, 0, 0)");
-        expect(toolbar.belowStore).toBe(true);
         expect(toolbar.inside).toBe(true);
         await browser.saveScreenshot(
           join(

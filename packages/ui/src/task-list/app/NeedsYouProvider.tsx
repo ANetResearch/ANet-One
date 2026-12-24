@@ -131,8 +131,10 @@ export function NeedsYouProvider({
     (store) => store.notificationEnabled,
     true,
   );
+  // The tray and Dock menu item "Needs you ({n})" always counts the open requests (2.4.3, 2.14);
+  // Show notifications turns off only the Dock badge and the taskbar overlay.
   useEffect(() => {
-    platform?.syncWindowUnreadCount(notificationEnabled ? stable.count : 0);
+    platform?.syncWindowUnreadCount(stable.count, notificationEnabled ? stable.count : 0);
   }, [platform, notificationEnabled, stable.count]);
   return <NeedsYouContext.Provider value={stable}>{children}</NeedsYouContext.Provider>;
 }

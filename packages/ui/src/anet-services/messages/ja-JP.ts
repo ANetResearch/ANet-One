@@ -1,11 +1,5 @@
 /** ANet ページ「サービス」「モデル」セクションの日本語文言。 */
 export const anetServicesMessagesJaJP: Record<string, string> = {
-  "anetLink.section.overview": "概要",
-  "anetServices.section.services": "サービス",
-  "anetServices.section.devices": "デバイス",
-  "anetServices.section.models": "モデル",
-  "anetServices.section.data": "データ",
-  "anetServices.section.diagnostics": "診断",
 
   "anetServices.checking": "ローカルコアに接続しています",
   "anetServices.loading": "読み込み中",
@@ -411,19 +405,10 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "このバージョンの macOS には対応していません。",
   "anetServices.engines.voices": "声：{count}",
 
-  "anetServices.devices.title": "デバイス",
-  "anetServices.devices.description":
-    "このコンピューターのローカルコアとペアリングされた ANet Card とスマートフォンです。",
-  "anetServices.devices.empty": "ペアリングされたデバイスはありません。",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "スマートフォン",
-  "anetServices.devices.kind.other": "デバイス",
   "anetServices.devices.state.online": "接続済み",
   "anetServices.devices.state.offline": "未接続",
   "anetServices.devices.state.never": "接続履歴なし",
-  "anetServices.devices.lastSeen": "最終確認：{time}",
   "anetServices.devices.pendingSync": "デバイスへの送信待ちの変更があります",
-  "anetServices.devices.displayName": "カードでの表示名：{name}",
   "anetServices.devices.settings": "設定",
   "anetServices.devices.rename": "名前を変更",
   "anetServices.devices.revoke": "削除",
@@ -436,7 +421,6 @@ export const anetServicesMessagesJaJP: Record<string, string> = {
   "anetServices.devices.wakeCards": "ローカルネットワーク経由でカードのスリープを解除",
   "anetServices.devices.wakeCards.description":
     "同じネットワーク上のペアリング済みカードに返信や通知が届いているとき、そのカードのスリープを解除します。",
-  "anetServices.devices.gateway": "カードゲートウェイ",
 
   "anetServices.pairing.title": "カードをペアリング",
   "anetServices.pairing.description":

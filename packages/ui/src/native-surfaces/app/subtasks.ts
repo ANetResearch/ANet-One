@@ -47,8 +47,8 @@ const FAILURE_BACKOFF_MS = 10 * 60_000;
 export const SUBTASK_SETTLE_TIMEOUT_MS = 1_500;
 
 /**
- * The coordinator, when the window's services carry it. The service is created only for the local
- * desktop Host after integration with lane runtime (`agentHostService`); until then this is null.
+ * The coordinator, when the window's services carry it. Only the desktop base attachment declares
+ * `agentHostService`; other windows (remote workspaces, the web, the phone) get null.
  */
 export function subtaskActivitySourceOf(services: unknown): SubtaskActivitySource | null {
   if (typeof services !== "object" || services === null) return null;

@@ -60,6 +60,7 @@ import {
   type SlashCommandPluginProps,
 } from "./slashCommandHelpers.js";
 import { useSlashCommandMentionPanelSections } from "./slashCommandPanelSections.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 import { getCurrentTextNodeSelection } from "./mentions/mentionHelpers.js";
 import {
   getActivePromptInputTokenReplacementRange,
@@ -199,7 +200,12 @@ export function SlashCommandPlugin({
     );
     return [...cliSuggestions, ...appSuggestions];
   }, [appCommands, commands, excludedCommandNames]);
-  const subagentSuggestions = useMemo(() => buildSubagentSuggestions(agents), [agents]);
+  // Roles (subagents) are offered only with Agent details (ia-spec 2.10.2).
+  const showRoles = useAdvancedFeature("agentDetails");
+  const subagentSuggestions = useMemo(
+    () => (showRoles ? buildSubagentSuggestions(agents) : []),
+    [agents, showRoles],
+  );
   const skillSuggestions = useMemo(
     () =>
       buildSkillSuggestions(
@@ -472,6 +478,7 @@ export function SlashCommandPlugin({
     filteredSubagentSuggestions,
     subagentsLoading,
     subagentsError,
+    showRoles,
   );
 
   if (!isOpen || !container) {

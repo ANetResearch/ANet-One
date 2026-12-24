@@ -12,7 +12,7 @@ import { logger } from "@/logger.js";
 import { isExpertAutomation } from "@/settings/automationExpertSchedule.js";
 
 /** How long one probe may take before it counts as unreadable. */
-const PROBE_TIMEOUT_MS = 5000;
+const PROBE_TIMEOUT_MS = 20_000;
 
 export interface AdvancedFeaturesFacts {
   readonly connections: ConnectionsConfiguration;

@@ -688,7 +688,7 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
     onDidAnswerPermission: options.permissionAnswers ?? Event.None,
     onDidAnswerInteraction: options.interactionAnswers ?? Event.None,
     onDidRequestAttention: attention.event,
-    // ANet page: pairing, device removal and the accept switch (ia-spec 2.8.2, 2.8.3).
+    // ANet page: pairing and device removal (ia-spec 2.8.2, 2.8.3).
     ...createPairingOperations(withInbox),
   };
 }

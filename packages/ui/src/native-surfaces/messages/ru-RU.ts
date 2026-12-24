@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesRuRU: Record<string, string> = {
   "titleBar.menu.help.introduction": "Показать введение",
   "titleBar.menu.help.guide": "Руководство",
   "titleBar.menu.help.shortcuts": "Сочетания клавиш",
+  "titleBar.menu.help.whatsNew": "Что нового",
   "tray.needsYou": "Ждёт вас ({n})",
   "tray.newTask": "Новая задача",
   "tray.show": "Показать ANet One",

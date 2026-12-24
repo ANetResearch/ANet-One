@@ -29,6 +29,7 @@ import {
   publishTaskLiveFacts,
   requestTaskRequestFocus,
   requestTaskStop,
+  canRequestTaskStop,
   showsNextStepNotice,
   armsNextStepNotice,
   nextStepNoticeRevoked,
@@ -38,6 +39,7 @@ import {
   useTaskDelegationPort,
   nextRunOnOptionIndex,
   RUN_ON_STORAGE_KEY,
+  resetRunOnProjectsCache,
   serializeRunOnChoice,
   taskMenuOf,
   taskMenuItemIds,
@@ -52,10 +54,16 @@ import { localTaskStateInputOf, localTaskStateOf } from "@/v4/localTaskState.js"
 import { useComposerSteering } from "@/v4/composer/useComposerSteering.js";
 import { composerModelMenuOptionsOf } from "@/v4/composer/composerModelMenu.js";
 import { resolveOppositeFollowupDelivery } from "@/v4/composer/followupModeSettings.js";
-import { DraftRunOnOtherComputers } from "@/v4/composer/DraftRunOnOtherComputers.js";
+import {
+  DraftRunOnMenuSection,
+  DraftRunOnOtherComputers,
+  useDraftRunOnMenu,
+} from "@/v4/composer/DraftRunOnOtherComputers.js";
+import { DropdownMenu, DropdownMenuContent } from "@/components/ui/dropdown-menu.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { attachTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 import { V4RequestFocusAnchor } from "@/v4/V4RequestFocusAnchor.js";
+import { getLocalRequestFocus, requestLocalRequestFocus } from "@/native-surfaces/index.js";
 import { foldKindOfToolCall } from "@/v4/conversationFoldSentence.js";
 
 function wrap(element: ReactElement): ReactElement {
@@ -383,7 +391,10 @@ describe("live facts, Stop and request focus", () => {
       return null;
     }
     expect(requestTaskStop("s-1")).toBe(false);
+    expect(canRequestTaskStop("s-1")).toBe(false);
     await act(async () => root.render(createElement(Pane)));
+    // A row's menu offers Stop only while the task's screen can answer it.
+    expect(canRequestTaskStop("s-1")).toBe(true);
     expect(requestTaskStop("s-1")).toBe(true);
     expect(stop).toHaveBeenCalledTimes(1);
     expect(requestTaskStop("s-2")).toBe(false);
@@ -413,6 +424,23 @@ describe("live facts, Stop and request focus", () => {
       ),
     );
     expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls to a request named by a notification or a link, once", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    requestLocalRequestFocus("s-1", "r-9");
+    await act(async () =>
+      root.render(
+        createElement(V4RequestFocusAnchor, {
+          sessionId: "s-1",
+          openRequestIds: ["r-9"],
+          children: createElement("div", null, "Question"),
+        }),
+      ),
+    );
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(getLocalRequestFocus()).toBeNull();
   });
 });
 
@@ -654,6 +682,10 @@ describe("refusals and the delegation gate", () => {
       kind: "reason",
       reasonId: "taskScreen.reason.other",
     });
+    // The Inbox did not reach the computer: nothing was sent, which is not a refusal there.
+    expect(refusalSentence(intl, "runOn.refused", "Mac mini", "not_responding")).toBe(
+      "runOn.notSent(Mac mini)",
+    );
   });
 
   it("offers Move to another computer only with contract 1.3 and feature delegate", async () => {
@@ -707,7 +739,7 @@ describe("refusals and the delegation gate", () => {
   });
 });
 
-describe("the Other computers chip of New task", () => {
+describe("Run on in the project menu of New task", () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -716,6 +748,7 @@ describe("the Other computers chip of New task", () => {
     document.body.append(container);
     root = createRoot(container);
     localStorage.clear();
+    resetRunOnProjectsCache();
   });
 
   afterEach(async () => {
@@ -725,8 +758,29 @@ describe("the Other computers chip of New task", () => {
   });
 
   const MINI = { aid: `bafy${"m".repeat(55)}`, name: "Mac mini", peer: false };
+  const BOX = { aid: `bafy${"b".repeat(55)}`, name: "Linux box", peer: false };
 
-  it("sends to another computer only once the chip shows it, and reads Run on otherwise", async () => {
+  let menu: ReturnType<typeof useDraftRunOnMenu> | null = null;
+  function MenuProbe() {
+    menu = useDraftRunOnMenu();
+    return null;
+  }
+  const renderDraft = (service: unknown, sendRef: { current: unknown }) =>
+    root.render(
+      createElement(ServiceProvider, {
+        services: { anetInboxService: service } as never,
+        children: wrap(
+          createElement(
+            "div",
+            null,
+            createElement(DraftRunOnOtherComputers, { sendRef: sendRef as never }),
+            createElement(MenuProbe),
+          ),
+        ),
+      }),
+    );
+
+  it("sends to another computer only once the menu names it", async () => {
     localStorage.setItem(
       RUN_ON_STORAGE_KEY,
       serializeRunOnChoice({ kind: "computer", aid: MINI.aid, name: MINI.name, project: null }),
@@ -739,45 +793,208 @@ describe("the Other computers chip of New task", () => {
         }),
     };
     const sendRef: { current: ((text: string) => Promise<boolean>) | null } = { current: null };
-    await act(async () =>
-      root.render(
-        createElement(ServiceProvider, {
-          services: { anetInboxService: service } as never,
-          children: wrap(createElement(DraftRunOnOtherComputers, { sendRef })),
-        }),
-      ),
-    );
-    // Still loading: nothing armed and no chip, so nothing leaves unseen.
-    expect(sendRef.current).toBeNull();
-    expect(container.querySelector('[data-testid="run-on-chip"]')).toBeNull();
+    await act(async () => renderDraft(service, sendRef));
+    // Still loading: the menu names the remembered computer and the send waits; nothing runs on
+    // this computer and nothing leaves for the other one yet.
+    expect(menu?.label).toBe("Mac mini · No project");
+    await act(async () => {
+      expect(await sendRef.current!("Summarize the logs")).toBe(false);
+    });
     await act(async () => {
       resolveList({ state: "connected", supported: true, computers: [MINI] });
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(container.querySelector('[data-testid="run-on-chip"]')?.textContent).toContain(
-      "Mac mini",
-    );
+    expect(menu?.label).toBe("Mac mini · No project");
     expect(sendRef.current).not.toBeNull();
+    // Choosing a project of this computer returns Run on to it.
+    await act(async () => menu?.chooseThisComputer());
+    expect(menu?.label).toBeNull();
+    expect(sendRef.current).toBeNull();
   });
 
-  it("reads Run on while the task runs on this computer", async () => {
+  it("waits for the projects answer before choosing the path of the send", async () => {
+    localStorage.setItem(
+      RUN_ON_STORAGE_KEY,
+      serializeRunOnChoice({ kind: "computer", aid: MINI.aid, name: MINI.name, project: null }),
+    );
+    let resolveProjects: (value: unknown) => void = () => {};
+    const submitRemoteTask = vi.fn(async () => ({
+      state: "connected",
+      sent: { outcome: "sent", id: "r1", reason: null, detail: null },
+    }));
+    const startComputerTask = vi.fn(async () => ({
+      state: "connected",
+      sent: { outcome: "sent", id: "t1", reason: null, detail: null },
+    }));
     const service = {
       listComputers: async () => ({ state: "connected", supported: true, computers: [MINI] }),
+      listComputerProjects: () =>
+        new Promise((resolve) => {
+          resolveProjects = resolve;
+        }),
+      startComputerTask,
+      submitRemoteTask,
     };
     const sendRef: { current: ((text: string) => Promise<boolean>) | null } = { current: null };
+    await act(async () => renderDraft(service, sendRef));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    // The computers are listed, its projects are not: the send neither runs here nor guesses.
+    await act(async () => {
+      expect(await sendRef.current!("Summarize the logs")).toBe(false);
+    });
+    expect(submitRemoteTask).not.toHaveBeenCalled();
+    expect(startComputerTask).not.toHaveBeenCalled();
+    await act(async () => {
+      resolveProjects({ state: "connected", supported: true, features: ["start"], projects: [] });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      expect(await sendRef.current!("Summarize the logs")).toBe(true);
+    });
+    expect(startComputerTask).toHaveBeenCalledTimes(1);
+    expect(submitRemoteTask).not.toHaveBeenCalled();
+  });
+
+  it("refuses a text over 4,000 characters without sending it", async () => {
+    localStorage.setItem(
+      RUN_ON_STORAGE_KEY,
+      serializeRunOnChoice({ kind: "computer", aid: MINI.aid, name: MINI.name, project: null }),
+    );
+    const submitRemoteTask = vi.fn();
+    const service = {
+      listComputers: async () => ({ state: "connected", supported: true, computers: [MINI] }),
+      submitRemoteTask,
+    };
+    const sendRef: { current: ((text: string) => Promise<boolean>) | null } = { current: null };
+    await act(async () => renderDraft(service, sendRef));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(async () => {
+      expect(await sendRef.current!("x".repeat(4001))).toBe(false);
+    });
+    expect(submitRemoteTask).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing while the task runs on this computer", async () => {
+    const listComputers = vi.fn(async () => ({
+      state: "connected",
+      supported: true,
+      computers: [MINI],
+    }));
+    const sendRef: { current: ((text: string) => Promise<boolean>) | null } = { current: null };
+    await act(async () => renderDraft({ listComputers }, sendRef));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(menu?.label).toBeNull();
+    expect(sendRef.current).toBeNull();
+    expect(listComputers).not.toHaveBeenCalled();
+  });
+
+  it("starts the task in the chosen project with one id per start", async () => {
+    localStorage.setItem(
+      RUN_ON_STORAGE_KEY,
+      serializeRunOnChoice({
+        kind: "computer",
+        aid: MINI.aid,
+        name: MINI.name,
+        project: { id: "p1", name: "Reports" },
+      }),
+    );
+    const starts: Record<string, unknown>[] = [];
+    let answer: unknown = { state: "unavailable", reason: "timeout", detail: "" };
+    const service = {
+      listComputers: async () => ({ state: "connected", supported: true, computers: [MINI] }),
+      listComputerProjects: async () => ({
+        state: "connected",
+        supported: true,
+        features: ["start"],
+        projects: [
+          { id: "tasks", name: "ANet Tasks", opened: null, tasks: true },
+          { id: "p1", name: "Reports", opened: 1_760_000_000, tasks: false },
+        ],
+      }),
+      startComputerTask: async (request: Record<string, unknown>) => {
+        starts.push(request);
+        return answer;
+      },
+    };
+    const sendRef: { current: ((text: string) => Promise<boolean>) | null } = { current: null };
+    await act(async () => renderDraft(service, sendRef));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(menu?.label).toBe("Mac mini · Reports");
+    await act(async () => {
+      expect(await sendRef.current!("Draft the Q1 report")).toBe(false);
+    });
+    answer = {
+      state: "connected",
+      sent: { outcome: "sent", id: "t1", reason: null, detail: null },
+    };
+    await act(async () => {
+      expect(await sendRef.current!("Draft the Q1 report")).toBe(true);
+    });
+    expect(starts).toHaveLength(2);
+    expect(starts[0]).toMatchObject({ computer: MINI.aid, project: "p1" });
+    // The repeat after the failed attempt reads the first start instead of adding a task.
+    expect(starts[1]!.id).toBe(starts[0]!.id);
+    expect(String(starts[0]!.id)).toMatch(/^[A-Za-z0-9._:-]{1,23}$/);
+  });
+
+  it("lists the owner's other computers with their projects in the menu", async () => {
+    const service = {
+      listComputers: async () => ({
+        state: "connected",
+        supported: true,
+        computers: [MINI, BOX, { aid: `bafy${"p".repeat(55)}`, name: "Ada's laptop", peer: true }],
+      }),
+      listComputerProjects: async ({ computer }: { computer: string }) =>
+        computer === MINI.aid
+          ? {
+              state: "connected",
+              supported: true,
+              features: ["start"],
+              projects: [{ id: "p1", name: "Reports", opened: null, tasks: false }],
+            }
+          : { state: "connected", supported: false, projects: [] },
+      startComputerTask: async () => ({ state: "unavailable" }),
+      listSessions: async ({ computer }: { computer?: string }) =>
+        computer === BOX.aid
+          ? { state: "connected", supported: true, sessions: [], reason: "unreachable" }
+          : { state: "connected", supported: true, sessions: [], reason: null },
+      readStoredSessions: async () => ({ sessions: [], syncedAt: null }),
+      onDidChangePanel: () => ({ dispose: () => {} }),
+    };
     await act(async () =>
       root.render(
         createElement(ServiceProvider, {
           services: { anetInboxService: service } as never,
-          children: wrap(createElement(DraftRunOnOtherComputers, { sendRef })),
+          children: wrap(
+            createElement(
+              DropdownMenu,
+              { open: true },
+              createElement(
+                DropdownMenuContent,
+                null,
+                createElement(DraftRunOnMenuSection, { query: "" }),
+              ),
+            ),
+          ),
         }),
       ),
     );
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-    const chip = container.querySelector('[data-testid="run-on-chip"]');
-    expect(chip?.textContent).toBe("Run on");
-    expect(chip?.textContent).not.toContain("No project");
-    expect(sendRef.current).toBeNull();
+    for (let i = 0; i < 2; i += 1) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    }
+    const group = document.body.querySelector('[role="group"][aria-label="Other computers"]');
+    expect(group?.textContent).toContain("Other computers");
+    expect(group?.textContent).toContain("Mac mini");
+    expect(group?.textContent).toContain("Linux box");
+    // Another person's computer is never a place for the owner's tasks.
+    expect(group?.textContent).not.toContain("Ada's laptop");
+    // Contract 1.3: the computer opens a submenu of its projects.
+    const mini = group?.querySelector(`[data-run-on-computer="${MINI.aid}"]`);
+    expect(mini?.getAttribute("aria-haspopup")).toBe("menu");
+    // A computer that does not answer is listed but cannot be chosen.
+    const box = group?.querySelector(`[data-run-on-computer="${BOX.aid}"]`);
+    expect(box?.textContent).toContain("Not responding");
+    expect(box?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("moves the focus through the options with the arrow keys", () => {

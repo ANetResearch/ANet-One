@@ -120,7 +120,11 @@ export type ANetTaskAreaRow =
       readonly computer: ANetInboxComputerRef | null;
       /** Built from the turns the task lists carry; the Inbox has not listed the session. */
       readonly derived: boolean;
-      /** The turns it was built from (derived sessions only), oldest first. */
+      /**
+       * Its turns that the task lists carry, oldest first: the turns a derived session was built
+       * from, and for a listed session the turns the lists hold (its latest turn's result decides
+       * Done or Failed, 4.2).
+       */
       readonly tasks: readonly ANetInboxTask[];
     };
 
@@ -260,6 +264,14 @@ export function taskAreaRowsOf(input: {
     string,
     { computer: ANetInboxComputerRef | null; turns: (ANetInboxTask & { host?: string | null })[] }
   >();
+  // The turns of listed sessions that the task lists carry (M2: turns of the session's row).
+  const listedTurns = new Map<string, ANetInboxTask[]>();
+  const noteListedTurn = (aid: string | null, sessionId: string, task: ANetInboxTask) => {
+    const key = sessionRowKey(aid, sessionId);
+    const turns = listedTurns.get(key) ?? [];
+    turns.push(task);
+    listedTurns.set(key, turns);
+  };
   const place = (
     task: ANetInboxTask & { host?: string | null },
     computer: ANetInboxComputerRef | null,
@@ -268,7 +280,10 @@ export function taskAreaRowsOf(input: {
     const aid = computer?.aid ?? null;
     const sessions = listed.get(aid ?? "") ?? null;
     if (task.sessionKey) {
-      if (sessions?.some((session) => session.id === task.sessionKey)) return;
+      if (sessions?.some((session) => session.id === task.sessionKey)) {
+        noteListedTurn(aid, task.sessionKey, task);
+        return;
+      }
       const groupKey = sessionRowKey(aid, task.sessionKey);
       const group = derived.get(groupKey) ?? { computer, turns: [] };
       group.turns.push(task);
@@ -276,7 +291,11 @@ export function taskAreaRowsOf(input: {
       return;
     }
     if (sessions) {
-      if (sessions.some((session) => session.task === task.id)) return;
+      const latestOf = sessions.find((session) => session.task === task.id);
+      if (latestOf) {
+        noteListedTurn(aid, latestOf.id, task);
+        return;
+      }
       if (
         task.app === "claude-code" &&
         sessions.some((session) => session.thread !== "" && session.thread === task.thread)
@@ -293,6 +312,13 @@ export function taskAreaRowsOf(input: {
     if (!includes(input.filter, task.computer.aid)) continue;
     place(task, task.computer, remoteTaskKey(task));
   }
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index]!;
+    const turns = row.kind === "session" ? listedTurns.get(row.key) : undefined;
+    if (row.kind === "session" && turns) {
+      rows[index] = { ...row, tasks: [...turns].sort(byTurnOrder) };
+    }
+  }
   for (const [key, group] of derived) {
     const id = key.slice(key.indexOf("~") + 1);
     rows.push({
@@ -301,14 +327,17 @@ export function taskAreaRowsOf(input: {
       session: sessionFromTurns(id, group.turns),
       computer: group.computer,
       derived: true,
-      tasks: [...group.turns].sort(
-        (a, b) => (a.turn ?? 0) - (b.turn ?? 0) || a.created - b.created,
-      ),
+      tasks: [...group.turns].sort(byTurnOrder),
     });
   }
   return rows.sort(
     (a, b) => rankOf(a) - rankOf(b) || updatedOf(b) - updatedOf(a) || a.key.localeCompare(b.key),
   );
+}
+
+/** Turns oldest first: by turn number, then by creation. */
+function byTurnOrder(a: ANetInboxTask, b: ANetInboxTask): number {
+  return (a.turn ?? 0) - (b.turn ?? 0) || a.created - b.created;
 }
 
 /** Rows that wait for the owner: tasks waiting for a decision and sessions waiting for the owner. */

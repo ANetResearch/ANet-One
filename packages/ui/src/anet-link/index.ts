@@ -24,6 +24,9 @@ export { isOwnInboxAsk } from "@/anet-link/domain/taskList.js";
 // Lane ia-o1: the answer controls of a Needs you card and the pending task target.
 export { ANetRequestAnswer } from "@/anet-link/ui/ANetRequestAnswer.js";
 export { useANetPageFocus, useANetTasksTarget } from "@/anet-link/app/anetPageNavigation.js";
+// A request of another computer's task that Needs you opened: its detail scrolls to it (2.4.1).
+export { requestRemoteRequestFocus } from "@/anet-link/app/remoteRequestFocus.js";
+export { isPairedDevice } from "@/anet-link/domain/devices.js";
 // ANet page (ia-spec 2.8, lane ia-o3): the page's inputs from other modules, the links that lead
 // out of it (Settings > ANet, New task on a computer, a computer's tasks) and the setup state.
 export type {

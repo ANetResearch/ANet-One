@@ -1,6 +1,5 @@
 /** Spanish copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesEsES: Record<string, string> = {
-  "anetLink.section.routing": "Enrutamiento",
 
   "anetLink.answer.form.send": "Enviar respuesta",
   "anetLink.answer.form.skip": "Omitir",

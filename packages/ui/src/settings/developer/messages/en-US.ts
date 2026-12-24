@@ -1,6 +1,5 @@
 /** Developer mode and Settings > Developer > Prompts (docs/anet/developer-mode.rst), English source text. Every locale file has the same keys. */
 export const developerMessagesEnUS: Record<string, string> = {
-  "settings.sidebar.group.developer": "Developer",
   "settings.developer.indicator": "Developer mode",
 
   "settings.developer.mode.heading": "Developer mode",

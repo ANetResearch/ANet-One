@@ -726,6 +726,7 @@ export function createAgentHostCoordinator(
       return { position, feedback: AGENT_HOST_FEEDBACK.creationQueued(position, input.reason) };
     },
     isWorking: working,
+    parentOf: (session) => store.parentOf(session),
     resolveComputer: (computer) => resolveTargetComputer(computer, options.inbox),
     delegateCreation: (request) => delegations.create(request),
     knownDelegation: (id, creator) => delegations.known(id, creator),

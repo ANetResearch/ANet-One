@@ -76,12 +76,8 @@ export const anetLinkSessionsMessagesJaJP: Record<string, string> = {
   "anetLink.sessions.resume.unknown":
     "{computer} の ANet Inbox にはこのセッションが残っていません。",
   "anetLink.sessions.resume.refused": "ANet Inbox はプロンプトを受け付けませんでした ({reason})。",
-  "anetLink.tasks.nav": "タスク",
   "anetLink.tasksPage.description":
     "ANet Inbox が報告する、このコンピューターと所有者の他のコンピューター上の各エージェントのセッション、タスク、リクエストです。項目を選択すると会話が表示され、対応待ちのリクエストにそこで回答できます。",
-  "anetLink.tasksPage.linkDescription":
-    "各エージェントのセッション、タスク、リクエストはナビゲーションの「タスク」に一覧表示され、選択したセッションの会話もそこに表示されます。",
-  "anetLink.tasksPage.open": "タスクを開く",
   "anetLink.tasksPage.waitingBadge": "対応待ちのリクエスト: {count}",
   "anetLink.tasksPage.offline": "ANet Inbox を利用できません。保存済みの会話ログを表示しています。",
   "anetLink.tasksPage.listLabel": "セッションとタスク",
@@ -90,7 +86,7 @@ export const anetLinkSessionsMessagesJaJP: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "最近",
   "anetLink.tasksPage.back": "すべてのタスク",
   "anetLink.tasksPage.backToSession": "セッションに戻る",
-  "anetLink.tasksPage.noSelection": "セッション、タスク、リクエストのいずれも選択されていません。",
+  "anetLink.tasksPage.noSelection": "タスクもリクエストも選択されていません。",
   "anetLink.tasksPage.askClosed": "このリクエストは回答済みか、すでに対応待ちではありません。",
   "anetLink.logStore.title": "会話ログの保存",
   "anetLink.logStore.hint":

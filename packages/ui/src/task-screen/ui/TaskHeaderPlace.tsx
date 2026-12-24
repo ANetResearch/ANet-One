@@ -1,5 +1,5 @@
-import { CircleCheck, CircleDashed, CircleDot, CircleSlash } from "lucide-react";
 import type { TaskState } from "@/task-list/contract.js";
+import { TaskStateIcon } from "@/task-list/index.js";
 import { cn } from "@/components/lib/utils.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { TaskPlaceLine } from "@/task-screen/contract.js";
@@ -19,8 +19,8 @@ export function taskStateMessageId(state: TaskState): string {
 }
 
 /**
- * The state icon of the task screen (neutral; red never marks a state). The task list draws its own
- * icon (`TaskStateIcon` of task-list); the integrator uses one for both once both lanes are merged.
+ * The state icon of the task screen: the task list's icon (one icon for both, neutral; red never
+ * marks a state). The place line names the state, so the icon is not announced again.
  */
 export function TaskScreenStateIcon({
   state,
@@ -29,27 +29,7 @@ export function TaskScreenStateIcon({
   state: TaskState;
   className?: string;
 }) {
-  const Icon =
-    state === "needs-you"
-      ? CircleDot
-      : state === "working"
-        ? CircleDashed
-        : state === "failed"
-          ? CircleSlash
-          : CircleCheck;
-  return (
-    <Icon
-      aria-hidden="true"
-      strokeWidth={1.75}
-      className={cn(
-        "size-3.5 shrink-0",
-        state === "needs-you" || state === "working" ? "text-foreground" : "text-foreground-subtle",
-        state === "working" && "motion-safe:animate-spin [animation-duration:3s]",
-        className,
-      )}
-      data-task-state={state}
-    />
-  );
+  return <TaskStateIcon state={state} label={false} className={cn("size-3.5", className)} />;
 }
 
 /**
@@ -57,13 +37,7 @@ export function TaskScreenStateIcon({
  * always named, also "This computer"; a task without a project says "No project". A Failed task
  * that a new message resumes adds "Can continue".
  */
-export function TaskHeaderPlace({
-  line,
-  className,
-}: {
-  line: TaskPlaceLine;
-  className?: string;
-}) {
+export function TaskHeaderPlace({ line, className }: { line: TaskPlaceLine; className?: string }) {
   const { intl } = useANetOneIntl();
   const project = line.project ?? intl.formatMessage({ id: "tasks.noProject" });
   const state = intl.formatMessage({ id: taskStateMessageId(line.state) });

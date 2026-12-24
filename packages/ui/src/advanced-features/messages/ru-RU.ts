@@ -38,7 +38,7 @@ export const advancedFeaturesMessagesRuRU: Record<string, string> = {
   "advanced.saveError": "Не удалось сохранить параметр.",
   "notify.title": "Уведомления",
   "notify.show": "Показывать уведомления",
-  "notify.needsYou": "Нужно ваше участие",
+  "notify.needsYou": "Ждёт вас",
   "notify.needsYou.description": "Запросы задач на этом компьютере.",
   "notify.otherComputers": "Запросы и сбои других компьютеров",
   "notify.failed": "Незавершённые задачи",

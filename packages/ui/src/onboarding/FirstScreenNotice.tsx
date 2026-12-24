@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Smartphone, X } from "lucide-react";
-import { requestANetPageOpen, useANetInboxService } from "@/anet-link/index.js";
+import { isPairedDevice, requestANetPageOpen, useANetInboxService } from "@/anet-link/index.js";
 import { Button } from "@/components/ui/button.js";
 import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
@@ -138,7 +138,13 @@ function usePairHint(enabled: boolean): { visible: boolean; dismiss: () => void 
     let cancelled = false;
     void inbox.listDevices().then(
       (reply) => {
-        if (!cancelled) setNoDevices(reply.state === "connected" && reply.devices.length === 0);
+        // Only a paired phone or card counts (2.11): the list also holds the owner's other
+        // computers and registrars.
+        if (!cancelled) {
+          setNoDevices(
+            reply.state === "connected" && !reply.devices.some((device) => isPairedDevice(device)),
+          );
+        }
       },
       (error: unknown) => {
         logger.debug("[first-screen] reading paired devices failed", {

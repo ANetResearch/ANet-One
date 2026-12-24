@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ANetInboxComputerRef,
   ANetInboxRemoteSendResult,
@@ -11,6 +11,10 @@ import { logger } from "@/logger.js";
 import { mergeTaskLists } from "@/anet-link/domain/tasks.js";
 import { remoteTaskKey } from "@/anet-link/domain/remoteTasks.js";
 import type { ANetActionResult } from "@/anet-link/app/useANetInbox.js";
+import { keepIfSame } from "@/anet-link/app/useANetTasks.js";
+
+const NO_REMOTE_TASKS: readonly ANetInboxRemoteTask[] = [];
+const NO_COMPUTERS: readonly ANetInboxComputerRef[] = [];
 
 /**
  * The mirror is a local read of ANet Inbox. The panel's change signal makes the list and the open
@@ -78,8 +82,8 @@ export function useANetRemoteTasks(
   active: boolean,
 ): ANetRemoteTasksController {
   const [open, setOpen] = useState<readonly ANetInboxRemoteTask[] | null>(null);
-  const [ended, setEnded] = useState<readonly ANetInboxRemoteTask[]>([]);
-  const [computers, setComputers] = useState<readonly ANetInboxComputerRef[]>([]);
+  const [ended, setEnded] = useState<readonly ANetInboxRemoteTask[]>(NO_REMOTE_TASKS);
+  const [computers, setComputers] = useState<readonly ANetInboxComputerRef[]>(NO_COMPUTERS);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<ANetRemoteTaskSelection | null>(null);
   const selectedComputer = selected?.computer ?? null;
@@ -93,14 +97,14 @@ export function useANetRemoteTasks(
         readFailing.current = false;
         if (reply.state !== "connected") {
           setOpen(null);
-          setEnded([]);
+          setEnded(NO_REMOTE_TASKS);
           setSupported(null);
           return;
         }
         setSupported(reply.supported);
-        setComputers(reply.computers);
-        if (state === "open") setOpen(reply.tasks);
-        else setEnded(reply.tasks);
+        setComputers((current) => keepIfSame(current, reply.computers));
+        if (state === "open") setOpen((current) => keepIfSame(current, reply.tasks));
+        else setEnded((current) => keepIfSame(current, reply.tasks));
       } catch (error) {
         if (!readFailing.current) {
           logger.warn("[ANet] 读取其他电脑的任务失败，下次轮询重试", { error: errorText(error) });
@@ -239,21 +243,30 @@ export function useANetRemoteTasks(
     [readDetail],
   );
 
-  return {
-    state: {
+  const close = useCallback(() => setSelected(null), []);
+  const state = useMemo(
+    (): ANetRemoteTasksState => ({
       supported,
       computers,
       tasks: open === null ? null : mergeTaskLists(open, ended, ENDED_SHOWN, remoteTaskKey),
-    },
-    selected,
-    open: openTask,
-    close: () => setSelected(null),
-    readFromComputer,
-    refresh,
-    sendMessage: (computer, id, text) =>
-      act(() => service.sendRemoteTaskMessage({ computer, id, text })),
-    cancel: (computer, id) => act(() => service.cancelRemoteTask({ computer, id })),
-    submit: (computer, thread, text) =>
-      act(() => service.submitRemoteTask({ computer, thread, text })),
-  };
+    }),
+    [supported, computers, open, ended],
+  );
+  // One object while nothing changed, so that the window's consumers re-render only on a change.
+  return useMemo(
+    (): ANetRemoteTasksController => ({
+      state,
+      selected,
+      open: openTask,
+      close,
+      readFromComputer,
+      refresh,
+      sendMessage: (computer, id, text) =>
+        act(() => service.sendRemoteTaskMessage({ computer, id, text })),
+      cancel: (computer, id) => act(() => service.cancelRemoteTask({ computer, id })),
+      submit: (computer, thread, text) =>
+        act(() => service.submitRemoteTask({ computer, thread, text })),
+    }),
+    [state, selected, openTask, close, readFromComputer, refresh, act, service],
+  );
 }

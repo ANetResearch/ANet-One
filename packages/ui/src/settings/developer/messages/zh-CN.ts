@@ -1,6 +1,5 @@
 /** 开发者模式与 设置 > 开发者 > 提示词（docs/anet/developer-mode.rst）。与 en-US.ts 的键一致。 */
 export const developerMessagesZhCN: Record<string, string> = {
-  "settings.sidebar.group.developer": "开发者",
   "settings.developer.indicator": "开发者模式",
 
   "settings.developer.mode.heading": "开发者模式",

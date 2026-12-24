@@ -58,6 +58,7 @@ export const taskListMessagesEnUS: Record<string, string> = {
   "needsYou.openTask": "Open task",
   "needsYou.waitingApproval": "Waiting for approval to use {tool}.",
   "needsYou.waitingAnswer": "Waiting for an answer.",
+  "needsYou.waitingApprovalGeneric": "Waiting for approval.",
   "needsYou.waitingPlan": "Waiting for the plan to be accepted.",
   "needsYou.subtaskOf": "{parent} › {subtask}",
   "needsYou.answered": "Answered.",

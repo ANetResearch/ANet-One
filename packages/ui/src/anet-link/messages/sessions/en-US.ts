@@ -77,12 +77,8 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
     "The session is in use in a terminal on {computer}. Continue it there.",
   "anetLink.sessions.resume.unknown": "ANet on {computer} no longer holds this task.",
   "anetLink.sessions.resume.refused": "ANet did not accept the prompt ({reason}).",
-  "anetLink.tasks.nav": "Tasks",
   "anetLink.tasksPage.description":
     "Tasks and requests of the agents on this computer and on the owner's other computers, as reported by ANet. Selecting an entry shows its conversation; its open requests can be answered there.",
-  "anetLink.tasksPage.linkDescription":
-    "Sessions, tasks and requests of every agent are listed under Tasks in the navigation, together with the conversation of the selected session.",
-  "anetLink.tasksPage.open": "Open Tasks",
   "anetLink.tasksPage.waitingBadge": "Requests waiting: {count}",
   "anetLink.tasksPage.offline": "ANet is not available. Stored conversation logs are shown.",
   "anetLink.tasksPage.listLabel": "Sessions and tasks",
@@ -91,7 +87,7 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Recent",
   "anetLink.tasksPage.back": "All tasks",
   "anetLink.tasksPage.backToSession": "Back to the session",
-  "anetLink.tasksPage.noSelection": "No session, task or request is selected.",
+  "anetLink.tasksPage.noSelection": "No task or request is selected.",
   "anetLink.tasksPage.askClosed": "This request has been answered or is no longer open.",
   "anetLink.logStore.title": "Conversation log storage",
   "anetLink.logStore.hint":

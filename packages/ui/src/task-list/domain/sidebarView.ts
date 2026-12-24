@@ -172,3 +172,37 @@ export function stepOfText(text: string | null | undefined): { i: number; n: num
   const n = Number(match[2]);
   return n > 0 && i >= 0 && i <= n ? { i, n } : null;
 }
+
+/** A section of the Project view for tasks of other computers: one project, or no project. */
+export interface ProjectSection<T> {
+  /** The project's name; null for the section "No project". */
+  readonly project: string | null;
+  readonly entries: readonly T[];
+}
+
+/**
+ * The Project view's sections for rows that carry a project name (2.3.1): one section per project,
+ * by name, then "No project" last. Within a section, Needs you and Working rows come first, then the
+ * others by activity (newest first).
+ */
+export function projectSectionsOf<
+  T extends Pick<TaskListEntry, "key" | "state" | "updatedAt"> & {
+    readonly project: string | null;
+  },
+>(entries: readonly T[]): ProjectSection<T>[] {
+  const byProject = new Map<string | null, T[]>();
+  for (const entry of entries) {
+    const project = entry.project?.trim() || null;
+    const list = byProject.get(project) ?? [];
+    list.push(entry);
+    byProject.set(project, list);
+  }
+  const active = (entry: T) => entry.state === "needs-you" || entry.state === "working";
+  const order = (a: T, b: T) =>
+    Number(active(b)) - Number(active(a)) ||
+    b.updatedAt - a.updatedAt ||
+    a.key.localeCompare(b.key);
+  return [...byProject.entries()]
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)))
+    .map(([project, list]) => ({ project, entries: [...list].sort(order) }));
+}

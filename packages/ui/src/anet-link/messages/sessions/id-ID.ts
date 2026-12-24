@@ -74,12 +74,8 @@ export const anetLinkSessionsMessagesIdID: Record<string, string> = {
     "Sesi sedang digunakan di terminal pada {computer}. Lanjutkan di sana.",
   "anetLink.sessions.resume.unknown": "ANet Inbox pada {computer} tidak lagi menyimpan sesi ini.",
   "anetLink.sessions.resume.refused": "ANet Inbox tidak menerima prompt ({reason}).",
-  "anetLink.tasks.nav": "Tugas",
   "anetLink.tasksPage.description":
     "Sesi, tugas, dan permintaan agen di komputer ini dan komputer lain milik pemilik, sebagaimana dilaporkan ANet Inbox. Memilih entri menampilkan percakapannya, tempat permintaan yang menunggu dapat dijawab.",
-  "anetLink.tasksPage.linkDescription":
-    "Sesi, tugas, dan permintaan setiap agen tercantum di Tugas pada navigasi, beserta percakapan sesi yang dipilih.",
-  "anetLink.tasksPage.open": "Buka Tugas",
   "anetLink.tasksPage.waitingBadge": "Permintaan menunggu: {count}",
   "anetLink.tasksPage.offline":
     "ANet Inbox tidak tersedia. Log percakapan yang tersimpan ditampilkan.",
@@ -89,7 +85,7 @@ export const anetLinkSessionsMessagesIdID: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Terbaru",
   "anetLink.tasksPage.back": "Semua tugas",
   "anetLink.tasksPage.backToSession": "Kembali ke sesi",
-  "anetLink.tasksPage.noSelection": "Tidak ada sesi, tugas, atau permintaan yang dipilih.",
+  "anetLink.tasksPage.noSelection": "Tidak ada tugas atau permintaan yang dipilih.",
   "anetLink.tasksPage.askClosed": "Permintaan ini sudah dijawab atau tidak lagi menunggu.",
   "anetLink.logStore.title": "Penyimpanan log percakapan",
   "anetLink.logStore.hint":

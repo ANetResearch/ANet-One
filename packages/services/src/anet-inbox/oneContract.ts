@@ -151,7 +151,7 @@ export interface ANetInboxPresenceReport {
 export interface IANetInboxOneOperations {
   /** Contract 1.3 status of the local Inbox and of the link. */
   getOneStatus(): Promise<ANetInboxReply<{ readonly one: ANetInboxOneStatus }>>;
-  /** The owner's other computers with the switch "Accept work from agents on <computer>". */
+  /** The owner's other computers with the switch "Accept subtasks from {name}" (ia-spec 2.8.2). */
   listOwnerComputers(): Promise<
     ANetInboxReply<{
       readonly supported: boolean;
@@ -159,7 +159,7 @@ export interface IANetInboxOneOperations {
     }>
   >;
   /**
-   * The switch "Accept work from agents on <computer>" (decision D4, off by default). Refused on
+   * The switch "Accept subtasks from {name}" (decision D4, off by default). Refused on
    * the phone's restricted instance (remote_read_only).
    */
   setAcceptWork(request: {

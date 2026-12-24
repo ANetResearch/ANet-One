@@ -1,22 +1,10 @@
 /** Simplified Chinese copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
-  "anetLink.section.computers": "电脑",
 
-  "anetLink.computers.title": "其他电脑",
-  "anetLink.computers.description":
-    "这台电脑通过 ANet 加入的其他电脑。其任务与请求显示在「任务」与「需要你」中。",
-  "anetLink.computers.loading": "正在加载其他电脑",
   "anetLink.computers.offline": "ANet 不可用，无法读取其他电脑。",
-  "anetLink.computers.unsupported":
-    "其他电脑需要 ANet Inbox 0.3.0 或更高版本。当前安装的版本不提供此功能。",
-  "anetLink.computers.empty": "这台电脑尚未加入其他电脑。",
-  "anetLink.computers.readOnly": "只读。须在这台电脑上管理。",
   "anetLink.computers.add": "添加电脑",
   "anetLink.computers.kind.own": "我的电脑",
   "anetLink.computers.kind.peer": "他人的电脑",
-  "anetLink.computers.openTasks": "未结束的任务：{count}",
-  "anetLink.computers.waiting": "等待决定：{count}",
-  "anetLink.computers.joinedAt": "{time}加入",
   "anetLink.computers.ownAid": "这台电脑的 AID",
   "anetLink.computers.copyAid": "复制 AID",
   "anetLink.computers.aidCopied": "已复制 AID",
@@ -26,19 +14,9 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.computers.checkHint":
     "联系该电脑，并向它声明这台电脑为合同 1.2 的电脑，具备 session、transcript 与 resume 功能。",
   "anetLink.computers.checking": "正在联系该电脑，最长可能需要 20 秒。",
-  "anetLink.computers.checked": "已连接：ANet {version}，协议 {contract}。",
-  "anetLink.computers.registered": "这台电脑在对方处以合同 {contract} 登记。",
-  "anetLink.computers.unknownValue": "未说明",
   "anetLink.computers.refresh": "刷新任务",
   "anetLink.computers.refreshing": "正在读取该电脑的任务，最长可能需要 20 秒。",
   "anetLink.computers.refreshed": "已读取任务：{count}。",
-  "anetLink.computers.remove": "移除",
-  "anetLink.computers.removeConfirm.title": "移除 {name}？",
-  "anetLink.computers.removeConfirm.description":
-    "这台电脑保存的 {name} 任务副本将被删除，未送达的回答与消息将被撤回。在 {name} 上移除之前，{name} 仍将这台电脑保留在其设备组中。",
-  "anetLink.computers.removeConfirm.keep": "保留",
-  "anetLink.computers.removeConfirm.action": "移除电脑",
-  "anetLink.computers.removed": "已移除 {name}。",
   "anetLink.computers.actionFailed": "操作未能完成，请重试。",
 
   "anetLink.computers.refusal.bad_pair": "ANet 未接受该配对文字：格式不正确，或属于这台电脑。",
@@ -154,22 +132,8 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "已安装的 ANet 版本不提供此功能。",
   "anetLink.remoteTasks.refusal.other": "ANet 拒绝了该请求（{reason}）。",
 
-  "anetLink.section.collaborators": "协作者",
-  "anetLink.collaborators.title": "协作者",
-  "anetLink.collaborators.description":
-    "允许他人的电脑访问这台电脑上指定线程的智能体，最长 30 天，可随时撤销。",
   "anetLink.collaborators.unsupported":
     "协作者需要 ANet Inbox 0.3.0 或更高版本。已安装的版本不提供此功能。",
-  "anetLink.collaborators.offline": "ANet 不可用，无法读取协作者。",
-  "anetLink.collaborators.loading": "正在加载协作者",
-  "anetLink.collaborators.readOnly": "只读。授权须在这台电脑上创建和撤销。",
-  "anetLink.collaborators.theirSide.title": "在协作者的电脑上",
-  "anetLink.collaborators.theirSide.text":
-    "ANet One：ANet > 电脑 > 添加电脑，填写这台电脑的 AID。仅有 ANet Inbox 时：运行以下命令。",
-  "anetLink.collaborators.add": "添加协作者",
-  "anetLink.collaborators.showAll": "显示全部",
-  "anetLink.collaborators.empty": "当前没有有效的协作授权。",
-  "anetLink.collaborators.emptyAll": "这台电脑尚未创建任何协作授权。",
   "anetLink.collaborators.threads": "线程",
   "anetLink.collaborators.mayList": "已允许：{may}",
   "anetLink.collaborators.may.view": "查看任务",
@@ -227,7 +191,4 @@ export const anetLinkRemoteMessagesZhCN: Record<string, string> = {
   "anetLink.collaborators.refusal.unsupported": "已安装的 ANet 版本不提供协作者功能。",
   "anetLink.collaborators.refusal.remote_read_only": "授权须在这台电脑上创建和撤销。",
   "anetLink.collaborators.refusal.other": "ANet 拒绝了该请求（{reason}）。",
-  "anetLink.computers.acceptWork": "接受来自 {name} 上智能体的工作",
-  "anetLink.computers.acceptWorkHint": "那台电脑上的智能体可在此开始子任务。默认关闭。",
-  "anetLink.computers.acceptWorkFailed": "无法更改该设置。",
 };

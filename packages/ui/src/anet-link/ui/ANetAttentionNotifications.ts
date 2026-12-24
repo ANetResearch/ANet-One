@@ -1,13 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { IPlatformService } from "@anet-one/shared";
 import type { ANetInboxAttention, IANetInboxService } from "@/anet-link/contract.js";
 import { requestANetRequestOpen } from "@/anet-link/app/anetPageNavigation.js";
 import {
   AttentionTargets,
   attentionSubjectOf,
+  attentionTaskTitleOf,
   isAttentionNotificationId,
 } from "@/anet-link/domain/attention.js";
 import { notificationCopyOf } from "@/native-surfaces/index.js";
+import { useANetTaskSources } from "@/task-list/index.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { revealInvisibleText } from "@/components/ai-elements/message.js";
@@ -33,12 +35,20 @@ export function useANetAttentionNotifications(
   enabled: boolean,
 ): void {
   const { intl } = useANetOneIntl();
+  // The window's rows name the task a request belongs to (2.12.1); read when a notice arrives.
+  const sources = useANetTaskSources();
+  const rowsRef = useRef(sources?.rows ?? []);
+  rowsRef.current = sources?.rows ?? [];
   useEffect(() => {
     if (!service || !platform || !enabled) return;
     let subscription: ReturnType<IANetInboxService["onDidRequestAttention"]> | undefined;
     try {
       subscription = service.onDidRequestAttention((attention) => {
-        const copy = notificationCopyOf(attentionSubjectOf(attention), (descriptor, values) =>
+        const subject = attentionSubjectOf(
+          attention,
+          attentionTaskTitleOf(attention, rowsRef.current),
+        );
+        const copy = notificationCopyOf(subject, (descriptor, values) =>
           intl.formatMessage(descriptor, values),
         );
         if (!copy) return;

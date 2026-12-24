@@ -157,6 +157,16 @@ export function resolveChatErrorBannerDisplayMessage(
     : error.message;
 }
 
+/**
+ * New task without a usable model service shows the card "Add a model service to start." above the
+ * composer (ia-spec 2.11); the draft's banner for the same cause is then left out.
+ */
+export function isModelServiceMissingError(
+  error: Pick<ANetOneUiError, "code" | "message">,
+): boolean {
+  return isModelConfigMissingError(error);
+}
+
 export function shouldSuppressChatErrorBanner(
   error: Pick<ANetOneUiError, "code" | "message">,
 ): boolean {

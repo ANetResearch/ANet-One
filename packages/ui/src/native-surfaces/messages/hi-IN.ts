@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesHiIN: Record<string, string> = {
   "titleBar.menu.help.introduction": "परिचय दिखाएँ",
   "titleBar.menu.help.guide": "गाइड",
   "titleBar.menu.help.shortcuts": "कीबोर्ड शॉर्टकट",
+  "titleBar.menu.help.whatsNew": "नया क्या है",
   "tray.needsYou": "आपकी ज़रूरत है ({n})",
   "tray.newTask": "नया कार्य",
   "tray.show": "ANet One दिखाएँ",

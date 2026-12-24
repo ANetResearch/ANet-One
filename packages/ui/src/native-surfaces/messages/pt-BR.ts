@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesPtBR: Record<string, string> = {
   "titleBar.menu.help.introduction": "Mostrar introdução",
   "titleBar.menu.help.guide": "Guia",
   "titleBar.menu.help.shortcuts": "Atalhos de teclado",
+  "titleBar.menu.help.whatsNew": "Novidades",
   "tray.needsYou": "Precisa de você ({n})",
   "tray.newTask": "Nova tarefa",
   "tray.show": "Mostrar ANet One",

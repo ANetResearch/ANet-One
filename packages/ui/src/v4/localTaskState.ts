@@ -1,12 +1,12 @@
 import type { ANetOneTaskMeta } from "@anet-one/shared";
-import type { SessionPhase } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   deriveTaskState,
-  type TaskOutcome,
+  localTaskFactsOf,
+  localTaskStateInputOf as localTaskStateInputOfFacts,
+  type LocalTaskFacts,
   type TaskStateInput,
   type TaskStateView,
 } from "@/task-list/index.js";
-import { getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
 /** The live facts of a local task that its state depends on (the snapshot, when it is open). */
 export interface LocalTaskLiveFacts {
@@ -20,51 +20,49 @@ export interface LocalTaskLiveFacts {
   readonly pauseReason?: string | null;
 }
 
-function outcomeOfPhase(phase: SessionPhase | string | null | undefined): TaskOutcome {
-  switch (phase) {
-    case "completedSuccess":
-      return "ok";
-    case "completedInterrupted":
-      return "stopped";
-    case "error":
-      return "error";
-    default:
-      return null;
-  }
+const NO_TASK_FACTS: LocalTaskFacts = {
+  archived: false,
+  phase: null,
+  hasBackgroundWork: false,
+  status: null,
+  summary: null,
+  pendingInteraction: null,
+};
+
+/**
+ * The facts of a local task as the task list reads them (`localTaskFactsOf`), with the live
+ * snapshot of the open task laid over them: its phase, its open requests, and queued input or a
+ * working subtask as background work. A turn paused by a restart reads as an interrupted turn.
+ */
+export function localTaskFactsWithLive(
+  task: ANetOneTaskMeta | null,
+  live: LocalTaskLiveFacts | null = null,
+): LocalTaskFacts {
+  const base = task ? localTaskFactsOf(task) : NO_TASK_FACTS;
+  if (!live) return base;
+  const phase = live.phase ?? base.phase;
+  const pausedByRestart =
+    live.pauseReason === "restart" && phase !== "running" && phase !== "prewarming";
+  return {
+    ...base,
+    phase: pausedByRestart ? "completedInterrupted" : phase,
+    hasBackgroundWork: base.hasBackgroundWork || live.queuedOrSubtaskWorking,
+    summary: { permissionCount: Math.max(0, live.pendingInteractions), userInputCount: 0 },
+    pendingInteraction: live.pendingInteractions > 0 ? base.pendingInteraction : null,
+  };
 }
 
 /**
- * The state input of a local ANet One task (ia-spec 4.2, "Local ANet One task"), from the live
- * snapshot when the task is open, else from the task list's row (sessions-index phase and
- * pending-interaction summary, then the stored status). A stopped turn, and a turn paused by a
- * restart, are Failed with *Can continue*.
+ * The state input of a local ANet One task (ia-spec 4.2, "Local ANet One task"). There is one
+ * derivation, the task list's (`task-list` `localTaskStateInputOf`); this adapter only builds its
+ * facts from the task meta and, when the task is open, its live snapshot, so the header, the task
+ * menu and the row show one state for one task (C7).
  */
 export function localTaskStateInputOf(
   task: ANetOneTaskMeta | null,
   live: LocalTaskLiveFacts | null = null,
 ): TaskStateInput {
-  const activity = task ? getTaskListRowActivity(task) : null;
-  const phase: string | null = live?.phase ?? activity?.phase ?? null;
-  const summary = activity?.pendingInteractions;
-  const openRequests =
-    live?.pendingInteractions ??
-    (summary ? summary.permissionCount + summary.userInputCount : task?.pendingInteraction ? 1 : 0);
-  const running =
-    phase === "running" ||
-    phase === "prewarming" ||
-    (live?.queuedOrSubtaskWorking ?? false) ||
-    (phase === null && task?.status === "running");
-  let outcome = outcomeOfPhase(phase);
-  if (outcome === null && phase === null) {
-    outcome = task?.status === "error" ? "error" : task?.status === "completed" ? "ok" : null;
-  }
-  if (live?.pauseReason === "restart" && !running) outcome = "interrupted";
-  return {
-    openRequests,
-    running,
-    outcome,
-    canContinue: outcome === "stopped" || outcome === "interrupted",
-  };
+  return localTaskStateInputOfFacts(localTaskFactsWithLive(task, live));
 }
 
 export function localTaskStateOf(

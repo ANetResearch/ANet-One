@@ -50,7 +50,7 @@ describe("TSL23：tasks-index 是 Project 持久任务行权威", () => {
         const row = document.querySelector<HTMLElement>(`[data-testid="${taskItemTestId}"]`);
         return {
           exists: Boolean(row),
-          hasLoadingIndicator: Boolean(row?.querySelector(".animate-spin")),
+          hasLoadingIndicator: Boolean(row?.querySelector('[data-task-state="working"]')),
           text: row?.textContent?.trim() ?? "",
         };
       },

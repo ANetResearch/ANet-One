@@ -66,9 +66,13 @@ export {
   type TaskRequestFocus,
 } from "@/task-screen/app/requestFocus.js";
 export {
+  chooseRunOn,
+  publishArmedRunOn,
   RUN_ON_STORAGE_KEY,
   runOnProjectsPortOf,
+  useArmedRunOn,
   useRunOnChoice,
+  resetRunOnProjectsCache,
   useRunOnComputers,
   type RunOnComputerProjectsPort,
 } from "@/task-screen/app/runOnComputers.js";
@@ -84,6 +88,7 @@ export {
   clearTaskLiveFacts,
   getTaskLiveFacts,
   publishTaskLiveFacts,
+  canRequestTaskStop,
   requestTaskStop,
   usePublishTaskLiveFacts,
   useTaskLiveFacts,

@@ -39,7 +39,7 @@ export const advancedFeaturesMessagesTrTR: Record<string, string> = {
   "advanced.saveError": "Ayar kaydedilemedi.",
   "notify.title": "Bildirimler",
   "notify.show": "Bildirimleri göster",
-  "notify.needsYou": "Size gerek var",
+  "notify.needsYou": "Yanıt bekliyor",
   "notify.needsYou.description": "Bu bilgisayardaki görevlerin istekleri.",
   "notify.otherComputers": "Diğer bilgisayarların istekleri ve hataları",
   "notify.failed": "Başarısız görevler",

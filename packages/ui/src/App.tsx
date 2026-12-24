@@ -26,6 +26,7 @@ import { isWorkspaceReadOnly, isWorkspaceTab } from "@/store/tabStore.js";
 import type { TaskChatMessage as TestChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 import { getPathLeaf } from "@/lib/path.js";
 import {
   addPluginStoreOpenListener,
@@ -155,6 +156,8 @@ export function App({
   const supportsEmbeddedBrowser = explicitSupportsEmbeddedBrowser ?? Boolean(isDesktop);
   const { intl, locale, setLocale } = useANetOneIntl();
   const isOfficeMode = useIsOfficeMode();
+  // Search lists the MCP servers page only with Connections (ia-spec 2.9.2).
+  const connectionsOn = useAdvancedFeature("connections");
   const platform = usePlatform();
   // 命令中心「重新加载扩展」：只有桌面本机 Host 提供扩展门面时才出现。
   const reloadExtensions = useReloadExtensions();
@@ -1054,6 +1057,7 @@ export function App({
   const quickPickCommands = useMemo(
     () =>
       createQuickPickCommands({
+        supportsMcp: connectionsOn,
         supportsTerminal: !isOfficeMode,
         supportsReview: !isOfficeMode,
         allowOpenWorkspace,
@@ -1105,6 +1109,7 @@ export function App({
       handleOpenExtensionLogs,
       allowOpenWorkspace,
       isOfficeMode,
+      connectionsOn,
       handleOpenIssueReport,
       handleOpenProductDocs,
       handleOpenSettingsSection,

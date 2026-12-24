@@ -1,22 +1,10 @@
 /** Hindi copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
-  "anetLink.section.computers": "कंप्यूटर",
 
-  "anetLink.computers.title": "अन्य कंप्यूटर",
-  "anetLink.computers.description":
-    "वे कंप्यूटर जिनके ANet Inbox से यह कंप्यूटर जुड़ा है। उनके कार्य और अनुरोध कार्य तथा लंबित स्वीकृतियाँ अनुभागों में दिखते हैं।",
-  "anetLink.computers.loading": "अन्य कंप्यूटर लोड हो रहे हैं",
   "anetLink.computers.offline": "ANet Inbox उपलब्ध नहीं है। अन्य कंप्यूटर पढ़े नहीं जा सकते।",
-  "anetLink.computers.unsupported":
-    "अन्य कंप्यूटरों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। स्थापित संस्करण यह सुविधा नहीं देता।",
-  "anetLink.computers.empty": "यह कंप्यूटर किसी अन्य कंप्यूटर से नहीं जुड़ा है।",
-  "anetLink.computers.readOnly": "केवल पढ़ने के लिए। कंप्यूटर स्वयं उसी कंप्यूटर पर प्रबंधित किए जाते हैं।",
   "anetLink.computers.add": "कंप्यूटर जोड़ें",
   "anetLink.computers.kind.own": "मेरा कंप्यूटर",
   "anetLink.computers.kind.peer": "किसी अन्य व्यक्ति का कंप्यूटर",
-  "anetLink.computers.openTasks": "खुले कार्य: {count}",
-  "anetLink.computers.waiting": "निर्णय की प्रतीक्षा में: {count}",
-  "anetLink.computers.joinedAt": "जुड़ा: {time}",
   "anetLink.computers.ownAid": "इस कंप्यूटर का AID",
   "anetLink.computers.copyAid": "AID कॉपी करें",
   "anetLink.computers.aidCopied": "AID कॉपी किया गया",
@@ -26,19 +14,9 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.computers.checkHint":
     "कंप्यूटर से संपर्क करता है और इस कंप्यूटर को उसके सामने session, transcript और resume सुविधाओं वाले अनुबंध 1.2 के कंप्यूटर के रूप में घोषित करता है।",
   "anetLink.computers.checking": "कंप्यूटर से संपर्क किया जा रहा है। इसमें 20 सेकंड तक लग सकते हैं।",
-  "anetLink.computers.checked": "पहुँच योग्य: ANet Inbox {version}, अनुबंध {contract}।",
-  "anetLink.computers.registered": "यह कंप्यूटर वहाँ अनुबंध {contract} के साथ पंजीकृत है।",
-  "anetLink.computers.unknownValue": "उल्लेख नहीं",
   "anetLink.computers.refresh": "कार्य रीफ़्रेश करें",
   "anetLink.computers.refreshing": "कंप्यूटर के कार्य पढ़े जा रहे हैं। इसमें 20 सेकंड तक लग सकते हैं।",
   "anetLink.computers.refreshed": "पढ़े गए कार्य: {count}।",
-  "anetLink.computers.remove": "हटाएँ",
-  "anetLink.computers.removeConfirm.title": "{name} हटाएँ?",
-  "anetLink.computers.removeConfirm.description":
-    "{name} के कार्यों और बातचीत की स्थानीय प्रति हटा दी जाती है, और न पहुँचे उत्तर और संदेश वापस ले लिए जाते हैं। जब तक वहाँ भी हटाया न जाए, {name} इस कंप्यूटर को अपने समूह में रखता है।",
-  "anetLink.computers.removeConfirm.keep": "रखें",
-  "anetLink.computers.removeConfirm.action": "कंप्यूटर हटाएँ",
-  "anetLink.computers.removed": "{name} हटा दिया गया।",
   "anetLink.computers.actionFailed": "कार्रवाई पूरी नहीं हो सकी। फिर से प्रयास करें।",
 
   "anetLink.computers.refusal.bad_pair":
@@ -165,23 +143,8 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "इंस्टॉल किया गया ANet Inbox यह सुविधा उपलब्ध नहीं कराता।",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
 
-  "anetLink.section.collaborators": "सहयोगी",
-  "anetLink.collaborators.title": "सहयोगी",
-  "anetLink.collaborators.description":
-    "किसी अन्य व्यक्ति के कंप्यूटर को निर्दिष्ट थ्रेड के एजेंटों तक अधिकतम 30 दिनों की पहुँच देती है; कभी भी वापस ली जा सकती है।",
   "anetLink.collaborators.unsupported":
     "सहयोगियों के लिए ANet Inbox 0.3.0 या बाद का संस्करण आवश्यक है। इंस्टॉल किया गया संस्करण इन्हें उपलब्ध नहीं कराता।",
-  "anetLink.collaborators.offline": "ANet Inbox उपलब्ध नहीं है। सहयोगियों को पढ़ा नहीं जा सकता।",
-  "anetLink.collaborators.loading": "सहयोगी लोड हो रहे हैं",
-  "anetLink.collaborators.readOnly":
-    "केवल पढ़ने के लिए। अनुमतियाँ स्वयं उसी कंप्यूटर पर दी और वापस ली जाती हैं।",
-  "anetLink.collaborators.theirSide.title": "सहयोगी के कंप्यूटर पर",
-  "anetLink.collaborators.theirSide.text":
-    "ANet One में: ANet > कंप्यूटर > कंप्यूटर जोड़ें, इस कंप्यूटर के AID के साथ। केवल ANet Inbox होने पर: यह कमांड चलाएँ।",
-  "anetLink.collaborators.add": "सहयोगी जोड़ें",
-  "anetLink.collaborators.showAll": "सभी दिखाएँ",
-  "anetLink.collaborators.empty": "कोई सहयोगी अनुमति लागू नहीं है।",
-  "anetLink.collaborators.emptyAll": "इस कंप्यूटर ने कोई सहयोगी अनुमति नहीं बनाई है।",
   "anetLink.collaborators.threads": "थ्रेड",
   "anetLink.collaborators.mayList": "अनुमत: {may}",
   "anetLink.collaborators.may.view": "कार्य देखना",
@@ -243,7 +206,4 @@ export const anetLinkRemoteMessagesHiIN: Record<string, string> = {
     "इंस्टॉल किया गया ANet Inbox सहयोगी सुविधा उपलब्ध नहीं कराता।",
   "anetLink.collaborators.refusal.remote_read_only": "अनुमतियाँ कंप्यूटर पर ही बनाई और वापस ली जाती हैं।",
   "anetLink.collaborators.refusal.other": "ANet Inbox ने अनुरोध अस्वीकार कर दिया ({reason})।",
-  "anetLink.computers.acceptWork": "{name} पर एजेंटों से काम स्वीकार करें",
-  "anetLink.computers.acceptWorkHint": "उस कंप्यूटर के एजेंट यहाँ उप-कार्य शुरू कर सकते हैं। डिफ़ॉल्ट रूप से बंद।",
-  "anetLink.computers.acceptWorkFailed": "सेटिंग बदली नहीं जा सकी।",
 };

@@ -170,8 +170,8 @@ declare global {
           request: WebRemoteControlRendererActionRequest,
         ) => Promise<WebRemoteControlRendererActionResult>,
       ): () => void;
-      /** 同步当前窗口的未读 task 数到 main 进程 */
-      syncWindowUnreadCount(count: number): void;
+      /** The window's Needs you count (menu item) and badge count (Dock badge, taskbar overlay). */
+      syncWindowUnreadCount(count: number, badgeCount?: number): void;
       syncActiveTaskSession(sessionId: string | null): void;
       /** 同步需要 main 进程即时感知的应用设置 */
       syncAppSettings?(patch: Partial<AppSettings>): void;

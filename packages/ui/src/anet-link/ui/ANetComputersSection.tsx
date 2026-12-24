@@ -33,6 +33,7 @@ import {
   useShowComputerTasksAvailable,
 } from "@/anet-link/app/anetPageNavigation.js";
 import type { ANetComputerAcceptController } from "@/anet-link/app/useANetComputerAccept.js";
+import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import type {
   ANetComputerActivity,
   ANetComputersController,
@@ -56,6 +57,9 @@ import {
   useANetMoment,
 } from "@/anet-link/ui/ANetPageParts.js";
 import { ANetRemoteNewTaskDialog } from "@/anet-link/ui/ANetRemoteNewTaskDialog.js";
+
+/** Contract 1.3 presence ages within minutes: the state words are read again every 30 seconds. */
+const PRESENCE_TICK_MS = 30_000;
 
 function refusalText(
   intl: IntlInstance,
@@ -115,6 +119,7 @@ export function ANetComputersSection({
 }) {
   const { intl } = useANetOneIntl();
   const stateText = useStateText();
+  const nowSeconds = useNowSeconds(PRESENCE_TICK_MS, rows.length > 0);
   return (
     <ANetPageSection
       section="computers"
@@ -151,7 +156,7 @@ export function ANetComputersSection({
         <ANetRowList testId="anet-computers">
           {rows.map((row) => {
             const state = stateText(
-              computerStateOf(row, controller.activity.get(row.aid)?.check ?? null),
+              computerStateOf(row, controller.activity.get(row.aid)?.check ?? null, nowSeconds),
             );
             const working =
               row.working > 0
@@ -246,23 +251,28 @@ export function ANetComputerDetail({
   const switchId = useId();
   const switchDescriptionId = useId();
   const newTaskElsewhere = useNewTaskOnAvailable();
-  const showTasksAvailable = useShowComputerTasksAvailable();
+  // Show its tasks filters the task list by one of the owner's computers; the list's Computer
+  // filter does not offer another person's computer, so the action is not offered for it.
+  const showTasksAvailable = useShowComputerTasksAvailable() && !row.peer;
   const [removing, setRemoving] = useState(false);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [newTaskKey, setNewTaskKey] = useState(0);
   const activity = controller.activity.get(row.aid);
   const check = activity?.check ?? null;
-  const state = stateText(computerStateOf(row, check));
+  const nowSeconds = useNowSeconds(PRESENCE_TICK_MS, true);
+  const state = stateText(computerStateOf(row, check, nowSeconds));
   const version =
     check?.outcome === "reachable" && check.version
       ? intl.formatMessage({ id: "anetDetail.version" }, { version: check.version })
       : null;
   const subtitle = [state, version].filter(Boolean).join(" · ") || null;
   const target = { aid: row.aid, name: row.name };
-  // New task on {name}: New task with Run on when it listens; else the ANet task dialog of a
-  // joined computer (the owner's or another person's). Neither for a desktop of the group
-  // without a joined Inbox.
-  const canNewTask = !remoteControl && (newTaskElsewhere || row.upstream !== null);
+  // New task on {name}, only for a joined computer (ia-spec 2.7): the owner's own computer opens
+  // New task with Run on when it listens; another person's computer, which Run on does not list,
+  // and any computer while Run on does not listen, opens the ANet task dialog. Neither for a
+  // desktop of the group without a joined Inbox.
+  const canNewTask = !remoteControl && row.upstream !== null;
+  const viaRunOn = newTaskElsewhere && !row.peer;
   const acceptEntry = accept.supported && !row.peer ? row.accept : null;
   const busy = activity?.busy ?? null;
 
@@ -308,7 +318,7 @@ export function ANetComputerDetail({
   };
 
   const commands = acceptEntry
-    ? [`anet-inbox computers accept ${row.aid} ${acceptEntry.accept ? "off" : "on"}`]
+    ? [`anet-inbox computers accept ${row.aid} ${acceptEntry.acceptsWork ? "off" : "on"}`]
     : [];
 
   return (
@@ -332,7 +342,7 @@ export function ANetComputerDetail({
               className="justify-start"
               data-testid="anet-computer-new-task"
               onClick={() => {
-                if (requestNewTaskOn(target)) return;
+                if (viaRunOn && requestNewTaskOn(target)) return;
                 setNewTaskKey((value) => value + 1);
                 setNewTaskOpen(true);
               }}
@@ -368,7 +378,7 @@ export function ANetComputerDetail({
           <Switch
             id={switchId}
             aria-describedby={switchDescriptionId}
-            checked={acceptEntry.accept}
+            checked={acceptEntry.acceptsWork}
             disabled={accept.pending.has(row.aid)}
             onCheckedChange={(value) => void setAccept(value)}
             data-testid="anet-computer-accept-switch"
@@ -466,7 +476,8 @@ export function ANetComputerDetail({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {row.upstream && !newTaskElsewhere ? (
+      {/* Also the fallback when Run on does not take the request (New task is not mounted). */}
+      {row.upstream ? (
         <ANetRemoteNewTaskDialog
           key={newTaskKey}
           open={newTaskOpen}

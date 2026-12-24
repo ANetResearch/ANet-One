@@ -180,6 +180,7 @@ import {
   focusWorkspaceInExistingWindow,
   showCurrentWindowFromDock,
   syncApplicationUnreadBadge,
+  forgetWindowUnreadCounts,
   handleDesktopWindowCloseRequest,
 } from "./desktopWindowLifecycle.js";
 import { resolveANetOneBuiltinProviderConfigFilePath } from "./desktopProviderConfig.js";
@@ -2910,7 +2911,7 @@ app.on("browser-window-created", (_, win) => {
     browserGuestManager.closeWindow(win.id);
     windowWorkspaceMap.delete(win.id);
     windowTaskRealtimeHostIdMap.delete(win.id);
-    if (windowUnreadCountMap.delete(win.id)) {
+    if (forgetWindowUnreadCounts(win.id, windowUnreadCountMap)) {
       syncApplicationUnreadBadge(windowUnreadCountMap);
     }
     // Electron 进入 closed 回调时，win.webContents 可能已经被销毁。

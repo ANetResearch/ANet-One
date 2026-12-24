@@ -1,12 +1,10 @@
 import type { ANetInboxApiError } from "./inboxClient.js";
 import {
   ANET_INBOX_PAIRING_MAX_MINUTES,
-  type ANetInboxComputerAccept,
-  type ANetInboxComputerAcceptResult,
   type ANetInboxDeviceRemoveResult,
   type ANetInboxPairingResult,
 } from "./pairingContract.js";
-import type { WireComputerAccept, WirePair } from "./pairingWire.js";
+import type { WirePair } from "./pairingWire.js";
 import {
   checkId,
   invalidRequest,
@@ -16,7 +14,7 @@ import {
   type WithInbox,
 } from "./serviceSupport.js";
 
-/** A device or computer is named by its AID or, for the accept switch, by its name. */
+/** A device is named by its AID. */
 const MAX_COMPUTER_LENGTH = MAX_INBOX_LENGTH;
 
 function refusalOf(error: ANetInboxApiError): {
@@ -30,17 +28,6 @@ function refusalOf(error: ANetInboxApiError): {
 
 export function mapPairing(wire: WirePair) {
   return { text: wire.text, code: wire.code, expires: wire.expires, aid: wire.aid } as const;
-}
-
-export function mapComputerAccept(wire: WireComputerAccept): ANetInboxComputerAccept {
-  return {
-    aid: wire.aid,
-    name: wire.name || wire.aid,
-    via: wire.via === "upstream" || wire.via === "device" ? wire.via : "other",
-    accept: wire.accept,
-    takes: wire.takes,
-    lastSeen: wire.last_seen && wire.last_seen > 0 ? wire.last_seen : null,
-  };
 }
 
 function checkMinutes(value: unknown): number {
@@ -57,9 +44,8 @@ function checkMinutes(value: unknown): number {
 
 /**
  * The ANet page's pairing and device operations (ia-spec 2.8.2, 2.8.3). Transport failures become
- * the offline states of withInbox; refusals of the Inbox (HTTP 4xx) are results. An Inbox older
- * than 0.4 has no `GET /v1/computers`: the list is then `supported: false`, and the switch
- * "Accept subtasks from {name}" is not shown.
+ * the offline states of withInbox; refusals of the Inbox (HTTP 4xx) are results. The switch
+ * "Accept subtasks from {name}" uses listOwnerComputers and setAcceptWork (oneContract.ts).
  */
 export function createPairingOperations(withInbox: WithInbox) {
   return {
@@ -84,38 +70,6 @@ export function createPairingOperations(withInbox: WithInbox) {
         try {
           await client.removeDevice({ aid });
           result = { outcome: "removed" };
-        } catch (error) {
-          if (!isRefusal(error)) throw error;
-          result = refusalOf(error);
-        }
-        return { result };
-      });
-    },
-    listComputerAccept: async () =>
-      withInbox(async (client) => {
-        try {
-          return {
-            supported: true,
-            computers: (await client.computerAcceptList()).map(mapComputerAccept),
-          };
-        } catch (error) {
-          if (isUnsupported(error)) {
-            return { supported: false, computers: [] as readonly ANetInboxComputerAccept[] };
-          }
-          throw error;
-        }
-      }),
-    setComputerAccept: async (computer: string, accept: boolean) => {
-      const name = checkId(computer, "computer", MAX_COMPUTER_LENGTH, false).trim();
-      if (!name) throw invalidRequest("computer");
-      if (typeof accept !== "boolean") throw invalidRequest("accept");
-      return withInbox(async (client) => {
-        let result: ANetInboxComputerAcceptResult;
-        try {
-          result = {
-            outcome: "done",
-            computer: mapComputerAccept(await client.setComputerAccept({ computer: name, accept })),
-          };
         } catch (error) {
           if (!isRefusal(error)) throw error;
           result = refusalOf(error);

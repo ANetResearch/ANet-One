@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesKoKR: Record<string, string> = {
   "titleBar.menu.help.introduction": "소개 보기",
   "titleBar.menu.help.guide": "가이드",
   "titleBar.menu.help.shortcuts": "키보드 단축키",
+  "titleBar.menu.help.whatsNew": "새로운 기능",
   "tray.needsYou": "확인 필요 ({n})",
   "tray.newTask": "새 작업",
   "tray.show": "ANet One 표시",

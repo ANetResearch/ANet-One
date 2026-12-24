@@ -113,7 +113,8 @@ export function createDesktopPlatform(options: {
       window.anetone.onWebRemoteControlReconnectWorkspace?.(handler) ?? (() => {}),
     onWebRemoteControlRendererAction: (handler) =>
       window.anetone.onWebRemoteControlRendererAction?.(handler) ?? (() => {}),
-    syncWindowUnreadCount: (count) => window.anetone.syncWindowUnreadCount(count),
+    syncWindowUnreadCount: (count, badgeCount) =>
+      window.anetone.syncWindowUnreadCount(count, badgeCount),
     syncActiveTaskSession: (sessionId) => window.anetone.syncActiveTaskSession(sessionId),
     syncAppSettings: (patch) => window.anetone.syncAppSettings?.(patch),
     // 桥缺失（旧 preload 升级窗口）时按 supported 兜底，与 Windows 现状一致，设置开关可用。

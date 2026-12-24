@@ -75,12 +75,8 @@ export const anetLinkSessionsMessagesEsES: Record<string, string> = {
     "La sesión está en uso en un terminal de {computer}. Continúela allí.",
   "anetLink.sessions.resume.unknown": "ANet Inbox de {computer} ya no conserva esta sesión.",
   "anetLink.sessions.resume.refused": "ANet Inbox no ha aceptado la instrucción ({reason}).",
-  "anetLink.tasks.nav": "Tareas",
   "anetLink.tasksPage.description":
     "Sesiones, tareas y solicitudes de los agentes de este ordenador y de los demás ordenadores del propietario, según ANet Inbox. Al seleccionar una entrada se muestra su conversación, donde se pueden responder sus solicitudes pendientes.",
-  "anetLink.tasksPage.linkDescription":
-    "Las sesiones, tareas y solicitudes de cada agente figuran en Tareas, en la navegación, junto con la conversación de la sesión seleccionada.",
-  "anetLink.tasksPage.open": "Abrir Tareas",
   "anetLink.tasksPage.waitingBadge": "Solicitudes pendientes: {count}",
   "anetLink.tasksPage.offline":
     "ANet Inbox no está disponible. Se muestran los registros de conversación almacenados.",
@@ -90,7 +86,7 @@ export const anetLinkSessionsMessagesEsES: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Recientes",
   "anetLink.tasksPage.back": "Todas las tareas",
   "anetLink.tasksPage.backToSession": "Volver a la sesión",
-  "anetLink.tasksPage.noSelection": "No hay ninguna sesión, tarea ni solicitud seleccionada.",
+  "anetLink.tasksPage.noSelection": "No hay ninguna tarea ni solicitud seleccionada.",
   "anetLink.tasksPage.askClosed":
     "Esta solicitud ya se ha respondido o ha dejado de estar pendiente.",
   "anetLink.logStore.title": "Almacenamiento de registros de conversación",

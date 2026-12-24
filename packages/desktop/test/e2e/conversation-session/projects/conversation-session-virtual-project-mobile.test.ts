@@ -458,14 +458,10 @@ describe("虚拟项目手机 shared-host 导航", () => {
       await page.locator('[role="dialog"] [cmdk-input]').waitFor();
       await page.keyboard.press("Escape");
       await page.getByTestId("sidebar-view-menu").tap();
-      expect(await page.getByRole("menuitemradio").count()).toBe(4);
-      expect(
-        await page.getByTestId("sidebar-view-projects").locator("svg.lucide-folder").isVisible(),
-      ).toBe(true);
-      expect(
-        await page.getByTestId("sidebar-view-timeline").locator("svg.lucide-clock").isVisible(),
-      ).toBe(true);
-      await page.getByTestId("sidebar-view-timeline").tap();
+      // ia-spec 2.3.1: View options group by State, Project or Task group; the options are words.
+      expect(await page.getByTestId("sidebar-view-projects").isVisible()).toBe(true);
+      expect(await page.getByTestId("sidebar-view-state").isVisible()).toBe(true);
+      await page.getByTestId("sidebar-view-state").tap();
       await page.getByRole("menu").waitFor({ state: "hidden" });
       expect(await page.getByTestId("project-section").count()).toBe(0);
       await page.reload({ waitUntil: "domcontentloaded" });
@@ -1024,16 +1020,16 @@ describe("虚拟项目手机 shared-host 导航", () => {
       await page.getByRole("button", { name: /返回任务首页|Back to task home/ }).tap();
       enterStage("reopen task");
       await page.getByTestId("sidebar-view-menu").tap();
-      await page.getByTestId("sidebar-view-timeline").tap();
+      await page.getByTestId("sidebar-view-state").tap();
       await page.getByRole("menu").waitFor({ state: "hidden" });
-      await page.getByTestId("project-timeline-tasks").waitFor();
+      // ia-spec 2.3.1: the State view replaces the timeline (no date headings).
+      await page.getByTestId("task-list-state").waitFor();
       expect(await page.getByTestId(testId(TID_TASK_ITEM, createdTaskId!)).count()).toBe(1);
       const timelineRow = page.getByTestId(testId(TID_TASK_ITEM, createdTaskId!));
       expect(await timelineRow.locator('[data-idle-indicator="true"]').count()).toBe(0);
       expect(await timelineRow.locator("[data-task-workspace-label]").textContent()).toBe(
         cwd.split(/[\\/]/).at(-1),
       );
-      expect(await page.locator('[data-timeline-date-heading="today"]').isVisible()).toBe(true);
       const timelineLayout = await timelineRow.evaluate((row) => {
         const title = row
           .querySelector('[data-task-title-copy="original"]')!
@@ -1070,27 +1066,23 @@ describe("虚拟项目手机 shared-host 导航", () => {
       await page.getByRole("menu").waitFor({ state: "hidden" });
       expect((await readDraft()).activeTaskId).toBe(createdTaskId);
       await page.getByTestId("sidebar-view-menu").tap();
-      await page.getByTestId("sidebar-view-timeline").tap();
+      await page.getByTestId("sidebar-view-state").tap();
       await page.getByRole("menu").waitFor({ state: "hidden" });
       expect((await readDraft()).activeTaskId).toBe(createdTaskId);
       await page.screenshot({
         path: join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "SBV06-mobile-recent.png"),
       });
-      enterStage("SBV07 mobile unread filter and compare-and-clear");
+      // The unread view was removed (ia-spec 2.3.1): an unread row in the State view carries the
+      // unread mark, and opening the task clears it.
+      enterStage("SBV07 mobile unread mark and compare-and-clear");
       await callHandoffHost(ServiceChannels.WindowController, "mutateTask", [
         {
           address: { workspacePath: cwd, taskId: createdTaskId },
           mutation: { kind: "mark-unread" },
         },
       ]);
-      await page.getByTestId("sidebar-view-menu").tap();
-      expect(
-        await page.getByTestId("sidebar-view-unread").locator("svg.lucide-bell").isVisible(),
-      ).toBe(true);
-      await page.getByTestId("sidebar-view-unread").tap();
-      await page.getByRole("menu").waitFor({ state: "hidden" });
-      await page.getByTestId("project-unread-tasks").waitFor();
-      expect(await page.locator('[data-testid^="task-item-"]').count()).toBe(1);
+      const unreadRow = page.getByTestId(testId(TID_TASK_ITEM, createdTaskId!));
+      await unreadRow.locator('[data-unread-indicator="true"]').waitFor();
       for (const theme of ["anet-light", "anet-dark"]) {
         await page.evaluate(
           (theme) => (window as VirtualProjectTestWindow).__testActions!.setTheme(theme),
@@ -1107,15 +1099,12 @@ describe("虚拟项目手机 shared-host 导航", () => {
       await page.getByTestId(testId(TID_TASK_ITEM, createdTaskId!)).tap();
       await page.getByText("E2E_VP13_HISTORY_READY", { exact: true }).waitFor();
       await page.getByRole("button", { name: /返回任务首页|Back to task home/ }).tap();
-      await page.getByTestId("project-no-tasks").waitFor();
-      expect(await page.getByTestId("project-no-tasks").textContent()).toMatch(
-        /暂无未读任务|No unread tasks/,
-      );
+      await unreadRow.locator('[data-unread-indicator="true"]').waitFor({ state: "detached" });
       expect((await readDraft()).activeTaskId).toBe(createdTaskId);
       expect((await readHostProcesses()).length).toBe(hostCount);
       await closeResourceManagerWindow();
       await page.getByTestId("sidebar-view-menu").tap();
-      await page.getByTestId("sidebar-view-timeline").tap();
+      await page.getByTestId("sidebar-view-state").tap();
       await page.getByRole("menu").waitFor({ state: "hidden" });
       await page.getByTestId(testId(TID_TASK_ITEM, createdTaskId!)).tap();
       await page.getByText("E2E_VP13_HISTORY_READY", { exact: true }).waitFor();

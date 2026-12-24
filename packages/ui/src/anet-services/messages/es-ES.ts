@@ -1,11 +1,5 @@
 /** Textos en español de las secciones «Servicios» y «Modelos» de la página ANet. */
 export const anetServicesMessagesEsES: Record<string, string> = {
-  "anetLink.section.overview": "Resumen",
-  "anetServices.section.services": "Servicios",
-  "anetServices.section.devices": "Dispositivos",
-  "anetServices.section.models": "Modelos",
-  "anetServices.section.data": "Datos",
-  "anetServices.section.diagnostics": "Diagnóstico",
 
   "anetServices.checking": "Conectando con el núcleo local",
   "anetServices.loading": "Cargando",
@@ -419,19 +413,10 @@ export const anetServicesMessagesEsES: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "No compatible con esta versión de macOS.",
   "anetServices.engines.voices": "Voces: {count}",
 
-  "anetServices.devices.title": "Dispositivos",
-  "anetServices.devices.description":
-    "Las ANet Card y los teléfonos emparejados con el núcleo local de este equipo.",
-  "anetServices.devices.empty": "No hay dispositivos emparejados.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Teléfono",
-  "anetServices.devices.kind.other": "Dispositivo",
   "anetServices.devices.state.online": "Conectado",
   "anetServices.devices.state.offline": "No conectado",
   "anetServices.devices.state.never": "Nunca conectado",
-  "anetServices.devices.lastSeen": "Última conexión: {time}",
   "anetServices.devices.pendingSync": "Cambios pendientes para el dispositivo",
-  "anetServices.devices.displayName": "Se muestra en la tarjeta como {name}",
   "anetServices.devices.settings": "Configuración",
   "anetServices.devices.rename": "Cambiar nombre",
   "anetServices.devices.revoke": "Quitar",
@@ -445,7 +430,6 @@ export const anetServicesMessagesEsES: Record<string, string> = {
   "anetServices.devices.wakeCards": "Despertar las tarjetas a través de la red local",
   "anetServices.devices.wakeCards.description":
     "Las tarjetas emparejadas de la misma red se despiertan cuando hay una respuesta o un aviso pendiente para ellas.",
-  "anetServices.devices.gateway": "Pasarela de tarjetas",
 
   "anetServices.pairing.title": "Emparejar una tarjeta",
   "anetServices.pairing.description":

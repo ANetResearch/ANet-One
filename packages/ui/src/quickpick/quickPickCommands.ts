@@ -76,6 +76,8 @@ interface CreateQuickPickCommandsOptions {
   supportsEmbeddedBrowser?: boolean;
   supportsTerminal?: boolean;
   supportsReview?: boolean;
+  /** The MCP servers page is listed (Connections on); a hidden page is not offered. */
+  supportsMcp?: boolean;
   themeTarget: "dark" | "light";
   shortcuts: {
     newTask: string;
@@ -94,6 +96,7 @@ export function createQuickPickCommands({
   supportsEmbeddedBrowser = true,
   supportsTerminal = true,
   supportsReview = true,
+  supportsMcp = true,
   themeTarget,
   shortcuts,
   handlers,
@@ -248,14 +251,18 @@ export function createQuickPickCommands({
       keywords: ["skills", "skill", "配置", "技能"],
       run: handlers.openSkillsSettings,
     },
-    {
-      id: "mcp-settings",
-      sectionId: "configure",
-      titleId: "quickPick.command.mcpServers",
-      icon: "mcp",
-      keywords: ["mcp", "server", "servers", "MCP", "服务器"],
-      run: handlers.openMcpSettings,
-    },
+    ...(supportsMcp
+      ? [
+          {
+            id: "mcp-settings",
+            sectionId: "configure",
+            titleId: "quickPick.command.mcpServers",
+            icon: "mcp",
+            keywords: ["mcp", "server", "servers", "MCP", "服务器"],
+            run: handlers.openMcpSettings,
+          } satisfies QuickPickCommand,
+        ]
+      : []),
   ];
 
   commands.push({

@@ -1,6 +1,5 @@
 /** Indonesian copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesIdID: Record<string, string> = {
-  "anetLink.section.routing": "Perutean",
 
   "anetLink.answer.form.send": "Kirim jawaban",
   "anetLink.answer.form.skip": "Lewati",

@@ -71,12 +71,8 @@ export const anetLinkSessionsMessagesKoKR: Record<string, string> = {
     "이 세션은 {computer}의 터미널에서 사용 중입니다. 그곳에서 계속하십시오.",
   "anetLink.sessions.resume.unknown": "{computer}의 ANet Inbox에 이 세션이 더 이상 없습니다.",
   "anetLink.sessions.resume.refused": "ANet Inbox가 프롬프트를 수락하지 않았습니다({reason}).",
-  "anetLink.tasks.nav": "작업",
   "anetLink.tasksPage.description":
     "ANet Inbox가 보고하는 이 컴퓨터와 소유자의 다른 컴퓨터에 있는 각 에이전트의 세션, 작업, 요청입니다. 항목을 선택하면 대화가 표시되며, 대기 중인 요청에 그곳에서 응답할 수 있습니다.",
-  "anetLink.tasksPage.linkDescription":
-    "각 에이전트의 세션, 작업, 요청은 탐색 메뉴의 '작업'에 표시되며, 선택한 세션의 대화도 그곳에 표시됩니다.",
-  "anetLink.tasksPage.open": "작업 열기",
   "anetLink.tasksPage.waitingBadge": "대기 중인 요청: {count}",
   "anetLink.tasksPage.offline": "ANet Inbox를 사용할 수 없습니다. 저장된 대화 기록을 표시합니다.",
   "anetLink.tasksPage.listLabel": "세션 및 작업",
@@ -85,7 +81,7 @@ export const anetLinkSessionsMessagesKoKR: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "최근",
   "anetLink.tasksPage.back": "모든 작업",
   "anetLink.tasksPage.backToSession": "세션으로 돌아가기",
-  "anetLink.tasksPage.noSelection": "선택한 세션, 작업 또는 요청이 없습니다.",
+  "anetLink.tasksPage.noSelection": "선택한 작업 또는 요청이 없습니다.",
   "anetLink.tasksPage.askClosed": "이 요청은 이미 응답되었거나 더 이상 대기 중이 아닙니다.",
   "anetLink.logStore.title": "대화 기록 저장",
   "anetLink.logStore.hint":

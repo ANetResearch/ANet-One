@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ANetCommandLine } from "@/anet-link/ui/ANetPageParts.js";
+import { useAdvancedFeature } from "@/advanced-features/index.js";
 
 /** ANet Inbox's installation command: declares the capabilities and starts the Inbox at login. */
 export const ANET_INBOX_INSTALL_COMMAND = "anet-inbox install --service";
@@ -45,8 +46,9 @@ export function ANetStaleNotice({ onRecheck }: { onRecheck: () => void }) {
 
 /**
  * The setup states of ia-spec 2.8.4: macOS or Linux without ANet Inbox shows one sentence and
- * Set up ANet (where the components service can install it; the command line is behind its
- * disclosure); Windows shows that ANet is not yet available.
+ * Set up ANet; Windows shows that ANet is not yet available. Check again and the command line are
+ * offered only where Set up ANet is not (no components service: the Inbox is installed by hand),
+ * and the command line also with Coding tools.
  */
 export function ANetSetupNotice({
   state,
@@ -58,6 +60,7 @@ export function ANetSetupNotice({
   onRecheck: () => void;
 }) {
   const { intl } = useANetOneIntl();
+  const codingTools = useAdvancedFeature("codingTools");
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -107,14 +110,16 @@ export function ANetSetupNotice({
             })}
           </Button>
         ) : null}
-        <RecheckButton onRecheck={onRecheck} />
+        {setUp ? null : <RecheckButton onRecheck={onRecheck} />}
       </div>
       {failed ? (
         <p className="text-ui-sm text-foreground" role="alert" data-testid="anet-setup-failed">
           {intl.formatMessage({ id: "anetPage.setup.failed" })}
         </p>
       ) : null}
-      <ANetCommandLine commands={[ANET_INBOX_INSTALL_COMMAND]} testId="anet-setup-commands" />
+      {!setUp || failed || codingTools ? (
+        <ANetCommandLine commands={[ANET_INBOX_INSTALL_COMMAND]} testId="anet-setup-commands" />
+      ) : null}
     </div>
   );
 }

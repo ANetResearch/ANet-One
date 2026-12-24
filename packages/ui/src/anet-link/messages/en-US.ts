@@ -3,7 +3,6 @@
  * settings (specs/anet-inbox-link.md). The keys of every locale file must match these.
  */
 export const anetLinkTasksMessagesEnUS: Record<string, string> = {
-  "anetLink.section.routing": "Routing",
 
   "anetLink.answer.form.send": "Send answer",
   "anetLink.answer.form.skip": "Skip",

@@ -17,7 +17,7 @@ vi.mock("@/components/ui/toast.js", async (importOriginal) => ({
 }));
 import type {
   ANetInboxComputer,
-  ANetInboxComputerAccept,
+  ANetInboxOwnerComputer,
   ANetInboxDevice,
   ANetInboxGrant,
   ANetInboxIdentity,
@@ -40,6 +40,7 @@ import {
 } from "@/anet-link/app/anetPageNavigation.js";
 import {
   ANET_PAIRING_MINUTES,
+  COMPUTER_PRESENCE_ACTIVE_S,
   anetDetailRefusalMessageId,
   anetSetupStateOf,
   computerStateOf,
@@ -104,13 +105,13 @@ function computer(overrides: Partial<ANetInboxComputer> = {}): ANetInboxComputer
   };
 }
 
-function accept(overrides: Partial<ANetInboxComputerAccept> = {}): ANetInboxComputerAccept {
+function accept(overrides: Partial<ANetInboxOwnerComputer> = {}): ANetInboxOwnerComputer {
   return {
     aid: "studio.aid",
     name: "Studio",
     via: "upstream",
-    accept: true,
-    takes: true,
+    acceptsWork: true,
+    takesWork: true,
     lastSeen: NOW - 300,
     ...overrides,
   };
@@ -294,7 +295,7 @@ describe("computers", () => {
     const studio = rows[1]!;
     expect(studio.upstream?.aid).toBe("studio.aid");
     expect(studio.device?.kind).toBe("desktop");
-    expect(studio.accept?.accept).toBe(true);
+    expect(studio.accept?.acceptsWork).toBe(true);
     expect(studio.lastSeen).toBe(NOW - 10);
     expect(studio.working).toBe(2);
     // Another person's computer has no accept switch.
@@ -346,6 +347,40 @@ describe("computers", () => {
         detail: null,
       } as never),
     ).toEqual({ kind: "not-responding", since: NOW });
+  });
+
+  it("reads Connected from the contract 1.3 presence of a recent contact", () => {
+    // A contact younger than the presence window (180 s) reads as Connected.
+    expect(computerStateOf({ lastSeen: NOW - 60 }, null, NOW)).toEqual({ kind: "connected" });
+    expect(computerStateOf({ lastSeen: NOW - COMPUTER_PRESENCE_ACTIVE_S + 1 }, null, NOW)).toEqual({
+      kind: "connected",
+    });
+    // An older contact is the last contact, never Not responding: a quiet computer has not failed.
+    expect(computerStateOf({ lastSeen: NOW - COMPUTER_PRESENCE_ACTIVE_S }, null, NOW)).toEqual({
+      kind: "last-seen",
+      at: NOW - COMPUTER_PRESENCE_ACTIVE_S,
+    });
+    expect(computerStateOf({ lastSeen: null }, null, NOW)).toBeNull();
+    // A failed check during the page's life still wins: Not responding since the last contact.
+    expect(
+      computerStateOf(
+        { lastSeen: NOW - 60 },
+        {
+          outcome: "refused",
+          reason: "timeout",
+          detail: null,
+        } as never,
+        NOW,
+      ),
+    ).toEqual({ kind: "not-responding", since: NOW - 60 });
+  });
+
+  it("names the refusals of the accept switch in words", () => {
+    expect(anetDetailRefusalMessageId("not_supported")).toBe("anetDetail.refusal.unsupported");
+    expect(anetDetailRefusalMessageId("unsupported")).toBe("anetDetail.refusal.unsupported");
+    expect(anetDetailRefusalMessageId("unknown_computer")).toBe(
+      "anetDetail.refusal.unknown_computer",
+    );
   });
 
   it("counts devices and the grants in force for This computer", () => {
@@ -479,7 +514,7 @@ function pageService(overrides: Record<string, unknown> = {}): IANetInboxService
     onDidChangePanel: () => ({ dispose: () => {} }),
     listComputers: async () => ({ state: "connected", supported: true, computers: [computer()] }),
     listGrants: async () => ({ state: "connected", supported: true, grants: [] }),
-    listComputerAccept: async () => ({
+    listOwnerComputers: async () => ({
       state: "connected",
       supported: true,
       computers: [accept()],
@@ -596,7 +631,7 @@ describe("the ANet page", () => {
     root = createRoot(container);
     await render(
       pageService({
-        listComputerAccept: async () => ({ state: "connected", supported: false, computers: [] }),
+        listOwnerComputers: async () => ({ state: "connected", supported: false, computers: [] }),
       }),
     );
     const older = container.querySelector<HTMLButtonElement>('[data-testid="anet-computer"]');
@@ -718,7 +753,7 @@ describe("the ANet page", () => {
         listDevices: unavailable,
         listComputers: unavailable,
         listGrants: unavailable,
-        listComputerAccept: unavailable,
+        listOwnerComputers: unavailable,
       }),
     );
     expect(byTestId("anet-page")?.getAttribute("data-connection")).toBe("unavailable");
@@ -766,7 +801,7 @@ describe("the ANet page", () => {
     await click("anet-device");
     await click("anet-device-remove");
     await click("anet-device-remove-confirm-action");
-    expect(toasts).toEqual(["This device is no longer paired with this computer."]);
+    expect(toasts).toEqual(["The device is no longer paired with this computer."]);
     expect(byTestId("anet-device-detail")).not.toBeNull();
   });
 

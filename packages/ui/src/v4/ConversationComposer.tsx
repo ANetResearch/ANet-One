@@ -71,6 +71,7 @@ import {
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {
   ChatErrorBanner,
+  isModelServiceMissingError,
   shouldSuppressChatErrorBanner,
   type ChatErrorBannerModelConfigTarget,
 } from "@/ChatErrorBanner.js";
@@ -1998,7 +1999,13 @@ function ConversationComposerImpl({
     : sendTooltipTitle;
   const resolvedSendTooltipShortcut = modifierTooltip?.shortcut ?? sendShortcut;
   const stopTooltipTitle = intl.formatMessage({ id: "chat.stop" });
-  const visibleError = error && !shouldSuppressChatErrorBanner(error) ? error : null;
+  // In New task the first-screen card already asks for a model service (ia-spec 2.11).
+  const visibleError =
+    error &&
+    !shouldSuppressChatErrorBanner(error) &&
+    !(draftMode && isModelServiceMissingError(error))
+      ? error
+      : null;
 
   const openAttachmentPicker = attachmentsApi.openAttachmentPicker;
   const attachmentAction = useMemo(
@@ -2854,9 +2861,7 @@ function ConversationComposerImpl({
           <div className="relative z-10 p-1.5 flex min-w-0 flex-wrap items-center gap-0">
             <ComposerSubmissionPendingContext.Provider value={updateTargetSelectionPending}>
               {contextHeader}
-              {draftMode ? (
-                <DraftRunOnOtherComputers sendRef={runOnComputerRef} disabled={pending} />
-              ) : null}
+              {draftMode ? <DraftRunOnOtherComputers sendRef={runOnComputerRef} /> : null}
             </ComposerSubmissionPendingContext.Provider>
           </div>
         ) : null}

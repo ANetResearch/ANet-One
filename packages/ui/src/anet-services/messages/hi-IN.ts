@@ -1,11 +1,5 @@
 /** ANet पृष्ठ के "सेवाएँ" और "मॉडल" अनुभागों का हिंदी पाठ। */
 export const anetServicesMessagesHiIN: Record<string, string> = {
-  "anetLink.section.overview": "अवलोकन",
-  "anetServices.section.services": "सेवाएँ",
-  "anetServices.section.devices": "डिवाइस",
-  "anetServices.section.models": "मॉडल",
-  "anetServices.section.data": "डेटा",
-  "anetServices.section.diagnostics": "निदान",
 
   "anetServices.checking": "स्थानीय कोर से कनेक्ट हो रहा है",
   "anetServices.loading": "लोड हो रहा है",
@@ -398,18 +392,10 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "macOS के इस संस्करण पर समर्थित नहीं है।",
   "anetServices.engines.voices": "आवाज़ें: {count}",
 
-  "anetServices.devices.title": "डिवाइस",
-  "anetServices.devices.description": "इस कंप्यूटर के स्थानीय कोर से युग्मित ANet Card और फ़ोन।",
-  "anetServices.devices.empty": "कोई डिवाइस युग्मित नहीं है।",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "फ़ोन",
-  "anetServices.devices.kind.other": "डिवाइस",
   "anetServices.devices.state.online": "कनेक्ट है",
   "anetServices.devices.state.offline": "कनेक्ट नहीं है",
   "anetServices.devices.state.never": "कभी कनेक्ट नहीं हुआ",
-  "anetServices.devices.lastSeen": "अंतिम संपर्क: {time}",
   "anetServices.devices.pendingSync": "डिवाइस के लिए परिवर्तन प्रतीक्षा में हैं",
-  "anetServices.devices.displayName": "कार्ड पर {name} के रूप में दिखाया जाता है",
   "anetServices.devices.settings": "सेटिंग्स",
   "anetServices.devices.rename": "नाम बदलें",
   "anetServices.devices.revoke": "हटाएँ",
@@ -423,7 +409,6 @@ export const anetServicesMessagesHiIN: Record<string, string> = {
   "anetServices.devices.wakeCards": "स्थानीय नेटवर्क पर कार्ड जगाएँ",
   "anetServices.devices.wakeCards.description":
     "उसी नेटवर्क पर युग्मित कार्डों को तब जगाया जाता है जब उनके लिए कोई उत्तर या सूचना प्रतीक्षा में हो।",
-  "anetServices.devices.gateway": "कार्ड गेटवे",
 
   "anetServices.pairing.title": "कार्ड युग्मित करें",
   "anetServices.pairing.description":

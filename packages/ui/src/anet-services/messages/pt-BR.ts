@@ -1,11 +1,5 @@
 /** Textos em português das seções "Serviços" e "Modelos" da página ANet. */
 export const anetServicesMessagesPtBR: Record<string, string> = {
-  "anetLink.section.overview": "Visão geral",
-  "anetServices.section.services": "Serviços",
-  "anetServices.section.devices": "Dispositivos",
-  "anetServices.section.models": "Modelos",
-  "anetServices.section.data": "Dados",
-  "anetServices.section.diagnostics": "Diagnóstico",
 
   "anetServices.checking": "Conectando ao núcleo local",
   "anetServices.loading": "Carregando",
@@ -418,19 +412,10 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.engines.asrUnsupported": "Sem suporte nesta versão do macOS.",
   "anetServices.engines.voices": "Vozes: {count}",
 
-  "anetServices.devices.title": "Dispositivos",
-  "anetServices.devices.description":
-    "Os ANet Card e os telefones pareados com o núcleo local deste computador.",
-  "anetServices.devices.empty": "Nenhum dispositivo está pareado.",
-  "anetServices.devices.kind.card": "ANet Card",
-  "anetServices.devices.kind.phone": "Telefone",
-  "anetServices.devices.kind.other": "Dispositivo",
   "anetServices.devices.state.online": "Conectado",
   "anetServices.devices.state.offline": "Não conectado",
   "anetServices.devices.state.never": "Nunca conectado",
-  "anetServices.devices.lastSeen": "Última conexão: {time}",
   "anetServices.devices.pendingSync": "Alterações aguardando o dispositivo",
-  "anetServices.devices.displayName": "Exibido no cartão como {name}",
   "anetServices.devices.settings": "Configurações",
   "anetServices.devices.rename": "Renomear",
   "anetServices.devices.revoke": "Remover",
@@ -444,7 +429,6 @@ export const anetServicesMessagesPtBR: Record<string, string> = {
   "anetServices.devices.wakeCards": "Despertar os cartões pela rede local",
   "anetServices.devices.wakeCards.description":
     "Os cartões pareados na mesma rede são despertados quando há uma resposta ou um aviso aguardando por eles.",
-  "anetServices.devices.gateway": "Gateway de cartões",
 
   "anetServices.pairing.title": "Parear um cartão",
   "anetServices.pairing.description":

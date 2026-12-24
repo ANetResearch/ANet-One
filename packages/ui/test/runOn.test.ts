@@ -13,6 +13,7 @@ import {
   serializeRunOnChoice,
 } from "@/task-screen/domain/runOn.js";
 import { RUN_ON_STORAGE_KEY, useRunOnChoice } from "@/task-screen/app/runOnComputers.js";
+import { runOnProjectGroups } from "@/project-sidebar/runOnProjectGroups.js";
 
 /** Run on of New task (ia-spec 2.7): sections, gates, unreachable computers, the last choice. */
 function computer(overrides: Partial<RunOnComputerInput> = {}): RunOnComputerInput {
@@ -188,5 +189,34 @@ describe("the last Run on choice", () => {
       expect(current![0]).toEqual(onMini);
       await act(async () => second.unmount());
     });
+  });
+});
+
+describe("the project groups of the draft's menu", () => {
+  const projects = [
+    { id: "reports", hostId: null },
+    { id: "build", hostId: "host-1" },
+    { id: "listed", hostId: null },
+  ] as const;
+  const options = {
+    hostId: null,
+    entryIdOf: (project: (typeof projects)[number]) => (project.id === "listed" ? "e1" : null),
+    hosts: [{ id: "host-1" }],
+  };
+
+  it("lists This computer, then the remote hosts with Connections", () => {
+    const groups = runOnProjectGroups(projects, { ...options, connections: true });
+    expect(groups.thisComputer.map((project) => project.id)).toEqual(["reports"]);
+    expect(groups.remoteHosts.map((project) => project.id)).toEqual(["build", "listed"]);
+  });
+
+  it("offers no remote host without Connections, unless the task is already on one", () => {
+    expect(runOnProjectGroups(projects, { ...options, connections: false }).remoteHosts).toEqual(
+      [],
+    );
+    expect(
+      runOnProjectGroups(projects, { ...options, connections: false, hostId: "host-1" })
+        .remoteHosts,
+    ).toHaveLength(2);
   });
 });

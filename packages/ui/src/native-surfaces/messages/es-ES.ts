@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesEsES: Record<string, string> = {
   "titleBar.menu.help.introduction": "Mostrar introducción",
   "titleBar.menu.help.guide": "Guía",
   "titleBar.menu.help.shortcuts": "Atajos de teclado",
+  "titleBar.menu.help.whatsNew": "Novedades",
   "tray.needsYou": "Te necesita ({n})",
   "tray.newTask": "Nueva tarea",
   "tray.show": "Mostrar ANet One",

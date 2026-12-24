@@ -405,10 +405,10 @@ export async function readProjectTaskRowState(
       const section = document.querySelector(sectionSelector);
       return {
         active: taskRow?.classList.contains("bg-selected") ?? false,
-        error: Boolean(taskRow?.querySelector('[data-error-indicator="true"]')),
+        error: Boolean(taskRow?.querySelector('[data-task-state="failed"]')),
         exists: Boolean(taskRow),
         inProject: Boolean(taskRow && section?.contains(taskRow)),
-        running: Boolean(taskRow?.querySelector(".animate-spin")),
+        running: Boolean(taskRow?.querySelector('[data-task-state="working"]')),
       };
     },
     testId(TID_TASK_ITEM, taskId),

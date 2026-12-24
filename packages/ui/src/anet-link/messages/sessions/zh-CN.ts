@@ -69,12 +69,8 @@ export const anetLinkSessionsMessagesZhCN: Record<string, string> = {
   "anetLink.sessions.resume.busy": "此任务正在 {computer} 的终端中使用。请在那里继续。",
   "anetLink.sessions.resume.unknown": "{computer} 上的 ANet 已不再保存此任务。",
   "anetLink.sessions.resume.refused": "ANet 未接受此提示（{reason}）。",
-  "anetLink.tasks.nav": "任务",
   "anetLink.tasksPage.description":
     "ANet 报告的这台电脑及本人其他电脑上各智能体的任务与请求。选择一项即可查看其对话，并在其中答复待处理的请求。",
-  "anetLink.tasksPage.linkDescription":
-    "各智能体的任务与请求列于导航中的「任务」，所选任务的对话也在其中显示。",
-  "anetLink.tasksPage.open": "打开任务",
   "anetLink.tasksPage.waitingBadge": "待处理的请求：{count}",
   "anetLink.tasksPage.offline": "ANet 当前不可用，以下为这台电脑存储的任务记录。",
   "anetLink.tasksPage.listLabel": "任务",

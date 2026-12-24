@@ -336,6 +336,8 @@ function initializeBusinessRoot(port: MessagePort): void {
     anetComponentsService: true,
     // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只在 base attachment 声明。
     anetLocalService: true,
+    // The coordinator of this computer (svc:agent-host): subtasks never notify (ia-spec 2.12.1).
+    agentHostService: true,
   });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);

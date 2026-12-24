@@ -95,12 +95,19 @@ const SourcesOwner = memo(function SourcesOwner({
   onSources(sources: ANetTaskSources | null): void;
 }) {
   const visible = useDocumentVisible();
-  const inbox = useANetInbox(service, true);
+  // The devices are not shown by any consumer of the window's sources (the ANet page reads its own).
+  const inbox = useANetInbox(service, true, { devices: false });
   const connected = inbox.state.connection === "connected";
   const tasks = useANetTasks(service, visible && connected);
   const remote = useANetRemoteTasks(service, visible && connected);
   const computers = remote.state.computers;
-  const sessions = useANetSessions(service, visible, computers);
+  // Without an Inbox (not installed, or Windows) the sessions are not asked for; an installed
+  // Inbox that does not answer still shows the stored sessions and is asked again.
+  const sessions = useANetSessions(
+    service,
+    visible && (connected || inbox.state.connection === "unavailable"),
+    computers,
+  );
   const hiddenAsks = useHiddenPanelAsks(service, !visible);
   const panelAsks = inbox.state.panel?.asks ?? null;
   // While hidden, the hidden reads are newer than the last visible panel.

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const electron = vi.hoisted(() => {
   const trayMenus: unknown[] = [];
   const dockMenus: unknown[] = [];
+  const badges: number[] = [];
   class FakeTray {
     setToolTip() {}
     setContextMenu(menu: unknown) {
@@ -15,6 +16,7 @@ const electron = vi.hoisted(() => {
   return {
     trayMenus,
     dockMenus,
+    badges,
     module: {
       app: {
         isPackaged: false,
@@ -23,6 +25,10 @@ const electron = vi.hoisted(() => {
         getName: () => "ANet One",
         on: () => undefined,
         dock: { setMenu: (menu: unknown) => dockMenus.push(menu) },
+        setBadgeCount: (count: number) => {
+          badges.push(count);
+          return true;
+        },
       },
       Tray: FakeTray,
       Menu: { buildFromTemplate: (template: unknown) => template },
@@ -96,5 +102,21 @@ describe("tray and Dock rebuild", () => {
     } finally {
       if (platform) Object.defineProperty(process, "platform", platform);
     }
+  });
+
+  it("keeps the menu count while Show notifications zeroes only the badge", async () => {
+    const { handleWindowUnreadCountSync, forgetWindowUnreadCounts } =
+      await import("../src/main/desktopWindowLifecycle.js");
+    const { getNeedsYouCount, parseWindowNeedsYouReport } =
+      await import("../src/main/unreadBadge.js");
+    expect(parseWindowNeedsYouReport(3)).toEqual({ count: 3, badge: 3 });
+    expect(parseWindowNeedsYouReport({ count: 2, badge: 0 })).toEqual({ count: 2, badge: 0 });
+    expect(parseWindowNeedsYouReport({ count: "2" })).toBeNull();
+    const badgeMap = new Map<number, number>();
+    const win = { id: 7 } as never;
+    handleWindowUnreadCountSync(win, { count: 2, badge: 0 }, badgeMap, { warn: vi.fn() });
+    expect(getNeedsYouCount()).toBe(2);
+    expect(badgeMap.has(7)).toBe(false);
+    expect(forgetWindowUnreadCounts(7, badgeMap)).toBe(true);
   });
 });

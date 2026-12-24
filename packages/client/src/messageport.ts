@@ -33,6 +33,7 @@ export function createMessagePortServiceConnection(
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
     anetLocalService?: boolean;
+    agentHostService?: boolean;
   } = {},
 ): MessagePortServiceConnection {
   logMessagePortDebug("[messageport] creating protocol and client...");
@@ -75,6 +76,7 @@ export function connectViaMessagePort(
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
     anetLocalService?: boolean;
+    agentHostService?: boolean;
   } = {},
 ): IServiceAccessor {
   return createMessagePortServiceConnection(port, options).services;

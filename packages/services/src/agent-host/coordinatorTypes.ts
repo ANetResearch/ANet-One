@@ -139,6 +139,8 @@ export interface AgentHostCoordinator {
     dropped?(): void;
   }): { readonly position: number; readonly feedback: string };
   isWorking(session: AgentHostSessionRef): boolean;
+  /** The parent task (the session that created this one as its subtask); undefined if none. */
+  parentOf(session: AgentHostSessionRef): AgentHostSessionRef | undefined;
   resolveComputer(computer: string | undefined): Promise<AgentHostComputerResolution>;
   /**
    * CreateSession 到本人的另一台电脑（spec-base 6.6）：一跳、任务上限（D5）、经 Inbox 发出，进展与结果

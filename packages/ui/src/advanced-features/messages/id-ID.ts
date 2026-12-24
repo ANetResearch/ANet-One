@@ -38,7 +38,7 @@ export const advancedFeaturesMessagesIdID: Record<string, string> = {
   "advanced.saveError": "Pengaturan tidak dapat disimpan.",
   "notify.title": "Notifikasi",
   "notify.show": "Tampilkan notifikasi",
-  "notify.needsYou": "Perlu Anda",
+  "notify.needsYou": "Perlu tindakan",
   "notify.needsYou.description": "Permintaan dari tugas di komputer ini.",
   "notify.otherComputers": "Permintaan dan kegagalan dari komputer lain",
   "notify.failed": "Tugas yang gagal",

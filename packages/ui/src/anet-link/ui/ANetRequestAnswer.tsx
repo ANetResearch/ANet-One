@@ -2,7 +2,7 @@ import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import type { ANetAnswerInput, ANetInboxController } from "@/anet-link/app/useANetInbox.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import { answerFeedbackOf, canSurfaceAllowHighRisk, describeAsk } from "@/anet-link/domain/asks.js";
-import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetApprovalsSection.js";
+import { ANetAskItem, useANetAnswerSubmit } from "@/anet-link/ui/ANetAskItem.js";
 import { useProtectionEnabled } from "@/hooks/useProtectionEnabled.js";
 import { toast } from "@/components/ui/toast.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";

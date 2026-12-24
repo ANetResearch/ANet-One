@@ -45,6 +45,9 @@ import {
   useRemotePaneSessionLookup,
 } from "@/v4/usePaneSessionPersistence.js";
 import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
+import { useDraftRunOnMenu } from "@/v4/composer/DraftRunOnOtherComputers.js"; // Run on (ia-spec 2.7)
+import { useAdvancedFeature } from "@/advanced-features/index.js"; // New task chips (ia-spec 2.7)
+import { requestTaskRequestFocus } from "@/task-screen/index.js";
 import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
 import { DesktopWindowFrame } from "@/DesktopWindowFrame.js";
@@ -77,8 +80,10 @@ import {
   ANetPage,
   ANetTasksPage,
   addANetPageOpenListener,
+  addShowComputerTasksListener,
   requestANetPageOpen,
   requestANetTasksOpen,
+  requestRemoteRequestFocus,
   ANetRequestAnswer,
   useANetAttentionNotifications,
   useANetInboxService,
@@ -223,6 +228,10 @@ function createDraftWorktreeCallbacks(
       setDraftWorktree(workspacePath, checked ? { ref: null } : null, workspaceIdentity),
   };
 }
+
+/** "Show its tasks" of the ANet page sets the sidebar's Computer filter (ia-spec 2.8.2). */
+const subscribeShowComputerTasks = (show: (computer: string) => void) =>
+  addShowComputerTasksListener(({ aid }) => show(aid));
 
 function clampWorkspaceSidebarWidth(widthPx: number, containerWidthPx?: number) {
   const maxWidthPx =
@@ -1285,9 +1294,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const taskNotificationEnabled = useANetOneStore((s) => s.notificationEnabled);
   useANetAttentionNotifications(anetInboxService, platform, taskNotificationEnabled);
   // ANet Inbox 1.3 presence: this window and the task it shows (none for a remote workspace).
+  // Only the task view shows the task; Needs you, ANet, Automations and Tasks hide it (6.3.1).
   useANetInboxPresence(
     anetInboxService,
-    activeTaskId && !workspaceRemoteSessionId
+    activeTaskId && !workspaceRemoteSessionId && workspaceMainView === "chat"
       ? {
           workspacePath: workspaceAbsPath,
           workspaceIdentity,
@@ -1344,12 +1354,16 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     setShownRemoteTaskKey(rowKey);
     requestANetTasksOpen(target);
   };
-  const openLocalNeedsYouTask = (source: NeedsYouLocalSource) =>
-    handleSelectTaskInChat(
+  const openLocalNeedsYouTask = (source: NeedsYouLocalSource) => {
+    // The task opens with its oldest open request in view (ia-spec 2.4.1, 4.1 T3).
+    const requestId = source.task.pendingInteraction?.interactionId;
+    if (requestId) requestTaskRequestFocus({ sessionId: source.task.taskId, requestId });
+    return handleSelectTaskInChat(
       source.task.workspacePath,
       source.task.taskId,
       source.task.workspaceIdentity ?? undefined,
     );
+  };
   const openNeedsYouRow = (row: NeedsYouRow) => {
     if (row.type === "local") {
       const source = needsYou.localByKey.get(row.key);
@@ -1357,6 +1371,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       return;
     }
     if (row.type === "task" && anetInboxService) {
+      // The task's detail opens with its oldest open request in view (2.4.1).
+      const oldest = row.asks[0];
+      if (oldest) requestRemoteRequestFocus({ inbox: oldest.inbox, id: oldest.id });
       openRemoteTask(row.target, row.rowKey);
       return;
     }
@@ -1397,7 +1414,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         ) : null
       }
       onOpenLocalTask={openLocalNeedsYouTask}
-      onOpenRemote={(target) => openRemoteTask(target)}
+      onOpenRemote={(target, ask) => {
+        if (ask) requestRemoteRequestFocus({ inbox: ask.inbox, id: ask.id });
+        openRemoteTask(target);
+      }}
     />
   );
   // 深链与组件提示经 requestANetPageOpen 打开 ANet 页的指定分区；没有 Inbox 服务时 ANet 页显示其
@@ -1902,10 +1922,17 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     [beginWorktreeHandoff, handleCreateTaskInChat, handleSelectTaskInChat, viewWorktreeCreation],
   );
   useManagedWorktreeSettlements(handleWorktreeSettlement);
+  // Run on (ia-spec 2.7): the project menu also lists the owner's other computers.
+  const draftRunOn = useDraftRunOnMenu();
+  // New task has one chip, Run on (ia-spec 2.7); the plugin chip comes with Connections.
+  const connectionsOn = useAdvancedFeature("connections");
   const draftComposerHeader = useMemo(
     () => (
       <>
         <ProjectComposerMenu
+          otherComputers={draftRunOn.renderOtherComputers}
+          runOnLabel={draftRunOn.label}
+          onRunOnThisComputer={draftRunOn.chooseThisComputer}
           showEditProject
           workspacePath={workspaceAbsPath}
           workspaceIdentity={workspaceIdentity}
@@ -1917,7 +1944,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           onConnectRemote={onConnectRemote}
           onCancelRemote={onCancelRemoteProject}
         >
-          {isOfficeMode && !isWebRemoteControlShell ? (
+          {isOfficeMode && !isWebRemoteControlShell && connectionsOn ? (
             <WorkspacePluginPreview
               onOpen={handleOpenPluginStore}
               onSelectPlugin={handleSelectComposerPlugin}
@@ -1999,6 +2026,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       draftWorktree,
       draftProjectId,
       draftWorktreeCallbacks,
+      draftRunOn,
+      connectionsOn,
     ],
   );
   const handleV4SessionDeleted = useCallback(() => {
@@ -2309,8 +2338,12 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   // 修复原因：Draft 之前维护一套独立轻量 header，导致 side pane、caption 安全区和拖拽入口
   // 与 Task Header 分叉。桌面端统一复用 WorkspaceHeader，只由 variant 裁剪 task 专属内容；
   // 手机远控无 active task 时仍不渲染桌面 chrome，继续遵守 replayable overlay 边界。
+  // Needs you is a main view of its own (ia-spec 2.1, 2.4.2): no task header above it.
   const shouldRenderMainViewHeader =
-    workspaceMainView !== "automations" && workspaceMainView !== "plugin-store" && !isANetMainView;
+    workspaceMainView !== "automations" &&
+    workspaceMainView !== "plugin-store" &&
+    workspaceMainView !== "needs-you" &&
+    !isANetMainView;
   const shouldRenderWorkspaceHeader =
     shouldRenderMainViewHeader && (activeTaskId !== null || isDesktop);
   // 修复原因：ErrorBoundary resetKeys 的数组如果每次 render 都重新创建，
@@ -2408,6 +2441,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
             }
           : handleOpenNeedsYouRow
       }
+      subscribeShowComputerTasks={subscribeShowComputerTasks}
       onOpenRemoteTask={
         mobile
           ? (entry: RemoteTaskEntry) => {
@@ -3159,6 +3193,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                   active={isWorkspaceVisible}
                                   remoteControl={isWebRemoteControlShell}
                                   onOpenSession={handleOpenANetSession}
+                                  // The sidebar lists the tasks; the main area shows the one opened.
+                                  layout="detail"
                                 />
                               </ScopedErrorBoundary>
                             </AutomationsMainBreadcrumbFrame>

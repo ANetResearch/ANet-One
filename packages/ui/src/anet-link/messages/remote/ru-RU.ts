@@ -1,23 +1,11 @@
 /** Russian copy of the ANet page's other computers. Keys match en-US.ts. */
 export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
-  "anetLink.section.computers": "Компьютеры",
 
-  "anetLink.computers.title": "Другие компьютеры",
-  "anetLink.computers.description":
-    "Компьютеры, к ANet Inbox которых присоединился этот компьютер. Их задачи и запросы показаны в разделах «Задачи» и «Ожидающие подтверждения».",
-  "anetLink.computers.loading": "Загрузка других компьютеров",
   "anetLink.computers.offline":
     "ANet Inbox недоступен. Прочитать данные других компьютеров невозможно.",
-  "anetLink.computers.unsupported":
-    "Для других компьютеров требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
-  "anetLink.computers.empty": "Этот компьютер не присоединён к другим компьютерам.",
-  "anetLink.computers.readOnly": "Только чтение. Компьютеры управляются на самом компьютере.",
   "anetLink.computers.add": "Добавить компьютер",
   "anetLink.computers.kind.own": "Мой компьютер",
   "anetLink.computers.kind.peer": "Компьютер другого человека",
-  "anetLink.computers.openTasks": "Незавершённые задачи: {count}",
-  "anetLink.computers.waiting": "Ожидают решения: {count}",
-  "anetLink.computers.joinedAt": "Присоединён {time}",
   "anetLink.computers.ownAid": "AID этого компьютера",
   "anetLink.computers.copyAid": "Скопировать AID",
   "anetLink.computers.aidCopied": "AID скопирован",
@@ -27,19 +15,9 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Связывается с компьютером и объявляет ему этот компьютер как компьютер контракта 1.2 с функциями session, transcript и resume.",
   "anetLink.computers.checking": "Связь с компьютером. Это может занять до 20 секунд.",
-  "anetLink.computers.checked": "Доступен: ANet Inbox {version}, контракт {contract}.",
-  "anetLink.computers.registered": "Этот компьютер зарегистрирован там с контрактом {contract}.",
-  "anetLink.computers.unknownValue": "не указано",
   "anetLink.computers.refresh": "Обновить задачи",
   "anetLink.computers.refreshing": "Чтение задач компьютера. Это может занять до 20 секунд.",
   "anetLink.computers.refreshed": "Прочитано задач: {count}.",
-  "anetLink.computers.remove": "Удалить",
-  "anetLink.computers.removeConfirm.title": "Удалить {name}?",
-  "anetLink.computers.removeConfirm.description":
-    "Локальные копии задач и разговоров {name} удаляются, а недоставленные ответы и сообщения отзываются. {name} сохраняет этот компьютер в своей группе, пока он не будет удалён и там.",
-  "anetLink.computers.removeConfirm.keep": "Оставить",
-  "anetLink.computers.removeConfirm.action": "Удалить компьютер",
-  "anetLink.computers.removed": "{name} удалён.",
   "anetLink.computers.actionFailed": "Не удалось выполнить действие. Повторите попытку.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -173,24 +151,8 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
     "Установленный ANet Inbox не поддерживает эту функцию.",
   "anetLink.remoteTasks.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
 
-  "anetLink.section.collaborators": "Соисполнители",
-  "anetLink.collaborators.title": "Соисполнители",
-  "anetLink.collaborators.description":
-    "Даёт компьютеру другого человека доступ к агентам указанных веток на срок до 30 дней; может быть отозвано в любой момент.",
   "anetLink.collaborators.unsupported":
     "Для соисполнителей требуется ANet Inbox 0.3.0 или новее. Установленная версия их не поддерживает.",
-  "anetLink.collaborators.offline":
-    "ANet Inbox недоступен. Не удаётся прочитать список соисполнителей.",
-  "anetLink.collaborators.loading": "Загрузка соисполнителей",
-  "anetLink.collaborators.readOnly":
-    "Только чтение. Разрешения создаются и отзываются на самом компьютере.",
-  "anetLink.collaborators.theirSide.title": "На компьютере соисполнителя",
-  "anetLink.collaborators.theirSide.text":
-    "В ANet One: ANet > Компьютеры > Добавить компьютер, с AID этого компьютера. Только с ANet Inbox: выполните эту команду.",
-  "anetLink.collaborators.add": "Добавить соисполнителя",
-  "anetLink.collaborators.showAll": "Показать все",
-  "anetLink.collaborators.empty": "Действующих разрешений для соисполнителей нет.",
-  "anetLink.collaborators.emptyAll": "Этот компьютер не создавал разрешений для соисполнителей.",
   "anetLink.collaborators.threads": "Ветки",
   "anetLink.collaborators.mayList": "Разрешено: {may}",
   "anetLink.collaborators.may.view": "Просмотр задач",
@@ -254,8 +216,4 @@ export const anetLinkRemoteMessagesRuRU: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "Разрешения создаются и отзываются на самом компьютере.",
   "anetLink.collaborators.refusal.other": "ANet Inbox отклонил запрос ({reason}).",
-  "anetLink.computers.acceptWork": "Принимать работу от агентов на {name}",
-  "anetLink.computers.acceptWorkHint":
-    "Агенты на этом компьютере могут запускать здесь подзадачи. По умолчанию выключено.",
-  "anetLink.computers.acceptWorkFailed": "Не удалось изменить параметр.",
 };

@@ -1,6 +1,5 @@
 /** Brazilian Portuguese copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesPtBR: Record<string, string> = {
-  "anetLink.section.routing": "Roteamento",
 
   "anetLink.answer.form.send": "Enviar resposta",
   "anetLink.answer.form.skip": "Pular",

@@ -1,6 +1,5 @@
 /** Modo de desenvolvedor e Configurações > Desenvolvedor > Prompts (docs/anet/developer-mode.rst). Mesmas chaves de en-US.ts. */
 export const developerMessagesPtBR: Record<string, string> = {
-  "settings.sidebar.group.developer": "Desenvolvedor",
   "settings.developer.indicator": "Modo de desenvolvedor",
 
   "settings.developer.mode.heading": "Modo de desenvolvedor",

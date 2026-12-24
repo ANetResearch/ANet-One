@@ -16,6 +16,7 @@ import {
   useANetLocalService,
 } from "@/anet-services/index.js";
 import { useAdvancedFeature } from "@/advanced-features/index.js";
+import { useANetTaskSources, type ANetInboxReach } from "@/task-list/index.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { SettingsGroupCard } from "@/settings/SettingsPageParts.js";
 import type { SettingsANetAvailability } from "@/settings/settingsPageConfig.js";
@@ -26,6 +27,18 @@ import type { SettingsANetAvailability } from "@/settings/settingsPageConfig.js"
  * mobile remote control, as on the ANet page.
  */
 
+/**
+ * Whether this computer has an Inbox for Sharing, Delivery and Messages (ia-spec 2.9.2, 0.2): the
+ * service object exists on every desktop, so the Inbox's reach decides. Not installed, not offered
+ * (Windows) or absent hides the pages; while the first status is read, and while an installed
+ * Inbox does not answer, they stay listed. Without the window's sources the service decides.
+ */
+export function settingsInboxPresentOf(service: boolean, reach: ANetInboxReach | null): boolean {
+  if (!service) return false;
+  if (reach === null) return true;
+  return reach === "connected" || reach === "checking" || reach === "unavailable";
+}
+
 /** What this computer offers for the ANet group of Settings (pure, for the hook and tests). */
 export function settingsANetAvailabilityOf(input: {
   readonly inbox: boolean;
@@ -35,7 +48,9 @@ export function settingsANetAvailabilityOf(input: {
 }): Required<SettingsANetAvailability> {
   return {
     inbox: input.inbox,
-    services: input.services,
+    // Services are listed only where the local core exists (a core reported as unsupported on this
+    // system hides them, as it hides Diagnostics).
+    services: input.services && input.support !== "unsupported",
     // Diagnostics is listed while support is still being read: Settings works out its first page
     // once, at mount, and an intent for Diagnostics must not fall back to General meanwhile. Only a
     // core reported as unsupported on this system hides it.
@@ -46,7 +61,8 @@ export function settingsANetAvailabilityOf(input: {
 
 /** What this computer offers for the ANet group of Settings; one object per combination. */
 export function useSettingsANetAvailability(): Required<SettingsANetAvailability> {
-  const inbox = useANetInboxService() !== null;
+  const sources = useANetTaskSources();
+  const inbox = settingsInboxPresentOf(useANetInboxService() !== null, sources?.reach ?? null);
   const local = useANetLocalService();
   const support = useANetLocalCoreSupport(local);
   const components = useANetComponentsService() !== null;

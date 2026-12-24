@@ -33,6 +33,7 @@ import {
   type ANetAnswerProblem,
   type ANetComposedFormKind,
 } from "@/anet-link/domain/answerForms.js";
+import { ANetHoldButton } from "@/anet-link/ui/ANetHoldButton.js";
 import { ANetMarkdown } from "@/anet-link/ui/ANetMarkdown.js";
 import { ANetVisibleText } from "@/anet-link/ui/ANetVisibleText.js";
 
@@ -319,8 +320,10 @@ function actionLabel(
 
 /**
  * The answer controls of one request for every form of contract 1.1 (specs/anet-inbox-link.md,
- * "Answer forms"). Allowing a high-risk request asks for a confirmation and sends `hold`; declining
- * never does. On mobile remote control a high-risk request offers only the declining option.
+ * "Answer forms"). A high-risk approval is allowed with *Hold to allow* (held 0.6 s, ia-spec 2.4.1),
+ * which sends `hold`; another answer that allows a high-risk request (an option, a composed answer)
+ * asks for a confirmation and sends `hold`. Declining never does. On mobile remote control a
+ * high-risk request offers only the declining option.
  */
 export function ANetAnswerForm({
   ask,
@@ -417,6 +420,17 @@ export function ANetAnswerForm({
           {buttons.map((action) => {
             const label = actionLabel(action, kind, formatMessage);
             const sessionLabel = formatMessage({ id: "anetLink.answer.form.sessionScope" });
+            // A high-risk approval is allowed by holding *Hold to allow* (0.6 s), which sends `hold`.
+            if (action.kind === "allow" && action.confirm) {
+              return (
+                <ANetHoldButton
+                  key={`${action.kind}:${action.choice}`}
+                  label={formatMessage({ id: "taskScreen.request.hold" })}
+                  data-testid="anet-ask-allow"
+                  onHeld={() => onSubmit({ choice: action.choice, hold: true })}
+                />
+              );
+            }
             return (
               <Fragment key={`${action.kind}:${action.choice}`}>
                 <Button

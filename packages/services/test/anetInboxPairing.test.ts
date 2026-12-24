@@ -179,6 +179,21 @@ describe("removeDevice", () => {
   });
 });
 
+/** `GET /v1/status` of an Inbox of contract 1.3 (ANet Inbox 0.4), or of an older one. */
+function status(contract: string) {
+  return {
+    aid: "this.agentnetwork.org.cn",
+    name: "MacBook Pro",
+    version: contract === "1.3" ? "0.4.0" : "0.3.2",
+    devices: [],
+    node_up: true,
+    contract,
+    features: contract === "1.3" ? ["live", "presence", "start", "delegate"] : [],
+  };
+}
+
+/* The switch "Accept subtasks from {name}" uses the contract 1.3 pair listOwnerComputers and
+   setAcceptWork (oneContract.ts), the one accept-switch API of the service. */
 describe("the accept switch", () => {
   const COMPUTERS = {
     computers: [
@@ -201,9 +216,14 @@ describe("the accept switch", () => {
   };
 
   it("lists the computers of GET /v1/computers", async () => {
-    await serve((_req, res) => sendJson(res, 200, COMPUTERS));
-    const reply = await service().listComputerAccept();
-    expect(recorded).toEqual([{ method: "GET", url: "/v1/computers", body: "" }]);
+    await serve((req, res) =>
+      req.url === "/v1/status" ? sendJson(res, 200, status("1.3")) : sendJson(res, 200, COMPUTERS),
+    );
+    const reply = await service().listOwnerComputers();
+    expect(recorded.map((entry) => `${entry.method} ${entry.url}`)).toEqual([
+      "GET /v1/status",
+      "GET /v1/computers",
+    ]);
     expect(reply).toEqual({
       state: "connected",
       supported: true,
@@ -212,16 +232,16 @@ describe("the accept switch", () => {
           aid: "mini.agentnetwork.org.cn",
           name: "Mac mini",
           via: "upstream",
-          accept: false,
-          takes: true,
+          acceptsWork: false,
+          takesWork: true,
           lastSeen: null,
         },
         {
           aid: "server.agentnetwork.org.cn",
           name: "Linux server",
           via: "device",
-          accept: true,
-          takes: false,
+          acceptsWork: true,
+          takesWork: false,
           lastSeen: 1_765_000_100,
         },
       ],
@@ -229,12 +249,17 @@ describe("the accept switch", () => {
   });
 
   it("is not supported by an Inbox older than 0.4", async () => {
-    await serve((_req, res) => sendJson(res, 404, { error: "not_found" }));
-    expect(await service().listComputerAccept()).toEqual({
+    await serve((req, res) =>
+      req.url === "/v1/status"
+        ? sendJson(res, 200, status("1.2"))
+        : sendJson(res, 404, { error: "not_found" }),
+    );
+    expect(await service().listOwnerComputers()).toEqual({
       state: "connected",
       supported: false,
       computers: [],
     });
+    expect(recorded.map((entry) => entry.url)).toEqual(["/v1/status"]);
   });
 
   it("calls POST /v1/computers/accept and maps the computer", async () => {
@@ -247,7 +272,7 @@ describe("the accept switch", () => {
         takes: true,
       }),
     );
-    const reply = await service().setComputerAccept("Mac mini", true);
+    const reply = await service().setAcceptWork({ computer: "Mac mini", accept: true });
     expect(recorded).toEqual([
       {
         method: "POST",
@@ -263,8 +288,8 @@ describe("the accept switch", () => {
           aid: "mini.agentnetwork.org.cn",
           name: "Mac mini",
           via: "upstream",
-          accept: true,
-          takes: true,
+          acceptsWork: true,
+          takesWork: true,
           lastSeen: null,
         },
       },
@@ -277,27 +302,33 @@ describe("the accept switch", () => {
         ? sendJson(res, 422, { error: "unknown_computer", message: "" })
         : sendJson(res, 404, { error: "not_found" }),
     );
-    expect(await service().setComputerAccept("Nowhere", true)).toEqual({
+    expect(await service().setAcceptWork({ computer: "Nowhere", accept: true })).toEqual({
       state: "connected",
       result: { outcome: "refused", reason: "unknown_computer", detail: null },
     });
-    expect(await service().setComputerAccept("Mac mini", false)).toEqual({
+    expect(await service().setAcceptWork({ computer: "Mac mini", accept: false })).toEqual({
       state: "connected",
-      result: { outcome: "refused", reason: "unsupported", detail: null },
+      result: { outcome: "refused", reason: "not_supported", detail: null },
     });
   });
 
   it("checks its input", async () => {
-    await expect(service().setComputerAccept("", true)).rejects.toThrow(/computer/);
+    await expect(service().setAcceptWork({ computer: "", accept: true })).rejects.toThrow(
+      /computer/,
+    );
     await expect(
-      service().setComputerAccept("Mac mini", "yes" as unknown as boolean),
+      service().setAcceptWork({ computer: "Mac mini", accept: "yes" as unknown as boolean }),
     ).rejects.toThrow(/accept/);
   });
 });
 
 describe("the phone's instance", () => {
   it("refuses pairing, removal and the switch without reaching the Inbox, and reads the list", async () => {
-    await serve((_req, res) => sendJson(res, 200, { computers: [] }));
+    await serve((req, res) =>
+      req.url === "/v1/status"
+        ? sendJson(res, 200, status("1.3"))
+        : sendJson(res, 200, { computers: [] }),
+    );
     const phone = scopeANetInboxServiceForRemoteControl(service());
     const refused = {
       state: "connected",
@@ -305,13 +336,13 @@ describe("the phone's instance", () => {
     };
     expect(await phone.openPairing(10)).toEqual(refused);
     expect(await phone.removeDevice("phone-1")).toEqual(refused);
-    expect(await phone.setComputerAccept("Mac mini", true)).toEqual(refused);
+    expect(await phone.setAcceptWork({ computer: "Mac mini", accept: true })).toEqual(refused);
     expect(recorded).toEqual([]);
-    expect(await phone.listComputerAccept()).toEqual({
+    expect(await phone.listOwnerComputers()).toEqual({
       state: "connected",
       supported: true,
       computers: [],
     });
-    expect(recorded.map((entry) => entry.url)).toEqual(["/v1/computers"]);
+    expect(recorded.map((entry) => entry.url)).toEqual(["/v1/status", "/v1/computers"]);
   });
 });

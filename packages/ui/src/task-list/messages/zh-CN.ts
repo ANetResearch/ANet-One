@@ -55,6 +55,7 @@ export const taskListMessagesZhCN: Record<string, string> = {
   "needsYou.openTask": "打开任务",
   "needsYou.waitingApproval": "等待审批：使用 {tool}。",
   "needsYou.waitingAnswer": "等待回答。",
+  "needsYou.waitingApprovalGeneric": "等待审批。",
   "needsYou.waitingPlan": "等待接受计划。",
   "needsYou.subtaskOf": "{parent} › {subtask}",
   "needsYou.answered": "已回复。",

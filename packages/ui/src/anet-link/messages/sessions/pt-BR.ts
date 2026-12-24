@@ -74,12 +74,8 @@ export const anetLinkSessionsMessagesPtBR: Record<string, string> = {
     "A sessão está em uso em um terminal de {computer}. Continue-a lá.",
   "anetLink.sessions.resume.unknown": "O ANet Inbox de {computer} não mantém mais esta sessão.",
   "anetLink.sessions.resume.refused": "O ANet Inbox não aceitou a instrução ({reason}).",
-  "anetLink.tasks.nav": "Tarefas",
   "anetLink.tasksPage.description":
     "Sessões, tarefas e solicitações dos agentes deste computador e dos demais computadores do proprietário, conforme o ANet Inbox. Ao selecionar uma entrada, sua conversa é exibida e as solicitações pendentes podem ser respondidas ali.",
-  "anetLink.tasksPage.linkDescription":
-    "As sessões, tarefas e solicitações de cada agente estão em Tarefas, na navegação, com a conversa da sessão selecionada.",
-  "anetLink.tasksPage.open": "Abrir Tarefas",
   "anetLink.tasksPage.waitingBadge": "Solicitações pendentes: {count}",
   "anetLink.tasksPage.offline":
     "O ANet Inbox não está disponível. Os registros de conversa armazenados são exibidos.",
@@ -89,7 +85,7 @@ export const anetLinkSessionsMessagesPtBR: Record<string, string> = {
   "anetLink.tasksPage.group.recent": "Recentes",
   "anetLink.tasksPage.back": "Todas as tarefas",
   "anetLink.tasksPage.backToSession": "Voltar à sessão",
-  "anetLink.tasksPage.noSelection": "Nenhuma sessão, tarefa ou solicitação selecionada.",
+  "anetLink.tasksPage.noSelection": "Nenhuma tarefa ou solicitação selecionada.",
   "anetLink.tasksPage.askClosed": "Esta solicitação já foi respondida ou não está mais pendente.",
   "anetLink.logStore.title": "Armazenamento de registros de conversa",
   "anetLink.logStore.hint":

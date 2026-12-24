@@ -258,9 +258,10 @@ for (const [width, locale, theme] of [
       ]);
       assert.deepEqual(await cards(sections().nth(0)), ["p1", "p0"]);
       assert.equal(requests, 1);
+      // The interface mode mirrors Coding tools; the store no longer writes the old key.
       assert.equal(
         await page.evaluate(() => localStorage.getItem("anet-one-interface-mode")),
-        "office",
+        null,
       );
       // 个人与当前来源搜索继续按各自原来的名称顺序。
       await page.getByTestId("plugin-store-segment-personal").click();

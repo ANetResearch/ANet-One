@@ -83,6 +83,7 @@ export function AdvancedFeaturesSection({
               searchId={titleId}
               label={label}
               description={intl.formatMessage({ id: `${titleId}.description` })}
+              descriptionShown
               control={
                 <Switch
                   aria-label={label}

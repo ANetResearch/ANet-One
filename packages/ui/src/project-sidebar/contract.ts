@@ -185,6 +185,11 @@ export interface ProjectSidebarProps {
   onOpenNeedsYouRow?: (row: import("@/task-list/index.js").NeedsYouRow) => void;
   /** Opens a task of another computer (view anet-tasks with that task selected). */
   onOpenRemoteTask?: (entry: import("@/task-list/index.js").RemoteTaskEntry) => void;
+  /**
+   * "Show its tasks" of the ANet page (ia-spec 2.8.2): the sidebar subscribes and sets its Computer
+   * filter to the computer's agent id. Returns the unsubscribe.
+   */
+  subscribeShowComputerTasks?: (show: (computer: string) => void) => () => void;
   /** The key of the task of another computer shown in the main area, if any. */
   activeRemoteTaskKey?: string | null;
   /** 「插件市场」之后的扩展导航条目（docs/plugins/extension-host.md §16.4）；Shell 提供打开入口。 */

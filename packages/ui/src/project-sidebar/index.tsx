@@ -4,7 +4,7 @@ import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { TID_SIDEBAR } from "@anet-one/shared/test-ids";
 import { remoteHostIdFromWorkspaceIdentity } from "@/project-sidebar/contract.js";
@@ -58,6 +58,7 @@ import {
   ProjectSidebarNavigation,
 } from "@/project-sidebar/ProjectSidebarNavigation.js";
 import { StateTaskList } from "@/project-sidebar/StateTaskList.js";
+import { RemoteProjectSections } from "@/project-sidebar/RemoteProjectSections.js";
 import {
   computerFilterOf,
   effectiveViewOf,
@@ -164,16 +165,24 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   const showPlace = otherComputers.length > 0;
   const sourceRows = sources?.rows;
   const sourceAsks = sources?.asks;
+  // Requests expire: the entries follow the clock (every 30 s) as well as the sources.
+  const [entriesClock, setEntriesClock] = useState(() => Math.floor(Date.now() / 1000));
+  const hasSourceAsks = (sourceAsks?.length ?? 0) > 0;
+  useEffect(() => {
+    if (!hasSourceAsks) return;
+    const timer = setInterval(() => setEntriesClock(Math.floor(Date.now() / 1000)), 30_000);
+    return () => clearInterval(timer);
+  }, [hasSourceAsks]);
   const remoteEntries = useMemo(
     () =>
       sourceRows && sourceAsks
         ? remoteTaskEntriesOf({
             rows: sourceRows,
             asks: sourceAsks,
-            nowSeconds: Math.floor(Date.now() / 1000),
+            nowSeconds: Math.max(entriesClock, Math.floor(Date.now() / 1000)),
           })
         : EMPTY_REMOTE_ENTRIES,
-    [sourceRows, sourceAsks],
+    [sourceRows, sourceAsks, entriesClock],
   );
   const filterNamesOtherComputer =
     computerFilter.filter !== "all" && computerFilter.filter !== "this";
@@ -242,6 +251,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     if (revealProject && !preferences.isExpanded(revealProject))
       preferences.setExpanded(revealProject, true);
   }, [revealRequest, revealTarget, revealProject, availability, preferences, view, completeReveal]);
+  // "Show its tasks" (ANet page): the Computer filter names that computer.
+  const { subscribeShowComputerTasks } = props;
+  const { setComputer } = preferences;
+  useEffect(
+    () => subscribeShowComputerTasks?.(setComputer),
+    [subscribeShowComputerTasks, setComputer],
+  );
   // 分组接纳独立于首发屏障；等真实分组投影出现，不先滚到临时顶层行。
   const groupReady =
     view !== "grouped" ||
@@ -463,6 +479,16 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                               preferences.setAllExpanded(expandableProjects, !hasExpandedProjects)
                             }
                           />
+                          {/* With All computers, the tasks of the other computers follow in
+                              sections by project (2.3.1, M1-M6). */}
+                          {computerFilter.filter === "all" ? (
+                            <RemoteProjectSections
+                              entries={remoteEntries}
+                              showPlace={showPlace}
+                              onOpen={props.onOpenRemoteTask}
+                              activeKey={props.activeRemoteTaskKey ?? null}
+                            />
+                          ) : null}
                         </>
                       ) : view === "grouped" ? (
                         <>

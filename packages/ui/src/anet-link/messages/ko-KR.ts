@@ -1,6 +1,5 @@
 /** Korean copy of the ANet page's tasks, answer forms, Routing tab and ANet Inbox settings. Keys match en-US.ts. */
 export const anetLinkTasksMessagesKoKR: Record<string, string> = {
-  "anetLink.section.routing": "라우팅",
 
   "anetLink.answer.form.send": "응답 보내기",
   "anetLink.answer.form.skip": "건너뛰기",

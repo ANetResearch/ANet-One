@@ -282,23 +282,10 @@ const COPY_TERM_KEYS = [
   ],
   [
     /./,
-    /^anetLink\.offline\.(?:notInstalled\.(?:description|running)|unavailable\.description)$/,
-    ["ANet Inbox"],
-    "installs, starts or restarts the program",
-  ],
-  [
-    /./,
     /^anetLink\.computers\.addDialog\.(?:install\.|problem\.format$)/,
     ["ANet Inbox"],
     "installs the program on another computer",
   ],
-  [
-    /./,
-    /^anetLink\.collaborators\.theirSide\.text$/,
-    ["ANet Inbox"],
-    "a computer with the program only",
-  ],
-  [/./, /^anetLink\.notification\.agentUnknown$/, ["Agent"], "removed with the other anetLink.notification keys (notification copy of native surfaces)"],
   [/./, /^bots\./, ["会话"], "a chat of an instant-messaging platform, not a task"],
   [/./, /^anetPage\.lastSeen$/, ["在线"], "fixed by ia-spec 6.7 (最后在线)"],
   [

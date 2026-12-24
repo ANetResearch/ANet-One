@@ -4,6 +4,7 @@ import { useAdvancedFeatures } from "@/advanced-features/index.js";
 import { localTaskStateInputOf, localTaskStateOf } from "@/v4/localTaskState.js";
 import {
   NO_TASK_SCREEN_CAPABILITIES,
+  canRequestTaskStop,
   requestTaskStop,
   taskMenuItemMessageId,
   taskMenuOf,
@@ -22,6 +23,18 @@ interface TaskActionMenuItemProps {
 
 interface TaskActionMenuSeparatorProps {
   key?: string;
+}
+
+/**
+ * Stop from a row menu (ia-spec 2.5.2): offered while the row's turn runs and the task's screen is
+ * open in this window, which stops the turn.
+ */
+export function rowStopHandlerOf(taskId: string, running: boolean): (() => void) | undefined {
+  return running && canRequestTaskStop(taskId)
+    ? () => {
+        requestTaskStop(taskId);
+      }
+    : undefined;
 }
 
 /**

@@ -2926,6 +2926,15 @@ export function createLocalServices(options: {
       ...(anetInboxTaskRouter
         ? { taskOf: (target) => anetInboxTaskRouter.currentTaskIdOf(target) }
         : {}),
+      // A subtask's copy nests under its parent task, when the parent runs on this computer.
+      ...(agentHostCoordinator
+        ? {
+            parentOf: (target) => {
+              const parent = agentHostCoordinator.parentOf(target);
+              return parent && !parent.computer ? parent : null;
+            },
+          }
+        : {}),
       originsPath: join(resolveAppConfigDir(), "anet-inbox", "work-origins.json"),
     });
     const inboxService = createANetInboxService({

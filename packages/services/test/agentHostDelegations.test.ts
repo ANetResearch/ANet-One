@@ -194,7 +194,7 @@ describe("delegation from the coordinator", () => {
     const notices = noticesTo(deliveries, "parent");
     expect(notices).toHaveLength(1);
     expect(notices[0]!.delivery.text).toContain("Event: could not be started");
-    expect(notices[0]!.delivery.text).toContain('"Accept work from agents"');
+    expect(notices[0]!.delivery.text).toContain('"Accept subtasks from"');
     coordinator.dispose();
   });
 

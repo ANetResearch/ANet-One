@@ -3,23 +3,11 @@
  * "Other computers"). The keys of every locale file must match these.
  */
 export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
-  "anetLink.section.computers": "Computers",
 
-  "anetLink.computers.title": "Other computers",
-  "anetLink.computers.description":
-    "Other computers this computer has joined through ANet. Their tasks and requests appear under Tasks and Needs you.",
-  "anetLink.computers.loading": "Loading the other computers",
   "anetLink.computers.offline": "ANet is not available. The other computers cannot be read.",
-  "anetLink.computers.unsupported":
-    "Other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
-  "anetLink.computers.empty": "This computer has not joined another computer.",
-  "anetLink.computers.readOnly": "Read-only. Computers are managed on the computer itself.",
   "anetLink.computers.add": "Add a computer",
   "anetLink.computers.kind.own": "My computer",
   "anetLink.computers.kind.peer": "Another person's computer",
-  "anetLink.computers.openTasks": "Open tasks: {count}",
-  "anetLink.computers.waiting": "Waiting for a decision: {count}",
-  "anetLink.computers.joinedAt": "Joined {time}",
   "anetLink.computers.ownAid": "AID of this computer",
   "anetLink.computers.copyAid": "Copy AID",
   "anetLink.computers.aidCopied": "AID copied",
@@ -29,19 +17,9 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Contacts the computer and declares this computer to it as a computer of contract 1.2, with the features session, transcript and resume.",
   "anetLink.computers.checking": "Contacting the computer. This can take up to 20 seconds.",
-  "anetLink.computers.checked": "Connected: ANet {version}, contract {contract}.",
-  "anetLink.computers.registered": "This computer is registered there with contract {contract}.",
-  "anetLink.computers.unknownValue": "not stated",
   "anetLink.computers.refresh": "Refresh tasks",
   "anetLink.computers.refreshing": "Reading the computer's tasks. This can take up to 20 seconds.",
   "anetLink.computers.refreshed": "Tasks read: {count}.",
-  "anetLink.computers.remove": "Remove",
-  "anetLink.computers.removeConfirm.title": "Remove {name}?",
-  "anetLink.computers.removeConfirm.description":
-    "Local copies of the tasks and conversations of {name} are deleted, and undelivered answers and messages are withdrawn. {name} keeps this computer in its group until it is removed there.",
-  "anetLink.computers.removeConfirm.keep": "Keep",
-  "anetLink.computers.removeConfirm.action": "Remove computer",
-  "anetLink.computers.removed": "{name} is removed.",
   "anetLink.computers.actionFailed": "The action could not be completed. Try again.",
 
   "anetLink.computers.refusal.bad_pair":
@@ -173,23 +151,8 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.refusal.unsupported": "The installed version of ANet does not offer this.",
   "anetLink.remoteTasks.refusal.other": "ANet refused the request ({reason}).",
 
-  "anetLink.section.collaborators": "Collaborators",
-  "anetLink.collaborators.title": "Collaborators",
-  "anetLink.collaborators.description":
-    "Gives another person's computer access to the agents of named threads, for up to 30 days; revocable at any time.",
   "anetLink.collaborators.unsupported":
     "Collaborators require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
-  "anetLink.collaborators.offline": "ANet is not available. The collaborators cannot be read.",
-  "anetLink.collaborators.loading": "Loading the collaborators",
-  "anetLink.collaborators.readOnly":
-    "Read-only. Grants are made and revoked on the computer itself.",
-  "anetLink.collaborators.theirSide.title": "On the collaborator's computer",
-  "anetLink.collaborators.theirSide.text":
-    "In ANet One: ANet > Computers > Add a computer, with this computer's AID. With ANet Inbox only: run this command.",
-  "anetLink.collaborators.add": "Add a collaborator",
-  "anetLink.collaborators.showAll": "Show all",
-  "anetLink.collaborators.empty": "No collaborator grant is in force.",
-  "anetLink.collaborators.emptyAll": "This computer has made no collaborator grant.",
   "anetLink.collaborators.threads": "Threads",
   "anetLink.collaborators.mayList": "Permitted: {may}",
   "anetLink.collaborators.may.view": "View tasks",
@@ -255,8 +218,4 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.refusal.remote_read_only":
     "Grants are made and revoked on the computer itself.",
   "anetLink.collaborators.refusal.other": "ANet refused the request ({reason}).",
-  "anetLink.computers.acceptWork": "Accept work from agents on {name}",
-  "anetLink.computers.acceptWorkHint":
-    "Agents on that computer may start subtasks here. Off by default.",
-  "anetLink.computers.acceptWorkFailed": "The setting could not be changed.",
 };

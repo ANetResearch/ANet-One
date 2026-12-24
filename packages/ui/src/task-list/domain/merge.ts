@@ -1,11 +1,16 @@
-import type { ANetInboxAsk, ANetInboxComputerRef, ANetInboxTask } from "@anet-one/services";
+import type {
+  ANetInboxAsk,
+  ANetInboxComputerRef,
+  ANetInboxSession,
+  ANetInboxTask,
+} from "@anet-one/services";
 import {
   isRequestOpen,
   rowClaims,
   sessionRowKey,
   type ANetTaskAreaRow,
 } from "@/anet-link/sources.js";
-import type { TaskState, TaskStateView } from "@/task-list/contract.js";
+import type { TaskOutcome, TaskState, TaskStateView } from "@/task-list/contract.js";
 import { isOwnInboxRequest } from "@/task-list/domain/needsYou.js";
 import { deriveTaskState } from "@/task-list/domain/taskStates.js";
 import type { RequestKind } from "@/task-list/domain/localTasks.js";
@@ -181,13 +186,53 @@ function remoteStateOf(
       canContinue: false,
     });
   }
-  const session = row.session;
+  return remoteSessionStateOf({
+    session: row.session,
+    openRequests,
+    subtasks,
+    lastTurnState: lastTurnStateOf(row),
+  });
+}
+
+/** The state of a session's latest turn among the turns the task lists carry; null when absent. */
+function lastTurnStateOf(row: Extract<ANetTaskAreaRow, { kind: "session" }>): string | null {
+  const latest =
+    (row.session.task ? row.tasks.find((task) => task.id === row.session.task) : undefined) ??
+    row.tasks.at(-1);
+  return latest?.state ?? null;
+}
+
+/** The outcome of an Inbox turn by its state (4.2): failed is an error, cancelled a stop. */
+function turnOutcomeOf(state: string | null): TaskOutcome {
+  if (state === "failed") return "error";
+  if (state === "cancelled") return "stopped";
+  return "ok";
+}
+
+/**
+ * The state of an Inbox session (4.2, "Inbox session"): Needs you while it waits or a request it
+ * claims is open; Working while it works or a subtask works; once idle or ended, Failed when its
+ * latest turn failed or was cancelled, with *Can continue* when the session allows resume from this
+ * computer; Done otherwise (also when the latest turn is not known).
+ */
+export function remoteSessionStateOf(input: {
+  readonly session: Pick<ANetInboxSession, "state" | "resumable">;
+  readonly openRequests: number;
+  readonly subtasks: SubtaskCounts | null;
+  /** The state of the session's latest turn (an Inbox task state); null when not known. */
+  readonly lastTurnState: string | null;
+}): TaskStateView {
+  const { session, subtasks } = input;
+  const settled = session.state === "ended" || session.state === "idle";
+  const outcome = settled ? turnOutcomeOf(input.lastTurnState) : null;
   return deriveTaskState({
     openRequests:
-      openRequests > 0 || session.state === "waiting" || (subtasks?.askIds.length ?? 0) > 0 ? 1 : 0,
+      input.openRequests > 0 || session.state === "waiting" || (subtasks?.askIds.length ?? 0) > 0
+        ? 1
+        : 0,
     running: session.state === "working" || (subtasks?.working ?? 0) > 0,
-    outcome: session.state === "ended" || session.state === "idle" ? "ok" : null,
-    canContinue: false,
+    outcome,
+    canContinue: (outcome === "error" || outcome === "stopped") && session.resumable === true,
   });
 }
 

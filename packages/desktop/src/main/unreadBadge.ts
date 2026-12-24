@@ -8,6 +8,27 @@ export function parseWindowUnreadCount(payload: unknown): number | null {
   return payload;
 }
 
+/** A window's report: the Needs you count (tray and Dock menu) and the badge count (Dock badge). */
+export interface WindowNeedsYouReport {
+  readonly count: number;
+  readonly badge: number;
+}
+
+/**
+ * A window's report: a number (count and badge alike, older renderers) or `{count, badge}` (the
+ * badge may be 0 while Show notifications is off). Null for anything else.
+ */
+export function parseWindowNeedsYouReport(payload: unknown): WindowNeedsYouReport | null {
+  const single = parseWindowUnreadCount(payload);
+  if (single !== null) return { count: single, badge: single };
+  if (typeof payload !== "object" || payload === null) return null;
+  const { count, badge } = payload as { count?: unknown; badge?: unknown };
+  const parsedCount = parseWindowUnreadCount(count);
+  const parsedBadge = parseWindowUnreadCount(badge);
+  if (parsedCount === null || parsedBadge === null) return null;
+  return { count: parsedCount, badge: parsedBadge };
+}
+
 // 各窗口汇报的是同一个「需要你」计数（ia-spec 2.4.3，ui:task-list 的 needsYouCount），并非窗口私有值：
 // 多窗口时所有窗口上报同一个数，取 max 而不是求和，避免多主窗口时角标翻倍。
 export function maxWindowUnreadCounts(windowUnreadCountMap: ReadonlyMap<number, number>): number {

@@ -474,9 +474,12 @@ contextBridge.exposeInMainWorld("anetone", {
     return () =>
       ipcRenderer.removeListener(PlatformChannels.WebRemoteControlRendererAction, handler);
   },
-  /** 同步当前窗口的未读 task 数到 main 进程 */
-  syncWindowUnreadCount: (count: number) =>
-    ipcRenderer.send(PlatformChannels.SyncWindowUnreadCount, count),
+  /** The window's Needs you count (menu item) and badge count (Dock badge, taskbar overlay). */
+  syncWindowUnreadCount: (count: number, badgeCount?: number) =>
+    ipcRenderer.send(
+      PlatformChannels.SyncWindowUnreadCount,
+      badgeCount === undefined ? count : { count, badge: badgeCount },
+    ),
   syncActiveTaskSession: (sessionId: string | null) =>
     ipcRenderer.send(PlatformChannels.SyncActiveTaskSession, sessionId),
   /** 同步需要 main 进程即时感知的应用设置 */

@@ -24,13 +24,15 @@ import {
 } from "#e2e/helpers/v4-conversation";
 
 const CASE_MARKER = "E2E_R3_TASK_FAULTS";
-const artifactDir = resolve(process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? ".e2e-artifacts/r3-task-faults");
+const artifactDir = resolve(
+  process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? ".e2e-artifacts/r3-task-faults",
+);
 
 async function readVisibleErrorText(): Promise<string> {
   return browser.execute(() => {
     const candidates = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '[role="alert"], [data-testid*="error"], [data-error-indicator="true"]',
+        '[role="alert"], [data-testid*="error"], [data-task-state="failed"]',
       ),
     ).filter((element) => element.getClientRects().length > 0);
     return candidates

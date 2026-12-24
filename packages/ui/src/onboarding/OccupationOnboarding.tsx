@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { useANetOneStore } from "@/store/StoreProvider.js";
 import {
+  registerCodingToolsToggle,
   setPendingCodingToolsChoice,
   useAdvancedFeatures,
   useSetCodingTools,
@@ -109,6 +110,35 @@ export function OccupationOnboarding({
     }
   }, [onboardingRecord, setRequested]);
   useEffect(() => {
+    // ⇧⌘U from the keyboard or from the application menu (registerCodingToolsToggle).
+    const toggleCodingTools = () => {
+      if (saving) return;
+      if (onboardingVisible) {
+        // On the introduction ⇧⌘U flips the selected card only; Continue writes the choice.
+        const firstRunDraft =
+          settings !== null && settings !== undefined && !hasStoredAdvancedFeatures(settings);
+        const draft = mode ?? (firstRunDraft ? initialFirstRunChoice(legacyChoice) : currentChoice);
+        const nextDraft = toggledFirstRunChoice(draft);
+        setMode(nextDraft);
+        setMemory(nextDraft === "everyday");
+        if (nextDraft === "everyday" && !suggestionsEditedRef.current) setSuggestions(true);
+        return;
+      }
+      // ⇧⌘U (menu "Toggle coding tools") flips Coding tools and keeps the other switches; before
+      // the migration has written them, the migration takes the choice (useSetCodingTools).
+      const nextChoice: FirstRunChoice = advancedFeatures.codingTools ? "everyday" : "coding";
+      void setCodingTools(nextChoice === "coding").catch((cause: unknown) => {
+        logger.warn("[occupation-onboarding] toggling coding tools failed", {
+          error: String(cause),
+        });
+      });
+      setMode(nextChoice);
+      if (nextChoice !== mode) {
+        setMemory(nextChoice === "everyday");
+        if (nextChoice === "everyday" && !suggestionsEditedRef.current) setSuggestions(true);
+      }
+    };
+    const disposeToggle = registerCodingToolsToggle(toggleCodingTools);
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         shortcutBindings.toggleInterfaceMode.some((binding) =>
@@ -117,32 +147,7 @@ export function OccupationOnboarding({
       ) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (saving) return;
-        if (onboardingVisible) {
-          // On the introduction ⇧⌘U flips the selected card only; Continue writes the choice.
-          const firstRunDraft =
-            settings !== null && settings !== undefined && !hasStoredAdvancedFeatures(settings);
-          const draft =
-            mode ?? (firstRunDraft ? initialFirstRunChoice(legacyChoice) : currentChoice);
-          const nextDraft = toggledFirstRunChoice(draft);
-          setMode(nextDraft);
-          setMemory(nextDraft === "everyday");
-          if (nextDraft === "everyday" && !suggestionsEditedRef.current) setSuggestions(true);
-          return;
-        }
-        // ⇧⌘U (menu "Toggle coding tools") flips Coding tools and keeps the other switches; before
-        // the migration has written them, the migration takes the choice (useSetCodingTools).
-        const nextChoice: FirstRunChoice = advancedFeatures.codingTools ? "everyday" : "coding";
-        void setCodingTools(nextChoice === "coding").catch((cause: unknown) => {
-          logger.warn("[occupation-onboarding] toggling coding tools failed", {
-            error: String(cause),
-          });
-        });
-        setMode(nextChoice);
-        if (nextChoice !== mode) {
-          setMemory(nextChoice === "everyday");
-          if (nextChoice === "everyday" && !suggestionsEditedRef.current) setSuggestions(true);
-        }
+        toggleCodingTools();
         return;
       }
       if (event.key === "Escape" && onboardingVisible && !saving) {
@@ -167,7 +172,10 @@ export function OccupationOnboarding({
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      disposeToggle();
+    };
   }, [
     closeOnboarding,
     shortcutBindings,

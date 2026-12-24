@@ -189,9 +189,14 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
             type="button"
             variant="ghost"
             size="lg"
-            className="min-w-0 flex-1 justify-start gap-2"
+            className={cn(
+              "min-w-0 flex-1 justify-start gap-2",
+              // In Settings the entry is the current place; choosing it returns to the tasks.
+              settingsButtonMode === "back" && "bg-surface-hover text-foreground",
+            )}
             data-testid={TID_TASK_SETTINGS_BUTTON}
             aria-label={settingsLabel}
+            aria-current={settingsButtonMode === "back" ? "page" : undefined}
             disabled={!onSettingsButtonClick}
             onClick={onSettingsButtonClick}
           >

@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesIdID: Record<string, string> = {
   "titleBar.menu.help.introduction": "Tampilkan pengenalan",
   "titleBar.menu.help.guide": "Panduan",
   "titleBar.menu.help.shortcuts": "Pintasan keyboard",
+  "titleBar.menu.help.whatsNew": "Yang baru",
   "tray.needsYou": "Perlu tindakan ({n})",
   "tray.newTask": "Tugas baru",
   "tray.show": "Tampilkan ANet One",

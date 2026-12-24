@@ -41,6 +41,7 @@ export const nativeSurfacesMessagesEnUS: Record<string, string> = {
   "titleBar.menu.help.introduction": "Show introduction",
   "titleBar.menu.help.guide": "Guide",
   "titleBar.menu.help.shortcuts": "Keyboard shortcuts",
+  "titleBar.menu.help.whatsNew": "What's new",
   "tray.needsYou": "Needs you ({n})",
   "tray.newTask": "New task",
   "tray.show": "Show ANet One",

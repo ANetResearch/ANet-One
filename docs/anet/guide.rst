@@ -136,7 +136,7 @@ A Done or Failed task that has not been opened since it changed is unread: its t
 2. In :guilabel:`Components`, check that :guilabel:`Local core` shows :guilabel:`Running, version …` and that anet and ANet Inbox show :guilabel:`Running`.
 3. If the local core shows :guilabel:`Running, version …; a permission is needed`, select :guilabel:`Open System Settings` and turn on ANet One Core under :menuselection:`System Settings --> Privacy & Security --> Local Network`; otherwise cards on the same network cannot connect.
 4. In :menuselection:`Settings --> ANet --> Services --> Offer on ANet`, check :guilabel:`Node`. If it is not :guilabel:`Running, registered`, select :guilabel:`Set up and go online`; to join a hub, enter :guilabel:`Node name` and :guilabel:`Hub address` (an https address) and select :guilabel:`Join the hub and continue`. If the hub admits nodes by AID, give the line shown on the page to the hub's operator; setup completes automatically once the node is admitted.
-5. In :menuselection:`ANet --> This computer`, check the :guilabel:`Version` and :guilabel:`Node AID` of ANet Inbox and the state of the :guilabel:`ANet node`.
+5. In :menuselection:`ANet --> This computer`, check the version, the :guilabel:`ID` and the :guilabel:`Network` of this computer. The :guilabel:`Node AID` is shown in :menuselection:`Settings --> ANet --> Services`.
 
 **How it works**: ANet One installs the ``anet`` and ``anet-inbox`` programs it carries into ``~/.local/bin``, then runs ``anet-inbox install --service --yes``, with which ANet Inbox declares its capabilities on the node and sets itself to start at login. The local core stays inside the application bundle and runs as a launchd agent of the current user. Every step verifies files and restores the previous state on failure.
 
@@ -356,7 +356,7 @@ Selecting a row opens the detail panel at the right of the page (a full-width sh
 
 The task list holds the tasks of ANet One on this computer, the Claude Code sessions and other agents' tasks reported by ANet Inbox, and the tasks of the owner's other computers, each as one row with its state, place and project. A task of another computer opens in the main area with its conversation, its open requests at the end, and a message field when that computer accepts messages for the task. A request that no task claims is listed only in :guilabel:`Needs you`.
 
-:guilabel:`Needs you` shows one card per open request, oldest first. Requests from ANet Inbox are answered on the card; a request of a task of this computer offers :guilabel:`Open task`, which opens the task; the request waits below its conversation. After an answer, the card shows :guilabel:`Answered.` and leaves. When nothing waits, the page reads :guilabel:`Nothing needs you.`
+:guilabel:`Needs you` shows one card per open request, oldest first. Requests from ANet Inbox are answered on the card; a request of a task of this computer offers :guilabel:`Open task`, which opens the task with the request in view below its conversation. After an answer, the card shows :guilabel:`Answered.` and leaves. When nothing waits, the page reads :guilabel:`Nothing needs you.`
 
 .. _42-claude-code-sessions:
 
@@ -481,7 +481,7 @@ The store is a file in ANet One's data directory that only the current user can 
       - Cards receive no progress; everything else is received
    - 
 
-      - :guilabel:`Agent rules`
+      - :guilabel:`Agent rules` (with Agent details on)
       - Matched by thread pattern in order; the first matching rule applies: :guilabel:`Route this agent`, :guilabel:`Approvals`, :guilabel:`Questions and plans` (:guilabel:`Always`, :guilabel:`When away from the computer`, :guilabel:`Never`), :guilabel:`Progress` (:guilabel:`Milestones`, :guilabel:`All steps`, :guilabel:`Off`), :guilabel:`Show task titles on cards`
       - Approvals :guilabel:`Always`, questions and plans :guilabel:`When away from the computer`, progress :guilabel:`Milestones`
    - 
@@ -524,7 +524,7 @@ Thread names: Claude Code uses ``claude:<directory>`` and ANet One ``anet-one:<d
 
 **Fixed rules for cards**: a card receives a start notice only for tasks it submitted; at completion it is alerted only when it submitted the task or the task ran longer than :guilabel:`Long-task threshold (s)`. Requests do not count towards a card's hourly limit.
 
-The five switches for the session list, prompts, compact transcripts, tool output and continuing sessions are not in :guilabel:`Routing`. On the agent's computer, ``anet-inbox policy`` shows them and ``anet-inbox policy set`` sets them, optionally limited with ``--class phone`` or ``--device <name>``.
+The five switches for the session list, prompts, compact transcripts, tool output and continuing sessions are not in :guilabel:`Routing policy`. On the agent's computer, ``anet-inbox policy`` shows them and ``anet-inbox policy set`` sets them, optionally limited with ``--class phone`` or ``--device <name>``.
 
 .. _6-other-computers-and-collaborators:
 
@@ -623,7 +623,7 @@ Tasks of other computers are rows of the task list, with the computer as their p
       - :guilabel:`Duration`
       - 1, 7, 14 or 30 days
 
-The grant takes effect with :guilabel:`Create grant`. A collaborator can allow only low-risk requests, once each, and the agent sees the collaborator's messages marked as the collaborator's words. :guilabel:`Revoke` ends the grant at once after confirmation and withdraws content waiting for delivery. The steps on the other side are shown under :guilabel:`On the collaborator's computer`: add this computer's AID in ANet One, or run the command shown on the page, ``anet-inbox upstreams add <this computer's AID> --name '<name>' --peer``.
+The grant takes effect with :guilabel:`Create grant`. A collaborator can allow only low-risk requests, once each, and the agent sees the collaborator's messages marked as the collaborator's words. :guilabel:`Revoke` ends the grant at once after confirmation and withdraws content waiting for delivery. On the other side, the collaborator adds this computer's AID in ANet One, or runs ``anet-inbox upstreams add <this computer's AID> --name '<name>' --peer``.
 
 .. _7-notifications-on-the-mac-and-what-each-device-may-allow:
 
@@ -637,7 +637,7 @@ The grant takes effect with :guilabel:`Create grant`. A collaborator can allow o
 
 **Where**: :menuselection:`Settings --> Notifications`: :guilabel:`Show notifications`, and :guilabel:`Requests and failures of other computers` for other computers and agents.
 
-When the ANet One window is not in front, a new request of another agent or computer, or a failed task, raises a system notification titled with the task title, or with the agent's name for a request that no task claims. Its body names the kind and a summary of at most 120 characters, for example :guilabel:`Approval · <summary>`, with no details, commands or paths. Requests of this computer's tasks follow :guilabel:`Needs you`, failed tasks :guilabel:`Failed tasks`, and finished tasks :guilabel:`Done, for tasks started on this computer`. Subtasks never notify. Clicking a notification opens the task, whose open requests follow its conversation; a request that no task claims opens :guilabel:`Needs you` with the request selected.
+When the ANet One window is not in front, a new request of another agent or computer, or a failed task, raises a system notification titled with the task title, or with the agent's name for a request that no task claims. Its body names the kind and a summary of at most 120 characters, for example :guilabel:`Approval · <summary>`, with no details, commands or paths. Requests of this computer's tasks follow :guilabel:`Needs you`, failed tasks :guilabel:`Failed tasks`, and finished tasks :guilabel:`Done, for tasks started on this computer`. Subtasks never notify. Clicking a notification opens the task, with a notified request in view below its conversation; a request that no task claims opens :guilabel:`Needs you` with the request selected.
 
 .. _72-what-each-device-may-allow:
 
@@ -767,7 +767,7 @@ The models of ANet One's own conversations are configured in :menuselection:`Set
    - 
 
       - Components not running
-      - The :guilabel:`ANet` entry of the sidebar shows :guilabel:`Not set up` or :guilabel:`Not responding`; the ANet page shows :guilabel:`ANet is not responding. The information below may be out of date.`; the pages of :menuselection:`Settings --> ANet` show :guilabel:`The local services are not running`; :guilabel:`ANet node` is :guilabel:`Not running`
+      - The :guilabel:`ANet` entry of the sidebar shows :guilabel:`Not set up` or :guilabel:`Not responding`; the ANet page shows :guilabel:`ANet is not responding. The information below may be out of date.`; the pages of :menuselection:`Settings --> ANet` show :guilabel:`The local services are not running`
       - In :menuselection:`Settings --> ANet --> Components`, select :guilabel:`Start` or :guilabel:`Restart` for the local core. If ANet Inbox is not installed, select :guilabel:`Install`; if it is installed but :guilabel:`Not running`, run ``anet-inbox serve`` in a terminal, or set it up again to start at login with ``anet-inbox install --service``. If the node is not running, select :guilabel:`Start node` in :menuselection:`Settings --> ANet --> Diagnostics`. On a computer without ANet Inbox, :guilabel:`Set up ANet` on the ANet page installs it.
    - 
 

@@ -452,11 +452,9 @@ export type {
   ANetInboxPresenceReport,
   ANetInboxWorkOrigin,
 } from "./anet-inbox/index.js";
-// ANet page: pairing, device removal and the accept switch (ia-spec 2.8.2, 2.8.3).
+// ANet page: pairing and device removal (ia-spec 2.8.2, 2.8.3).
 export { ANET_INBOX_PAIRING_MAX_MINUTES } from "./anet-inbox/index.js";
 export type {
-  ANetInboxComputerAccept,
-  ANetInboxComputerAcceptResult,
   ANetInboxDeviceRemoveResult,
   ANetInboxPairing,
   ANetInboxPairingResult,

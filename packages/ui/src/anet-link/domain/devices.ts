@@ -72,6 +72,14 @@ export function isRegistrarDevice(device: Pick<ANetInboxDevice, "kind">): boolea
   return device.kind === "registrar";
 }
 
+/**
+ * A device the owner paired with this computer (a phone or a card, as the Devices section lists
+ * them): neither one of the owner's computers nor a registrar.
+ */
+export function isPairedDevice(device: Pick<ANetInboxDevice, "kind">): boolean {
+  return !isComputerDevice(device) && !isRegistrarDevice(device);
+}
+
 function pageKindOf(kind: string): ANetPageDeviceKind {
   return kind === "phone" ? "phone" : kind === "card" ? "card" : "other";
 }

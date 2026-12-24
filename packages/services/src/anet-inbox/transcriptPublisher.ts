@@ -62,6 +62,11 @@ export interface TranscriptPublisherOptions {
   /** The Inbox task of the session's latest turn (task routing), when there is one. */
   taskOf?(target: ANetInboxSessionTarget): string | null;
   /**
+   * The session's parent task on this computer (the session that created it as a subtask), sent
+   * as `parent` so that the copy nests under it; null for a top-level session.
+   */
+  parentOf?(target: ANetInboxSessionTarget): ANetInboxSessionTarget | null;
+  /**
    * The sessions of a workspace that are confirmed deleted (missing, or marked deleted, in the
    * persisted facts). Throws, or returns null, when the facts cannot be read (no runtime): then
    * nothing is deleted.
@@ -294,16 +299,25 @@ export function createTranscriptPublisher(
     copy.timer.unref?.();
   }
 
+  function tokensOfTarget(target: ANetInboxSessionTarget): { workspace: string; session: string } {
+    return {
+      workspace: tokenOf(workspaceKeyOf(target), 128, "w"),
+      session: tokenOf(target.sessionId, 128, "s"),
+    };
+  }
+
   function metaOf(copy: Copy): WireOneSession {
     const title = copy.summary?.title?.trim();
     const label = options.labelOf?.(copy.target)?.trim();
     const task = copy.taskId ?? options.taskOf?.(copy.target) ?? null;
+    const parent = options.parentOf?.(copy.target) ?? null;
     return {
       workspace: copy.workspace,
       session: copy.session,
       ...(title ? { title } : {}),
       ...(label ? { label } : {}),
       ...stateOf(copy.summary),
+      ...(parent ? { parent: tokensOfTarget(parent) } : {}),
       ...(task ? { task } : {}),
     };
   }
@@ -712,12 +726,7 @@ export function createTranscriptPublisher(
       const key = sessionKeyOf(target);
       return copies.get(key)?.inboxKey ?? known.get(key)?.inboxKey ?? null;
     },
-    tokensOf(target) {
-      return {
-        workspace: tokenOf(workspaceKeyOf(target), 128, "w"),
-        session: tokenOf(target.sessionId, 128, "s"),
-      };
-    },
+    tokensOf: tokensOfTarget,
     reset() {
       for (const copy of [...copies.values()]) drop(copy);
       // Absences are looked up again after the next index of their workspace.

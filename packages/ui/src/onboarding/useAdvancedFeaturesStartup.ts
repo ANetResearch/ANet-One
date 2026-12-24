@@ -95,10 +95,14 @@ export function useAdvancedFeaturesStartup({
       dynamicWorkflow.status === "ready"
         ? resolveDynamicWorkflowModeSettingView(dynamicWorkflow)
         : undefined;
+    // Without the snapshot an absent mode follows the server's offer, which cannot be read here:
+    // it counts as configured, as every unreadable fact does (ia-spec 2.10.4).
     const dynamicWorkflowsOn =
       view !== undefined
         ? view !== null && view.value !== "disabled"
-        : Boolean(settings.dynamicWorkflowMode) && settings.dynamicWorkflowMode !== "disabled";
+        : settings.dynamicWorkflowMode
+          ? settings.dynamicWorkflowMode !== "disabled"
+          : true;
     void (async () => {
       // Read again: another window may have written the switches meanwhile.
       const current = await services.settingService.get();

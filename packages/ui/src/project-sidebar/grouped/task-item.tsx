@@ -64,6 +64,7 @@ function GroupedTaskItemComponent({
   onStartRenameTask,
   onArchiveTask,
   onMarkTaskAsUnread,
+  onTogglePinTask,
   dragId,
   dragging,
   dragOverlay,
@@ -84,6 +85,8 @@ function GroupedTaskItemComponent({
   onStartRenameTask: (task: ANetOneTaskMeta) => void;
   onArchiveTask: (task: ANetOneTaskMeta) => void;
   onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
+  /** Pin / Unpin of the task menu (ia-spec 2.5.2). */
+  onTogglePinTask?: (task: ANetOneTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
   dragOverlay?: boolean;
@@ -107,6 +110,7 @@ function GroupedTaskItemComponent({
         onStartRenameTask={onStartRenameTask}
         onArchiveTask={onArchiveTask}
         onMarkTaskAsUnread={onMarkTaskAsUnread}
+        onTogglePinTask={onTogglePinTask}
         dragId={dragId}
         dragging={dragging}
         dragOverlay={dragOverlay}

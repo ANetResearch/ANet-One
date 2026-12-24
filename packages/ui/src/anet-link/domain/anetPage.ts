@@ -1,9 +1,9 @@
 import type {
   ANetInboxComputer,
-  ANetInboxComputerAccept,
   ANetInboxComputerCheck,
   ANetInboxDevice,
   ANetInboxGrant,
+  ANetInboxOwnerComputer,
   ANetInboxRouting,
 } from "@anet-one/services";
 import type { ANetConnection } from "@/anet-link/domain/polling.js";
@@ -26,8 +26,11 @@ export interface ANetPageComputerRow {
   readonly upstream: ANetInboxComputer | null;
   /** The desktop of this Inbox's group; null for a joined Inbox. */
   readonly device: ANetInboxDevice | null;
-  /** The switch "Accept subtasks from {name}" (ANet Inbox 0.4); null where it does not exist. */
-  readonly accept: ANetInboxComputerAccept | null;
+  /**
+   * The computer as the owner's computers of contract 1.3 list it (ANet Inbox 0.4): the switch
+   * "Accept subtasks from {name}" and the last contact. Null where it does not exist.
+   */
+  readonly accept: ANetInboxOwnerComputer | null;
   /** Unix seconds; null when unknown. */
   readonly lastSeen: number | null;
   /** Unfinished tasks of that computer (shown as "N tasks working"). */
@@ -43,7 +46,7 @@ export interface ANetPageComputerRow {
 export function mergeComputers(
   upstreams: readonly ANetInboxComputer[],
   devices: readonly ANetInboxDevice[] | null,
-  accept: readonly ANetInboxComputerAccept[] | null,
+  accept: readonly ANetInboxOwnerComputer[] | null,
   selfAid: string | null = null,
 ): ANetPageComputerRow[] {
   const switches = new Map((accept ?? []).map((entry) => [entry.aid, entry]));
@@ -105,17 +108,30 @@ export type ANetComputerStateView =
   | null;
 
 /**
- * A check during this page's life decides Connected or Not responding; otherwise the last contact
- * is shown when the Inbox knows it, and nothing when it does not.
+ * Contract 1.3 counts a device as present while its last contact is younger than this
+ * (`contract.PresenceActiveS` of ANet Inbox 0.4).
+ */
+export const COMPUTER_PRESENCE_ACTIVE_S = 180;
+
+/**
+ * A check during this page's life decides Connected or Not responding since the last contact.
+ * Without a check, the contract 1.3 presence of the owner's computers decides Connected: a last
+ * contact younger than COMPUTER_PRESENCE_ACTIVE_S (`nowSeconds` given). An older contact is shown
+ * as Last seen, never as Not responding, because a quiet computer has not failed to answer.
+ * Nothing is shown when the Inbox does not know the last contact.
  */
 export function computerStateOf(
   row: Pick<ANetPageComputerRow, "lastSeen">,
   check: ANetInboxComputerCheck | null,
+  nowSeconds: number | null = null,
 ): ANetComputerStateView {
   if (check?.outcome === "reachable") return { kind: "connected" };
   if (check?.outcome === "refused") return { kind: "not-responding", since: row.lastSeen };
-  if (row.lastSeen !== null) return { kind: "last-seen", at: row.lastSeen };
-  return null;
+  if (row.lastSeen === null) return null;
+  if (nowSeconds !== null && nowSeconds - row.lastSeen < COMPUTER_PRESENCE_ACTIVE_S) {
+    return { kind: "connected" };
+  }
+  return { kind: "last-seen", at: row.lastSeen };
 }
 
 // ---------------------------------------------------------------- This computer
@@ -226,9 +242,18 @@ const DETAIL_REFUSALS = new Set([
   "node_refused",
 ]);
 
+/**
+ * Codes that name a refusal above in other words: setAcceptWork reports an Inbox without the
+ * switch as `not_supported` (contract 1.3), the pairing operations as `unsupported`.
+ */
+const DETAIL_REFUSAL_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["not_supported", "unsupported"],
+]);
+
 /** The message key of a refusal of a change made on the ANet page. */
 export function anetDetailRefusalMessageId(reason: string | null): string {
-  return reason !== null && DETAIL_REFUSALS.has(reason)
-    ? `anetDetail.refusal.${reason}`
+  const code = reason === null ? null : (DETAIL_REFUSAL_ALIASES.get(reason) ?? reason);
+  return code !== null && DETAIL_REFUSALS.has(code)
+    ? `anetDetail.refusal.${code}`
     : "anetDetail.refusal.other";
 }

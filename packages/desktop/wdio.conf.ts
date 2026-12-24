@@ -2457,6 +2457,15 @@ function seedE2EStartupState(specs: string[] = []) {
           debugSnapshots: true,
         },
         recordsOffMigrationVersion: 1,
+        // Settings > Advanced features: the existing cases were recorded with every surface shown
+        // (model and mode chips, terminal, Roles, remote hosts), before the switches existed. The
+        // baseline keeps all four on; a case about the switches sets them itself.
+        advancedFeatures: {
+          codingTools: true,
+          agentDetails: true,
+          automationDetails: true,
+          connections: true,
+        },
         // 「子智能体总在后台运行」产品缺省开启。既有用例的回放按旧形态录制（Agent 可前台、
         // tools 段带 run_in_background），这里统一关闭；开启形态由专门用例保留产品缺省。
         ...(workerSpecsContain(specs, AGENT_ALWAYS_BACKGROUND_SPEC)

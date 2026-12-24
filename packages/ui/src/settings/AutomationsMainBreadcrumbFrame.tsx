@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 import {
   SettingsBreadcrumbProvider,
   SettingsHeaderBreadcrumb,
@@ -63,14 +62,14 @@ export function AutomationsMainBreadcrumbFrame({
                 items={distinctBreadcrumbItems(items)}
               />
             </div>
-            {/* Bug 原因：自动化、插件市场主视图不渲染 WorkspaceHeader，帮助入口和 Windows/Linux
-                自绘窗控（主窗口 frame:false）随之消失，用户无法最小化、最大化或关闭窗口。
-                这里只补帮助和窗控；pr-2 与 gap-0.5 对齐 WorkspaceHeader 的 p-2 与按钮间距，
-                窗控与对话页位置重合。这两页没有终端和侧栏面板，不放对应开关。 */}
-            <div className="flex shrink-0 items-center gap-0.5 pr-2 [app-region:no-drag]">
-              <WorkspaceHelpMenuButton isDesktop={isDesktop} />
-              {showWindowControls ? <DesktopWindowControls /> : null}
-            </div>
+            {/* Bug 原因：自动化、插件市场主视图不渲染 WorkspaceHeader，Windows/Linux 自绘窗控
+                （主窗口 frame:false）随之消失，用户无法最小化、最大化或关闭窗口。这里只补窗控；
+                Help 在侧栏底部与原生 Help 菜单中（ia-spec 2.5.1），不在标题栏。 */}
+            {showWindowControls ? (
+              <div className="flex shrink-0 items-center gap-0.5 pr-2 [app-region:no-drag]">
+                <DesktopWindowControls />
+              </div>
+            ) : null}
           </div>
         ) : null}
         {children}

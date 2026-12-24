@@ -10,8 +10,10 @@ import {
   AdvancedFeaturesSection,
   CODING_ADVANCED_FEATURES,
   codingToolsWriteOf,
+  registerCodingToolsToggle,
   resolveAdvancedFeatures,
   runAdvancedFeaturesMigration,
+  runCodingToolsToggle,
 } from "@/advanced-features/index.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
@@ -23,6 +25,8 @@ import {
   toggledFirstRunChoice,
 } from "@/onboarding/firstRunChoice.js";
 import { interfaceModeOfCodingTools } from "@/lib/interfaceMode.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useSlashCommandMentionPanelSections } from "@/slashCommandPanelSections.js";
 import { FIRST_RUN_CHOICES } from "@/onboarding/OnboardingModeSelector.js";
 import { distinctBreadcrumbItems } from "@/settings/AutomationsMainBreadcrumbFrame.js";
 import { collectAdvancedFeaturesFacts, settingsFactsOf } from "@/settings/advancedFeaturesFacts.js";
@@ -267,6 +271,57 @@ describe("Coding tools before the migration", () => {
       connections: true,
     });
     expect(written).toEqual([result.features]);
+  });
+});
+
+describe("Toggle coding tools", () => {
+  it("runs one action from the keyboard and from the application menu", () => {
+    expect(runCodingToolsToggle()).toBe(false);
+    const first = vi.fn();
+    const second = vi.fn();
+    const disposeFirst = registerCodingToolsToggle(first);
+    expect(runCodingToolsToggle()).toBe(true);
+    expect(first).toHaveBeenCalledTimes(1);
+    // A remount registers again; the old cleanup leaves the new handler in place.
+    const disposeSecond = registerCodingToolsToggle(second);
+    disposeFirst();
+    expect(runCodingToolsToggle()).toBe(true);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).toHaveBeenCalledTimes(1);
+    disposeSecond();
+    expect(runCodingToolsToggle()).toBe(false);
+  });
+});
+
+describe("Roles without Agent details", () => {
+  function SectionIds({ showRoles }: { showRoles: boolean }) {
+    const { intl } = useANetOneIntl();
+    const sections = useSlashCommandMentionPanelSections(
+      intl,
+      0,
+      [],
+      [],
+      false,
+      null,
+      [],
+      false,
+      null,
+      showRoles,
+    );
+    return createElement("span", null, sections.map((section) => section.id).join(","));
+  }
+  const render = (showRoles: boolean) =>
+    renderToStaticMarkup(
+      createElement(
+        ANetOneIntlProvider,
+        { initialLocale: "en-US" },
+        createElement(SectionIds, { showRoles }),
+      ),
+    );
+
+  it("leaves the roles out of the / panel", () => {
+    expect(render(true)).toContain("commands,skills,subagents");
+    expect(render(false)).toContain("commands,skills<");
   });
 });
 

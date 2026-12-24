@@ -25,6 +25,7 @@ import { useANetSessions } from "@/anet-link/app/useANetSessions.js";
 import { useANetTasks } from "@/anet-link/app/useANetTasks.js";
 import type { ANetTranscriptCache } from "@/anet-link/app/useANetTranscript.js";
 import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
+import { useANetTaskSources } from "@/task-list/index.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import { canSurfaceAllowHighRisk } from "@/anet-link/domain/asks.js";
 import {
@@ -96,7 +97,11 @@ export function ANetTasksPage({
   const { intl } = useANetOneIntl();
   const documentVisible = useDocumentVisible();
   const visible = active && documentVisible;
-  const inbox = useANetInbox(service, active);
+  // The window's Inbox sources (2.4.3) when they read this service; otherwise the page's own.
+  const windowSources = useANetTaskSources();
+  const shared = windowSources?.service === service ? windowSources : null;
+  const ownInbox = useANetInbox(service, active && !shared);
+  const inbox = shared?.inbox ?? ownInbox;
   const { state } = inbox;
   const connected = state.connection === "connected";
   const asks = state.panel?.asks ?? EMPTY_ASKS;
@@ -106,10 +111,13 @@ export function ANetTasksPage({
     remoteControl,
     remoteHighRiskApprovalRestricted: remoteHighRiskRestricted,
   });
-  const tasks = useANetTasks(service, visible && connected);
-  const remote = useANetRemoteTasks(service, visible && connected);
+  const ownTasks = useANetTasks(service, visible && connected && !shared);
+  const tasks = shared?.tasks ?? ownTasks;
+  const ownRemote = useANetRemoteTasks(service, visible && connected && !shared);
+  const remote = shared?.remote ?? ownRemote;
   const computers = remote.state.computers;
-  const sessions = useANetSessions(service, visible, computers);
+  const ownSessions = useANetSessions(service, visible && !shared, computers);
+  const sessions = shared?.sessions ?? ownSessions;
   // Transcripts read while the destination is open; the Host keeps its own store.
   const [transcriptCache] = useState<ANetTranscriptCache>(() => new Map());
   const [chosenFilter, setFilter] = useState<string>(ANET_TASKS_ALL_COMPUTERS);
@@ -187,6 +195,43 @@ export function ANetTasksPage({
     tasks.close();
     remote.close();
   };
+
+  // The window's shared controllers outlive this page: its selection is closed when the page is
+  // left (unmounted) or hidden, so that the detail of a task is no longer read from its computer.
+  // Shown again (the workspace comes back), the page opens the same selection again.
+  const sharedControllers = useRef(shared);
+  sharedControllers.current = shared;
+  const parked = useRef<(() => void) | null>(null);
+  const isShared = shared !== null;
+  useEffect(() => {
+    if (!isShared || !active) return;
+    const resume = parked.current;
+    parked.current = null;
+    resume?.();
+    return () => {
+      const current = sharedControllers.current;
+      if (!current) return;
+      const session = current.sessions.selected;
+      const task = current.tasks.selected;
+      const remoteTask = current.remote.selected;
+      parked.current = () => {
+        const next = sharedControllers.current;
+        if (!next) return;
+        if (session) {
+          next.sessions.open(
+            session.computer,
+            session.summary,
+            session.derived,
+            session.fallbackTurns,
+          );
+        } else if (remoteTask) next.remote.open(remoteTask.computer, remoteTask.id);
+        else if (task) next.tasks.open(task.id);
+      };
+      current.sessions.close();
+      current.tasks.close();
+      current.remote.close();
+    };
+  }, [active, isShared]);
 
   // Each selection by the owner; a deep link resolved later does not replace a newer one.
   const selection = useRef(0);

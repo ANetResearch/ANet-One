@@ -208,6 +208,27 @@ describe("the task of a copy", () => {
   });
 });
 
+describe("the parent of a copy", () => {
+  it("sends a subtask with its parent task and a top-level session without one", async () => {
+    const fake = new FakeClient();
+    const parentOf = (session: { sessionId: string }) =>
+      session.sessionId === "child" ? { ...workspace, sessionId: "s1" } : null;
+    const { publisher } = create(fake, { parentOf });
+    publisher.sessionsChanged(workspace, [summary("s1"), summary("child")]);
+    await until(() => fake.sessions.length >= 2);
+    const child = fake.sessions.find(
+      (session) =>
+        session.session === publisher.tokensOf({ ...workspace, sessionId: "child" }).session,
+    );
+    const top = fake.sessions.find(
+      (session) => session.session === publisher.tokensOf(target).session,
+    );
+    expect(child?.parent).toEqual(publisher.tokensOf(target));
+    expect(top && "parent" in top).toBe(false);
+    publisher.dispose();
+  });
+});
+
 describe("gaps between two copies", () => {
   it("reads back to the last row sent when the tail moved past it", async () => {
     const fake = new FakeClient();

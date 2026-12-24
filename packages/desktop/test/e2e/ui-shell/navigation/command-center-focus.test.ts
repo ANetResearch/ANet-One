@@ -60,7 +60,8 @@ describe("组合输入框焦点", () => {
       await setTheme(theme);
       const search = $('[data-testid="sidebar-search-open"]');
       await search.waitForDisplayed();
-      await $('[data-testid="plugin-store-sidebar-open"]').moveTo();
+      // Move the pointer off the search button (the plugin store entry left the sidebar).
+      await $('[data-testid="sidebar-view-menu"]').moveTo();
       const entrance = await browser.execute(() => {
         const button = document.querySelector<HTMLElement>('[data-testid="sidebar-search-open"]')!;
         button.blur();
@@ -257,7 +258,10 @@ describe("组合输入框焦点", () => {
           width,
         });
         await browser.saveScreenshot(
-          join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `command-center-focus-${theme}-${width}.png`),
+          join(
+            process.env.ANET_ONE_E2E_ARTIFACT_DIR!,
+            `command-center-focus-${theme}-${width}.png`,
+          ),
         );
       }
       await browser.keys("Escape");

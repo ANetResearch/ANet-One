@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesTrTR: Record<string, string> = {
   "titleBar.menu.help.introduction": "Tanıtımı göster",
   "titleBar.menu.help.guide": "Kılavuz",
   "titleBar.menu.help.shortcuts": "Klavye kısayolları",
+  "titleBar.menu.help.whatsNew": "Yenilikler",
   "tray.needsYou": "Yanıt bekliyor ({n})",
   "tray.newTask": "Yeni görev",
   "tray.show": "ANet One'ı göster",

@@ -39,6 +39,10 @@ export {
 } from "@/advanced-features/app/codingToolsChoice.js";
 export { CodingToolsMenuItem } from "@/advanced-features/ui/CodingToolsMenuItem.js";
 export {
+  registerCodingToolsToggle,
+  runCodingToolsToggle,
+} from "@/advanced-features/app/codingToolsToggle.js";
+export {
   runAdvancedFeaturesMigration,
   type AdvancedFeaturesMigrationDeps,
   type AdvancedFeaturesMigrationResult,

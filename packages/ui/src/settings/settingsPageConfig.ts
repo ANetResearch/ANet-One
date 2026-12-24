@@ -266,6 +266,11 @@ export interface SettingsPageConfigOptions {
   /** Developer mode (docs/anet/developer-mode.rst): Developer > Prompts on the desktop only. */
   developerMode?: boolean;
   /**
+   * Whether the desktop offers the prompt override operations that Developer tools needs; omitted
+   * (older callers and tests), the page is listed on every desktop as before.
+   */
+  developerToolsAvailable?: boolean;
+  /**
    * The switches of Settings > Advanced features in effect. Omitted (older callers and tests):
    * every switch reads as on, which lists every page as before the change.
    */
@@ -294,6 +299,7 @@ export function createSettingsPageConfig({
   isWindowsDesktop = false,
   conversationShareAvailable = false,
   developerMode = false,
+  developerToolsAvailable = true,
   advancedFeatures = ALL_ADVANCED_FEATURES_ON,
   anet = {},
 }: SettingsPageConfigOptions = {}) {
@@ -307,7 +313,7 @@ export function createSettingsPageConfig({
       case "developerTools":
         // Developer mode exists in the desktop application only (docs/anet/developer-mode.rst):
         // its switch needs the desktop's prompt override operations.
-        return isDesktop;
+        return isDesktop && developerToolsAvailable;
       case "shares":
         return conversationShareAvailable;
       case "anetSharing":

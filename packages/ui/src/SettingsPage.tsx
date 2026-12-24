@@ -96,7 +96,6 @@ import type { Theme } from "@/useTheme.js";
 import { WindowsTopLeftLogo } from "@/WindowsTopLeftLogo.js";
 
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
@@ -236,6 +235,7 @@ export function SettingsPage({
         isWindowsDesktop: Boolean(isWindowsDesktop),
         conversationShareAvailable,
         developerMode: developerModeOn,
+        developerToolsAvailable: Boolean(promptOverrides),
         advancedFeatures,
         anet: {
           ...anetAvailability,
@@ -247,6 +247,7 @@ export function SettingsPage({
       anetAvailability,
       conversationShareAvailable,
       developerModeOn,
+      promptOverrides,
       isDesktop,
       isMacDesktop,
       isWebRemoteControl,
@@ -924,10 +925,8 @@ export function SettingsPage({
                 isWindowsDesktop ? "right-1.5 top-1.5" : "right-1 top-1",
               )}
             >
-              {/* Bug 原因：Windows/Linux 设置页仍保留旧 caption 下箭头，与主界面和 macOS 的帮助入口不一致。
-                  统一复用问号帮助按钮，并让它在普通 flex 流中紧邻自绘窗控。
+              {/* Help lives in the navigation footer and the native Help menu (ia-spec 2.5.1).
                   Settings 的独立标题层还需计入 4px 外层留白和 1px 边框，才能与 Workspace 控制组对齐。 */}
-              <WorkspaceHelpMenuButton isDesktop={Boolean(isDesktop)} />
               <DesktopWindowControls />
             </div>
           ) : null}
@@ -1073,7 +1072,10 @@ export function SettingsPage({
               </nav>
 
               <div className="max-lg:hidden">
+                {/* The same footer as the task sidebar (ia-spec 2.2, 2.9.1): Settings, shown as the
+                    current place, and Help; no profile row. */}
                 <WorkspaceSidebarFooter
+                  variant="sidebar"
                   theme={theme}
                   localeMenuValue={localePreference}
                   onLocaleChange={handleFooterLocaleChange}
@@ -1081,8 +1083,6 @@ export function SettingsPage({
                   onSettingsButtonClick={onBack}
                   onUsageClick={handleOpenUsageSettings}
                   settingsButtonMode="back"
-                  // 头像菜单是 WorkspaceSidebarFooter 的共享菜单，Settings 场景不能丢失桌面平台能力。
-                  // 之前这里没透传 isDesktop，导致同一个头像菜单在设置页缺少界面缩放入口。
                   isDesktop={isDesktop}
                 />
               </div>
@@ -1114,22 +1114,7 @@ export function SettingsPage({
                 isWindowsDesktop ? "rounded-md" : "rounded-xl",
               )}
             >
-              {!usesInlineWindowControls ? (
-                <div
-                  className={cn(
-                    // Settings 使用和 new task 一致的问号定位：在内容面板内定位，外层让出自绘窗口按钮区，内层保持 top-2.5/right-2.5。
-                    "absolute top-0 z-50 h-10 w-10 pointer-events-auto [app-region:no-drag]",
-                    "right-0",
-                  )}
-                >
-                  <div className="absolute right-2.5 top-2.5 pointer-events-auto [app-region:no-drag]">
-                    <WorkspaceHelpMenuButton
-                      className="relative z-50 [app-region:no-drag]"
-                      isDesktop={Boolean(isDesktop)}
-                    />
-                  </div>
-                </div>
-              ) : null}
+              {/* Help lives in the navigation footer and the native Help menu (ia-spec 2.5.1). */}
               <SettingsBreadcrumbProvider
                 onItemsChange={setSettingsBreadcrumbItems}
                 sectionLabel={settingsBreadcrumbSectionLabel}

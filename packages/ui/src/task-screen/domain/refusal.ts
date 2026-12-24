@@ -1,10 +1,11 @@
 /**
  * The sentence for a refusal of another computer, instead of the Inbox's code (ia-spec 0.2: a
- * control never shows a raw code). `unknown_project` has a sentence of its own; other codes fill
- * the reason of "{computer} did not accept the task: {reason}".
+ * control never shows a raw code). `unknown_project` and `not_responding` (nothing was sent) have
+ * sentences of their own; other codes fill the reason of "{computer} did not accept the task:
+ * {reason}".
  */
 export type RefusalMessage =
-  | { readonly kind: "whole"; readonly id: "runOn.refusedProject" }
+  | { readonly kind: "whole"; readonly id: "runOn.refusedProject" | "runOn.notSent" }
   | { readonly kind: "reason"; readonly reasonId: string };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -15,10 +16,16 @@ const REASONS: Readonly<Record<string, string>> = {
   remote_read_only: "taskScreen.reason.remoteReadOnly",
   unknown_computer: "taskScreen.reason.unknownComputer",
   too_large: "taskScreen.reason.tooLarge",
+  unknown_role: "taskScreen.reason.unknownRole",
+  not_owner: "taskScreen.reason.notOwner",
+  ambiguous_computer: "taskScreen.reason.ambiguousComputer",
+  bad_text: "taskScreen.reason.badText",
 };
 
 export function refusalMessageOf(reason: string | null | undefined): RefusalMessage {
   if (reason === "unknown_project") return { kind: "whole", id: "runOn.refusedProject" };
+  // This Inbox did not reach the computer (its timeout or unreachable): nothing was sent.
+  if (reason === "not_responding") return { kind: "whole", id: "runOn.notSent" };
   return { kind: "reason", reasonId: REASONS[reason ?? ""] ?? "taskScreen.reason.other" };
 }
 

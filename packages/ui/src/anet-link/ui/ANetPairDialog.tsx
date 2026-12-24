@@ -54,8 +54,13 @@ function HiPairing({
   const [copied, setCopied] = useState(false);
   const before = useRef<ReadonlySet<string> | null>(null);
   const attempt = useRef(0);
+  // The messages are read through a ref: a new intl (a locale change from another window) must not
+  // open a new pairing window and replace the code being scanned.
+  const intlRef = useRef(intl);
+  intlRef.current = intl;
 
   const create = useCallback(async () => {
+    const intl = intlRef.current;
     const current = ++attempt.current;
     setState({ kind: "creating" });
     // The devices before this code; when the list cannot be read now, the first list read while
@@ -97,7 +102,7 @@ function HiPairing({
       });
       setState({ kind: "failed", reason: intl.formatMessage({ id: "anetPair.offline" }) });
     }
-  }, [intl, service]);
+  }, [service]);
 
   useEffect(() => {
     if (!active) return;

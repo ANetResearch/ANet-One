@@ -99,7 +99,7 @@ export function delegationRef(row: { id: string; computer: string }): AgentHostS
 export function delegationReasonText(reason: string, computer: string): string {
   switch (reason) {
     case "delegation_off":
-      return `${computer} does not accept work from agents on this computer. The owner can switch on "Accept work from agents" for this computer on ${computer}.`;
+      return `${computer} does not accept work from agents on this computer. The owner can switch on "Accept subtasks from" this computer in its panel on the ANet page of ${computer}.`;
     case "unreachable":
       return `${computer} could not be reached within 24 hours.`;
     case "one_hop":

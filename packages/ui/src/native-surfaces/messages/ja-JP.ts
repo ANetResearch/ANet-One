@@ -38,6 +38,7 @@ export const nativeSurfacesMessagesJaJP: Record<string, string> = {
   "titleBar.menu.help.introduction": "紹介を表示",
   "titleBar.menu.help.guide": "ガイド",
   "titleBar.menu.help.shortcuts": "キーボードショートカット",
+  "titleBar.menu.help.whatsNew": "新機能",
   "tray.needsYou": "対応が必要（{n}）",
   "tray.newTask": "新しいタスク",
   "tray.show": "ANet One を表示",

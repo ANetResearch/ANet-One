@@ -89,5 +89,6 @@ export function isTaskUnread(
   task: { readonly unreadAt?: number | null },
   state: TaskState,
 ): boolean {
-  return typeof task.unreadAt === "number" && state !== "needs-you";
+  // Unread follows a finished turn (U-rules): a Working or Needs you row is not bold.
+  return typeof task.unreadAt === "number" && (state === "done" || state === "failed");
 }

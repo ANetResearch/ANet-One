@@ -92,6 +92,11 @@ export function requestTaskStop(sessionId: string): boolean {
   return true;
 }
 
+/** A task screen of this window answers Stop for `sessionId` (its task is open). */
+export function canRequestTaskStop(sessionId: string): boolean {
+  return (stopListeners.get(sessionId)?.size ?? 0) > 0;
+}
+
 /** The task screen answers Stop requests for its task with its own stop command. */
 export function useTaskStopRequests(sessionId: string | null | undefined, stop: () => void): void {
   const latest = useRef(stop);
