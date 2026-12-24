@@ -733,6 +733,32 @@ describe("agent tools of the App variant (spec-base 5.4)", () => {
         delivery: "unknown",
       }).success,
     ).toBe(false);
+    // 交给另一台电脑的创建：没有本机会话，带 delegation 与 feedback。
+    const delegated = {
+      requestId: "r",
+      creation: "delegated",
+      firstInput: "unknown",
+      delivery: "unknown",
+      delegation: { id: "dlg1", computer: "Laptop" },
+      feedback: "Sent to Laptop.",
+    };
+    expect(createSessionResultSchema.safeParse(delegated).success).toBe(true);
+    expect(
+      createSessionResultSchema.safeParse({ ...delegated, delegation: undefined }).success,
+    ).toBe(false);
+    expect(createSessionResultSchema.safeParse({ ...delegated, session: appTarget }).success).toBe(
+      false,
+    );
+    expect(
+      createSessionResultSchema.safeParse({
+        requestId: "r",
+        creation: "queued",
+        firstInput: "unknown",
+        delivery: "unknown",
+        feedback: "Queued as number 1.",
+        delegation: { id: "dlg1", computer: "Laptop" },
+      }).success,
+    ).toBe(false);
     const operation = { session: appTarget, sessionId: appTarget.sessionId, commandId: "c" };
     expect(
       sendToSessionResultSchema.safeParse({

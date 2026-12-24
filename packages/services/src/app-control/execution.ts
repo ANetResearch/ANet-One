@@ -26,8 +26,8 @@ import { getAppControlBinding } from "#src/app-control/context.js";
 import { observeAppConversation } from "#src/app-control/observation.js";
 import { withTrustedANetOneAgentV4Connection } from "#src/anet-one-agent/anetOneAgentConnectionScope.js";
 import type { AppControlCeiling } from "#src/app-control/agentHostPort.js";
+import { createOnComputer, resolveCreationComputer } from "#src/app-control/remoteCreation.js";
 import {
-  OTHER_COMPUTER_UNAVAILABLE,
   ceilingOf,
   creationStillWanted,
   hostRef,
@@ -378,14 +378,16 @@ export function createAppExecutionPorts(
       getAppControlBinding(context);
       if (grant.fence !== getAppControlBinding(context).connectionId)
         throw new SessionControlError("forbidden", "Creation grant expired");
-      // 目标电脑的唯一入口：现在只接受这台电脑（spec-base 5.4）。
-      const computer = agentHost
-        ? await agentHost.resolveComputer(input.computer)
-        : input.computer
-          ? { kind: "unavailable" as const, reason: OTHER_COMPUTER_UNAVAILABLE }
-          : { kind: "local" as const };
-      if (computer.kind === "unavailable")
-        throw new SessionControlError("unavailable", computer.reason);
+      // 目标电脑的唯一入口（spec-base 5.4）：本人的另一台电脑经协调器交给 Inbox（6.6）。
+      const commandId = appControlCommandId(context, input.requestId);
+      const computer = await resolveCreationComputer(agentHost, input.computer, {
+        commandId,
+        context,
+      });
+      if (computer.kind === "remote") {
+        await assertDispatchable(context, grant);
+        return createOnComputer({ agentHost, deps, context, input, computer, commandId });
+      }
       if (!deps.prepareCreation)
         throw new SessionControlError("unavailable", "Stable product creation is unavailable");
       const creationCommand = {
@@ -465,6 +467,7 @@ export function createAppExecutionPorts(
       // 创建成功后记下父子关系与订阅（notify 为 false 时只记关系，用于工作上限）。
       const follow = (session: AppSessionRef) => {
         if (!agentHost || !creator) return undefined;
+        void agentHost.inheritOrigin?.(creator, hostRef(session)).catch(() => undefined);
         return agentHost.subscribe({
           subscriber: creator,
           target: hostRef(session),
@@ -768,6 +771,8 @@ export function createAppExecutionPorts(
           reason: ack.reasonCode,
         };
       const session = { ...ref(task), sessionId: ack.result.sessionId };
+      // 一跳：运行着委托来的工作的会话，它的分叉也不能再委托。
+      await agentHost?.inheritOrigin?.(hostRef(ref(task)), hostRef(session)).catch(() => undefined);
       try {
         if (!deps.reserveFork)
           throw new SessionControlError("unavailable", "Fork product ownership is unavailable");

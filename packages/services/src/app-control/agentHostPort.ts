@@ -41,8 +41,40 @@ export interface AppControlAgentHostPort {
   resolveComputer(
     computer: string | undefined,
   ): Promise<
-    { readonly kind: "local" } | { readonly kind: "unavailable"; readonly reason: string }
+    | { readonly kind: "local" }
+    | { readonly kind: "remote"; readonly aid: string; readonly name: string }
+    | { readonly kind: "unavailable"; readonly reason: string }
   >;
+  /**
+   * CreateSession 到本人的另一台电脑（spec-base 6.6）。缺省时其他电脑不可用。协调器负责一跳、任务上限
+   * （D5）、经 Inbox 发出与通知。
+   */
+  delegateCreation?(request: {
+    readonly creator: AppControlHostSessionRef;
+    readonly computer: { readonly aid: string; readonly name: string };
+    readonly id: string;
+    readonly title: string;
+    readonly brief: string;
+    readonly notify: boolean;
+    stillWanted?(): Promise<boolean>;
+  }): Promise<
+    | {
+        readonly kind: "delegated";
+        readonly id: string;
+        readonly computer: string;
+        feedback: string;
+      }
+    | { readonly kind: "queued"; readonly feedback: string }
+    | { readonly kind: "refused"; readonly reason: string; readonly feedback: string }
+    | { readonly kind: "unavailable"; readonly reason: string }
+  >;
+  /** 这个创建者已知的子任务（同一请求的重试，即使 Inbox 暂时不在）：那台电脑的 AID 与名字。 */
+  knownDelegation?(
+    id: string,
+    creator: AppControlHostSessionRef,
+  ): { readonly aid: string; readonly name: string } | undefined;
+  /** 会话从 source 分叉或由它创建：继承「运行着委托来的工作」，一跳规则据此拒绝再委托。 */
+  inheritOrigin?(source: AppControlHostSessionRef, child: AppControlHostSessionRef): Promise<void>;
   listComputers(): Promise<
     readonly {
       readonly aid?: string;

@@ -8,7 +8,10 @@ import { createServiceDescriptor } from "../descriptors.js";
  * {appConfigDir}/agent-host/coordinator.sqlite。窗口经 IAgentHostService 只读取状态。
  */
 
-/** 本机会话的引用；computer 缺省即这台电脑（其他电脑上的会话尚未提供）。 */
+/**
+ * 会话的引用；computer 缺省即这台电脑。带 computer 的引用是交给本人另一台电脑的子任务（sessionId 为
+ * 子任务的 id，workspacePath 为空）。
+ */
 export interface AgentHostSessionRef {
   readonly workspacePath: string;
   readonly workspaceIdentity?: string;
@@ -139,7 +142,10 @@ export interface AgentHostComputer {
   readonly thisComputer: boolean;
   /** 现在是否可达：这台电脑恒为 true；其他电脑的在线状态 Inbox 尚未提供，为 null。 */
   readonly available: boolean | null;
-  /** 是否接受这台电脑交给它的工作（其他电脑的委托尚未提供，恒为 false）。 */
+  /**
+   * 现在能否把子任务交给它：这台电脑恒为 true；其他电脑要求这台电脑与 Inbox 的链接就绪（Inbox 0.4、
+   * 任务路由开启）且那台电脑能接收子任务。那台电脑上为这台电脑设的开关在这里看不到，发出时才检查。
+   */
   readonly acceptsWork: boolean;
 }
 

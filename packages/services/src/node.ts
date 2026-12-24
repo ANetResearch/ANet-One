@@ -431,6 +431,7 @@ import {
   agentHostInteractionObserver,
   composeInteractionObservers,
   createHostAgentCoordinator,
+  forEachSessionsListener,
 } from "./agentHostWiring.js";
 import { IAgentHostService } from "./agent-host/index.js";
 import type { AgentHostCoordinator } from "./agent-host/node.js";
@@ -2999,12 +3000,12 @@ export function createLocalServices(options: {
             agentService: anetOneAgentService,
             target,
             subscriberScope: "anet-inbox-task-router",
-            // 任务路由、协调器与 Inbox 1.3 链接读同一个观察器。
-            onSessionsChange: (sessions) => {
-              anetInboxTaskRouter?.sessionsChanged(target, sessions);
-              agentHostCoordinator?.sessionsChanged(target, sessions);
-              anetInboxOneLink?.sessionsChanged(target, sessions);
-            },
+            // 任务路由、协调器与 Inbox 1.3 链接读同一个观察器；一个失败不影响其他。
+            onSessionsChange: (sessions) =>
+              forEachSessionsListener(
+                [anetInboxTaskRouter, agentHostCoordinator, anetInboxOneLink],
+                (listener) => listener?.sessionsChanged(target, sessions),
+              ),
           });
           anetInboxSessionObservers.set(event.workspaceKey, observer);
           void observer.start();

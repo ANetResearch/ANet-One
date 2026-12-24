@@ -491,3 +491,8 @@ Current patches
        names, work started by a device or another computer, transcript copies,
        window presence, delegation and the switch that accepts work from
        another computer (``specs/anet-inbox-link.md``, :doc:`services`).
+   * - ``0115-subtasks-other-computers.patch``
+     - CreateSession on another of the owner's computers: the subtask is sent
+       through ANet Inbox, counted within the task's limit, followed until
+       its end with one notice, restricted to one hop and kept across
+       restarts (``specs/anet-inbox-link.md``, :doc:`services`).

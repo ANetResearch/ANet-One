@@ -704,13 +704,14 @@ describe("computers", () => {
     ],
   };
 
-  it("accepts only this computer and says that other computers are not available yet", async () => {
+  it("accepts this computer and says why another computer cannot be used with an older Inbox", async () => {
     expect(await resolveTargetComputer(undefined, inbox)).toEqual({ kind: "local" });
     expect(await resolveTargetComputer("studio", inbox)).toEqual({ kind: "local" });
     expect(await resolveTargetComputer("aid-this", inbox)).toEqual({ kind: "local" });
     const other = await resolveTargetComputer("Laptop", inbox);
     expect(other.kind).toBe("unavailable");
-    if (other.kind === "unavailable") expect(other.reason).toContain("not available yet");
+    // 没有合同 1.3 的电脑列表（Inbox 0.3）：说明需要 ANet Inbox 0.4。
+    if (other.kind === "unavailable") expect(other.reason).toContain("ANet Inbox 0.4");
   });
 
   it("lists this computer and the owner's computers, and nothing without the Inbox", async () => {

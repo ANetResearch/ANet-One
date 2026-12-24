@@ -14,11 +14,28 @@ export {
 } from "./coordinator.js";
 export { createAgentHostStore, type AgentHostStore } from "./store.js";
 export {
+  DELEGATION_POLL_MS,
+  DELEGATION_UNKNOWN_READS,
+  DELEGATION_UNREADABLE_MS,
+  createAgentHostDelegations,
+  delegationRef,
+  type AgentHostDelegationOutcome,
+  type AgentHostDelegationRequest,
+  type AgentHostInboxDelegations,
+  type AgentHostRemoteDelegation,
+} from "./delegations.js";
+export {
+  OTHER_COMPUTERS_LINK_INACTIVE,
+  OTHER_COMPUTERS_NEED_NEWER_INBOX,
   OTHER_COMPUTERS_NOT_AVAILABLE,
+  OTHER_COMPUTERS_NO_DELEGATE,
+  OTHER_COMPUTERS_UNSUPPORTED_PLATFORM,
   listOwnerComputers,
   resolveTargetComputer,
   type AgentHostComputerResolution,
+  type AgentHostDelegationReadiness,
   type AgentHostInboxComputers,
+  type AgentHostOwnerComputer,
 } from "./computers.js";
 export { formatSessionNotice } from "./notices.js";
 

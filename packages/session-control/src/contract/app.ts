@@ -98,7 +98,7 @@ export const appCreateSessionInputSchema = withRequestIdentity(
       .max(256)
       .optional()
       .describe(
-        "The computer to work on, by name from ListComputers. Leave it out to use this computer.",
+        "The computer to work on, by name from ListComputers. Leave it out to use this computer. On another of the owner's computers the work runs as a subtask in that computer's ANet Tasks folder: `project` is not used there, and the subtask cannot read this project or any of this computer's files, so the prompt and brief must contain everything it needs. The result is `delegated`, with no session on this computer, and its progress and result arrive as notices.",
       ),
     requestId: requestIdSchema,
   },

@@ -18,8 +18,9 @@ import {
   type AgentHostChange,
   type AgentHostNoticeEvent,
   type AgentHostSessionRef,
-  type IAgentHostService,
 } from "./contract.js";
+import { createAgentHostDelegations } from "./delegations.js";
+import { createAgentHostReadService } from "./service.js";
 import { listOwnerComputers, resolveTargetComputer } from "./computers.js";
 import {
   describeSender,
@@ -38,6 +39,7 @@ import type {
   AgentHostDelivery,
   AgentHostDeliveryOutcome,
   AgentHostMessageInput,
+  QueuedCreation,
 } from "./coordinatorTypes.js";
 
 export type {
@@ -61,15 +63,6 @@ interface CachedSession {
   readonly phase: SessionSummary["phase"];
   readonly lastActivityAt: number;
   readonly title: string;
-}
-
-interface QueuedCreation {
-  readonly id: string;
-  readonly creator: AgentHostSessionRef | undefined;
-  readonly rootKey: string | undefined;
-  readonly reason: "task" | "computer";
-  readonly notify: boolean;
-  start(): Promise<AgentHostSessionRef | undefined>;
 }
 
 const RESERVATION_TTL_MS = 120_000;
@@ -97,7 +90,7 @@ export function createAgentHostCoordinator(
   const sessions = new Map<string, CachedSession>();
   const reservations = new Map<
     string,
-    { rootKey: string | undefined; at: number; sessionKey?: string }
+    { rootKey: string | undefined; at: number; sessionKey?: string; remote?: boolean }
   >();
   const creations: QueuedCreation[] = [];
   /** 回环保护：被某个作者的通知启动的回合（收件人 → 作者），至多记住 50 个。 */
@@ -119,8 +112,11 @@ export function createAgentHostCoordinator(
     if (!disposed) changed.fire(session ? { session } : {});
   };
 
-  const working = (ref: AgentHostSessionRef) =>
-    isWorkingPhase(sessions.get(agentHostSessionKey(ref))?.phase);
+  // 交给另一台电脑的子任务（引用带 computer）在结束前算作工作中。
+  const working = (ref: AgentHostSessionRef): boolean =>
+    ref.computer !== undefined
+      ? delegations.isOpen(ref)
+      : isWorkingPhase(sessions.get(agentHostSessionKey(ref))?.phase);
 
   function expireReservations(): void {
     const cutoff = now() - RESERVATION_TTL_MS;
@@ -131,7 +127,7 @@ export function createAgentHostCoordinator(
   }
   function workingAgents(): number {
     expireReservations();
-    let count = reservations.size;
+    let count = [...reservations.values()].filter((entry) => !entry.remote).length;
     for (const session of sessions.values()) if (isWorkingPhase(session.phase)) count += 1;
     return count;
   }
@@ -279,8 +275,16 @@ export function createAgentHostCoordinator(
       for (const group of groupsOf(rows)) {
         if (disposed) return;
         const recipientWorking = working(recipient);
-        // held 行（重启前留下或投递未成）只在收件人运行时投递；新的行（queued）主动投递。
-        if (!recipientWorking && !group.rows.some((row) => row.state === "queued")) continue;
+        // held 行（重启前留下或投递未成）只在收件人运行时投递；新的行（queued）主动投递，子任务的进展
+        // 除外：收件人在合并窗口里停下时，进展保留到它下次工作，不唤醒它。
+        const queued = group.rows.filter((row) => row.state === "queued");
+        if (!recipientWorking && !queued.some((row) => !delegations.isQuiet(row.id))) {
+          store.setMessageState(
+            queued.map((row) => row.id),
+            "held",
+          );
+          continue;
+        }
         const ids = group.rows.map((row) => row.id);
         if (group.kind !== "owner") {
           // 被停止的收件人：会话与协调器的说明等它再次工作；不替本人重新开始它。
@@ -428,19 +432,24 @@ export function createAgentHostCoordinator(
 
   /* ── 创建排队 ── */
 
-  function admitCreation(creator: AgentHostSessionRef | undefined): AgentHostCreationAdmission {
+  function admitCreation(
+    creator: AgentHostSessionRef | undefined,
+    remote = false,
+  ): AgentHostCreationAdmission {
     const root = creator ? rootOf(store, creator) : undefined;
     const rootKey = root ? agentHostSessionKey(root) : undefined;
-    // 先到先得：已有排队的创建时新的也排在后面。
-    if (creations.some((entry) => entry.reason === "computer"))
+    // 先到先得：已有排队的创建时新的也排在后面。交给另一台电脑的只受任务上限。
+    if (!remote && creations.some((entry) => entry.reason === "computer"))
       return creations.length >= MAX_QUEUED_CREATIONS
         ? { kind: "refused", feedback: AGENT_HOST_FEEDBACK.creationRefused }
         : { kind: "queue", reason: "computer" };
-    if (rootKey && creations.some((entry) => entry.rootKey === rootKey))
+    // 交给另一台电脑的不排在只因电脑上限而排队的创建之后。
+    const ahead = (entry: QueuedCreation) => !(remote && entry.reason === "computer");
+    if (rootKey && creations.some((entry) => entry.rootKey === rootKey && ahead(entry)))
       return creations.length >= MAX_QUEUED_CREATIONS
         ? { kind: "refused", feedback: AGENT_HOST_FEEDBACK.creationRefused }
         : { kind: "queue", reason: "task" };
-    const overComputer = workingAgents() >= MAX_WORKING_AGENTS_PER_COMPUTER;
+    const overComputer = !remote && workingAgents() >= MAX_WORKING_AGENTS_PER_COMPUTER;
     const overTask = root ? workingSubtasks(root) >= MAX_WORKING_SUBTASKS_PER_TASK : false;
     if (overComputer || overTask) {
       if (creations.length >= MAX_QUEUED_CREATIONS)
@@ -448,7 +457,7 @@ export function createAgentHostCoordinator(
       return { kind: "queue", reason: overTask ? "task" : "computer" };
     }
     const reservation = `rsv_${randomUUID()}`;
-    reservations.set(reservation, { rootKey, at: now() });
+    reservations.set(reservation, { rootKey, at: now(), remote });
     return { kind: "start", reservation };
   }
 
@@ -456,7 +465,10 @@ export function createAgentHostCoordinator(
     if (disposed) return;
     for (let index = 0; index < creations.length; ) {
       const entry = creations[index]!;
-      if (workingAgents() >= MAX_WORKING_AGENTS_PER_COMPUTER) return;
+      if (!entry.remote && workingAgents() >= MAX_WORKING_AGENTS_PER_COMPUTER) {
+        index += 1;
+        continue;
+      }
       const root = entry.creator ? rootOf(store, entry.creator) : undefined;
       if (root && workingSubtasks(root) >= MAX_WORKING_SUBTASKS_PER_TASK) {
         index += 1;
@@ -465,14 +477,14 @@ export function createAgentHostCoordinator(
       creations.splice(index, 1);
       store.deleteCreations([entry.id]);
       const reservation = `rsv_${randomUUID()}`;
-      reservations.set(reservation, { rootKey: entry.rootKey, at: now() });
+      reservations.set(reservation, { rootKey: entry.rootKey, at: now(), remote: entry.remote });
       void entry
         .start()
         .then((session) => {
           coordinator.bindReservation(reservation, session);
-          if (session && entry.creator && entry.notify)
+          if (session && entry.creator && entry.notify && !entry.remote)
             void enqueueNotice(entry.creator, session, "started");
-          if (!session && entry.creator)
+          if (!session && entry.creator && !entry.remote)
             void enqueueNotice(entry.creator, undefined, "not_started");
         })
         .catch((error) => {
@@ -543,6 +555,7 @@ export function createAgentHostCoordinator(
     if (dropped.length === 0) return 0;
     for (const entry of dropped) creations.splice(creations.indexOf(entry), 1);
     store.deleteCreations(dropped.map((entry) => entry.id));
+    for (const entry of dropped) entry.dropped?.();
     return dropped.length;
   }
 
@@ -553,43 +566,14 @@ export function createAgentHostCoordinator(
     if (count > 0) void enqueueCreationNotice(ref, "cancelled", count, "held");
   }
 
-  /* ── 只读服务 ── */
-
-  const service: IAgentHostService = {
-    async getTaskActivity(session) {
-      const children = store
-        .subscriptionsOfSubscriber(session)
-        .filter((row) => row.boundToParent)
-        .map((row) => ({
-          session: row.target,
-          working: working(row.target),
-          notify: row.events.length > 0,
-        }));
-      const pending = store.pendingMessages(session);
-      const root = rootOf(store, session);
-      const rootKey = agentHostSessionKey(root);
-      return {
-        session,
-        subtasks: children,
-        workingSubtasks: children.filter((child) => child.working).length,
-        mailbox: {
-          queued: pending.filter((row) => row.state !== "held").length,
-          held: pending.filter((row) => row.state === "held").length,
-        },
-        queuedCreations: creations.filter((entry) => entry.rootKey === rootKey).length,
-      };
-    },
-    async getComputerLoad() {
-      return {
-        workingAgents: workingAgents(),
-        maxWorkingAgents: MAX_WORKING_AGENTS_PER_COMPUTER,
-        maxWorkingSubtasksPerTask: MAX_WORKING_SUBTASKS_PER_TASK,
-        queuedCreations: creations.length,
-      };
-    },
+  const service = createAgentHostReadService({
+    store,
+    changed,
+    working,
+    workingAgents,
+    queuedCreations: () => creations,
     listComputers: () => listOwnerComputers(options.inbox),
-    onDidChange: changed.event,
-  };
+  });
 
   const coordinator: AgentHostCoordinator = {
     service,
@@ -715,7 +699,8 @@ export function createAgentHostCoordinator(
     bindReservation(reservation, session) {
       const current = reservations.get(reservation);
       if (!current) return;
-      if (!session) reservations.delete(reservation);
+      // 交给另一台电脑的子任务由它自己计数（结束前算作工作中）。
+      if (!session || session.computer) reservations.delete(reservation);
       else reservations.set(reservation, { ...current, sessionKey: agentHostSessionKey(session) });
       pumpCreations();
     },
@@ -728,8 +713,12 @@ export function createAgentHostCoordinator(
         rootKey: root ? agentHostSessionKey(root) : undefined,
         reason: input.reason,
         notify: input.notify,
+        ...(input.remote ? { remote: true } : {}),
         start: input.start,
+        ...(input.dropped ? { dropped: input.dropped } : {}),
       });
+      // 条件可能已变（交给另一台电脑的不等无关的变化）；在调用方记下排队之后再试。
+      void Promise.resolve().then(pumpCreations);
       // 只为重启后告诉创建者：创建本身不重放（重启规则）。
       store.insertCreation({ id, creator: input.creator, reason: input.reason, at: now() });
       fire(input.creator);
@@ -738,6 +727,9 @@ export function createAgentHostCoordinator(
     },
     isWorking: working,
     resolveComputer: (computer) => resolveTargetComputer(computer, options.inbox),
+    delegateCreation: (request) => delegations.create(request),
+    knownDelegation: (id, creator) => delegations.known(id, creator),
+    inheritOrigin: (source, child) => delegations.inherit(source, child),
     listComputers: () => listOwnerComputers(options.inbox),
     taskLinks: {
       load: () =>
@@ -747,6 +739,7 @@ export function createAgentHostCoordinator(
     dispose() {
       if (disposed) return;
       disposed = true;
+      delegations.dispose();
       for (const pump of pumps.values()) clearTimer(pump.timer);
       pumps.clear();
       creations.length = 0;
@@ -754,6 +747,26 @@ export function createAgentHostCoordinator(
       store.close();
     },
   };
+  const delegations = createAgentHostDelegations({
+    store,
+    inbox: options.delegations,
+    now,
+    setTimer,
+    clearTimer,
+    warn,
+    admitCreation: (creator) => admitCreation(creator, true),
+    release: (reservation) => coordinator.bindReservation(reservation, undefined),
+    queue: (creator, notify, start, dropped) =>
+      coordinator.queueCreation({ creator, reason: "task", notify, remote: true, start, dropped }),
+    subscribe: (input) => coordinator.subscribe(input),
+    admitMessage: admit,
+    schedule,
+    isWorking: working,
+    changed: (creator) => {
+      pumpCreations();
+      fire(creator);
+    },
+  });
   // 上一次运行排队、尚未开始的创建：不重放，告诉创建者它们丢失了（它被告知过不要重复创建）。
   const lost = new Map<string, { ref: AgentHostSessionRef; count: number }>();
   try {

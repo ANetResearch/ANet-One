@@ -23,7 +23,7 @@
 
 App 位置的 Agent 工具（`spec-base.md` 5.4）：
 
-- `createSession` 的 `brief`（交接说明，UTF-8 至多 12 KiB，放在首条提示词之前）、`notify`（缺省 true：创建者在新会话完成、失败或等待本人时收到通知）、`computer`（目标电脑；只接受这台电脑，其他电脑由 owner 以 `unavailable` 说明「尚未提供」）。结果 `creation` 增加 `queued`（超过工作上限，没有 session 与 operation，必带 `feedback`）；`feedback` 是给模型的一句话。
+- `createSession` 的 `brief`（交接说明，UTF-8 至多 12 KiB，放在首条提示词之前）、`notify`（缺省 true：创建者在新会话完成、失败或等待本人时收到通知）、`computer`（目标电脑：缺省为这台电脑；本人的另一台电脑由 App owner 经 ANet Inbox 0.4 交给那台电脑，在那台电脑的 ANet Tasks 文件夹中运行，`project` 在那里不用，子任务读不到这台电脑的项目与文件，所以提示词与交接说明必须自足；没有 Inbox、Inbox 早于 0.4、这台电脑与 Inbox 的链接未运行或电脑不接收子任务时以 `unavailable` 说明原因）。结果 `creation` 增加 `queued`（超过工作上限，没有 session 与 operation，必带 `feedback`）与 `delegated`（交给另一台电脑：没有本机 session 与 operation，必带 `delegation{ id, computer }` 与 `feedback`；进展与结果以通知送达创建者）；只有 `delegated` 带 `delegation`。`feedback` 是给模型的一句话。
 - `sendToSession` 的 `behaviour`：`join`（缺省，收件人工作时并入当前工作，下一步读到）或 `after`（等当前一步结束）。`delivery` 按收件人快照里的实际车道给出：`joined` 只在提供者能在当前工作中读到它时（队列项 `admitted: "guide"`，或已有 `guided` 行），退回普通队列为 `queued`，空闲为 `start_now`。结果带 `feedback`，按实际车道给出，所有调用方都有。并入的消息不开新回合：它的 operation 跟随读到它的那个回合（`guided` 行的 `turnId`），WaitSessions 等到那个回合结束。会话之间的消息不能让收件人以比发件人更宽的权限工作（plan < build < edit = guarded < yolo）：收件人更宽，或任一方的模式读不到时，`admission: "rejected"`、`reason: "ceiling"`。`interrupt` 不在工具面：只属于本人的「停止并发送」。
 - `waitSessions` 的 `subscribe`（只在 App 位置）：授权与 self_wait、重复检查与等待相同，经可选端口 `subscriptions` 订阅，然后读一次各操作的当前状态（零等待）。全部已结束（含已在等待本人）时返回 `status: "completed"`，结果在 `operations` 中，不再等通知；否则返回 `status: "subscribed"`。先订阅再读：结束正好落在两者之间的回合仍会通知。没有端口或客户端类调用方为 `unavailable`。
 - `listComputers`：可选端口 `computers`；缺省为空列表。每台电脑 `{ name, aid?, thisComputer, available (boolean | null), acceptsWork }`。

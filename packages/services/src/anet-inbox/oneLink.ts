@@ -618,6 +618,8 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       return origins.get(sessionKeyOf(target));
     },
     async statusOf(client) {
+      // Before the first check the link is not active yet: report it once that check has run.
+      await firstCheck?.catch(() => undefined);
       const status = await client.status();
       const cap = oneCapabilityOf({
         contract: status.contract ?? null,
@@ -655,6 +657,7 @@ export function createANetInboxOneLink(options: ANetInboxOneLinkOptions): ANetIn
       sendPresence(false);
     },
     async delegate(client, request) {
+      await firstCheck?.catch(() => undefined);
       const status = await client.status();
       const cap = oneCapabilityOf({
         contract: status.contract ?? null,

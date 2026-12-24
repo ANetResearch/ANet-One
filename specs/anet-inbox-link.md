@@ -822,9 +822,37 @@ behaves as 4.9.1.
   delegation (`sent`) or the Inbox's refusal (`unknown_computer`, `not_supported`, `bad_brief`,
   `too_large`, `bad_session`, `one_hop`, ...). Changes of delegations sent from this computer
   arrive as `onDidChangeDelegation` (a waiting read of `GET /v1/delegations` while anyone
-  listens or a delegation is open). The runtime's `CreateSession` with a computer calls
-  `delegateTask` and delivers the final state to the delegating session. The phone cannot
-  delegate.
+  listens or a delegation is open). The phone cannot delegate.
+- **CreateSession with a computer.** The agent tool `CreateSession` with `computer` set to one
+  of the owner's other computers (by name or AID from `ListComputers`, and only one that takes
+  subtasks) goes through the coordinator (`svc:agent-host/delegations.ts`), which calls
+  `delegateTask` with the prompt and brief (at most 12 KiB together), a title from the
+  prompt's first line, `notify`, the creating session and an id derived from the request, so
+  that a retry sends nothing new. The project and role are not sent: they are keys of the other
+  computer, which runs the work in its ANet Tasks folder, without this project or any of this
+  computer's files; the `computer` field description and the feedback tell the model so, and a
+  queued subtask rechecks only the creating session, not the local project. The subtask and its
+  subscription are written before the send: a refusal removes them; when the Inbox does not
+  answer, the outcome is unknown, the agent is told not to redo the work here and to retry with
+  `retryOf`, and a retry (also while the Inbox is down) sends the same id again. An open subtask
+  that the Inbox reports as unknown three times in a row ends once, as not started when it was
+  never confirmed and as failed otherwise; one that cannot be read for 24 hours ends as failed. The result is
+  `creation: "delegated"` with `delegation {id, computer}` and a feedback sentence. The open
+  subtask counts toward the task's limit of four working subtasks (D5), not toward this
+  computer's eight agents; above the limit the creation is queued and sent later. One hop: a
+  session whose work, or whose task's root, came from another computer is refused with
+  `one_hop`, as are forks and children of such a session (recorded when they are created). Acceptance and progress reach the creating session as notices that join its work
+  while it works and wait for its next turn otherwise (only the latest is kept); the end
+  (done, failed, cancelled, refused, unstarted) is notified exactly once through the
+  coordinator's subscription and wakes the session. Open subtasks are read again every 60 s,
+  so a result that arrived while ANet One was closed is still delivered. Without the Inbox, or
+  with an Inbox older than 0.4, `CreateSession` with another computer answers `unavailable`
+  with a sentence that says so. This computer's own conditions are named before the other
+  computer's: the link not active (task routing switched off, or not yet accepted by the Inbox),
+  an Inbox without the `delegate` feature, or an operating system the Inbox does not support.
+  A `not_supported` refusal that comes from this computer's link is reported the same way.
+  `ListComputers` reports `acceptsWork` true only when a subtask can be sent now; the switch on
+  the other computer is checked when it is sent.
 
 ## Acceptance
 

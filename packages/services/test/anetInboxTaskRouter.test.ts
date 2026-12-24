@@ -739,4 +739,33 @@ describe("work the contract 1.3 link took from the Inbox", () => {
     router.sessionsChanged(WORKSPACE, [summary("running")]);
     await waitFor(() => inbox.calls("POST", "/v1/agent/tasks").length === 1);
   });
+
+  it("saves a linked task through the durable task map, so it is found after a restart", async () => {
+    await inbox.start();
+    inbox.tasks.set("t-linked", {
+      id: "t-linked",
+      state: "working",
+      provisional: false,
+      ended: false,
+      sourceRef: "",
+      inputs: [],
+      result: null,
+    });
+    const saved: { taskId: string; session: unknown }[] = [];
+    const { router } = createRouter({
+      linkedTaskOf: () => "t-linked",
+      taskLinks: { load: () => [], save: (taskId, session) => saved.push({ taskId, session }) },
+    });
+    router.sessionsChanged(WORKSPACE, [summary("running")]);
+    await waitFor(() => saved.length === 1);
+    expect(saved[0]).toMatchObject({ taskId: "t-linked", session: { sessionId: "sess-1" } });
+    expect(inbox.calls("POST", "/v1/agent/tasks")).toHaveLength(0);
+    router.dispose();
+    // After a Host restart the router reads the map back: the device's task still finds the session.
+    const restarted = createRouter({
+      taskLinks: { load: () => saved as never, save: () => undefined },
+    }).router;
+    expect(restarted.sessionOfTask("t-linked")).toMatchObject({ sessionId: "sess-1" });
+    restarted.dispose();
+  });
 });

@@ -73,9 +73,9 @@ export function withBrief(prompt: string, brief: string | undefined): string {
   return handover ? `<handover>\n${handover}\n</handover>\n\n${prompt}` : prompt;
 }
 
-/** 其他电脑尚未提供（没有协调器的 Host 上同样如此）。 */
+/** 没有协调器的 Host（远端 Host、Web Server）上其他电脑不可用。 */
 export const OTHER_COMPUTER_UNAVAILABLE =
-  "Starting work on another computer is not available yet. Leave `computer` out to start the session on this computer.";
+  "Starting work on another computer is not available here: it needs ANet One's own Host with ANet Inbox 0.4 or later. Leave `computer` out to start the session on this computer.";
 
 /** 协调器的会话引用（去掉 App 引用的其他字段）。 */
 export function hostRef(session: {
@@ -98,11 +98,16 @@ export async function creationStillWanted(
   projects: Pick<AppControlServiceDependencies["projects"], "readTree" | "readProjects">,
   sourceServerId: string,
   creator: { sessionId: string } | undefined,
-  projectId: string,
+  /** 缺省时不复验项目（交给另一台电脑的子任务不在这台电脑的项目中运行）。 */
+  projectId: string | undefined,
 ): Promise<boolean> {
   try {
     const [tree, list] = await Promise.all([projects.readTree(), projects.readProjects()]);
-    if (!list.some((project) => project.id === projectId && !project.deleted)) return false;
+    if (
+      projectId !== undefined &&
+      !list.some((project) => project.id === projectId && !project.deleted)
+    )
+      return false;
     if (!creator) return true;
     const task = tree.tasks.find(
       (candidate) => candidate.taskId === creator.sessionId && candidate.hostId === sourceServerId,

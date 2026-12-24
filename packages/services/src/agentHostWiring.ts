@@ -2,13 +2,16 @@ import type { IANetOneAgentService } from "./anet-one-agent/anetOneAgent.js";
 import type { ANetOneAgentInteractionObserver } from "./anet-one-agent/interactionObserver.js";
 import { createHostCommandEnvelope } from "./anet-one-agent/anetOneV4HostCommand.js";
 import { readBotGroupRuntimeSnapshot } from "./anet-one-agent/groupRuntimeSnapshot.js";
-import type { IANetInboxService } from "./anet-inbox/index.js";
+import type { ANetInboxDelegation, IANetInboxService } from "./anet-inbox/index.js";
 import {
   createAgentHostCoordinator,
   createAgentHostStore,
   getAgentHostStorePath,
   type AgentHostCoordinator,
+  type AgentHostDelegationReadiness,
   type AgentHostDeliveryOutcome,
+  type AgentHostInboxDelegations,
+  type AgentHostRemoteDelegation,
 } from "./agent-host/node.js";
 import type { AgentHostSessionRef } from "./agent-host/index.js";
 
@@ -135,11 +138,101 @@ export function createHostAgentCoordinator(options: {
         const reply = await options.inbox()?.listComputers();
         return reply?.state === "connected" ? reply.computers : [];
       },
+      // 合同 1.3：本人的其他电脑；Inbox 不在时为 null，早于 0.4 时 supported 为 false。
+      async ownerComputers() {
+        const reply = await options.inbox()?.listOwnerComputers();
+        return reply?.state === "connected"
+          ? { supported: reply.supported, computers: reply.computers }
+          : null;
+      },
+      delegationReadiness: () => delegationReadiness(options.inbox),
     },
+    delegations: inboxDelegations(options.inbox),
     logger: {
       warn: (message) => console.warn(`[agent-host] ${message}`),
     },
   });
+}
+
+/** 这台电脑能否发出子任务：Inbox 合同 1.3 的状态（链接运行、提供委托）。 */
+async function delegationReadiness(
+  inbox: () => IANetInboxService | undefined,
+): Promise<AgentHostDelegationReadiness> {
+  const reply = await inbox()?.getOneStatus();
+  if (!reply || reply.state === "not-installed" || reply.state === "unavailable") return "absent";
+  if (reply.state === "unsupported") return "unsupported";
+  if (!reply.one.delegate) return "no_delegate";
+  return reply.one.active ? "ready" : "link_inactive";
+}
+
+/** 协调器的委托端口：经 Inbox 服务的 delegateTask、getDelegation、onDidChangeDelegation。 */
+export function inboxDelegations(
+  inbox: () => IANetInboxService | undefined,
+): AgentHostInboxDelegations {
+  const remote = (delegation: ANetInboxDelegation): AgentHostRemoteDelegation => ({
+    id: delegation.id,
+    title: delegation.title,
+    state: delegation.state,
+    reason: delegation.reason,
+    remoteTask: delegation.remoteTask,
+    step: delegation.step,
+    result: delegation.result,
+  });
+  return {
+    async delegate(request) {
+      const service = inbox();
+      if (!service) throw new Error("ANet Inbox service is not available");
+      const reply = await service.delegateTask({
+        id: request.id,
+        computer: request.computer,
+        title: request.title,
+        brief: request.brief,
+        notify: request.notify,
+        session: target(request.session),
+      });
+      if (reply.state !== "connected") throw new Error("ANet Inbox is not connected");
+      if (reply.result.outcome === "sent")
+        return { outcome: "sent", delegation: remote(reply.result.delegation) };
+      // not_supported 可能来自这台电脑的链接（任务路由关闭、Inbox 不提供委托）：按本机原因说明。
+      const local =
+        reply.result.reason === "not_supported" ? await delegationReadiness(inbox) : "ready";
+      return {
+        outcome: "refused",
+        reason: local === "link_inactive" || local === "no_delegate" ? local : reply.result.reason,
+        detail: reply.result.detail,
+      };
+    },
+    async delegation(id) {
+      const reply = await inbox()?.getDelegation({ id });
+      // 回答了但不知道（unknown_request、降级后的 404）：unknown；读不到（Inbox 停止、卸载）：null。
+      if (reply?.state !== "connected") return null;
+      return reply.delegation ? remote(reply.delegation) : "unknown";
+    },
+    onDidChange(listener) {
+      const service = inbox();
+      return service?.onDidChangeDelegation((delegation) => listener(remote(delegation)));
+    },
+    async originOf(session) {
+      const reply = await inbox()?.getWorkOrigin(target(session));
+      return reply?.origin?.kind ?? null;
+    },
+  };
+}
+
+/** 把一次 sessions 变化分给多个监听者（任务路由、协调器、Inbox 链接）；一个失败不影响其他。 */
+export function forEachSessionsListener<T>(
+  listeners: readonly T[],
+  run: (listener: T) => void,
+): void {
+  for (const listener of listeners) {
+    try {
+      run(listener);
+    } catch (error) {
+      console.warn(
+        `[agent-host] a sessions listener failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
 }
 
 /** 把 Agent 服务唯一的交互观察者分给多个监听者；一个失败不影响其他。 */

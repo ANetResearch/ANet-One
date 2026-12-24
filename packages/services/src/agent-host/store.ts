@@ -61,6 +61,31 @@ export interface CreationRow {
   readonly at: number;
 }
 
+/**
+ * 交给本人另一台电脑的子任务（spec-base 5.3 的 delegations 表、6.6）。父子关系与通知仍是订阅：
+ * subscriber 为创建者，target 为 delegationRef（带 computer 的引用）。
+ */
+export type DelegationState =
+  /** 写在发出之前：Inbox 尚未确认（没有回答时结果未知）。 */
+  "pending" | "sent" | "accepted" | "refused" | "done" | "failed" | "cancelled" | "unstarted";
+export interface DelegationRow {
+  readonly id: string;
+  readonly creator: AgentHostSessionRef;
+  /** 那台电脑的 AID 与名字。 */
+  readonly computer: string;
+  readonly computerName: string;
+  readonly title: string;
+  readonly state: DelegationState;
+  /** 已告诉创建者的最近进展。 */
+  readonly step: string | null;
+  readonly remoteTask: string | null;
+  readonly notify: boolean;
+  readonly created: number;
+  readonly updated: number;
+}
+export const isOpenDelegationState = (state: DelegationState) =>
+  state === "pending" || state === "sent" || state === "accepted";
+
 export interface TaskLinkRow {
   readonly inboxTask: string;
   readonly session: AgentHostSessionRef;
@@ -106,6 +131,23 @@ export interface AgentHostStore {
 
   /** 保留期限：过期的 held 行、长期未更新的订阅与任务映射；任务映射至多 1,000 条。 */
   prune(now: number): void;
+
+  insertDelegation(row: DelegationRow): void;
+  delegation(id: string): DelegationRow | undefined;
+  updateDelegation(
+    id: string,
+    change: Partial<Pick<DelegationRow, "state" | "step" | "remoteTask">>,
+    now: number,
+  ): void;
+  openDelegations(): DelegationRow[];
+  /** 发出被 Inbox 拒绝：去掉事先写下的行。 */
+  deleteDelegation(id: string): void;
+  /**
+   * 继承了「运行着另一台电脑委托来的工作」的会话（这类会话的分叉与子会话）：一跳规则据此拒绝再委托。
+   * 30 天未更新的删除，至多 1,000 条。
+   */
+  markDelegatedSession(session: AgentHostSessionRef, now: number): void;
+  isDelegatedSession(session: AgentHostSessionRef): boolean;
 
   setTaskLink(inboxTask: string, session: AgentHostSessionRef, now: number): void;
   removeTaskLink(inboxTask: string): void;
@@ -165,6 +207,22 @@ function subscriptionOf(row: Row): SubscriptionRow {
   };
 }
 
+function delegationOf(row: Row): DelegationRow {
+  return {
+    id: str(row.id),
+    creator: json<AgentHostSessionRef>(row.creator, { workspacePath: "", sessionId: "" }),
+    computer: str(row.computer),
+    computerName: str(row.computer_name),
+    title: str(row.title),
+    state: str(row.state) as DelegationState,
+    step: typeof row.step === "string" ? row.step : null,
+    remoteTask: typeof row.remote_task === "string" ? row.remote_task : null,
+    notify: num(row.notify) === 1,
+    created: num(row.created),
+    updated: num(row.updated),
+  };
+}
+
 function messageOf(row: Row): MailboxRow {
   return {
     id: str(row.id),
@@ -206,6 +264,13 @@ export function createAgentHostStore(path: string): AgentHostStore {
       database.exec("ROLLBACK");
       throw error;
     }
+  };
+
+  const readDelegation = (id: string): DelegationRow | undefined => {
+    const row = handle().prepare("SELECT * FROM delegations WHERE id = ?").get(id) as
+      | Row
+      | undefined;
+    return row ? delegationOf(row) : undefined;
   };
 
   return {
@@ -256,6 +321,26 @@ export function createAgentHostStore(path: string): AgentHostStore {
             creator TEXT,
             reason TEXT NOT NULL,
             at INTEGER NOT NULL
+          );
+          CREATE TABLE IF NOT EXISTS delegations (
+            id TEXT PRIMARY KEY,
+            creator TEXT NOT NULL,
+            creator_key TEXT NOT NULL,
+            computer TEXT NOT NULL,
+            computer_name TEXT NOT NULL,
+            title TEXT NOT NULL,
+            state TEXT NOT NULL,
+            step TEXT,
+            remote_task TEXT,
+            notify INTEGER NOT NULL DEFAULT 1,
+            created INTEGER NOT NULL,
+            updated INTEGER NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS delegations_state ON delegations (state, updated);
+          CREATE TABLE IF NOT EXISTS delegated_sessions (
+            session_key TEXT PRIMARY KEY,
+            session TEXT NOT NULL,
+            updated INTEGER NOT NULL
           );
           CREATE TABLE IF NOT EXISTS task_links (
             inbox_task TEXT PRIMARY KEY,
@@ -482,6 +567,18 @@ export function createAgentHostStore(path: string): AgentHostStore {
         database
           .prepare("DELETE FROM task_links WHERE updated < ?")
           .run(now - AGENT_HOST_TASK_LINK_MAX_AGE_MS);
+        // 子任务：结束的保留 7 天，仍未结束的 30 天（Inbox 24 小时后已放弃未开始的）。
+        database
+          .prepare(
+            "DELETE FROM delegations WHERE (state NOT IN ('pending', 'sent', 'accepted') AND updated < ?) OR updated < ?",
+          )
+          .run(now - AGENT_HOST_HELD_MAX_AGE_MS, now - AGENT_HOST_SUBSCRIPTION_MAX_AGE_MS);
+        database
+          .prepare(
+            `DELETE FROM delegated_sessions WHERE updated < ? OR session_key NOT IN
+               (SELECT session_key FROM delegated_sessions ORDER BY updated DESC LIMIT ?)`,
+          )
+          .run(now - AGENT_HOST_TASK_LINK_MAX_AGE_MS, AGENT_HOST_MAX_TASK_LINKS);
         database
           .prepare(
             `DELETE FROM task_links WHERE inbox_task NOT IN
@@ -489,6 +586,72 @@ export function createAgentHostStore(path: string): AgentHostStore {
           )
           .run(AGENT_HOST_MAX_TASK_LINKS);
       });
+    },
+
+    insertDelegation(row) {
+      handle()
+        .prepare(
+          `INSERT OR IGNORE INTO delegations
+             (id, creator, creator_key, computer, computer_name, title, state, step, remote_task, notify, created, updated)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          row.id,
+          JSON.stringify(cleanRef(row.creator)),
+          agentHostSessionKey(row.creator),
+          row.computer,
+          row.computerName,
+          row.title,
+          row.state,
+          row.step,
+          row.remoteTask,
+          row.notify ? 1 : 0,
+          row.created,
+          row.updated,
+        );
+    },
+    delegation: readDelegation,
+    updateDelegation(id, change, now) {
+      const current = readDelegation(id);
+      if (!current) return;
+      handle()
+        .prepare(
+          "UPDATE delegations SET state = ?, step = ?, remote_task = ?, updated = ? WHERE id = ?",
+        )
+        .run(
+          change.state ?? current.state,
+          change.step !== undefined ? change.step : current.step,
+          change.remoteTask !== undefined ? change.remoteTask : current.remoteTask,
+          now,
+          id,
+        );
+    },
+    openDelegations() {
+      return (
+        handle()
+          .prepare(
+            "SELECT * FROM delegations WHERE state IN ('pending', 'sent', 'accepted') ORDER BY created",
+          )
+          .all() as Row[]
+      ).map(delegationOf);
+    },
+    deleteDelegation(id) {
+      handle().prepare("DELETE FROM delegations WHERE id = ?").run(id);
+    },
+    markDelegatedSession(session, now) {
+      handle()
+        .prepare(
+          `INSERT INTO delegated_sessions (session_key, session, updated) VALUES (?, ?, ?)
+           ON CONFLICT (session_key) DO UPDATE SET updated = excluded.updated`,
+        )
+        .run(agentHostSessionKey(session), JSON.stringify(cleanRef(session)), now);
+    },
+    isDelegatedSession(session) {
+      return (
+        handle()
+          .prepare("SELECT 1 FROM delegated_sessions WHERE session_key = ?")
+          .get(agentHostSessionKey(session)) !== undefined
+      );
     },
 
     setTaskLink(inboxTask, session, now) {

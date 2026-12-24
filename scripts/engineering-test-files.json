@@ -186,6 +186,8 @@
   "packages/services/test/agentRuntimeIdTaskRows.test.ts",
   "packages/services/test/agentHostCoordinator.test.ts",
   "packages/services/test/appControlExecution.test.ts",
+  "packages/services/test/agentHostDelegationRules.test.ts",
+  "packages/services/test/agentHostDelegations.test.ts",
   "packages/services/test/anetInboxClient.test.ts",
   "packages/services/test/anetInboxService.test.ts",
   "packages/services/test/anetInboxPermissionAsk.test.ts",

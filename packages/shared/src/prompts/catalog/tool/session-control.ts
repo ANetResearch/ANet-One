@@ -153,7 +153,7 @@ export const TOOL_LIST_COMPUTERS_PROMPT = definePrompt({
   description:
     "Description of the deferred ListComputers tool (App only), followed by the session-control usage list.",
   defaultText:
-    "List this computer and the owner's other computers known to ANet Inbox, with whether each is available and accepts work from this computer. Empty when ANet Inbox is not installed. Does not start any work.",
+    "List this computer and the owner's other computers known to ANet Inbox, with whether each is available and whether a subtask can be sent to it now (`acceptsWork`). The owner's switch on the other computer for work from this one is checked only when the subtask is sent. Empty when ANet Inbox is not installed. Does not start any work.",
 });
 
 export const TOOL_SESSION_CONTROL_INSTRUCTIONS_PROMPT = definePrompt({
