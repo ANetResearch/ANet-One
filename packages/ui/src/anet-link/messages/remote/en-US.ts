@@ -7,9 +7,9 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
 
   "anetLink.computers.title": "Other computers",
   "anetLink.computers.description":
-    "Computers whose ANet Inbox this computer has joined. Their tasks and requests appear under Tasks and Pending approvals.",
+    "Other computers this computer has joined through ANet. Their tasks and requests appear under Tasks and Needs you.",
   "anetLink.computers.loading": "Loading the other computers",
-  "anetLink.computers.offline": "ANet Inbox is not available. The other computers cannot be read.",
+  "anetLink.computers.offline": "ANet is not available. The other computers cannot be read.",
   "anetLink.computers.unsupported":
     "Other computers require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
   "anetLink.computers.empty": "This computer has not joined another computer.",
@@ -29,7 +29,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.checkHint":
     "Contacts the computer and declares this computer to it as a computer of contract 1.2, with the features session, transcript and resume.",
   "anetLink.computers.checking": "Contacting the computer. This can take up to 20 seconds.",
-  "anetLink.computers.checked": "Reachable: ANet Inbox {version}, contract {contract}.",
+  "anetLink.computers.checked": "Connected: ANet {version}, contract {contract}.",
   "anetLink.computers.registered": "This computer is registered there with contract {contract}.",
   "anetLink.computers.unknownValue": "not stated",
   "anetLink.computers.refresh": "Refresh tasks",
@@ -45,27 +45,27 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.actionFailed": "The action could not be completed. Try again.",
 
   "anetLink.computers.refusal.bad_pair":
-    "ANet Inbox did not accept the pairing text. It is malformed or belongs to this computer.",
+    "ANet did not accept the pairing text. It is malformed or belongs to this computer.",
   "anetLink.computers.refusal.bad_aid":
-    "ANet Inbox did not accept the AID. It is malformed or belongs to this computer.",
+    "ANet did not accept the AID. It is malformed or belongs to this computer.",
   "anetLink.computers.refusal.no_window":
     "The pairing window has closed. Run anet-inbox pair on the other computer again.",
   "anetLink.computers.refusal.node_unavailable": "The anet node on this computer is not running.",
   "anetLink.computers.refusal.node_refused":
     "The anet node on this computer did not accept the other computer.",
   "anetLink.computers.refusal.timeout":
-    "The other computer did not answer within 20 seconds. Check that its anet node and ANet Inbox are running.",
+    "The other computer did not answer within 20 seconds. Check that ANet is running on it.",
   "anetLink.computers.refusal.unreachable":
-    "The other computer cannot be reached. Check that its anet node and ANet Inbox are running.",
+    "The other computer cannot be reached. Check that ANet is running on it.",
   "anetLink.computers.refusal.refused":
     "The other computer refused. A pairing text is accepted only while its pairing window is open.",
   "anetLink.computers.refusal.unknown_request": "This computer no longer belongs to that computer.",
-  "anetLink.computers.refusal.unsupported": "The installed ANet Inbox does not offer this.",
+  "anetLink.computers.refusal.unsupported": "The installed version of ANet does not offer this.",
   "anetLink.computers.refusal.remote_read_only": "This can be changed on the computer itself.",
-  "anetLink.computers.refusal.other": "ANet Inbox refused the request ({reason}).",
+  "anetLink.computers.refusal.other": "ANet refused the request ({reason}).",
 
   "anetLink.computers.addDialog.description":
-    "This computer joins the ANet Inbox of another computer and then shows the tasks and requests of its agents.",
+    "This computer joins another computer through ANet and then shows the tasks and requests of its agents.",
   "anetLink.computers.addDialog.own": "My computer",
   "anetLink.computers.addDialog.peer": "Another person's computer",
   "anetLink.computers.addDialog.install.title": "1. Install ANet Inbox on the other computer",
@@ -110,7 +110,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.computers.addDialog.peer.name": "Name",
   "anetLink.computers.addDialog.peer.nameInvalid": "A name has 1 to 32 bytes.",
   "anetLink.computers.addDialog.peer.limits":
-    "Requests from that computer can be allowed only at low risk, once each; its owner's ANet Inbox controls access.",
+    "Requests from that computer can be allowed only at low risk, once each; the owner of that computer controls access in ANet.",
   "anetLink.computers.addDialog.peer.add": "Add computer",
   "anetLink.computers.addDialog.peer.added": "{name} is added.",
 
@@ -124,7 +124,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.newTask": "New task",
   "anetLink.remoteTasks.newTask.title": "New task on another computer",
   "anetLink.remoteTasks.newTask.description":
-    "ANet Inbox delivers the task to the chosen computer; it appears in this list once that computer reports it.",
+    "ANet delivers the task to the chosen computer; it appears in this list once that computer reports it.",
   "anetLink.remoteTasks.newTask.computer": "Computer",
   "anetLink.remoteTasks.newTask.peerNote":
     "Accepted only in threads where the owner permits this computer to submit tasks.",
@@ -159,8 +159,8 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.message.queued": "The message has been queued for {computer}.",
   "anetLink.remoteTasks.cancel.queued": "The cancellation request has been queued for {computer}.",
   "anetLink.remoteTasks.cancelConfirm.description":
-    "ANet Inbox asks {computer} to cancel the task. The agent there stops once that computer accepts the request.",
-  "anetLink.remoteTasks.refusal.unknown_request": "ANet Inbox does not know this task or computer.",
+    "ANet asks {computer} to cancel the task. The agent there stops once that computer accepts the request.",
+  "anetLink.remoteTasks.refusal.unknown_request": "ANet does not know this task or computer.",
   "anetLink.remoteTasks.refusal.not_owner":
     "The other computer does not accept this from this computer.",
   "anetLink.remoteTasks.refusal.task_ended":
@@ -170,8 +170,8 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.remoteTasks.refusal.refused": "The other computer refused the request.",
   "anetLink.remoteTasks.refusal.node_unavailable": "The anet node of this computer is not running.",
   "anetLink.remoteTasks.refusal.bad_text": "The text is empty.",
-  "anetLink.remoteTasks.refusal.unsupported": "The installed ANet Inbox does not offer this.",
-  "anetLink.remoteTasks.refusal.other": "ANet Inbox refused the request ({reason}).",
+  "anetLink.remoteTasks.refusal.unsupported": "The installed version of ANet does not offer this.",
+  "anetLink.remoteTasks.refusal.other": "ANet refused the request ({reason}).",
 
   "anetLink.section.collaborators": "Collaborators",
   "anetLink.collaborators.title": "Collaborators",
@@ -179,8 +179,7 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
     "Gives another person's computer access to the agents of named threads, for up to 30 days; revocable at any time.",
   "anetLink.collaborators.unsupported":
     "Collaborators require ANet Inbox 0.3.0 or later. The installed version does not offer them.",
-  "anetLink.collaborators.offline":
-    "ANet Inbox is not available. The collaborators cannot be read.",
+  "anetLink.collaborators.offline": "ANet is not available. The collaborators cannot be read.",
   "anetLink.collaborators.loading": "Loading the collaborators",
   "anetLink.collaborators.readOnly":
     "Read-only. Grants are made and revoked on the computer itself.",
@@ -245,17 +244,17 @@ export const anetLinkRemoteMessagesEnUS: Record<string, string> = {
   "anetLink.collaborators.problem.threads": "A grant names 1 to 16 threads.",
   "anetLink.collaborators.problem.may": "At least one permission is required.",
   "anetLink.collaborators.problem.duration": "A grant lasts 1 to 30 days.",
-  "anetLink.collaborators.refusal.bad_grant": "ANet Inbox did not accept the grant.",
+  "anetLink.collaborators.refusal.bad_grant": "ANet did not accept the grant.",
   "anetLink.collaborators.refusal.node_unavailable":
     "The anet node of this computer is not running.",
   "anetLink.collaborators.refusal.node_refused":
     "The anet node of this computer did not accept the collaborator's computer.",
   "anetLink.collaborators.refusal.unknown_request": "The grant is no longer in force.",
   "anetLink.collaborators.refusal.unsupported":
-    "The installed ANet Inbox does not offer collaborators.",
+    "The installed version of ANet does not offer collaborators.",
   "anetLink.collaborators.refusal.remote_read_only":
     "Grants are made and revoked on the computer itself.",
-  "anetLink.collaborators.refusal.other": "ANet Inbox refused the request ({reason}).",
+  "anetLink.collaborators.refusal.other": "ANet refused the request ({reason}).",
   "anetLink.computers.acceptWork": "Accept work from agents on {name}",
   "anetLink.computers.acceptWorkHint":
     "Agents on that computer may start subtasks here. Off by default.",

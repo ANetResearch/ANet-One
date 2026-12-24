@@ -12,11 +12,11 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.mode.saveFailed": "无法更改开发者模式，请重试。",
 
   "settings.developer.enable.title": "开启开发者模式？",
-  "settings.developer.enable.intro": "开发者模式允许修改指导 Agent 工作的提示词，影响如下。",
+  "settings.developer.enable.intro": "开发者模式允许修改指导智能体工作的提示词，影响如下。",
   "settings.developer.enable.risk.safeguards":
-    "修改后的提示词会改变 Agent 的行为，并可能移除安全措施，包括权限表述与不可信内容标注。",
+    "修改后的提示词会改变智能体的行为，并可能移除安全措施，包括权限表述与不可信内容标注。",
   "settings.developer.enable.risk.files":
-    "覆盖以纯文本文件存于当前用户目录；以该用户身份运行的任何程序均可修改，Agent 会遵循其内容。",
+    "覆盖以纯文本文件存于当前用户目录；以该用户身份运行的任何程序均可修改，智能体会遵循其内容。",
   "settings.developer.enable.risk.providers": "每次请求都会将提示词发送给已配置的模型提供方。",
   "settings.developer.enable.risk.audience": "开发者模式面向了解上述影响的人员。",
   "settings.developer.enable.confirm": "我已了解上述影响。",
@@ -29,7 +29,7 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.disable.count": "{count, plural, other {已保存 # 个提示词覆盖。}}",
   "settings.developer.disable.restoreAll": "恢复全部默认",
   "settings.developer.disable.restoreAllHint":
-    "删除所有已保存的提示词覆盖。Agent 从下一次请求起使用默认提示词。",
+    "删除所有已保存的提示词覆盖。智能体从下一次请求起使用默认提示词。",
   "settings.developer.disable.action": "关闭开发者模式",
   "settings.developer.disable.cancel": "取消",
   "settings.developer.disable.restoreFailed":
@@ -51,7 +51,7 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.component.system": "系统提示词",
   "settings.developer.prompts.component.context": "上下文公告",
   "settings.developer.prompts.component.reminders": "提醒与通知",
-  "settings.developer.prompts.component.subagents": "子代理",
+  "settings.developer.prompts.component.subagents": "子任务",
   "settings.developer.prompts.component.workflows": "工作流",
   "settings.developer.prompts.component.tools": "工具说明",
   "settings.developer.prompts.component.compaction": "压缩与摘要",
@@ -138,7 +138,7 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.import.description":
     "所选条目将替换相应提示词的已保存文本，自下一次请求起生效；无法应用的条目不可选择。",
   "settings.developer.prompts.import.risk":
-    "导入的提示词会改变告知 Agent 的内容，并可能移除其安全措施。请仅应用来源可信的文件。",
+    "导入的提示词会改变告知智能体的内容，并可能移除其安全措施。请仅应用来源可信的文件。",
   "settings.developer.prompts.import.file": "文件：{name}",
   "settings.developer.prompts.import.application": "由 ANet One {version} 导出。",
   "settings.developer.prompts.import.exported": "导出时间：{date}。",
@@ -192,14 +192,14 @@ export const developerMessagesZhCN: Record<string, string> = {
   "settings.developer.prompts.import.error.malformed": "成员 {member} 缺失或无效。",
 
   "settings.developer.prompts.skills.intro":
-    "Agent 在任务需要时加载的说明；此处只读显示，不受提示词覆盖影响。",
+    "智能体在任务需要时加载的说明；此处只读显示，不受提示词覆盖影响。",
   "settings.developer.prompts.skills.overrideNote":
     "该位置的同名技能在按名称请求时优先于内置技能；内置技能仍可通过其限定名称使用。",
   "settings.developer.prompts.skills.overridePath": "覆盖位置",
   "settings.developer.prompts.skills.openFolder": "在文件夹中打开",
   "settings.developer.prompts.skills.openFailed": "无法打开文件夹。",
   "settings.developer.prompts.skills.noWorkspace":
-    "内置技能按当前工作区列出。请打开一个工作区以列出它们。",
+    "内置技能按当前项目列出。请打开一个项目以列出它们。",
   "settings.developer.prompts.skills.empty": "未找到内置技能。",
   "settings.developer.prompts.skills.plugin": "插件",
   "settings.developer.prompts.skills.path": "文件",

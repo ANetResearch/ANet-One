@@ -350,7 +350,7 @@ describe("五个真实预装工具 loopback（待审核）", () => {
       await $('[data-testid="preinstalled-tools-delete-confirm"]').waitForDisplayed();
       if (tool === "python")
         expect(await $('[data-testid="preinstalled-tools-delete-confirm"]').getText()).toContain(
-          "Agent 额外安装的 Python 包也会删除",
+          "智能体额外安装的 Python 包也会删除",
         );
       await $('[data-testid="preinstalled-tools-delete-confirm-accept"]').click();
       await waitStatus(tool, "not-installed");

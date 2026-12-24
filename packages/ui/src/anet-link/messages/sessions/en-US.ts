@@ -6,7 +6,7 @@
 export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.answer.form.sessionScope": "Allow for this session",
   "anetLink.answer.form.sessionScopeHint":
-    "ANet Inbox then allows this tool for the rest of the session without asking again; for a shell command, only the same command.",
+    "ANet then allows this tool for the rest of the task without asking again; for a shell command, only the same command.",
   "anetLink.sessions.status.working": "Working",
   "anetLink.sessions.status.waiting": "Waiting for you",
   "anetLink.sessions.status.idle": "Idle",
@@ -17,11 +17,11 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.sessions.currentTool": "Tool now running",
   "anetLink.sessions.lastReply": "Last reply",
   "anetLink.sessions.loading": "Loading the session",
-  "anetLink.sessions.missing": "ANet Inbox no longer holds this session.",
-  "anetLink.sessions.offline": "ANet Inbox is not available. The session cannot be read.",
+  "anetLink.sessions.missing": "ANet no longer holds this task.",
+  "anetLink.sessions.offline": "ANet is not available. The task cannot be read.",
   "anetLink.sessions.unreachable":
     "{computer} cannot be reached at present. The session cannot be read.",
-  "anetLink.sessions.unsupported": "ANet Inbox on {computer} does not provide session details.",
+  "anetLink.sessions.unsupported": "ANet on {computer} does not provide task details.",
   "anetLink.sessions.asOf": "As of {time}",
   "anetLink.sessions.turnCount": "Turns: {count}",
   "anetLink.sessions.turn": "Turn {n}",
@@ -35,14 +35,13 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.sessions.transcript.empty": "The conversation has no entries yet.",
   "anetLink.sessions.transcript.older": "Show earlier entries",
   "anetLink.sessions.transcript.off":
-    "The compact transcript is off in ANet Inbox on {computer}. To turn it on, run {command} on that computer.",
+    "The compact transcript is off in ANet on {computer}. To turn it on, run {command} on that computer.",
   "anetLink.sessions.transcript.offHint":
-    "The compact transcript shows the prompts, replies and tool calls of a session. ANet Inbox reads it from the agent's own transcript file on request, masks secrets and keeps no copy.",
+    "The compact transcript shows the prompts, replies and tool calls of a session. ANet reads it from the agent's own transcript file on request, masks secrets and keeps no copy.",
   "anetLink.sessions.transcript.gone":
     "The transcript file of this session no longer exists on {computer}.",
-  "anetLink.sessions.transcript.missing": "ANet Inbox on {computer} no longer holds this session.",
-  "anetLink.sessions.transcript.unsupported":
-    "ANet Inbox on {computer} does not provide transcripts.",
+  "anetLink.sessions.transcript.missing": "ANet on {computer} no longer holds this task.",
+  "anetLink.sessions.transcript.unsupported": "ANet on {computer} does not provide transcripts.",
   "anetLink.sessions.transcript.cut": "Shortened",
   "anetLink.sessions.transcript.subagent": "Subagent work ({count} entries)",
   "anetLink.sessions.transcript.tool.running": "Running",
@@ -57,35 +56,35 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.sessions.transcript.entry.output": "Output",
   "anetLink.sessions.transcript.entry.outputHidden": "Output not shared",
   "anetLink.sessions.transcript.entry.outputHiddenHint":
-    "ANet Inbox shares tool output only when its switch transcripts_tool_output is on.",
+    "ANet shares tool output only when its switch transcripts_tool_output is on.",
   "anetLink.sessions.message.label": "Message to the session",
   "anetLink.sessions.message.placeholderIdle": "Write a message to the session",
   "anetLink.sessions.message.placeholderResume": "Write the next prompt",
   "anetLink.sessions.message.idleNote": "The session is not running a turn.",
   "anetLink.sessions.message.idleHint":
-    "ANet Inbox delivers the message when the session runs its next turn on {computer}. Continuing the session from this computer requires the resume switch of ANet Inbox on {computer}.",
+    "ANet delivers the message when the task runs its next turn on {computer}. Continuing the task from this computer requires the resume switch of ANet on {computer}.",
   "anetLink.sessions.resume.action": "Continue on {computer}",
   "anetLink.sessions.resume.note": "The prompt starts the next turn of this session.",
   "anetLink.sessions.resume.hint":
-    "ANet Inbox on {computer} continues the session in the background with this prompt. Requests of that run are routed to the owner's devices.",
+    "ANet on {computer} continues the task in the background with this prompt. Requests of that run are routed to the owner's devices.",
   "anetLink.sessions.resume.resumed": "The session continues on {computer}.",
   "anetLink.sessions.resume.input": "The text was delivered to the running turn.",
   "anetLink.sessions.resume.sent":
-    "The prompt has been queued for {computer}. The session continues there once ANet Inbox accepts it.",
+    "The prompt has been queued for {computer}. The task continues there once ANet accepts it.",
   "anetLink.sessions.resume.off":
-    "ANet Inbox on {computer} does not continue sessions on request. The resume switch of its routing policy enables this.",
+    "ANet on {computer} does not continue tasks on request. The resume switch of its routing policy enables this.",
   "anetLink.sessions.resume.busy":
     "The session is in use in a terminal on {computer}. Continue it there.",
-  "anetLink.sessions.resume.unknown": "ANet Inbox on {computer} no longer holds this session.",
-  "anetLink.sessions.resume.refused": "ANet Inbox did not accept the prompt ({reason}).",
+  "anetLink.sessions.resume.unknown": "ANet on {computer} no longer holds this task.",
+  "anetLink.sessions.resume.refused": "ANet did not accept the prompt ({reason}).",
   "anetLink.tasks.nav": "Tasks",
   "anetLink.tasksPage.description":
-    "Sessions, tasks and requests of the agents on this computer and on the owner's other computers, as reported by ANet Inbox. Selecting an entry shows its conversation; its open requests can be answered there.",
+    "Tasks and requests of the agents on this computer and on the owner's other computers, as reported by ANet. Selecting an entry shows its conversation; its open requests can be answered there.",
   "anetLink.tasksPage.linkDescription":
     "Sessions, tasks and requests of every agent are listed under Tasks in the navigation, together with the conversation of the selected session.",
   "anetLink.tasksPage.open": "Open Tasks",
   "anetLink.tasksPage.waitingBadge": "Requests waiting: {count}",
-  "anetLink.tasksPage.offline": "ANet Inbox is not available. Stored conversation logs are shown.",
+  "anetLink.tasksPage.offline": "ANet is not available. Stored conversation logs are shown.",
   "anetLink.tasksPage.listLabel": "Sessions and tasks",
   "anetLink.tasksPage.group.waiting": "Waiting for you",
   "anetLink.tasksPage.group.working": "Working",
@@ -96,7 +95,7 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.tasksPage.askClosed": "This request has been answered or is no longer open.",
   "anetLink.logStore.title": "Conversation log storage",
   "anetLink.logStore.hint":
-    "ANet One keeps a local copy of the conversation logs of this computer and of the owner's other computers: sessions, turns, compact transcripts and the tool details already viewed. Sessions therefore open at once and remain readable while a computer cannot be reached. The copy is synchronised in the background, is kept in ANet One's data directory and never leaves this computer. The transcript switch of each ANet Inbox still applies: the logs of a computer that does not share transcripts are neither stored nor kept. When the limit is reached, the sessions updated longest ago are removed first. Off stops storage and synchronisation and deletes the stored logs.",
+    "ANet One keeps a local copy of the conversation logs of this computer and of the owner's other computers: sessions, turns, compact transcripts and the tool details already viewed. Sessions therefore open at once and remain readable while a computer cannot be reached. The copy is synchronised in the background, is kept in ANet One's data directory and never leaves this computer. The transcript switch of the ANet of each computer still applies: the logs of a computer that does not share transcripts are neither stored nor kept. When the limit is reached, the sessions updated longest ago are removed first. Off stops storage and synchronisation and deletes the stored logs.",
   "anetLink.logStore.file": "File: {path}",
   "anetLink.logStore.limit": "Storage limit",
   "anetLink.logStore.limitOff": "Off",
@@ -108,7 +107,7 @@ export const anetLinkSessionsMessagesEnUS: Record<string, string> = {
   "anetLink.logStore.clear": "Clear stored logs",
   "anetLink.logStore.clearTitle": "Clear stored conversation logs",
   "anetLink.logStore.clearDescription":
-    "All conversation logs stored on this computer are deleted. While storage remains on, they are synchronised again from ANet Inbox.",
+    "All conversation logs stored on this computer are deleted. While storage remains on, they are synchronised again from ANet.",
   "anetLink.logStore.clearConfirm": "Clear",
   "anetLink.logStore.cancel": "Cancel",
   "anetLink.logStore.cleared": "The stored conversation logs have been cleared.",

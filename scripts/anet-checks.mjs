@@ -15,10 +15,14 @@
 //   noUpstreamBrand        no upstream product, company or model-platform names in paths or text
 //   noVendorEndpoints      no upstream vendor host names in source, configuration or documentation
 //   noDaemonNameCollision  no command named `anet` and no `@anet/` package scope (those belong to anet)
+//   copy-terms             no never-say word of the task vocabulary (docs/anet/task-states.rst) in the
+//                          English and Simplified Chinese message values
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+
+import { messageEntries } from "./anet-message-entries.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const root = path.resolve(args.root ?? process.cwd());
@@ -109,8 +113,271 @@ const CHECKS = {
     }
     return out;
   },
+  "copy-terms"(files) {
+    return copyTerms(files);
+  },
 };
 
+// copy-terms -----------------------------------------------------------------------------------
+//
+// The vocabulary of tasks, requests and places is frozen (docs/anet/task-states.rst, "Vocabulary").
+// Each frozen term has words that are never used for it. The check reads the values of the English
+// and Simplified Chinese message files and reports every value that uses such a word.
+//
+// Two scopes:
+//   - the message files of the task modules (task list, task screen, advanced features, native
+//     surfaces, the ANet page) carry new copy and are held to the whole list;
+//   - every other message file, the two large locale files and the English and Chinese tables of the
+//     native menu (packages/shared/src/desktopMenu.ts) are held to the words that the
+//     renaming of 2026-12 removed from everyday copy: "ANet Inbox", and in Chinese 您, 本机, 工作区,
+//     会话, 代理 and "Agent".
+// Words whose meaning depends on the sentence (ask, prompt, error, running, local, host, folder,
+// new, general, 失败, 本地, 主机, 终端, 连接, 记录, 日志 and the like) are reviewed by hand and are not
+// in the lists. Coding surfaces keep their technical words; they are outside the second scope's
+// words by construction.
+//
+// Exceptions are written below: phrases that name a technical thing and are removed from a value
+// before it is checked, and keys whose value must keep a word, each with its reason.
+// Without --summary the check also lists, as "remaining", the values outside the task modules that
+// still use a word of the whole list; they are not findings.
+
+const MESSAGE_FILE =
+  /^packages\/ui\/src\/(?:i18n\/locales\/|(?:.+\/)?messages\/(?:.+\/)?)(en-US|zh-CN)\.ts$/;
+// The native menu, tray and Dock labels hold an English and a Chinese table in one file.
+const MENU_FILE = "packages/shared/src/desktopMenu.ts";
+const TASK_MODULE_FILE =
+  /^packages\/ui\/src\/(?:task-list|task-screen|advanced-features|native-surfaces)\/messages\/|^packages\/ui\/src\/anet-link\/messages\/next\//;
+
+// Whole list (ia-spec 1.2, "Never say"), as far as a word is wrong in any sentence of everyday copy.
+const EN_NEVER = [
+  "conversations?",
+  "chats?",
+  "sessions?",
+  "threads?",
+  "subagents?",
+  "child sessions?",
+  "workflow agents?",
+  "pending interactions?",
+  "permission requests?",
+  "user input",
+  "plan mode",
+  "exit plan",
+  "todos?",
+  "diffs?",
+  "git changes",
+  "workspaces?",
+  "loose tasks",
+  "this device",
+  "this mac",
+  "nodes?",
+  "peers?",
+  "upstream",
+  "ANet Inbox",
+  "hub",
+  "relay",
+  "mesh",
+  "online",
+  "offline",
+  "unreachable",
+  "reachable",
+  "assistants?",
+  "bots?",
+  "cron jobs?",
+  "command palette",
+  "command center",
+  "quick pick",
+  "transcripts?",
+  "expert mode",
+  "pro mode",
+  "coding mode",
+  "office mode",
+  "integrations",
+  "developer mode",
+  "providers?",
+  "vendors?",
+  "thought level",
+  "thinking budget",
+  "remote devices",
+  "browser use",
+  "computer use",
+  "resumable",
+  "idle",
+];
+const ZH_NEVER = [
+  "对话",
+  "会话",
+  "聊天",
+  "子代理",
+  "子智能体",
+  "子会话",
+  "待决事项",
+  "权限请求",
+  "授权请求",
+  "用户输入",
+  "计划模式",
+  "待处理",
+  "待审批",
+  "等待中",
+  "运行中",
+  "处理中",
+  "空闲",
+  "出错",
+  "可恢复",
+  "工作区",
+  "工作空间",
+  "散任务",
+  "本机",
+  "此电脑",
+  "这部手机",
+  "节点",
+  "好友",
+  "联系人",
+  "在线",
+  "离线",
+  "掉线",
+  "代理",
+  "机器人",
+  "Agent",
+  "定时任务",
+  "命令面板",
+  "命令中心",
+  "专业模式",
+  "编程模式",
+  "办公模式",
+  "开发者模式",
+  "供应商",
+  "提供商",
+  "思考等级",
+  "思考级别",
+  "远程设备",
+  "您",
+  "ANet Inbox",
+];
+// Words of the 2026-12 renaming, held everywhere.
+const EN_RENAMED = ["ANet Inbox"];
+const ZH_RENAMED = ["您", "本机", "工作区", "会话", "代理", "Agent", "ANet Inbox"];
+
+// Phrases that name a technical thing or a frozen term; removed before a value is checked.
+const COPY_TERM_PHRASES = [
+  /Full conversation/gi, // frozen term
+  /完整对话/g, // frozen term
+  /ANet One Agent/g, // name of the built-in agent runtime
+  /Remote hosts?/gi, // frozen term (Connections)
+  // A network proxy, only where the sentence leaves no doubt (代理设置 alone can mean the settings of an
+  // agent, so it is not neutralised; proxy keys are allowed in COPY_TERM_KEYS instead).
+  /(?:系统|网络|HTTP |HTTPS |SOCKS |此)代理|代理(?:服务器|地址)|不使用代理|网络[和或、]代理|核对代理|、代理、/g,
+  /对话框/g, // a dialog box
+  /等待审批/g, // "waiting for approval", a description and not the name of a place
+  /微信会话/g, // a chat of the Weixin platform, not a task
+  /远程控制会话/g, // a web remote-control connection, not a task
+];
+// Keys whose value keeps a word on purpose: [file pattern, key pattern, words, reason].
+const COPY_TERM_KEYS = [
+  [/./, /^anetComponents\./, ["ANet Inbox"], "the Components page names the installed programs"],
+  [
+    /./,
+    /^anetLink\.(?:tasks|routing|computers|remoteTasks|collaborators)\.unsupported$/,
+    ["ANet Inbox"],
+    "a version requirement of the program",
+  ],
+  [
+    /./,
+    /^anetLink\.offline\.(?:notInstalled\.(?:description|running)|unavailable\.description)$/,
+    ["ANet Inbox"],
+    "installs, starts or restarts the program",
+  ],
+  [
+    /./,
+    /^anetLink\.computers\.addDialog\.(?:install\.|problem\.format$)/,
+    ["ANet Inbox"],
+    "installs the program on another computer",
+  ],
+  [
+    /./,
+    /^anetLink\.collaborators\.theirSide\.text$/,
+    ["ANet Inbox"],
+    "a computer with the program only",
+  ],
+  [/./, /^anetLink\.notification\.agentUnknown$/, ["Agent"], "removed with the other anetLink.notification keys (notification copy of native surfaces)"],
+  [/./, /^bots\./, ["会话"], "a chat of an instant-messaging platform, not a task"],
+  [/./, /^anetPage\.lastSeen$/, ["在线"], "fixed by ia-spec 6.7 (最后在线)"],
+  [
+    /./,
+    /^anetDetail\.item\.conversations$/,
+    ["conversations?", "对话"],
+    "fixed by ia-spec 6.7: what a computer may read",
+  ],
+  [
+    /./,
+    /^advanced\.codingTools\.description$/,
+    ["diffs?"],
+    "fixed by ia-spec 6.8: changes shown as diffs",
+  ],
+];
+
+function copyTerms(files) {
+  const out = [];
+  const remaining = [];
+  for (const { file, zh, strict, entries } of copyTermSources(files)) {
+    for (const [key, value] of entries) {
+      const allowed = COPY_TERM_KEYS.filter(([f, k]) => f.test(file) && k.test(key)).flatMap(
+        ([, , words]) => words,
+      );
+      let checked = value;
+      for (const re of COPY_TERM_PHRASES) checked = checked.replace(re, " ");
+      const words = (list) =>
+        list.filter((w) => !allowed.includes(w) && copyTermHit(checked, w, zh));
+      const bad = words(zh ? (strict ? ZH_NEVER : ZH_RENAMED) : strict ? EN_NEVER : EN_RENAMED);
+      if (!zh && value.includes("!")) bad.push("!");
+      if (zh && value.includes("！")) bad.push("！");
+      if (bad.length) out.push(`${file}: ${key}: ${bad.join(", ")}: ${clipValue(value)}`);
+      else if (!strict) {
+        const more = words(zh ? ZH_NEVER : EN_NEVER);
+        if (more.length) remaining.push(`${file}: ${key}: ${more.join(", ")}`);
+      }
+    }
+  }
+  out.remaining = remaining;
+  return out;
+}
+
+// Each message table to check, with its language and scope.
+function copyTermSources(files) {
+  const sources = [];
+  for (const file of files) {
+    const m = MESSAGE_FILE.exec(file);
+    if (file === MENU_FILE) {
+      const text = read(file);
+      if (text === null) continue;
+      for (const [locale, part] of menuLocaleParts(text))
+        sources.push({ file, zh: locale === "zh-CN", strict: false, entries: messageEntries(part) });
+      continue;
+    }
+    if (!m) continue;
+    const text = read(file);
+    if (text === null) continue;
+    sources.push({ file, zh: m[1] === "zh-CN", strict: TASK_MODULE_FILE.test(file), entries: messageEntries(text) });
+  }
+  return sources;
+}
+
+// The `"zh-CN": {` and `"en-US": {` tables of the native menu file, each up to the next table.
+function menuLocaleParts(text) {
+  const heads = [...text.matchAll(/^\s*"(zh-CN|en-US|[a-z]{2}-[A-Z]{2})"\s*:\s*\{\s*$/gm)];
+  return heads
+    .map((h, i) => [h[1], text.slice(h.index + h[0].length, heads[i + 1]?.index ?? text.length)])
+    .filter(([locale]) => locale === "zh-CN" || locale === "en-US");
+}
+
+function copyTermHit(value, word, zh) {
+  if (zh && /[\u4e00-\u9fff]/.test(word)) return value.includes(word);
+  if (zh && word === "Agent") return /(?<![A-Za-z])Agents?(?![A-Za-z])/.test(value);
+  return new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${word})(?![\p{L}\p{N}_])`, "iu").test(value);
+}
+
+function clipValue(value) {
+  return value.length > 80 ? `${value.slice(0, 77)}...` : value;
+}
 
 function main() {
   const only = args.only ? args.only.split(",") : Object.keys(CHECKS);
@@ -139,7 +406,10 @@ function main() {
       for (const [top, n] of [...byTop].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${String(n).padStart(6)}  ${top}`);
     } else {
       for (const f of found) console.log(`  ${f}`);
+      for (const f of found.remaining ?? []) console.log(`  remaining (not a finding): ${f}`);
     }
+    if (found.remaining?.length)
+      console.log(`  ${found.remaining.length} values outside the task modules still use a word of the whole list (not findings)`);
   }
   if (args["write-baseline"]) fs.writeFileSync(args["write-baseline"], JSON.stringify(counts, null, 2) + "\n");
   process.exit(failed === 0 ? 0 : 1);

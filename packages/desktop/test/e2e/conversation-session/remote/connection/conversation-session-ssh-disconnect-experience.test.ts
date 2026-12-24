@@ -60,7 +60,7 @@ describe(`${CASE_MARKER}: 断线会话与原地重连`, () => {
     expect(
       await browser.execute(
         () =>
-          document.body.textContent?.includes("设备未连接，连接后继续此会话") ||
+          document.body.textContent?.includes("设备未连接，连接后继续此任务") ||
           document.body.textContent?.includes("Reconnect to continue this conversation."),
       ),
     ).toBe(true);

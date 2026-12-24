@@ -44,6 +44,39 @@ Naming checks
        package in the ``@anet/`` scope. Those names belong to the anet daemon.
      - None.
 
+Copy check
+==========
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 42 36
+
+   * - Check
+     - Criterion
+     - Exceptions
+   * - ``copy-terms``
+     - No English or Simplified Chinese message value uses a word that the
+       frozen vocabulary of :doc:`../task-states` never uses. The message files
+       of the task modules (task list, task screen, advanced features, native
+       surfaces and the ANet page) are held to the whole list, less the words
+       whose meaning depends on the sentence; every other message file, the
+       two large locale files and the English and Chinese tables of the native
+       menu (``packages/shared/src/desktopMenu.ts``) are held to the words that
+       the renaming of December 2026 removed: "ANet Inbox", and in Chinese
+       您, 本机, 工作区, 会话, 代理 and "Agent". No English value contains "!"
+       and no Chinese value contains "！". English words match whole and
+       case-insensitively; Chinese words match as substrings.
+     - Phrases that name a technical thing or a frozen term (a network proxy
+       where the sentence leaves no doubt, such as 系统代理 or 代理服务器,
+       "ANet One Agent", "Full conversation", "Remote hosts", a dialog box, a
+       Weixin chat), and keys whose value keeps a word on purpose, each with
+       its reason, both listed in the script. Words whose meaning depends on
+       the sentence are reviewed by hand and are not in the lists.
+
+Without ``--summary`` the check also lists, as *remaining*, the values outside
+the task modules that still use a word of the whole list. They are not findings;
+they are the copy that later renaming work takes up.
+
 Brand checks
 ============
 

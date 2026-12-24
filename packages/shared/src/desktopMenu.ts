@@ -122,7 +122,7 @@ export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMes
     "titleBar.menu.help.checkForUpdates": "检查更新",
     "titleBar.menu.help.toggleDevTools": "切换开发者工具",
     "titleBar.menu.help.resourceManager": "资源管理器",
-    "titleBar.menu.help.toggleANetOneStdioTap": "抓取 Agent stdio 通信",
+    "titleBar.menu.help.toggleANetOneStdioTap": "抓取智能体 stdio 通信",
     "titleBar.menu.help.reportIssue": "问题上报",
     "titleBar.menu.help.exportLogs": "导出日志",
     "titleBar.menu.help.exportLogsUnavailable":

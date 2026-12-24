@@ -236,7 +236,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     ).toContain("更新 ANet One");
     const futureNotice = await readExtensionNotice(FUTURE);
     expect(futureNotice?.text).toContain("含常驻代码");
-    expect(futureNotice?.grants).toEqual([{ grant: "sessions.read", text: "读取会话" }]);
+    expect(futureNotice?.grants).toEqual([{ grant: "sessions.read", text: "读取任务" }]);
     expect(futureNotice?.fullAccess).toBeNull();
     await backToStoreList();
 
@@ -248,7 +248,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     const okNotice = await readExtensionNotice(OK);
     expect(okNotice?.text).toContain("含常驻代码");
     expect(okNotice?.grants).toEqual([
-      { grant: "sessions.fullAccess", text: "读写会话（含完全访问）" },
+      { grant: "sessions.fullAccess", text: "读写任务（含完全访问）" },
       { grant: "notifications", text: "发送系统通知" },
     ]);
     expect(okNotice?.fullAccess).toMatch(/^完全访问：/);

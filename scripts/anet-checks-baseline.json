@@ -1,5 +1,6 @@
 {
   "noUpstreamBrand": 86,
   "noVendorEndpoints": 4,
-  "noDaemonNameCollision": 0
+  "noDaemonNameCollision": 0,
+  "copy-terms": 3
 }

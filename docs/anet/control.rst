@@ -11,9 +11,10 @@ switch *Full control* turns all of them off at once.
 The same page holds the switches for the records that ANet One keeps on this
 computer, such as log files and usage records (`Records on this computer`_).
 Every record switch is off for new installations and after the upgrade to
-this version. The conversation log store of the Tasks destination is the one
+this version. The conversation log store of the task list is the one
 local copy that is on by default, at the owner's request; its limit is set in
-Settings > General (:doc:`tasks`).
+Settings > ANet > Sharing (:doc:`tasks`). How the agents ask the owner, and
+what each answer allows, is described in `Requests and approvals`_.
 
 The settings apply to this computer: the desktop application, its Host
 process, and the command-line agents that the desktop application starts. They
@@ -272,6 +273,65 @@ Before a file that the operating system would run as a program or script is
 opened from the application, a dialog asks for confirmation; *Cancel* is the
 default. With the switch off, such files open without the dialog.
 
+Requests and approvals
+======================
+
+An agent that needs the owner sends a request: an approval to allow an
+action, a question, or a plan to accept before work starts. A request belongs
+to its task and is shown in two places at once: at the end of the task's
+conversation, and in *Needs you* in the sidebar. Answering it in either place
+removes it from both. A request that no task claims, such as a question of an
+agent of ANet Inbox without a task, is shown only in *Needs you*. The number
+beside *Needs you*, which is also the badge of the Dock, the taskbar and the
+tray, counts the open requests the owner can answer on this computer
+(:doc:`task-states`).
+
+The actions an approval offers on this computer depend on the agent that
+asks:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Request
+     - Actions on this computer
+   * - Approval of ANet One's own agent
+     - *Allow* and *Deny*. Where the request allows a lasting rule, *Always
+       allow in this project* (or *Always allow this command* for a shell
+       command) is offered as well; such a rule applies to later tasks of the
+       same project, not only to this task.
+   * - Approval of an agent of ANet Inbox
+     - One button for each option of the request, for example *Allow* and
+       *Deny*. The check box *Allow for the rest of this task* appears where
+       the request offers this scope and is below high risk; later requests
+       of the same kind in this task are then allowed without asking. *Allow
+       for this session* appears for requests of Claude Code sessions
+       (:doc:`tasks`). Both are offered only on this computer.
+
+High-risk requests
+------------------
+
+A request is rated high risk by `Risk classification`_ (for ANet One's own
+agent) or by ANet Inbox (for other agents). On this computer, allowing a
+high-risk request of ANet Inbox asks again in the dialog *Allow a high-risk
+request*; only *Allow once* in that dialog allows it, and *Allow for the
+rest of this task* is never offered for it. In ANet Hi, a high-risk approval
+offers only *Hold to allow* and *Deny*: one hold of 0.6 seconds allows it
+once, and releasing the button earlier allows nothing. Further limits apply
+away from this computer:
+
+* an ANet Card can allow requests up to medium risk; a high-risk request can
+  only be declined on a card;
+* a request of another person's computer can be allowed only once and only at
+  low risk (:doc:`computers`);
+* in mobile remote control, a high-risk request can only be denied from the
+  phone while *Phone approval of high-risk requests* is on (`Phone approval
+  of high-risk requests`_).
+
+The first valid answer to arrive takes effect: an answer given on a device
+withdraws the request from this computer, and an answer given here withdraws
+it from the devices. An expired request counts as declined.
+
 Records on this computer
 ========================
 
@@ -283,9 +343,9 @@ switch is on. The page states that the switches do not affect conversations,
 settings, credentials or paired devices: these are the data the application
 needs to work, not records. *Full control* does not change these switches.
 
-The conversation log store of the Tasks destination is not one of these
+The conversation log store of the task list is not one of these
 switches. It is on by default, at the owner's explicit request, with a limit
-of 100 MB, and is set in Settings > General > *Conversation log storage*,
+of 100 MB, and is set in Settings > ANet > Sharing > *Conversation log storage*,
 where *Off* stops it and deletes the stored logs. It holds the conversation
 logs of this computer and of the owner's other computers in
 ``<home>/.anet-one/v2/anet-inbox/conversation-logs.sqlite``, readable by the
@@ -343,8 +403,8 @@ the switch is off. A fatal error may still write one short line to the
 standard error output of a process; nothing reads that output into a file.
 
 Help > Export logs is available only while the switch is on. With the switch
-off, the item in the application menu, the tray menu and the window menus is
-disabled and states in one sentence that log files are off; the export itself
+off, the item in the application menu and the window menus is disabled and
+states in one sentence that log files are off; the export itself
 refuses with the error code ``log-files-off``, which the start-up error page
 shows as the same sentence.
 

@@ -146,16 +146,16 @@ describe("动态工作流 · CreateWorkflow 确认窗的选项", () => {
     await expect(block.$('[data-testid="workflow-permission-settings-model"]')).toBeExisting();
     await expect(block.$('[data-testid="workflow-permission-settings-bound"]')).toBeExisting();
 
-    // 选项：允许 / 本会话内始终允许 / 拒绝，第 4 项是 Refine 的修改行，不在按钮列表里。
+    // 选项：允许 / 本任务内始终允许 / 拒绝，第 4 项是 Refine 的修改行，不在按钮列表里。
     const options = await readWindowOptions();
     expect(options.map((option) => option.kind)).toEqual([
       "allowOnce",
       "allowAlways",
       "rejectOnce",
     ]);
-    expect(options.map((option) => option.label)).toEqual(["允许", "本会话内始终允许", "拒绝"]);
+    expect(options.map((option) => option.label)).toEqual(["允许", "本任务内始终允许", "拒绝"]);
     expect(options[0]?.text).toContain("仅允许这一次");
-    expect(options[1]?.text).toContain("本会话内运行工作流不再询问");
+    expect(options[1]?.text).toContain("本任务内运行工作流不再询问");
     const refineInput = await $(REFINE_INPUT);
     await expect(refineInput).toBeDisplayed();
     expect(await refineInput.getAttribute("aria-label")).toBe("提出修改");

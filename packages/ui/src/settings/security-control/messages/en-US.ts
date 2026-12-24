@@ -29,7 +29,7 @@ export const securityControlMessagesEnUS: Record<string, string> = {
 
   "settings.securityControl.riskConfirmation.title": "Risk classification",
   "settings.securityControl.riskConfirmation.description":
-    "Rates commands by risk: dangerous commands in Autonomous mode and high-risk ANet Inbox requests need extra confirmation; Git in untrusted repositories is not treated as read-only.",
+    "Rates commands by risk: dangerous commands in Autonomous mode and high-risk ANet requests need extra confirmation; Git in untrusted repositories is not treated as read-only.",
   "settings.securityControl.riskConfirmation.off":
     "When off, no command is rated as high risk, and none needs an extra confirmation.",
 

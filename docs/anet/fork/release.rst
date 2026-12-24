@@ -28,6 +28,17 @@ All material stays on the build Mac under ``~/.config/anet-one/signing``
 The build keychain is unlocked by the scripts, so signing and notarisation
 also work over ssh, where the login keychain is locked.
 
+Before tagging
+==============
+
+The task states fixture is shared with ANet Hi (:doc:`../task-states`). Before
+the version tag is set, the SHA-256 checksum of
+``packages/ui/test/fixtures/task-states.json`` is compared with that of
+``Packages/HiKit/Tests/HiCoreTests/Fixtures/task-states.json`` in the ANet Hi
+release that ships with it, for example with ``shasum -a 256`` on both files.
+Different checksums stop the release until both repositories carry the same
+file.
+
 Steps
 =====
 

@@ -346,7 +346,7 @@ const idID: Record<string, string> = {
   "preview.image.copied": "Gambar disalin",
   "preview.image.copyFailed":
     "Tidak dapat menyalin gambar. Periksa akses clipboard lalu coba lagi.",
-  "archives.nav": "Manajemen arsip",
+  "archives.nav": "Arsip",
   "conversationShare.manage.nav": "Berbagi",
   "conversationShare.manage.loading": "Memuat…",
   "conversationShare.manage.loadFailed": "Tidak dapat memuat tautan berbagi Anda.",
@@ -458,7 +458,7 @@ const idID: Record<string, string> = {
   "archives.loading": "Memuat sesi yang diarsipkan…",
   "archives.empty": "Tidak ada sesi yang diarsipkan",
   "archives.noResults": "Tidak ada sesi arsip yang cocok",
-  "projectManagement.nav": "Manajemen Proyek",
+  "projectManagement.nav": "Proyek",
   "projectManagement.intro":
     "Mengeluarkan proyek akan menghilangkannya dari sidebar dan pemilih proyek. Sesinya tetap ada di Terbaru dan pencarian, dan tidak ada yang diubah di disk.",
   "projectManagement.manage": "Kelola proyek…",
@@ -677,7 +677,7 @@ const idID: Record<string, string> = {
   "taskGroup.color.green": "Hijau",
   "taskGroup.color.blue": "Biru",
   "taskGroup.color.purple": "Ungu",
-  "project.viewByProject": "Per proyek",
+  "project.viewByProject": "Proyek",
   "project.viewRecentlyUpdated": "Baru diperbarui",
   "project.viewUnread": "Belum dibaca",
   "project.archived": "Diarsipkan",
@@ -1015,10 +1015,10 @@ const idID: Record<string, string> = {
   "occupationOnboarding.modeTitle": "Pilih mode UI Anda",
   "occupationOnboarding.modeDescription":
     "Bagaimana Anda ingin ANet One menampilkan proses kerjanya?",
-  "occupationOnboarding.coding": "Mode coding",
+  "occupationOnboarding.coding": "Pemrograman",
   "occupationOnboarding.codingDescription":
     "Saya ingin melihat kode, output perintah, dan detail perubahan di sepanjang proses pengembangan.",
-  "occupationOnboarding.officeMode": "Mode kantor",
+  "occupationOnboarding.officeMode": "Sehari-hari",
   "occupationOnboarding.officeModeDescription":
     "Saya fokus pada progres dan hasil tugas, tanpa perlu melihat kode, output perintah, atau detail teknis lainnya.",
   "chat.initialization.failed": "Inisialisasi gagal. Pengiriman tidak tersedia.",
@@ -1720,10 +1720,10 @@ const idID: Record<string, string> = {
   "extensions.permissions.action.resolveInteraction": "Menjawab persetujuan atau pertanyaan",
   "extensions.permissions.action.setPermissionMode": "Mengubah mode izin",
   "extensions.permissions.action.failed": "{action} (gagal)",
-  "commandCenter.placeholder": "Cari tindakan, tugas, atau file",
+  "commandCenter.placeholder": "Cari tugas, proyek, pengaturan, dan perintah",
   "commandCenter.open": "Cari",
   "commandCenter.noResults": "Tidak ada hasil terkait",
-  "commandCenter.scopeTabs": "Bagian pusat perintah",
+  "commandCenter.scopeTabs": "Bagian pencarian",
   "commandCenter.scope.all": "Semua",
   "commandCenter.scope.commands": "Tindakan",
   "commandCenter.scope.conversations": "Tugas",
@@ -2942,13 +2942,13 @@ const idID: Record<string, string> = {
   "fileActions.copyRelativePath": "Salin jalur relatif",
   "appHeader.copyTaskPath": "Salin jalur tugas",
   "appHeader.copyClaudeJsonlPath": "Salin jalur JSONL",
-  "appHeader.copySessionId": "Salin ID sesi",
+  "appHeader.copySessionId": "Salin ID tugas",
   "appHeader.reloadSession": "Muat ulang sesi",
   "appHeader.reloadSessionSuccess": "Sesi berhasil dimuat ulang",
   "appHeader.reloadSessionFailed": "Gagal memuat ulang sesi",
   "appHeader.workspaceSessionActionLoading": "Menerapkan perubahan sesi...",
   "appHeader.copyLogPath": "Salin jalur log",
-  "appHeader.goToProviderConfig": "Buka konfigurasi",
+  "appHeader.goToProviderConfig": "Buka pengaturan model",
   "appHeader.goToProviderConfigPrefix": "Buka konfigurasi",
   "appHeader.goToProviderConfigSuffix": "",
   "appHeader.openProviderConfigWithEditorPrefix": "Gunakan",
@@ -3494,7 +3494,7 @@ const idID: Record<string, string> = {
   "settings.source.versionDetails":
     "Versi saat ini v{current} · Versi minimum yang kompatibel v{minimum} · Tugas jarak jauh akan dijeda sebentar selama pembaruan",
   "settings.source.managementTitle": "Koneksi jarak jauh",
-  "settings.remoteDevicesTitle": "Perangkat jarak jauh",
+  "settings.remoteDevicesTitle": "Host jarak jauh",
   "settings.remoteDevicesDescription": "Kelola server, distribusi WSL, dan kontainer Docker Anda.",
   "settings.source.newConnection": "Koneksi baru",
   "settings.source.addRoute": "Tambahkan koneksi — gunakan tujuan SSH lain untuk perangkat ini",
@@ -3964,13 +3964,13 @@ const idID: Record<string, string> = {
   "sidebar.exportLogs.error": "Gagal mengekspor log: {error}",
   "sidebar.newTask": "Tugas baru",
   "settings.title": "Pengaturan",
-  "settings.breadcrumbLabel": "Jalur pengaturan",
+  "settings.breadcrumbLabel": "Lokasi",
   "settings.subtitle":
     "Pilih bagian pengaturan di sebelah kiri, lalu edit rinciannya di panel kanan.",
   "settings.navLabel": "Bagian",
-  "settings.sidebar.group.basics": "Pengaturan dasar",
-  "settings.sidebar.group.agentCapabilities": "Kemampuan agen",
-  "settings.sidebar.group.dataAndStats": "Data dan statistik",
+  "settings.sidebar.group.basics": "Umum",
+  "settings.sidebar.group.agentCapabilities": "Agen",
+  "settings.sidebar.group.dataAndStats": "Data",
   "settings.nav.generalDescription": "Bahasa, tampilan, dan interaksi di jendela saat ini",
   "settings.nav.appearanceDescription": "Tema, ukuran font antarmuka, dan tampilan kode",
   "settings.themeCardTitle": "Tema",
@@ -3978,7 +3978,7 @@ const idID: Record<string, string> = {
   "chat.empty.greeting.office": "Jelaskan tugas untuk memulai",
   "settings.interfaceMode": "Mode antarmuka",
   "settings.interfaceMode.office": "Mode kantor",
-  "settings.interfaceMode.coding": "Mode pemrograman",
+  "settings.interfaceMode.coding": "Alat pemrograman",
   "settings.interfaceMode.description":
     "Mode kantor berfokus pada ringkasan dan hasil. Mode pemrograman menampilkan perintah, keluaran, dan perubahan kode.",
   "chat.toolCall.execute.conciseCompleted": "Perintah telah dijalankan",
@@ -4035,8 +4035,8 @@ const idID: Record<string, string> = {
   "settings.shortcuts.command.newTask": "Tugas baru",
   "settings.shortcuts.command.composerSend": "Kirim pesan",
   "settings.shortcuts.command.composerInsertNewline": "Sisipkan baris baru di kolom pesan",
-  "settings.shortcuts.command.openWorkspace": "Buka workspace",
-  "settings.shortcuts.command.closeActiveContext": "Tutup konteks saat ini",
+  "settings.shortcuts.command.openWorkspace": "Buka proyek…",
+  "settings.shortcuts.command.closeActiveContext": "Tutup",
   "settings.shortcuts.command.toggleSidebar": "Tampilkan atau sembunyikan sidebar",
   "settings.shortcuts.command.switchTheme": "Beralih antara tema terang dan gelap",
   "settings.shortcuts.command.toggleSidePane": "Tampilkan atau sembunyikan panel samping",
@@ -4044,17 +4044,16 @@ const idID: Record<string, string> = {
   "settings.shortcuts.command.toggleTerminal": "Tampilkan atau sembunyikan terminal",
   "settings.shortcuts.command.previousConversation": "Tugas sebelumnya",
   "settings.shortcuts.command.nextConversation": "Tugas berikutnya",
-  "settings.shortcuts.command.toggleInterfaceMode":
-    "Beralih antara mode pemrograman dan mode kantor",
-  "settings.shortcuts.command.openOnboarding": "Tampilkan atau sembunyikan panduan pengguna baru",
+  "settings.shortcuts.command.toggleInterfaceMode": "Aktifkan atau nonaktifkan alat pemrograman",
+  "settings.shortcuts.command.openOnboarding": "Tampilkan pengantar",
   "settings.shortcuts.command.navigateBack": "Kembali",
   "settings.shortcuts.command.navigateForward": "Maju",
-  "settings.shortcuts.command.openTasks": "Buka Tugas",
-  "settings.shortcuts.command.openModelMenu": "Buka menu model",
-  "settings.shortcuts.command.cycleSessionMode": "Beralih ke mode sesi berikutnya",
-  "settings.shortcuts.command.cycleThoughtLevel": "Beralih ke tingkat penalaran berikutnya",
+  "settings.shortcuts.command.openTasks": "Perlu tindakan",
+  "settings.shortcuts.command.openModelMenu": "Pilih model",
+  "settings.shortcuts.command.cycleSessionMode": "Ganti mode",
+  "settings.shortcuts.command.cycleThoughtLevel": "Ganti tingkat penalaran",
   "settings.shortcuts.command.findInTask": "Cari dalam tugas",
-  "settings.shortcuts.command.openCommandCenter": "Buka pusat perintah",
+  "settings.shortcuts.command.openCommandCenter": "Cari",
   "settings.shortcuts.command.openSettings": "Buka pengaturan",
   "settings.shortcuts.command.zoomIn": "Perbesar",
   "settings.shortcuts.command.zoomOut": "Perkecil",
@@ -4348,7 +4347,7 @@ const idID: Record<string, string> = {
   "settings.migration.failedTitle": "Kegagalan",
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "Sesi sumber tidak ditemukan atau tidak lagi cocok dengan filter workspace saat ini.",
-  "settings.usageTitle": "Statistik penggunaan",
+  "settings.usageTitle": "Penggunaan",
   "settings.usageDescription":
     "Lihat perkiraan aktivitas dan penggunaan model berdasarkan data gabungan dari sesi lokal.",
   "resourceManager.storage.summaryTotal": "Total ruang yang digunakan ANet One",
@@ -4414,7 +4413,7 @@ const idID: Record<string, string> = {
     "File yang belum dikategorikan dan salinan lama yang tertinggal setelah direktori data diubah.",
   "resourceManager.storage.confirmDescription.backups":
     "Salinan ini dapat digunakan untuk memulihkan data jika terjadi masalah saat peningkatan versi atau migrasi. Penghapusan salinan ini tidak dapat diurungkan.",
-  "settings.browser.title": "Browser Use",
+  "settings.browser.title": "Kontrol browser",
   "settings.browser.control.title": "Aktifkan kontrol browser",
   "settings.browser.control.description":
     "Aktifkan plugin resmi Browser Use agar sesi baru dapat mengakses dan mengendalikan halaman web melalui browser.",
@@ -4535,7 +4534,7 @@ const idID: Record<string, string> = {
   "settings.previewBadge.active": "Aktif",
   "settings.previewBadge.light": "Terang",
   "settings.previewBadge.dark": "Gelap",
-  "settings.modelProviderTitle": "Pengaturan model",
+  "settings.modelProviderTitle": "Model",
   "settings.mcpTitle": "Server MCP",
   "settings.mcp.trust.action": "Percayai",
   "settings.mcp.trust.revoke": "Cabut kepercayaan",
@@ -5216,7 +5215,7 @@ const idID: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large":
     "SKILL.md terlalu besar sehingga isinya dipotong",
   "settings.skills.diagnostics.code.skill_not_found": "Skill tidak ditemukan",
-  "settings.subagents.title": "Subagen",
+  "settings.subagents.title": "Peran",
   "settings.subagents.description":
     "Kelola file Markdown subagen tingkat pengguna yang digunakan oleh ANet One Agent.",
   "settings.subagents.workspaceScopeUnsupported":
@@ -5738,7 +5737,7 @@ const idID: Record<string, string> = {
     "Hook ini tidak dapat ditinjau melalui koneksi ini",
   "settings.hooks.review.reason.rejected": "Permintaan ditolak",
   "settings.hooks.title": "Hook",
-  "settings.workspaceFileSearch.title": "Cakupan pencarian workspace",
+  "settings.workspaceFileSearch.title": "Cakupan pencarian file",
   "settings.workspaceFileSearch.description":
     "Edit aturan .anetoneignore dengan sintaks .gitignore untuk mengatur cakupan pencarian file di workspace. Aturan berlaku pada pencarian berikutnya setelah disimpan.",
   "settings.workspaceFileSearch.templateHint":
@@ -8020,7 +8019,7 @@ const idID: Record<string, string> = {
   "cuaPermission.ready": "Izin siap",
   "cuaPermission.ready.sessionValidationHint":
     "Saat sesi pertama Anda dimulai, ANet One akan memverifikasi alat Computer Use khusus untuk sesi tersebut.",
-  "settings.computerUse.title": "Computer Use",
+  "settings.computerUse.title": "Kontrol komputer",
   "settings.computerUse.toggleLabel": "Aktifkan Computer Use",
   "settings.computerUse.toggleDescription":
     "Mengaktifkan opsi ini akan mengaktifkan Computer Use beserta server MCP dan skill terkait.",
@@ -8303,13 +8302,11 @@ const idID: Record<string, string> = {
   "anetLink.permissionBridge.settingDescription":
     "Permintaan izin juga dikirim ke perangkat yang dipasangkan dengan ANet Inbox; jawaban pertama yang berlaku. Perangkat hanya dapat mengizinkan sekali atau menolak. Memerlukan ANet Inbox.",
   "anetLink.permissionBridge.saveError": "Pengaturan tidak dapat disimpan.",
-  "anetLink.permissionBridge.allowed":
-    "Izin untuk {tool} diberikan sekali di {device} melalui ANet Inbox.",
-  "anetLink.permissionBridge.denied": "Izin untuk {tool} ditolak di {device} melalui ANet Inbox.",
+  "anetLink.permissionBridge.allowed": "{tool} diizinkan sekali di {device}.",
+  "anetLink.permissionBridge.denied": "{tool} ditolak di {device}.",
   "anetLink.permissionBridge.allowedOnDevice":
-    "Izin untuk {tool} diberikan sekali di perangkat yang dipasangkan melalui ANet Inbox.",
-  "anetLink.permissionBridge.deniedOnDevice":
-    "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
+    "{tool} diizinkan sekali di perangkat yang dipasangkan.",
+  "anetLink.permissionBridge.deniedOnDevice": "{tool} ditolak di perangkat yang dipasangkan.",
   ...anetServicesMessagesIdID,
   ...anetLinkTasksMessagesIdID,
   ...anetLinkRemoteMessagesIdID,

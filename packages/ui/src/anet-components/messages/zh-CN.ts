@@ -1,15 +1,15 @@
 /** Agent connections card (specs/anet-components.md, "Agent connections"), Simplified Chinese copy. Keys match en-US.ts. */
 export const anetAgentConnectionsMessagesZhCN: Record<string, string> = {
-  "anetComponents.agents.title": "Agent 连接",
+  "anetComponents.agents.title": "智能体连接",
   "anetComponents.agents.description":
-    "将本机 Claude Code 接入 ANet Inbox；每项更改均完整列出，仅在确认后执行。",
-  "anetComponents.agents.loading": "正在读取 Agent 连接",
+    "将这台电脑上的 Claude Code 接入 ANet Inbox；每项更改均完整列出，仅在确认后执行。",
+  "anetComponents.agents.loading": "正在读取智能体连接",
   "anetComponents.agents.planning": "正在准备更改",
   "anetComponents.agents.availability.inbox-missing":
-    "未安装 ANet Inbox。如需连接 Agent，请在 ANet 组件中安装 ANet Inbox。",
+    "未安装 ANet Inbox。如需连接智能体，请在 ANet 组件中安装 ANet Inbox。",
   "anetComponents.agents.availability.inbox-too-old":
-    "已安装的 ANet Inbox 不提供 Agent 连接。请将 ANet Inbox 更新至 0.2.0 或更高版本。",
-  "anetComponents.agents.availability.failed": "无法读取 Agent 连接。{detail}",
+    "已安装的 ANet Inbox 不提供智能体连接。请将 ANet Inbox 更新至 0.2.0 或更高版本。",
+  "anetComponents.agents.availability.failed": "无法读取智能体连接。{detail}",
   "anetComponents.agents.claude.found": "Claude Code {version}，位于 {path}。",
   "anetComponents.agents.claude.foundUnversioned": "Claude Code，位于 {path}。",
   "anetComponents.agents.claude.missing": "在这台电脑上未找到 Claude Code。仍可为其准备设置。",
@@ -22,10 +22,10 @@ export const anetAgentConnectionsMessagesZhCN: Record<string, string> = {
     "权限请求、问题与计划审批发送至已配对的设备；未获回答时，Claude Code 在终端中询问。",
   "anetComponents.agents.switch.progress": "进度与消息",
   "anetComponents.agents.switch.progress.description":
-    "Claude Code 的每一轮成为带有里程碑与结果的任务；本人的消息送达该会话。",
-  "anetComponents.agents.switch.tools": "供 Agent 使用的工具",
+    "Claude Code 的每一轮成为带有里程碑与结果的任务；本人的消息送达该任务。",
+  "anetComponents.agents.switch.tools": "供智能体使用的工具",
   "anetComponents.agents.switch.tools.description":
-    "为 Claude Code 注册 ANet Inbox MCP 服务器，供 Agent 自行发送通知、提问并报告任务。",
+    "为 Claude Code 注册 ANet Inbox MCP 服务器，供智能体自行发送通知、提问并报告任务。",
   "anetComponents.agents.partial": "已部分安装",
   "anetComponents.agents.update.description": "已安装的连接与此版本 ANet Inbox 提供的连接不一致。",
   "anetComponents.agents.update.hooks": "更新 Hook",

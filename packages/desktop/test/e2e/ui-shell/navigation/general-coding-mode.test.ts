@@ -168,7 +168,7 @@ async function switchMode(mode: "office" | "coding") {
   await $(`[data-testid="${TID_LOGIN_TRIGGER}"]`).waitForDisplayed();
   await $(`[data-testid="${TID_LOGIN_TRIGGER}"]`).click();
   await clickText('[role="menuitem"]', "界面模式");
-  await clickText('[role="menuitemradio"]', mode === "office" ? "办公模式" : "编程模式");
+  await clickText('[role="menuitemradio"]', mode === "office" ? "办公模式" : "编程工具");
   await browser.keys("Escape");
   await waitForMode(mode);
   await browser.waitUntil(

@@ -3,25 +3,30 @@ Tasks and routing
 =================
 
 ANet One works with ANet Inbox, the resident program that links the agents on
-a computer to the owner's devices: ANet Card, phones and other computers. With
-ANet Inbox 0.3.2, which ANet One carries, every agent's work appears as a
-task, and the owner decides through a routing policy which devices learn of
-it. This page describes how ANet One takes part in that arrangement:
+a computer to the owner's devices: ANet Card, phones and other computers.
+Every conversation is a task, and every agent's work appears as a task as
+well; the owner decides through a delivery policy which devices learn of it.
+The vocabulary and the state rules are defined in :doc:`task-states`. This
+page describes the task list, Needs you and the task screen, and how ANet One
+takes part in that arrangement:
 
-* ANet One's own sessions become tasks of ANet Inbox (`Sessions as tasks`_);
-* the Tasks destination of the navigation lists the sessions, tasks and
-  requests of every agent, shows the conversation of a session and answers
-  its requests (`The Tasks destination`_, `Claude Code sessions`_,
-  `Answering requests`_);
+* the sidebar holds one list of the tasks of this computer and of the owner's
+  other computers (`The task list`_);
+* *Needs you* collects every request that waits for the owner, with one count
+  (`Needs you`_);
+* every task, of this computer or of another one, opens as the same task
+  screen (`The task screen`_, `Claude Code sessions`_, `Answering
+  requests`_);
+* ANet One's own tasks become tasks of ANet Inbox (`Sessions as tasks`_);
 * everything that an agent or another computer writes is shown as Markdown,
   within fixed limits (`Markdown`_);
 * a local store keeps the conversation logs readable at once and while a
   computer cannot be reached (`Conversation log store`_);
-* the Routing tab of the ANet page edits the routing policy
-  (`The Routing tab`_);
-* the Components section connects Claude Code to ANet Inbox
+* Settings > ANet > Delivery edits the delivery policy (`Delivery`_);
+* Settings > ANet > Components connects Claude Code to ANet Inbox
   (`Agent connections`_);
-* system notifications report other agents' requests (`Notifications`_).
+* system notifications report requests, failed tasks and finished tasks
+  (`Notifications`_).
 
 Every behaviour on this page is a switch of the owner. ANet Inbox holds the
 tasks and the policy on this computer, and ANet One keeps no record of tasks,
@@ -35,9 +40,11 @@ such as log files and usage records, remain off by default
 Settings
 ========
 
-Four settings in Settings > General control the link to ANet Inbox. Each has
-no effect while ANet Inbox is absent. The three switches are on by default;
-the conversation log store is on with a limit of 100 MB.
+Settings > ANet > Sharing holds three settings that control the link to ANet
+Inbox, and Settings > Notifications holds the switch for the notifications of
+other computers. Each has no effect while ANet Inbox is absent, and the pages
+of the ANet group are listed only while ANet Inbox exists. The switches are on
+by default; the conversation log store is on with a limit of 100 MB.
 
 .. list-table::
    :header-rows: 1
@@ -46,19 +53,19 @@ the conversation log store is on with a limit of 100 MB.
    * - Switch
      - Setting key
      - Effect
-   * - Offer permission requests to my devices through ANet Inbox
+   * - Offer permission requests to my devices through ANet (Sharing)
      - ``anetInboxPermissionBridgeEnabled``
-     - Tool permission requests of ANet One's sessions are also offered to
-       the paired devices; the first answer applies.
-   * - Route this computer's sessions through ANet Inbox
+     - Approvals of ANet One's tasks are also offered to the paired devices;
+       the first answer applies.
+   * - Route this computer's tasks through ANet (Sharing)
      - ``anetInboxTaskRoutingEnabled``
-     - ANet One's sessions become tasks, as described in
+     - ANet One's tasks become tasks of ANet Inbox, as described in
        `Sessions as tasks`_.
-   * - Notify about other agents' requests
+   * - Requests and failures of other computers (Notifications)
      - ``anetInboxNotificationsEnabled``
-     - New requests and failed tasks of other agents raise a system
-       notification (`Notifications`_).
-   * - Conversation log storage
+     - New requests and failed tasks of other computers and agents raise a
+       system notification (`Notifications`_).
+   * - Conversation log storage (Sharing)
      - ``anetInboxLogStoreLimitMb``
      - The size limit of the local copy of conversation logs in MB: *Off*
        (0), 50, 100 (the default), 250, 500 or 1024. *Off* stops the store
@@ -116,62 +123,158 @@ session; when ANet Inbox is stopped, ANet One makes no connection and writes
 no log entry, and the conversation behaves exactly as without it. An ANet
 Inbox that predates tasks (0.1.0) receives nothing from the router.
 
-The Tasks destination
-=====================
+The task list
+=============
 
-*Tasks* is an entry of the workspace navigation, beside *ANet*, and is
-reachable with one click from anywhere in the workspace, or with the shortcut
-:kbd:`Ctrl+Shift+T` (:kbd:`Cmd+Shift+T` on macOS), which can be changed in
-Settings > Keyboard Shortcuts. A badge on the entry counts the requests that
-wait for the owner, on this computer and on the owner's other computers. The
-entry is present only while this computer's Host provides ANet Inbox. The
-Overview of the ANet page keeps a card with the same count and *Open Tasks*.
+*Tasks* in the sidebar is one list of the tasks of this computer and of the
+owner's other computers. Agents are not entries of their own: subagents,
+workflow agents and agents that work for a task on another computer are
+subtasks, shown inside their parent task. The list merges its sources so that
+each task is one row:
 
-At desktop widths the destination has two panes.
+* a task of ANet One that ANet Inbox also knows is listed once, as the task of
+  ANet One;
+* the turns of one session reported by ANet Inbox are one row;
+* a request that no task claims is not a row; it is listed in `Needs you`_;
+* a subtask is never a row; its requests are listed under its parent, as
+  "<parent> › <subtask>".
 
-The list
-    The sessions, tasks and requests of every agent on this computer and on
-    the computers it has joined (:doc:`computers`), grouped as *Waiting for
-    you*, *Working* and *Recent* (ended or idle), newest first. A filter
-    selects one computer. Each row states the title, the computer and the
-    directory or the agent, the status, the tool now running or the last
-    reply, and the time of the last change. A request that belongs to no
-    listed session or task is a row of its own in *Waiting for you*. Tasks of
-    applications without sessions, such as MCP clients, the command line and
-    scheduled runs, are single rows.
+*View options* (the filter button beside the heading) group the list:
 
-The detail
-    The selected session as one continuous view (`Claude Code sessions`_),
-    the selected task with its timeline, or the selected request with its
-    answer form.
+State (the default)
+    *Working* holds every task in the Needs you or Working state, newest
+    activity first, and is never shortened. *Recent* holds the Done and Failed
+    tasks of the last seven days, newest first; *Show earlier tasks* adds the
+    next 50 older tasks. Pinned tasks come first within their group.
 
-At narrow widths, and in a browser window of the same width, the list and
-the detail are two levels: selecting a row shows the detail with a back
-action to the list. The arrow keys move through the list, :kbd:`Home` and
-:kbd:`End` go to the first and the last row, and :kbd:`Enter` opens the row.
-A session and its conversation are therefore two clicks away from any view:
-the navigation entry and the row.
+Project
+    One section per project, and *No project* for tasks without a folder.
+    Within a section, working tasks come first. The project actions stay in
+    this view.
 
-A task opened from the list shows:
+Task group
+    The grouped view, offered only while a task group exists.
 
-* its timeline: the agent's messages, the owner's messages, and every request
-  with its outcome, as Markdown;
-* its open requests, each with its answer form;
-* a message box for the owner's message to the agent;
-* *Cancel task*, after a confirmation;
-* *Start the held messages as a new task*, when messages were held for a task
-  that has ended;
-* *Open conversation*, for a session of ANet One on this computer.
+Computer
+    A filter for *All computers*, *This computer* or one computer, offered only
+    with two or more computers.
+
+Each row shows:
+
+* the state icon of the four states (:doc:`task-states`);
+* the title, bold with a small dot while the task is unread;
+* the time of the last activity;
+* the place and the project, "<place> · <project>". The place is shown only
+  when the owner has two or more computers; a task without a folder shows
+  *No project*. Then one detail, in this order: the number of requests, the
+  number of subtasks working, the step of the plan, or *Can continue* for a
+  Failed task.
+
+A row of another computer opens that task's screen in the main area; a row of
+this computer opens the task. The task menu opens from *More* on the row or
+with a right click. An empty list reads "No tasks yet."
+
+Needs you
+=========
+
+*Needs you* is always present in the sidebar. Its number is the number of
+open requests the owner can answer on this computer: the approvals and
+questions of the tasks of this computer that are not archived, plus the
+requests of ANet that are open and have not expired. A request that ANet One
+offered to the paired devices through the permission bridge is counted once.
+The same number is the badge of the Dock (macOS), the overlay of the taskbar
+(Windows) and the first item of the tray (Windows and Linux); unread tasks are
+never counted. At zero the label is muted and no number is shown. The
+shortcut :kbd:`Ctrl+Shift+T` (:kbd:`Cmd+Shift+T` on macOS) opens it, and can
+be changed in Settings > Keyboard shortcuts.
+
+Below the entry, up to five rows list the oldest requests: one row for each
+task with open requests (its title, the kind of its oldest request, and a
+number when it has more than one) and one row for each request no task
+claims. When more rows exist, the last line reads "All requests (<n>)".
+
+The view lists one card per request, oldest first. A card names the kind and
+the task (or the agent of a request no task claims), the age and the place.
+
+* A request from ANet Inbox (another computer, or an agent of ANet Inbox) is
+  answered on the card, with the answer forms of `Answering requests`_.
+* A request of a task of this computer shows its kind, the tool and *Open
+  task*, which opens the task; it is answered there, below the
+  conversation.
+* After an answer the card reads "Answered." for two seconds and leaves. An
+  answer that ANet Inbox refuses leaves the card in place with the error.
+* With no request, the view reads "Nothing needs you."
+
+On a computer without ANet Inbox, *Needs you* lists the requests of this
+computer's tasks only.
+
+The task screen
+===============
+
+Every task opens as the same screen, with the same parts in the same order:
+
+Header
+    The title (a double click renames a task of this computer), the place
+    line "<place> · <project> · <state>", the side pane button and the task
+    menu. With Coding tools on, the editor buttons, the terminal and the
+    branch menu follow the title.
+
+Conversation
+    The owner's messages and the agent's replies. A finished turn is folded
+    into one sentence, such as "Read 12 files, searched the web 4 times"; its
+    final reply stays visible. The running turn shows its current activity.
+
+Requests
+    Below the conversation, the open requests of the task, with their
+    actions (`Answering requests`_).
+
+Status
+    Above the message field, the subtasks, the steps of the plan and the
+    changed files, each shown only when it has content.
+
+Queue
+    Each message waiting for the task, with *Edit* and *Cancel*. After
+    *Stop*, the line reads "Paused until a message is sent."
+
+Message field
+    One button at the end: with text it sends; while the task works and the
+    field is empty, it stops the task. When the agent runtime of this
+    computer reads new messages at its next step, a message sent while the
+    task works is followed by the line "Will be read at the next step.", and
+    the menu *More send options* beside the button offers *Stop and send*,
+    which stops the running turn and sends the message at once. Otherwise a
+    message sent while the task works waits in the queue.
+
+The task menu holds the same items in the header and on the row: *Pin* or
+*Unpin*, *Rename…*, *Mark as unread* (Done or Failed), *Share…* (with a share
+service), *Stop* (Working) and *Archive*. *Archive* offers *Undo* for eight
+seconds and asks for confirmation only when the task has uncommitted changes
+in a Git repository. When ANet Inbox on this computer can delegate tasks,
+the header menu adds *Move to another computer…*: it asks for one of the
+owner's computers that accepts tasks from this computer and for what that
+computer should do, and sends the task there. With Agent details on, the menu
+adds *Copy task ID*, *Open model settings* and *Restart*; with Coding tools
+on, the paths and *View model trajectory*. An item a task cannot support is
+absent.
+
+A task of another computer opens in the same place. Its message field appears
+when that computer accepts a message to the task or allows it to continue;
+otherwise the line "Messages to this task are not allowed from this computer."
+takes its place. Its open requests follow the conversation. When the computer
+does not share the conversation, the screen shows the task's prompt, steps
+and result with the line "The full conversation is not shared with this
+computer." and the command that shares it; otherwise the transcript is shown
+in the screen.
 
 Claude Code sessions
 ====================
 
 With an ANet Inbox that implements contract 1.2, every turn of a Claude Code
-session is a task of one *session*, and the Tasks destination groups the turns
+session is a task of one *session*, and the task list groups the turns
 of each session into one row. ANet One reads the sessions of this computer
 every five seconds and those of each of the owner's other computers every 30
-seconds, and again when ANet Inbox signals a change, while the destination is
-open. The stored copy (`Conversation log store`_) is shown first, so the list
+seconds, and again when ANet Inbox signals a change, while the window is
+visible. The stored copy (`Conversation log store`_) is shown first, so the list
 appears at once.
 Sessions of the last seven days are listed, including turns too short to have
 alerted a device. Tasks of other applications, and every task of an ANet Inbox
@@ -180,19 +283,14 @@ without sessions, are listed as before.
 A session row states:
 
 * the title: the first line of the first prompt the owner typed;
-* the computer and the directory the session works in;
-* the status: *Working*, *Waiting for you*, *Idle* (the last turn has ended
-  and the session is still open), *Ended*, or *<computer> not reachable since
-  <time>* when the computer did not answer the last reading;
-* the tool now running while the session works (for example ``Bash: go test
-  ./...``), otherwise a preview of the last reply;
+* the place and the project the session works in;
+* the state: *Needs you* while the session waits or lists an open request,
+  *Working* while it works, *Failed* when it ended with an error or was
+  cancelled, and *Done* when it is idle or ended normally; a computer that did
+  not answer the last reading is shown as *Not responding*;
 * the time of the last change.
 
-A session opens as one continuous view, from top to bottom:
-
-Open requests
-    The session's requests that wait for the owner, each with its answer
-    form.
+A session opens as a task screen (`The task screen`_), from top to bottom:
 
 Conversation
     The compact transcript: the owner's prompts, Claude's replies, one line
@@ -202,9 +300,13 @@ Conversation
     opens the turn as a task, with its whole timeline and *Cancel task*, and
     a back action returns to the session. Expanding a tool line shows its
     input, or for edits the change as a diff, and its output where ANet Inbox
-    shares it, as code blocks. Work of subagents is folded under the line of
+    shares it, as code blocks. Work of subtasks is folded under the line of
     the task that started it. When the transcript cannot be read, each turn
     is shown with its header, the owner's prompt and its result instead.
+
+Requests
+    The session's requests that wait for the owner, at the end of the
+    conversation, each with its answer form.
 
 Message box
     At the bottom (see below).
@@ -241,8 +343,8 @@ when it no longer knows the session; the reason is stated in one line.
 Answering requests
 ==================
 
-Each request has the answer form of its kind, in the Tasks destination, in
-Pending approvals of the ANet page and in the task's detail. The text of a
+Each request has the answer form of its kind, in *Needs you* and at the end
+of its task. The text of a
 request, its questions and the plan of a plan approval are shown as Markdown
 (`Markdown`_).
 
@@ -253,8 +355,9 @@ request, its questions and the plan of a plan approval are shown as Markdown
    * - Request
      - Answer
    * - Approval or confirmation
-     - One button per option. *Allow for this task* appears where the
-       request offers it, below high risk, on the computer only. *Allow for
+     - One button per option, for example *Allow* and *Deny*. The check box
+       *Allow for the rest of this task* appears where the request offers
+       it, below high risk, on the computer only. *Allow for
        this session* appears where the request of a Claude Code session
        offers it, at medium risk at most, on the computer only: ANet Inbox
        then allows the same tool, or for a shell command the same command,
@@ -273,7 +376,8 @@ request, its questions and the plan of a plan approval are shown as Markdown
 
 Free text is counted in bytes against the limit the request states. Declining
 is always possible. Allowing a high-risk request asks for a second
-confirmation.
+confirmation in the dialog *Allow a high-risk request*, where only *Allow
+once* allows it.
 
 Markdown
 ========
@@ -345,12 +449,12 @@ The transcript switch still applies
     when it states that a session's transcript is not shared, or no longer
     holds it, that session's stored entries are deleted. When ANet Inbox
     stops sharing the output of tool calls, the stored output of that
-    computer's tool entries is deleted. Removing a computer in the Computers
-    tab deletes its stored logs. Deleted text is removed from the database
+    computer's tool entries is deleted. Removing a computer on the ANet page
+    deletes its stored logs. Deleted text is removed from the database
     files, not only hidden.
 
 Limit and eviction
-    The size limit is set in Settings > General > *Conversation log
+    The size limit is set in Settings > ANet > Sharing > *Conversation log
     storage*: *Off*, 50 MB, 100 MB (the default), 250 MB, 500 MB or 1 GB.
     The limit applies to the space the store occupies on disk, including
     its indexes and its write-ahead log. When the store exceeds the limit,
@@ -366,11 +470,13 @@ The limit and *Clear stored logs* can be used only on the computer itself. The (
 setting states what is stored, where, that the copy never leaves this
 computer, and that the transcript switch of ANet Inbox still applies.
 
-The Routing tab
-===============
+Delivery
+========
 
-The Routing tab of the ANet page edits the owner's routing policy, which ANet
-Inbox stores and applies to every agent.
+Settings > ANet > Delivery edits the owner's routing policy, which ANet Inbox
+stores and applies to every agent. The page is listed while ANet Inbox
+exists; its agent rules are shown only with Agent details on (Settings >
+Advanced features).
 
 Devices
     For each kind of message (decisions, the start and end of tasks,
@@ -421,8 +527,8 @@ after a confirmation.
 Agent connections
 =================
 
-The Components section of the ANet page has an *Agent connections* card for
-Claude Code on this computer. ANet Inbox reports the state: where Claude Code
+Settings > ANet > Components has an *Agent connections* card for Claude Code
+on this computer. ANet Inbox reports the state: where Claude Code
 is installed and its version, the settings file, the installed hooks and the
 registration of the ANet Inbox MCP server.
 
@@ -461,20 +567,57 @@ files itself. The same changes can be made at a terminal with
 Notifications
 =============
 
-While no ANet One window is in front, a new request or a failed task of
-another agent raises a system notification. Requests of ANet One's own
-sessions do not, because ANet One already notifies for them in the
-conversation. A notification states only the agent, the computer of an
-upstream ANet Inbox, and a summary of the request of at most 120 characters;
-it never contains details, previews, commands or paths.
+Settings > Notifications holds the switches:
 
-Clicking the notification opens the Tasks destination with the session or
-task that the request belongs to selected, on this computer or on another
-computer; a request that belongs to neither is selected as a row of its own,
-with its answer form.
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
 
-Notifications follow both the switch *Notify about other agents' requests*
-and the general switch for task notifications.
+   * - Switch (default on)
+     - Notifies
+   * - Show notifications
+     - The master switch of the window.
+   * - Needs you
+     - Approvals, questions and plans of the tasks of this computer.
+   * - Requests and failures of other computers
+     - Requests and failed tasks of other computers and of agents of ANet
+       Inbox; shown only while ANet Inbox exists.
+   * - Failed tasks
+     - Tasks of this computer that end with an error or are stopped.
+   * - Done, for tasks started on this computer
+     - Tasks that end normally, only when they were started on this
+       computer.
+
+Subtasks never notify. Nothing is shown while an ANet One window is in front
+and shows the task concerned.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 26 40
+
+   * - Kind
+     - Title
+     - Body
+   * - Approval of a task of this computer
+     - The task title
+     - "Approval · <tool>"
+   * - Question or plan of a task of this computer
+     - The task title
+     - "Question · <first line>" or "Plan · <task title>"
+   * - Request of another computer or of an agent of ANet Inbox
+     - The task title, or the agent's name
+     - "<kind> · <summary>"
+   * - Failed task
+     - The task title
+     - "Failed · <reason>"
+   * - Done task
+     - The task title
+     - "Done · <first line of the reply>"
+
+A notification of another computer or agent carries a summary of at most 120
+characters and never contains details, previews, commands or paths. Clicking
+a notification opens the task, whose open requests follow its conversation;
+a request that no task claims opens *Needs you* with the request selected.
 
 Mobile remote control
 =====================
@@ -484,8 +627,8 @@ configures no relay and has no pairing method for phones
 (:doc:`fork/services`). On the phone, ANet Hi receives and answers the
 requests that ANet Inbox routes to the owner's phones.
 
-A build that configures a relay would show the Tasks destination and the
-Routing tab to a phone, and the Host enforces the following limits for a
+A build that configures a relay would show the task list, *Needs you* and the
+Delivery page to a phone, and the Host enforces the following limits for a
 phone's attachment in any build.
 
 .. list-table::
@@ -497,7 +640,8 @@ phone's attachment in any build.
    * - Read tasks, send messages, cancel tasks
      - Allowed.
    * - Answer a request below high risk
-     - Allowed, once; *Allow for this task* and *Allow for this session* are
+     - Allowed, once; *Allow for the rest of this task* and *Allow for this
+       session* are
        not offered.
    * - Read sessions and their transcripts, continue a session
      - Allowed.
@@ -505,11 +649,13 @@ phone's attachment in any build.
      - Deny only, unless *Phone approval of high-risk requests* is turned
        off in Settings > Security and control (:doc:`control`).
    * - Change the routing policy
-     - Not allowed; the tab is shown for reference.
+     - Not allowed; the page is shown for reference.
    * - Change the conversation log storage limit, turn it off, or clear it
      - Not allowed; the setting is shown for reference.
    * - Agent connections
      - Not offered.
+   * - Change Advanced features
+     - Not allowed; the switches are written only from the desktop window.
    * - Other computers and collaborators
      - Read-only, with the tasks of other computers readable and
        answerable (:doc:`computers`).
@@ -520,13 +666,15 @@ Inbox applies its own limits to them as well.
 With ANet Inbox 0.1.0 or stopped
 ================================
 
-ANet Inbox 0.1.0 predates tasks. With it, the Tasks destination and the
-Routing tab state that the installed ANet Inbox does not offer them, Pending
-approvals and the permission bridge work as before, the router sends nothing,
+ANet Inbox 0.1.0 predates tasks. With it, the tasks of ANet Inbox are not
+listed and the Delivery page states that the installed ANet Inbox does not
+offer it; *Needs you* and the permission bridge work as before, the router sends nothing,
 and Agent connections reports ANet Inbox as too old. ANet One replaces 0.1.0
 with 0.3.2 at its first start while automatic installation is on.
 
-When ANet Inbox is stopped, the ANet page says so and offers *Check again*;
-the Tasks destination states that ANet Inbox is not available and shows the
-stored conversation logs of this computer. Sessions, windows and
+When ANet Inbox is stopped, the *ANet* entry of the sidebar shows *Not
+responding*, and the ANet page heads its last known content with "ANet is not
+responding. The information below may be out of date." The task list keeps
+the tasks of this computer and shows the stored conversation logs of other
+computers. Sessions, windows and
 conversations are not delayed.

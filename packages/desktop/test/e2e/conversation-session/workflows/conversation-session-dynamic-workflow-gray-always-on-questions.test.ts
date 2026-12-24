@@ -85,7 +85,7 @@ describe("动态工作流 · 子代理升级问题", () => {
     await waitForV4Pane((pane) => !pane.canStop, "升级通知那一轮没有结束", 60000);
 
     // 通知行：问号图标那一行，kind 词按投影的待答问题活翻转，主文是问题本身。
-    const row = await waitForEscalationRow("子代理正在等待回答");
+    const row = await waitForEscalationRow("子任务正在等待回答");
     await row.$('[role="button"]').click();
     await browser.waitUntil(async () => (await row.getText()).includes(CONTEXT), {
       timeout: 10000,

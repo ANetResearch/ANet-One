@@ -285,7 +285,8 @@ const ruRU: Record<string, string> = {
   "preview.image.copied": "Изображение скопировано",
   "preview.image.copyFailed":
     "Не удалось скопировать изображение. Проверьте доступ к буферу обмена и повторите попытку.",
-  "archives.nav": "Управление архивом",
+  "archives.nav": "Архив",
+  "conversationShare.manage.nav": "Общий доступ",
   "archives.title": "Архивные сеансы",
   "archives.deleteAll": "Удалить все",
   "archives.search": "Поиск архивных сеансов",
@@ -316,7 +317,7 @@ const ruRU: Record<string, string> = {
   "archives.loading": "Загрузка архивных сеансов…",
   "archives.empty": "Архивных сеансов нет",
   "archives.noResults": "Подходящих архивных сеансов нет",
-  "projectManagement.nav": "Управление проектами",
+  "projectManagement.nav": "Проекты",
   "projectManagement.intro":
     "Убранный проект исчезает с боковой панели и из выбора проектов. Его сеансы остаются в «Недавних» и в поиске, файлы на диске не затрагиваются.",
   "projectManagement.manage": "Управление проектами…",
@@ -533,7 +534,7 @@ const ruRU: Record<string, string> = {
   "taskGroup.color.green": "Зелёный",
   "taskGroup.color.blue": "Синий",
   "taskGroup.color.purple": "Фиолетовый",
-  "project.viewByProject": "По проектам",
+  "project.viewByProject": "Проект",
   "project.viewRecentlyUpdated": "Недавно обновлённые",
   "project.viewUnread": "Непрочитанные",
   "project.archived": "Архив",
@@ -547,6 +548,7 @@ const ruRU: Record<string, string> = {
   "project.createTask": "Новая задача",
   "project.showMore": "Показать ещё",
   "project.restore": "Восстановить проект",
+  "git.managedWorktree.manage.nav": "Рабочие деревья",
   "project.edit": "Изменить проект",
   "project.deviceSettings": "Настройки удалённого устройства",
   "project.description":
@@ -760,10 +762,10 @@ const ruRU: Record<string, string> = {
   "occupationOnboarding.stepMode": "Режим интерфейса",
   "occupationOnboarding.modeTitle": "Выберите режим интерфейса",
   "occupationOnboarding.modeDescription": "Как ANet One показывать свою работу?",
-  "occupationOnboarding.coding": "Режим разработки",
+  "occupationOnboarding.coding": "Разработка",
   "occupationOnboarding.codingDescription":
     "Хочу видеть код, вывод команд и подробности изменений на всех этапах разработки.",
-  "occupationOnboarding.officeMode": "Офисный режим",
+  "occupationOnboarding.officeMode": "Повседневная работа",
   "occupationOnboarding.officeModeDescription":
     "Мне важны ход и результат задачи, без кода, вывода команд и других технических деталей.",
   "chat.initialization.failed": "Ошибка инициализации. Отправка недоступна.",
@@ -1311,10 +1313,10 @@ const ruRU: Record<string, string> = {
   "quickPick.command.toggleBrowserPanel": "Показать/скрыть панель браузера",
   "quickPick.command.toggleDiffPanel": "Перейти к панели diff",
   "quickPick.command.productDocs": "Документация",
-  "commandCenter.placeholder": "Поиск действий, задач или файлов",
+  "commandCenter.placeholder": "Поиск задач, проектов, настроек и команд",
   "commandCenter.open": "Поиск",
   "commandCenter.noResults": "Ничего не найдено",
-  "commandCenter.scopeTabs": "Разделы центра команд",
+  "commandCenter.scopeTabs": "Разделы поиска",
   "commandCenter.scope.all": "Все",
   "commandCenter.scope.commands": "Действия",
   "commandCenter.scope.conversations": "Задачи",
@@ -2512,13 +2514,13 @@ const ruRU: Record<string, string> = {
   "fileActions.copyRelativePath": "Копировать относительный путь",
   "appHeader.copyTaskPath": "Копировать путь задачи",
   "appHeader.copyClaudeJsonlPath": "Копировать путь JSONL",
-  "appHeader.copySessionId": "Копировать ID сеанса",
+  "appHeader.copySessionId": "Копировать ID задачи",
   "appHeader.reloadSession": "Перезагрузить сеанс",
   "appHeader.reloadSessionSuccess": "Сеанс перезагружен",
   "appHeader.reloadSessionFailed": "Не удалось перезагрузить сеанс",
   "appHeader.workspaceSessionActionLoading": "Применение изменений сеанса...",
   "appHeader.copyLogPath": "Копировать путь к логу",
-  "appHeader.goToProviderConfig": "К конфигурации",
+  "appHeader.goToProviderConfig": "Открыть настройки моделей",
   "appHeader.goToProviderConfigPrefix": "Перейти к",
   "appHeader.goToProviderConfigSuffix": "конфигурации",
   "appHeader.openProviderConfigWithEditorPrefix": "С помощью",
@@ -3074,7 +3076,7 @@ const ruRU: Record<string, string> = {
   "settings.source.versionDetails":
     "Текущая v{current} · Минимальная совместимая v{minimum} · Во время обновления удалённые задачи ненадолго приостанавливаются",
   "settings.source.managementTitle": "Удалённые подключения",
-  "settings.remoteDevicesTitle": "Удалённые устройства",
+  "settings.remoteDevicesTitle": "Удалённые хосты",
   "settings.remoteDevicesDescription":
     "Управляйте серверами, дистрибутивами WSL и контейнерами Docker.",
   "settings.source.newConnection": "Новое подключение",
@@ -3549,12 +3551,12 @@ const ruRU: Record<string, string> = {
 
   // Settings
   "settings.title": "Настройки",
-  "settings.breadcrumbLabel": "Путь настроек",
+  "settings.breadcrumbLabel": "Расположение",
   "settings.subtitle": "Выбирайте разделы слева и изменяйте параметры на панели справа.",
   "settings.navLabel": "Разделы",
-  "settings.sidebar.group.basics": "Основное",
-  "settings.sidebar.group.agentCapabilities": "Возможности агента",
-  "settings.sidebar.group.dataAndStats": "Данные и статистика",
+  "settings.sidebar.group.basics": "Общие",
+  "settings.sidebar.group.agentCapabilities": "Агенты",
+  "settings.sidebar.group.dataAndStats": "Данные",
   "settings.nav.generalDescription": "Язык и работа текущего окна",
   "settings.nav.appearanceDescription": "Тема, размер шрифта интерфейса и отображение кода",
   "settings.themeCardTitle": "Тема",
@@ -3562,7 +3564,7 @@ const ruRU: Record<string, string> = {
   "chat.empty.greeting.office": "Опишите задачу, чтобы начать",
   "settings.interfaceMode": "Режим интерфейса",
   "settings.interfaceMode.office": "Офисный режим",
-  "settings.interfaceMode.coding": "Режим разработки",
+  "settings.interfaceMode.coding": "Инструменты разработки",
   "settings.interfaceMode.description":
     "Офисный режим показывает сводки и результаты. Режим разработки показывает команды, вывод и изменения кода.",
   "chat.toolCall.execute.conciseCompleted": "Выполнена команда",
@@ -3618,8 +3620,8 @@ const ruRU: Record<string, string> = {
   "settings.shortcuts.command.newTask": "Новая задача",
   "settings.shortcuts.command.composerSend": "Отправить сообщение",
   "settings.shortcuts.command.composerInsertNewline": "Новая строка в поле ввода",
-  "settings.shortcuts.command.openWorkspace": "Открыть рабочее пространство",
-  "settings.shortcuts.command.closeActiveContext": "Закрыть текущий контекст",
+  "settings.shortcuts.command.openWorkspace": "Открыть проект…",
+  "settings.shortcuts.command.closeActiveContext": "Закрыть",
   "settings.shortcuts.command.toggleSidebar": "Показать/скрыть боковую панель",
   "settings.shortcuts.command.switchTheme": "Переключить светлую/тёмную тему",
   "settings.shortcuts.command.toggleSidePane": "Показать/скрыть боковую панель справа",
@@ -3627,16 +3629,16 @@ const ruRU: Record<string, string> = {
   "settings.shortcuts.command.toggleTerminal": "Показать/скрыть терминал",
   "settings.shortcuts.command.previousConversation": "Предыдущая задача",
   "settings.shortcuts.command.nextConversation": "Следующая задача",
-  "settings.shortcuts.command.toggleInterfaceMode": "Переключить режим разработки/офисный",
-  "settings.shortcuts.command.openOnboarding": "Показать/скрыть мастер знакомства",
+  "settings.shortcuts.command.toggleInterfaceMode": "Включить или выключить инструменты разработки",
+  "settings.shortcuts.command.openOnboarding": "Показать введение",
   "settings.shortcuts.command.navigateBack": "Назад",
   "settings.shortcuts.command.navigateForward": "Вперёд",
-  "settings.shortcuts.command.openTasks": "Открыть задачи",
-  "settings.shortcuts.command.openModelMenu": "Открыть меню моделей",
-  "settings.shortcuts.command.cycleSessionMode": "Сменить режим сеанса",
-  "settings.shortcuts.command.cycleThoughtLevel": "Сменить уровень рассуждения",
+  "settings.shortcuts.command.openTasks": "Ждёт вас",
+  "settings.shortcuts.command.openModelMenu": "Выбрать модель",
+  "settings.shortcuts.command.cycleSessionMode": "Сменить режим",
+  "settings.shortcuts.command.cycleThoughtLevel": "Сменить глубину рассуждения",
   "settings.shortcuts.command.findInTask": "Поиск в задаче",
-  "settings.shortcuts.command.openCommandCenter": "Открыть центр команд",
+  "settings.shortcuts.command.openCommandCenter": "Поиск",
   "settings.shortcuts.command.openSettings": "Открыть настройки",
   "settings.shortcuts.command.zoomIn": "Увеличить",
   "settings.shortcuts.command.zoomOut": "Уменьшить",
@@ -3940,7 +3942,7 @@ const ruRU: Record<string, string> = {
   "settings.migration.failedTitle": "Ошибки",
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "Исходный сеанс не найден или больше не соответствует текущему фильтру рабочего пространства.",
-  "settings.usageTitle": "Статистика использования",
+  "settings.usageTitle": "Использование",
   "settings.usageDescription":
     "Примерная активность и использование моделей по данным локальных сеансов.",
   "resourceManager.storage.summaryTotal": "Всего занято ANet One",
@@ -4005,7 +4007,7 @@ const ruRU: Record<string, string> = {
     "Неклассифицированные файлы и устаревшие копии, оставшиеся после смены папки данных.",
   "resourceManager.storage.confirmDescription.backups":
     "Эти копии позволяют восстановиться при неудачном обновлении или миграции; удаление нельзя отменить.",
-  "settings.browser.title": "Browser Use",
+  "settings.browser.title": "Управление браузером",
   "settings.browser.control.title": "Разрешить управление браузером",
   "settings.browser.control.description":
     "Включить официальный плагин Browser Use, чтобы новые сеансы могли открывать веб-страницы в браузере и управлять ими.",
@@ -4128,7 +4130,7 @@ const ruRU: Record<string, string> = {
   "settings.previewBadge.active": "Активна",
   "settings.previewBadge.light": "Светлая",
   "settings.previewBadge.dark": "Тёмная",
-  "settings.modelProviderTitle": "Настройки моделей",
+  "settings.modelProviderTitle": "Модели",
   "settings.mcpTitle": "MCP-серверы",
   "settings.mcp.trust.action": "Доверять",
   "settings.mcp.trust.revoke": "Отозвать доверие",
@@ -4807,7 +4809,7 @@ const ruRU: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large":
     "SKILL.md слишком большой; содержимое обрезано",
   "settings.skills.diagnostics.code.skill_not_found": "Навык не найден",
-  "settings.subagents.title": "Субагенты",
+  "settings.subagents.title": "Роли",
   "settings.subagents.description":
     "Управление Markdown-файлами субагентов уровня пользователя, которые использует ANet One Agent.",
   "settings.subagents.workspaceScopeUnsupported":
@@ -5314,7 +5316,7 @@ const ruRU: Record<string, string> = {
   "settings.hooks.review.reason.host_unavailable": "Это подключение не может проверить этот хук",
   "settings.hooks.review.reason.rejected": "Запрос отклонён",
   "settings.hooks.title": "Хуки",
-  "settings.workspaceFileSearch.title": "Область поиска в рабочем пространстве",
+  "settings.workspaceFileSearch.title": "Область поиска файлов",
   "settings.workspaceFileSearch.description":
     "Редактируйте правила .anetoneignore (синтаксис gitignore), ограничивающие поиск файлов в рабочем пространстве. Вступают в силу при следующем поиске после сохранения.",
   "settings.workspaceFileSearch.templateHint":
@@ -7603,7 +7605,7 @@ const ruRU: Record<string, string> = {
   "cuaPermission.ready": "Разрешения готовы",
   "cuaPermission.ready.sessionValidationHint":
     "При запуске первого сеанса ANet One проверит инструменты Computer Use именно для этого сеанса.",
-  "settings.computerUse.title": "Computer Use",
+  "settings.computerUse.title": "Управление компьютером",
   "settings.computerUse.toggleLabel": "Включить Computer Use",
   "settings.computerUse.toggleDescription": "Включает Computer Use — его MCP-сервер и навыки.",
   "settings.computerUse.composerEntry.label": "Показывать кнопку Computer Use в поле ввода",
@@ -7884,14 +7886,11 @@ const ruRU: Record<string, string> = {
   "anetLink.permissionBridge.settingDescription":
     "Запросы разрешений также отправляются на устройства, сопряжённые с ANet Inbox; действует первый ответ. На устройствах можно только разрешить один раз или отклонить. Требуется ANet Inbox.",
   "anetLink.permissionBridge.saveError": "Не удалось сохранить параметр.",
-  "anetLink.permissionBridge.allowed":
-    "Разрешение для {tool} однократно предоставлено на устройстве {device} через ANet Inbox.",
-  "anetLink.permissionBridge.denied":
-    "Разрешение для {tool} отклонено на устройстве {device} через ANet Inbox.",
+  "anetLink.permissionBridge.allowed": "{tool}: однократно разрешено на устройстве {device}.",
+  "anetLink.permissionBridge.denied": "{tool}: отклонено на устройстве {device}.",
   "anetLink.permissionBridge.allowedOnDevice":
-    "Разрешение для {tool} однократно предоставлено на сопряжённом устройстве через ANet Inbox.",
-  "anetLink.permissionBridge.deniedOnDevice":
-    "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
+    "{tool}: однократно разрешено на сопряжённом устройстве.",
+  "anetLink.permissionBridge.deniedOnDevice": "{tool}: отклонено на сопряжённом устройстве.",
   ...anetServicesMessagesRuRU,
   ...anetLinkTasksMessagesRuRU,
   ...anetLinkRemoteMessagesRuRU,

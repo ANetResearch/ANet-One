@@ -532,3 +532,7 @@ Current patches
        task, a request, the ANet page or a Settings page and never act;
        shortcuts for Needs you and ANet; the Go menu; the tray and Dock menus
        with the Needs you count (:doc:`../tasks`).
+   * - ``0122-copy-terms-guide.patch``
+     - The task vocabulary in the copy of ten locales (in Chinese, 你 and the
+       renamed terms), sentence case for shortcut commands, and the check
+       copy-terms with its tests (:doc:`checks`, :doc:`../task-states`).

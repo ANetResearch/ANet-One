@@ -291,7 +291,8 @@ const jaJP: Record<string, string> = {
   "preview.image.copied": "画像をコピーしました",
   "preview.image.copyFailed":
     "画像をコピーできませんでした。クリップボードへのアクセスを確認して、もう一度お試しください。",
-  "archives.nav": "アーカイブ管理",
+  "archives.nav": "アーカイブ",
+  "conversationShare.manage.nav": "共有",
   "archives.title": "アーカイブ済みセッション",
   "archives.deleteAll": "すべて削除",
   "archives.search": "アーカイブ済みセッションを検索",
@@ -321,7 +322,7 @@ const jaJP: Record<string, string> = {
   "archives.loading": "アーカイブ済みセッションを読み込み中…",
   "archives.empty": "アーカイブ済みセッションはありません",
   "archives.noResults": "一致するアーカイブ済みセッションはありません",
-  "projectManagement.nav": "プロジェクト管理",
+  "projectManagement.nav": "プロジェクト",
   "projectManagement.intro":
     "プロジェクトを削除すると、サイドバーとプロジェクト選択から外れます。セッションは「最近」と検索に残り、ディスク上のファイルには一切影響しません。",
   "projectManagement.manage": "プロジェクトを管理…",
@@ -550,7 +551,7 @@ const jaJP: Record<string, string> = {
   "taskGroup.color.green": "グリーン",
   "taskGroup.color.blue": "ブルー",
   "taskGroup.color.purple": "パープル",
-  "project.viewByProject": "プロジェクト別",
+  "project.viewByProject": "プロジェクト",
   "project.viewRecentlyUpdated": "最近更新",
   "project.viewUnread": "未読",
   "project.archived": "アーカイブ",
@@ -564,6 +565,7 @@ const jaJP: Record<string, string> = {
   "project.createTask": "新しいタスク",
   "project.showMore": "さらに表示",
   "project.restore": "プロジェクトを復元",
+  "git.managedWorktree.manage.nav": "ワークツリー",
   "project.edit": "プロジェクトを編集",
   "project.deviceSettings": "リモートデバイスの設定",
   "project.description":
@@ -773,10 +775,10 @@ const jaJP: Record<string, string> = {
   "occupationOnboarding.stepMode": "UI モード",
   "occupationOnboarding.modeTitle": "UI モードを選択",
   "occupationOnboarding.modeDescription": "ANet One の作業内容をどのように表示しますか？",
-  "occupationOnboarding.coding": "コーディングモード",
+  "occupationOnboarding.coding": "コーディング",
   "occupationOnboarding.codingDescription":
     "開発の過程で、コード、コマンド出力、変更の詳細を確認したい。",
-  "occupationOnboarding.officeMode": "オフィスモード",
+  "occupationOnboarding.officeMode": "日常",
   "occupationOnboarding.officeModeDescription":
     "タスクの進捗と結果に集中したい。コードやコマンド出力などの技術的な詳細は不要。",
   "chat.initialization.failed": "初期化に失敗しました。送信できません。",
@@ -1333,10 +1335,10 @@ const jaJP: Record<string, string> = {
   "quickPick.command.toggleBrowserPanel": "ブラウザパネルの表示/非表示",
   "quickPick.command.toggleDiffPanel": "差分パネルに切り替え",
   "quickPick.command.productDocs": "製品ドキュメント",
-  "commandCenter.placeholder": "アクション、タスク、ファイルを検索",
+  "commandCenter.placeholder": "タスク、プロジェクト、設定、コマンドを検索",
   "commandCenter.open": "検索",
   "commandCenter.noResults": "関連する結果はありません",
-  "commandCenter.scopeTabs": "コマンドセンターのセクション",
+  "commandCenter.scopeTabs": "検索のセクション",
   "commandCenter.scope.all": "すべて",
   "commandCenter.scope.commands": "アクション",
   "commandCenter.scope.conversations": "タスク",
@@ -2545,13 +2547,13 @@ const jaJP: Record<string, string> = {
   "fileActions.copyRelativePath": "相対パスをコピー",
   "appHeader.copyTaskPath": "タスクのパスをコピー",
   "appHeader.copyClaudeJsonlPath": "JSONL のパスをコピー",
-  "appHeader.copySessionId": "セッション ID をコピー",
+  "appHeader.copySessionId": "タスク ID をコピー",
   "appHeader.reloadSession": "セッションを再読み込み",
   "appHeader.reloadSessionSuccess": "セッションを再読み込みしました",
   "appHeader.reloadSessionFailed": "セッションを再読み込みできませんでした",
   "appHeader.workspaceSessionActionLoading": "セッションの変更を適用中...",
   "appHeader.copyLogPath": "ログのパスをコピー",
-  "appHeader.goToProviderConfig": "構成へ移動",
+  "appHeader.goToProviderConfig": "モデル設定を開く",
   "appHeader.goToProviderConfigPrefix": "移動先:",
   "appHeader.goToProviderConfigSuffix": "の構成",
   "appHeader.openProviderConfigWithEditorPrefix": "エディター:",
@@ -3104,7 +3106,7 @@ const jaJP: Record<string, string> = {
   "settings.source.versionDetails":
     "現在 v{current} · 最低互換 v{minimum} · 更新中はリモートタスクが一時的に停止します",
   "settings.source.managementTitle": "リモート接続",
-  "settings.remoteDevicesTitle": "リモートデバイス",
+  "settings.remoteDevicesTitle": "リモートホスト",
   "settings.remoteDevicesDescription":
     "サーバー、WSL ディストリビューション、Docker コンテナーを管理します。",
   "settings.source.newConnection": "新しい接続",
@@ -3577,12 +3579,12 @@ const jaJP: Record<string, string> = {
 
   // Settings
   "settings.title": "設定",
-  "settings.breadcrumbLabel": "設定のパス",
+  "settings.breadcrumbLabel": "場所",
   "settings.subtitle": "左側で大項目を切り替え、右側のパネルで詳細を編集します。",
   "settings.navLabel": "セクション",
-  "settings.sidebar.group.basics": "基本",
-  "settings.sidebar.group.agentCapabilities": "エージェントの機能",
-  "settings.sidebar.group.dataAndStats": "データと統計",
+  "settings.sidebar.group.basics": "一般",
+  "settings.sidebar.group.agentCapabilities": "エージェント",
+  "settings.sidebar.group.dataAndStats": "データ",
   "settings.nav.generalDescription": "言語と現在のウィンドウの使い勝手",
   "settings.nav.appearanceDescription": "テーマ、UI のフォントサイズ、コードの表示",
   "settings.themeCardTitle": "テーマ",
@@ -3590,7 +3592,7 @@ const jaJP: Record<string, string> = {
   "chat.empty.greeting.office": "依頼する作業を入力してください",
   "settings.interfaceMode": "インターフェースモード",
   "settings.interfaceMode.office": "オフィスモード",
-  "settings.interfaceMode.coding": "コーディングモード",
+  "settings.interfaceMode.coding": "コーディングツール",
   "settings.interfaceMode.description":
     "オフィスモードは要約と結果に重点を置きます。コーディングモードはコマンド、出力、コードの変更を表示します。",
   "chat.toolCall.execute.conciseCompleted": "コマンドを実行しました",
@@ -3645,8 +3647,8 @@ const jaJP: Record<string, string> = {
   "settings.shortcuts.command.newTask": "新しいタスク",
   "settings.shortcuts.command.composerSend": "メッセージを送信",
   "settings.shortcuts.command.composerInsertNewline": "入力欄で改行",
-  "settings.shortcuts.command.openWorkspace": "ワークスペースを開く",
-  "settings.shortcuts.command.closeActiveContext": "現在のコンテキストを閉じる",
+  "settings.shortcuts.command.openWorkspace": "プロジェクトを開く…",
+  "settings.shortcuts.command.closeActiveContext": "閉じる",
   "settings.shortcuts.command.toggleSidebar": "サイドバーの表示切り替え",
   "settings.shortcuts.command.switchTheme": "ライト/ダークテーマの切り替え",
   "settings.shortcuts.command.toggleSidePane": "サイドペインの表示切り替え",
@@ -3654,16 +3656,16 @@ const jaJP: Record<string, string> = {
   "settings.shortcuts.command.toggleTerminal": "ターミナルの表示切り替え",
   "settings.shortcuts.command.previousConversation": "前のタスク",
   "settings.shortcuts.command.nextConversation": "次のタスク",
-  "settings.shortcuts.command.toggleInterfaceMode": "コーディング/オフィスモードの切り替え",
-  "settings.shortcuts.command.openOnboarding": "オンボーディングの切り替え",
+  "settings.shortcuts.command.toggleInterfaceMode": "コーディングツールの切り替え",
+  "settings.shortcuts.command.openOnboarding": "紹介を表示",
   "settings.shortcuts.command.navigateBack": "戻る",
   "settings.shortcuts.command.navigateForward": "進む",
-  "settings.shortcuts.command.openTasks": "タスクを開く",
-  "settings.shortcuts.command.openModelMenu": "モデルメニューを開く",
-  "settings.shortcuts.command.cycleSessionMode": "セッションモードを切り替え",
-  "settings.shortcuts.command.cycleThoughtLevel": "思考レベルを切り替え",
+  "settings.shortcuts.command.openTasks": "対応が必要",
+  "settings.shortcuts.command.openModelMenu": "モデルを選択",
+  "settings.shortcuts.command.cycleSessionMode": "モードを切り替え",
+  "settings.shortcuts.command.cycleThoughtLevel": "推論の強さを切り替え",
   "settings.shortcuts.command.findInTask": "タスク内を検索",
-  "settings.shortcuts.command.openCommandCenter": "コマンドセンターを開く",
+  "settings.shortcuts.command.openCommandCenter": "検索",
   "settings.shortcuts.command.openSettings": "設定を開く",
   "settings.shortcuts.command.zoomIn": "拡大",
   "settings.shortcuts.command.zoomOut": "縮小",
@@ -3964,7 +3966,7 @@ const jaJP: Record<string, string> = {
   "settings.migration.failedTitle": "失敗",
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "元のセッションが見つからないか、現在のワークスペースの絞り込み条件に一致しなくなりました。",
-  "settings.usageTitle": "使用状況",
+  "settings.usageTitle": "使用量",
   "settings.usageDescription":
     "ローカルのセッションから集計したおおよそのアクティビティとモデルの使用量を確認します。",
   "resourceManager.storage.summaryTotal": "ANet One の合計使用量",
@@ -4030,7 +4032,7 @@ const jaJP: Record<string, string> = {
     "未分類のファイルと、データディレクトリの変更後に残った古いコピー。",
   "resourceManager.storage.confirmDescription.backups":
     "これらのコピーは、アップグレードや移行で問題が起きた場合の復旧に使用されます。削除すると元に戻せません。",
-  "settings.browser.title": "Browser Use",
+  "settings.browser.title": "ブラウザー操作",
   "settings.browser.control.title": "ブラウザ操作を有効にする",
   "settings.browser.control.description":
     "公式の Browser Use プラグインを有効にし、新しいセッションがブラウザで Web ページにアクセス・操作できるようにします。",
@@ -4152,7 +4154,7 @@ const jaJP: Record<string, string> = {
   "settings.previewBadge.active": "使用中",
   "settings.previewBadge.light": "ライト",
   "settings.previewBadge.dark": "ダーク",
-  "settings.modelProviderTitle": "モデル設定",
+  "settings.modelProviderTitle": "モデル",
   "settings.mcpTitle": "MCP サーバー",
   "settings.mcp.trust.action": "信頼する",
   "settings.mcp.trust.revoke": "信頼を取り消す",
@@ -4832,7 +4834,7 @@ const jaJP: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large":
     "SKILL.md が大きすぎるため、内容が切り詰められました",
   "settings.skills.diagnostics.code.skill_not_found": "スキルが見つかりません",
-  "settings.subagents.title": "サブエージェント",
+  "settings.subagents.title": "ロール",
   "settings.subagents.description":
     "ANet One Agent が使用するユーザーレベルのサブエージェント Markdown ファイルを管理します。",
   "settings.subagents.workspaceScopeUnsupported":
@@ -5345,7 +5347,7 @@ const jaJP: Record<string, string> = {
   "settings.hooks.review.reason.host_unavailable": "この接続ではこのフックをレビューできません",
   "settings.hooks.review.reason.rejected": "リクエストが拒否されました",
   "settings.hooks.title": "フック",
-  "settings.workspaceFileSearch.title": "ワークスペースの検索範囲",
+  "settings.workspaceFileSearch.title": "ファイル検索の範囲",
   "settings.workspaceFileSearch.description":
     "ワークスペースのファイル検索範囲を決める .anetoneignore ルール（gitignore 構文）を編集します。保存後の次回の検索から有効になります。",
   "settings.workspaceFileSearch.templateHint":
@@ -7648,7 +7650,7 @@ const jaJP: Record<string, string> = {
   "cuaPermission.ready": "権限の準備ができました",
   "cuaPermission.ready.sessionValidationHint":
     "最初のセッションの開始時に、ANet One はそのセッションに対して Computer Use ツールを検証します。",
-  "settings.computerUse.title": "Computer Use",
+  "settings.computerUse.title": "コンピューター操作",
   "settings.computerUse.toggleLabel": "Computer Use を有効にする",
   "settings.computerUse.toggleDescription":
     "オンにすると、Computer Use（その MCP サーバーとスキル）が有効になります。",
@@ -7921,14 +7923,12 @@ const jaJP: Record<string, string> = {
   "anetLink.permissionBridge.settingDescription":
     "権限リクエストは ANet Inbox とペアリングされたデバイスにも送信され、最初の回答が適用されます。デバイスでは 1 回のみ許可するか拒否できます。ANet Inbox が必要です。",
   "anetLink.permissionBridge.saveError": "設定を保存できませんでした。",
-  "anetLink.permissionBridge.allowed":
-    "{tool} の権限は ANet Inbox 経由で {device} により 1 回だけ許可されました。",
-  "anetLink.permissionBridge.denied":
-    "{tool} の権限は ANet Inbox 経由で {device} により拒否されました。",
+  "anetLink.permissionBridge.allowed": "{device} で {tool} が 1 回だけ許可されました。",
+  "anetLink.permissionBridge.denied": "{device} で {tool} が拒否されました。",
   "anetLink.permissionBridge.allowedOnDevice":
-    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより 1 回だけ許可されました。",
+    "ペアリングされたデバイスで {tool} が 1 回だけ許可されました。",
   "anetLink.permissionBridge.deniedOnDevice":
-    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
+    "ペアリングされたデバイスで {tool} が拒否されました。",
   ...anetServicesMessagesJaJP,
   ...anetLinkTasksMessagesJaJP,
   ...anetLinkRemoteMessagesJaJP,

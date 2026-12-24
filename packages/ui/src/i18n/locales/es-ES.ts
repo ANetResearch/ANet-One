@@ -354,7 +354,7 @@ const esES: Record<string, string> = {
   "preview.image.copied": "Imagen copiada",
   "preview.image.copyFailed":
     "No se pudo copiar la imagen. Comprueba el acceso al portapapeles e inténtalo de nuevo.",
-  "archives.nav": "Gestión de archivados",
+  "archives.nav": "Archivo",
   "conversationShare.manage.nav": "Compartidos",
   "conversationShare.manage.loading": "Cargando…",
   "conversationShare.manage.loadFailed": "No se pudieron cargar tus elementos compartidos.",
@@ -470,7 +470,7 @@ const esES: Record<string, string> = {
   "archives.loading": "Cargando sesiones archivadas…",
   "archives.empty": "No hay sesiones archivadas",
   "archives.noResults": "No hay sesiones archivadas que coincidan",
-  "projectManagement.nav": "Gestión de proyectos",
+  "projectManagement.nav": "Proyectos",
   "projectManagement.intro":
     "Quitar un proyecto lo saca de la barra lateral y del selector de proyectos. Sus sesiones siguen en Recientes y en la búsqueda, y no se toca nada en el disco.",
   "projectManagement.manage": "Gestionar proyectos…",
@@ -697,7 +697,7 @@ const esES: Record<string, string> = {
   "taskGroup.color.green": "Verde",
   "taskGroup.color.blue": "Azul",
   "taskGroup.color.purple": "Morado",
-  "project.viewByProject": "Por proyecto",
+  "project.viewByProject": "Proyecto",
   "project.viewRecentlyUpdated": "Actualizados recientemente",
   "project.viewUnread": "No leídos",
   "project.archived": "Archivados",
@@ -1053,10 +1053,10 @@ const esES: Record<string, string> = {
   "occupationOnboarding.stepMode": "Modo de interfaz",
   "occupationOnboarding.modeTitle": "Elige tu modo de interfaz",
   "occupationOnboarding.modeDescription": "¿Cómo quieres que ANet One muestre su trabajo?",
-  "occupationOnboarding.coding": "Modo programación",
+  "occupationOnboarding.coding": "Programación",
   "occupationOnboarding.codingDescription":
     "Quiero ver el código, la salida de los comandos y los detalles de los cambios durante todo el proceso de desarrollo.",
-  "occupationOnboarding.officeMode": "Modo oficina",
+  "occupationOnboarding.officeMode": "Uso diario",
   "occupationOnboarding.officeModeDescription":
     "Me centro en el progreso y los resultados de las tareas, sin necesidad de ver código, salida de comandos ni otros detalles técnicos.",
   "chat.initialization.failed": "Error de inicialización. No se pueden enviar mensajes.",
@@ -1777,10 +1777,10 @@ const esES: Record<string, string> = {
     "Respondió a una solicitud de aprobación o a una pregunta",
   "extensions.permissions.action.setPermissionMode": "Cambió el modo de permisos",
   "extensions.permissions.action.failed": "{action} (falló)",
-  "commandCenter.placeholder": "Buscar acciones, tareas o archivos",
+  "commandCenter.placeholder": "Buscar tareas, proyectos, configuración y comandos",
   "commandCenter.open": "Buscar",
   "commandCenter.noResults": "No hay resultados relacionados",
-  "commandCenter.scopeTabs": "Secciones del centro de comandos",
+  "commandCenter.scopeTabs": "Secciones de búsqueda",
   "commandCenter.scope.all": "Todo",
   "commandCenter.scope.commands": "Acciones",
   "commandCenter.scope.conversations": "Tareas",
@@ -3007,13 +3007,13 @@ const esES: Record<string, string> = {
   "fileActions.copyRelativePath": "Copiar ruta relativa",
   "appHeader.copyTaskPath": "Copiar ruta de la tarea",
   "appHeader.copyClaudeJsonlPath": "Copiar ruta del JSONL",
-  "appHeader.copySessionId": "Copiar ID de sesión",
+  "appHeader.copySessionId": "Copiar ID de la tarea",
   "appHeader.reloadSession": "Recargar sesión",
   "appHeader.reloadSessionSuccess": "Sesión recargada",
   "appHeader.reloadSessionFailed": "No se pudo recargar la sesión",
   "appHeader.workspaceSessionActionLoading": "Aplicando cambios de la sesión...",
   "appHeader.copyLogPath": "Copiar ruta del registro",
-  "appHeader.goToProviderConfig": "Ir a la configuración",
+  "appHeader.goToProviderConfig": "Abrir configuración de modelos",
   "appHeader.goToProviderConfigPrefix": "Ir a la configuración de",
   "appHeader.goToProviderConfigSuffix": "",
   "appHeader.openProviderConfigWithEditorPrefix": "Abrir con",
@@ -3565,7 +3565,7 @@ const esES: Record<string, string> = {
   "settings.source.versionDetails":
     "Actual v{current} · Mínima compatible v{minimum} · Las tareas remotas se pausan brevemente durante la actualización",
   "settings.source.managementTitle": "Conexiones remotas",
-  "settings.remoteDevicesTitle": "Dispositivos remotos",
+  "settings.remoteDevicesTitle": "Hosts remotos",
   "settings.remoteDevicesDescription":
     "Administra tus servidores, distribuciones de WSL y contenedores de Docker.",
   "settings.source.newConnection": "Nueva conexión",
@@ -4039,13 +4039,13 @@ const esES: Record<string, string> = {
   "sidebar.exportLogs.error": "No se pudieron exportar los registros: {error}",
   "sidebar.newTask": "Nueva tarea",
   "settings.title": "Configuración",
-  "settings.breadcrumbLabel": "Ruta de configuración",
+  "settings.breadcrumbLabel": "Ubicación",
   "settings.subtitle":
     "Cambia de sección principal a la izquierda y edita los detalles en el panel de la derecha.",
   "settings.navLabel": "Secciones",
-  "settings.sidebar.group.basics": "Básico",
-  "settings.sidebar.group.agentCapabilities": "Capacidades del agente",
-  "settings.sidebar.group.dataAndStats": "Datos y estadísticas",
+  "settings.sidebar.group.basics": "General",
+  "settings.sidebar.group.agentCapabilities": "Agentes",
+  "settings.sidebar.group.dataAndStats": "Datos",
   "settings.nav.generalDescription": "Idioma y experiencia de la ventana actual",
   "settings.nav.appearanceDescription":
     "Tema, tamaño de fuente de la interfaz y presentación del código",
@@ -4055,7 +4055,7 @@ const esES: Record<string, string> = {
   "chat.empty.greeting.office": "Describa la tarea para comenzar",
   "settings.interfaceMode": "Modo de interfaz",
   "settings.interfaceMode.office": "Modo oficina",
-  "settings.interfaceMode.coding": "Modo programación",
+  "settings.interfaceMode.coding": "Herramientas de programación",
   "settings.interfaceMode.description":
     "El modo oficina se centra en resúmenes y resultados. El modo programación muestra comandos, salida y cambios en el código.",
   "chat.toolCall.execute.conciseCompleted": "Comando ejecutado",
@@ -4113,8 +4113,8 @@ const esES: Record<string, string> = {
   "settings.shortcuts.command.composerSend": "Enviar mensaje",
   "settings.shortcuts.command.composerInsertNewline":
     "Insertar salto de línea en el editor de mensajes",
-  "settings.shortcuts.command.openWorkspace": "Abrir espacio de trabajo",
-  "settings.shortcuts.command.closeActiveContext": "Cerrar contexto actual",
+  "settings.shortcuts.command.openWorkspace": "Abrir proyecto…",
+  "settings.shortcuts.command.closeActiveContext": "Cerrar",
   "settings.shortcuts.command.toggleSidebar": "Mostrar/ocultar barra lateral",
   "settings.shortcuts.command.switchTheme": "Alternar tema claro/oscuro",
   "settings.shortcuts.command.toggleSidePane": "Mostrar/ocultar panel lateral",
@@ -4122,16 +4122,17 @@ const esES: Record<string, string> = {
   "settings.shortcuts.command.toggleTerminal": "Mostrar/ocultar terminal",
   "settings.shortcuts.command.previousConversation": "Tarea anterior",
   "settings.shortcuts.command.nextConversation": "Tarea siguiente",
-  "settings.shortcuts.command.toggleInterfaceMode": "Alternar modo programación/oficina",
-  "settings.shortcuts.command.openOnboarding": "Mostrar/ocultar la introducción",
+  "settings.shortcuts.command.toggleInterfaceMode":
+    "Mostrar u ocultar herramientas de programación",
+  "settings.shortcuts.command.openOnboarding": "Mostrar la introducción",
   "settings.shortcuts.command.navigateBack": "Ir atrás",
   "settings.shortcuts.command.navigateForward": "Ir adelante",
-  "settings.shortcuts.command.openTasks": "Abrir tareas",
-  "settings.shortcuts.command.openModelMenu": "Abrir menú de modelos",
-  "settings.shortcuts.command.cycleSessionMode": "Cambiar modo de sesión",
-  "settings.shortcuts.command.cycleThoughtLevel": "Cambiar nivel de razonamiento",
+  "settings.shortcuts.command.openTasks": "Te necesita",
+  "settings.shortcuts.command.openModelMenu": "Elegir modelo",
+  "settings.shortcuts.command.cycleSessionMode": "Cambiar modo",
+  "settings.shortcuts.command.cycleThoughtLevel": "Cambiar la intensidad de razonamiento",
   "settings.shortcuts.command.findInTask": "Buscar en la tarea",
-  "settings.shortcuts.command.openCommandCenter": "Abrir centro de comandos",
+  "settings.shortcuts.command.openCommandCenter": "Buscar",
   "settings.shortcuts.command.openSettings": "Abrir configuración",
   "settings.shortcuts.command.zoomIn": "Acercar",
   "settings.shortcuts.command.zoomOut": "Alejar",
@@ -4432,7 +4433,7 @@ const esES: Record<string, string> = {
   "settings.migration.failedTitle": "Errores",
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "No se encontró la sesión de origen o ya no coincide con el filtro de espacio de trabajo actual.",
-  "settings.usageTitle": "Estadísticas de uso",
+  "settings.usageTitle": "Uso",
   "settings.usageDescription":
     "Consulta estadísticas aproximadas de actividad y uso de modelos agregadas a partir de las sesiones locales.",
   "resourceManager.storage.summaryTotal": "Espacio total usado por ANet One",
@@ -4498,7 +4499,7 @@ const esES: Record<string, string> = {
     "Archivos sin clasificar y copias obsoletas que quedaron tras cambiar el directorio de datos.",
   "resourceManager.storage.confirmDescription.backups":
     "Estas copias permiten recuperar los datos si una actualización o migración falla; eliminarlas no se puede deshacer.",
-  "settings.browser.title": "Browser Use",
+  "settings.browser.title": "Control del navegador",
   "settings.browser.control.title": "Activar el control del navegador",
   "settings.browser.control.description":
     "Activa el plugin oficial Browser Use para que las nuevas sesiones puedan acceder a páginas web y controlarlas mediante un navegador.",
@@ -4624,7 +4625,7 @@ const esES: Record<string, string> = {
   "settings.previewBadge.active": "Activo",
   "settings.previewBadge.light": "Claro",
   "settings.previewBadge.dark": "Oscuro",
-  "settings.modelProviderTitle": "Configuración del modelo",
+  "settings.modelProviderTitle": "Modelos",
   "settings.mcpTitle": "Servidores MCP",
   "settings.mcp.trust.action": "Confiar",
   "settings.mcp.trust.revoke": "Revocar confianza",
@@ -5316,7 +5317,7 @@ const esES: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large":
     "SKILL.md es demasiado grande; contenido truncado",
   "settings.skills.diagnostics.code.skill_not_found": "Habilidad no encontrada",
-  "settings.subagents.title": "Subagentes",
+  "settings.subagents.title": "Roles",
   "settings.subagents.description":
     "Administra los archivos Markdown de subagentes de usuario que utiliza ANet One Agent.",
   "settings.subagents.workspaceScopeUnsupported":
@@ -5840,7 +5841,7 @@ const esES: Record<string, string> = {
   "settings.hooks.review.reason.host_unavailable": "Esta conexión no puede revisar este hook",
   "settings.hooks.review.reason.rejected": "Solicitud rechazada",
   "settings.hooks.title": "Hooks",
-  "settings.workspaceFileSearch.title": "Ámbito de búsqueda del espacio de trabajo",
+  "settings.workspaceFileSearch.title": "Ámbito de búsqueda de archivos",
   "settings.workspaceFileSearch.description":
     "Edita las reglas de .anetoneignore (sintaxis de gitignore) que delimitan la búsqueda de archivos del espacio de trabajo. Se aplican en la siguiente búsqueda tras guardar.",
   "settings.workspaceFileSearch.templateHint":
@@ -8144,7 +8145,7 @@ const esES: Record<string, string> = {
   "cuaPermission.ready": "Permisos listos",
   "cuaPermission.ready.sessionValidationHint":
     "ANet One verificará las herramientas de Computer Use con la sesión exacta cuando se inicie tu primera sesión.",
-  "settings.computerUse.title": "Computer Use",
+  "settings.computerUse.title": "Control del ordenador",
   "settings.computerUse.toggleLabel": "Activar Computer Use",
   "settings.computerUse.toggleDescription":
     "Al activarlo se activa Computer Use, junto con su servidor MCP y sus habilidades.",
@@ -8428,14 +8429,11 @@ const esES: Record<string, string> = {
   "anetLink.permissionBridge.settingDescription":
     "Las solicitudes de permiso también se envían a los dispositivos vinculados con ANet Inbox; se aplica la primera respuesta. Los dispositivos solo pueden permitir una vez o denegar. Requiere ANet Inbox.",
   "anetLink.permissionBridge.saveError": "No se pudo guardar el ajuste.",
-  "anetLink.permissionBridge.allowed":
-    "El permiso para {tool} se permitió una vez en {device} mediante ANet Inbox.",
-  "anetLink.permissionBridge.denied":
-    "El permiso para {tool} se denegó en {device} mediante ANet Inbox.",
+  "anetLink.permissionBridge.allowed": "{tool} se permitió una vez en {device}.",
+  "anetLink.permissionBridge.denied": "{tool} se denegó en {device}.",
   "anetLink.permissionBridge.allowedOnDevice":
-    "El permiso para {tool} se permitió una vez en un dispositivo emparejado mediante ANet Inbox.",
-  "anetLink.permissionBridge.deniedOnDevice":
-    "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
+    "{tool} se permitió una vez en un dispositivo emparejado.",
+  "anetLink.permissionBridge.deniedOnDevice": "{tool} se denegó en un dispositivo emparejado.",
   ...anetServicesMessagesEsES,
   ...anetLinkTasksMessagesEsES,
   ...anetLinkRemoteMessagesEsES,

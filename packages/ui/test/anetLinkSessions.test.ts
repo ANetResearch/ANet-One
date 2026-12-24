@@ -672,7 +672,7 @@ describe("the conversation view", () => {
       }),
     );
     expect(html).toContain('data-notice="off"');
-    expect(html).toContain("The compact transcript is off in ANet Inbox on Build server.");
+    expect(html).toContain("The compact transcript is off in ANet on Build server.");
     expect(html).toContain(ANET_INBOX_TRANSCRIPTS_COMMAND);
     expect(html).toContain('data-testid="anet-transcript-copy-command"');
     expect(html).not.toContain('data-testid="anet-transcript-entries"');

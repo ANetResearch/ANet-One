@@ -288,23 +288,23 @@ describe("归档管理", () => {
     }
   });
   it("ARM08：页面标题与固定文案统一为会话", async () => {
-    const heading = $("h2=归档管理");
+    const heading = $("h2=归档");
     await expect(heading).toBeDisplayed();
-    await expect($('[data-testid="archive-management"] h2')).toHaveText("已归档的会话");
+    await expect($('[data-testid="archive-management"] h2')).toHaveText("已归档的任务");
     await expect($('[data-testid="archive-search"]')).toHaveAttribute(
       "placeholder",
-      "搜索已归档会话",
+      "搜索已归档任务",
     );
     await expect($('[data-testid="archive-auto-archive-switch"]')).toHaveAttribute(
       "aria-label",
-      "自动归档旧会话",
+      "自动归档旧任务",
     );
     const main = $('main:has([data-testid="archive-management"])');
     expect(await main.getText()).not.toMatch(/任务|对话|聊天/);
     expect(await main.getText()).toContain("2 个会话");
     const titleAboveSettings = await browser.execute(() => {
       const title = [...document.querySelectorAll("main h2")].find(
-        (el) => el.textContent === "归档管理",
+        (el) => el.textContent === "归档",
       )!;
       const settings = document.querySelector('[data-testid="archive-auto-archive-switch"]')!;
       return title.getBoundingClientRect().bottom < settings.getBoundingClientRect().top;
@@ -325,7 +325,7 @@ describe("归档管理", () => {
   });
   it("ARM07：默认 30 天，关闭时可先保存时长，开启与刷新保留选择", async () => {
     await $('[data-testid="settings-section-nav-general"]').click();
-    expect(await $('//*[normalize-space(text())="自动归档旧会话"]').isExisting()).toBe(false);
+    expect(await $('//*[normalize-space(text())="自动归档旧任务"]').isExisting()).toBe(false);
     expect(await $('//*[normalize-space(text())="归档保留时长"]').isExisting()).toBe(false);
     await $('[data-testid="settings-section-nav-archives"]').click();
     const toggle = $('[data-testid="archive-auto-archive-switch"]');
@@ -862,17 +862,17 @@ async function captureArchiveLayouts() {
         expect(dimensions.right).toBeLessThanOrEqual(dimensions.width);
         expect(dimensions.left).toBeGreaterThanOrEqual(0);
         expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
-        const heading = $(`h2=${locale === "zh-CN" ? "归档管理" : "Archive management"}`);
+        const heading = $(`h2=${locale === "zh-CN" ? "归档" : "Archive"}`);
         await heading.scrollIntoView();
         await expect(heading).toBeDisplayed();
         await expect($('[data-testid="archive-management"] h2')).toHaveText(
-          locale === "zh-CN" ? "已归档的会话" : "Archived sessions",
+          locale === "zh-CN" ? "已归档的任务" : "Archived sessions",
         );
         const autoArchive = $('[data-testid="archive-auto-archive-switch"]');
         await autoArchive.scrollIntoView();
         await expect(autoArchive).toHaveAttribute(
           "aria-label",
-          locale === "zh-CN" ? "自动归档旧会话" : "Auto-archive old sessions",
+          locale === "zh-CN" ? "自动归档旧任务" : "Auto-archive old sessions",
         );
         const controlBounds = await browser.execute(() =>
           ["archive-auto-archive-switch", "archive-auto-archive-days"].map((id) => {

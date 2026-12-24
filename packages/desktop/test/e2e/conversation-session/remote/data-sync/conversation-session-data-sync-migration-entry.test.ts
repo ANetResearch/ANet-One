@@ -148,7 +148,7 @@ describe(`${CASE_MARKER}: 迁移入口移到数据同步页`, () => {
     );
     expect(actions).toEqual(["迁移数据"]);
     expect(await $('[data-testid="remote-sync-description"]').getText()).toBe(
-      "同步本机配置到远端。",
+      "同步这台电脑的配置到远端。",
     );
     expect(await $$('[data-testid="settings-page"] h2').length).toBe(1);
     // 规则通过键盘打开，验证图标入口可访问，且没有触发同步或迁移。
