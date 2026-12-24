@@ -15,6 +15,8 @@ import { prepareV4ConversationE2E } from "#e2e/helpers/v4-conversation";
 
 const agentNav = testId(TID_SETTINGS_SECTION_NAV, "agentBehavior");
 const page = () => $(`[data-testid="${TID_SETTINGS_PAGE}"]`);
+// Dynamic workflows (动态工作流) is listed only with Advanced features > Automation details on
+// (ia-spec 2.10.2), which depends on the migration of this profile; it is not asserted here.
 const labels = [
   "工具搜索",
   "增强 Find 和 Grep",
@@ -22,7 +24,6 @@ const labels = [
   "交互行为",
   "提问自动继续",
   "插件自动推荐",
-  "动态工作流",
   "显示思考过程",
   "显示待办",
 ];
@@ -49,7 +50,7 @@ describe("Agent 行为与工具设置", () => {
     await clearAppData();
   });
 
-  it("SAB01：常规移除重复标签和 Agent 配置，新分类归属 Agent 能力", async () => {
+  it("SAB01：常规移除重复标签和 Agent 配置，新分类归属「智能体」组", async () => {
     await clickTestIdByDom(testId(TID_SETTINGS_SECTION_NAV, "general"));
     await $(`[data-testid="${TID_SETTINGS_LOCALE_SELECT_TRIGGER}"]`).waitForDisplayed();
     const heading = await page().$("h2");
@@ -58,10 +59,10 @@ describe("Agent 行为与工具设置", () => {
     const navigation = await $(`[data-testid="${agentNav}"]`);
     expect(
       await navigation.$('./ancestor::*[@role="group"][1]').getAttribute("aria-labelledby"),
-    ).toBe("settings-sidebar-group-agentCapabilities");
+    ).toBe("settings-sidebar-group-agents");
     await navigation.click();
     await $(`[data-testid="${TID_SETTINGS_TOOL_SEARCH_SELECT}"]`).waitForExist();
-    await browser.waitUntil(async () => (await page().getText()).includes("动态工作流"));
+    await browser.waitUntil(async () => (await page().getText()).includes("显示待办"));
     for (const label of labels) expect(await page().getText()).toContain(label);
     expect(await $(`[data-testid="${TID_SETTINGS_LOCALE_SELECT_TRIGGER}"]`).isExisting()).toBe(
       false,

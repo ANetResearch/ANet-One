@@ -80,21 +80,20 @@ describe("设置页个性化（自定义指令）E2E", () => {
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
   });
 
-  it("PZ-00: 个性化是「Agent 能力」组的第一项", async () => {
+  it("PZ-00: 个性化是「智能体」组中紧随模型的一项", async () => {
     await clickTestIdByDom(TID_TASK_SETTINGS_BUTTON, { timeout: 15000 });
     await $(sel(TID_SETTINGS_PAGE)).waitForDisplayed({ timeout: 15000 });
 
     const groupSections = await browser.execute(() => {
-      const group = document.querySelector(
-        '[aria-labelledby="settings-sidebar-group-agentCapabilities"]',
-      );
+      const group = document.querySelector('[aria-labelledby="settings-sidebar-group-agents"]');
       if (!group) return null;
       return Array.from(group.querySelectorAll<HTMLElement>("[data-settings-section-nav]")).map(
         (item) => item.dataset.settingsSectionNav ?? "",
       );
     });
     expect(groupSections).not.toBeNull();
-    expect(groupSections?.[0]).toBe("personalization");
+    // ia-spec 2.9.2: Models, Personalization, Behavior and tools, Memory, Skills, Plugins.
+    expect(groupSections?.slice(0, 2)).toEqual(["modelProvider", "personalization"]);
     expect(groupSections).toContain("memory");
   });
 

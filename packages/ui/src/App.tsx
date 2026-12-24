@@ -32,6 +32,7 @@ import {
   type PluginStoreOpenTarget,
 } from "@/lib/pluginStoreNavigation.js";
 import { resolveWorkspaceSwitchDraftProvider } from "@/lib/workspaceDraftProvider.js";
+import { addAutomationsOpenListener } from "@/lib/automationsNavigation.js";
 import { useTestActions } from "@/test-actions.js";
 import type { TestActions } from "@/test-actions.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
@@ -958,6 +959,12 @@ export function App({
     () => addPluginStoreOpenListener(handleOpenPluginStoreForScope),
     [handleOpenPluginStoreForScope],
   );
+  // ia-o4: the Settings intent "automations" opens the Automations view (ia-spec 2.9.2).
+  useEffect(
+    () => addAutomationsOpenListener(() => handleOpenAutomations()),
+    [handleOpenAutomations],
+  );
+  // ia-o4 end
   const handleSelectAdjacentConversation = useCallback(
     (direction: "previous" | "next") => {
       runVisibleWorkspaceCommand(() => {

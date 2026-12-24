@@ -121,6 +121,28 @@ import { useOptionalRemoteWorkspaceController } from "@/remote/useRemoteWorkspac
 import { AppearanceSectionContent } from "./settingsCodePreview.js";
 import type { SettingsSectionId } from "@/lib/settingsNavigation.js";
 import { requestPluginStoreOpen } from "@/lib/pluginStoreNavigation.js";
+// Information architecture of 2026-12-23 (ia-spec 2.9, 2.10): groups, hidden pages, new pages.
+import {
+  AdvancedFeaturesSection,
+  NotificationsSection,
+  useAdvancedFeatures,
+  useUpdateAdvancedFeatures,
+  ADVANCED_FEATURE_SEARCH_IDS,
+} from "@/advanced-features/index.js";
+import {
+  resolveSettingsDestination,
+  type SettingsHiddenSection,
+} from "@/settings/settingsPageConfig.js";
+import {
+  ANetComponentsPage,
+  ANetDeliveryPage,
+  ANetDiagnosticsPage,
+  ANetMessagesPage,
+  ANetServicesPage,
+  ANetSharingPage,
+  useSettingsANetAvailability,
+} from "@/settings/anet/ANetSettingsPages.js";
+import { requestAutomationsOpen } from "@/lib/automationsNavigation.js";
 function SettingsSidebarButton({
   icon: Icon,
   label,
@@ -203,7 +225,10 @@ export function SettingsPage({
   // Developer mode（docs/anet/developer-mode.rst）：只有桌面窗口提供提示词覆盖操作。
   const promptOverrides = isDesktop ? platform.promptOverrides : undefined;
   const developerModeOn = Boolean(promptOverrides) && isDeveloperModeOn(sharedSettings);
-  const { settingsSectionGroups, settingsSections } = useMemo(
+  const advancedFeatures = useAdvancedFeatures();
+  const updateAdvancedFeatures = useUpdateAdvancedFeatures();
+  const anetAvailability = useSettingsANetAvailability();
+  const { settingsSectionGroups, settingsSections, hiddenSections } = useMemo(
     () =>
       createSettingsPageConfig({
         isDesktop: Boolean(isDesktop),
@@ -211,14 +236,37 @@ export function SettingsPage({
         isWindowsDesktop: Boolean(isWindowsDesktop),
         conversationShareAvailable,
         developerMode: developerModeOn,
+        advancedFeatures,
+        anet: {
+          ...anetAvailability,
+          components: anetAvailability.components && !isWebRemoteControl,
+        },
       }),
-    [conversationShareAvailable, developerModeOn, isDesktop, isMacDesktop, isWindowsDesktop],
+    [
+      advancedFeatures,
+      anetAvailability,
+      conversationShareAvailable,
+      developerModeOn,
+      isDesktop,
+      isMacDesktop,
+      isWebRemoteControl,
+      isWindowsDesktop,
+    ],
   );
+  // A page hidden by its switch opens Advanced features with the switch outlined (ia-spec 2.9.2).
+  const [revealedPage, setRevealedPage] = useState<SettingsHiddenSection | null>(null);
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesInlineWindowControls = Boolean(isWindowsDesktop || isLinuxDesktop);
   const remoteWorkspaceController = useOptionalRemoteWorkspaceController();
+  const [initialDestination] = useState(() =>
+    resolveSettingsDestination(consumeInitialSettingsSection("general"), {
+      settingsSections,
+      hiddenSections,
+    }),
+  );
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(() => {
-    const initialSection = consumeInitialSettingsSection("general");
+    const initialSection =
+      initialDestination.kind === "view" ? "general" : initialDestination.section;
     const visibleInitialSection = resolveSettingsSectionForPlatform(
       initialSection,
       settingsSections,
@@ -235,7 +283,19 @@ export function SettingsPage({
   const [worktreesTarget, setWorktreesTarget] = useState<SettingsWorktreesTarget | undefined>(
     consumePendingSettingsWorktreesTarget,
   );
-  const [searchTarget, setSearchTarget] = useState<{ id: SettingsSearchId } | null>(null);
+  const [searchTarget, setSearchTarget] = useState<{ id: SettingsSearchId } | null>(() =>
+    initialDestination.kind === "reveal"
+      ? { id: ADVANCED_FEATURE_SEARCH_IDS[initialDestination.hidden.switchName] }
+      : null,
+  );
+  useEffect(() => {
+    if (initialDestination.kind === "reveal") setRevealedPage(initialDestination.hidden);
+    // Automations is a main view: an initial intent for it leaves Settings for that view.
+    if (initialDestination.kind === "view") {
+      requestAutomationsOpen();
+      onBack?.();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [targetSourceServerDetails, setTargetSourceServerDetails] = useState(
     consumePendingSettingsSourceServerDetails,
   );
@@ -305,8 +365,6 @@ export function SettingsPage({
   const [settingsBreadcrumbItems, setSettingsBreadcrumbItems] = useState<
     readonly SettingsBreadcrumbItem[]
   >([]);
-  const interfaceMode = useANetOneStore((state) => state.interfaceMode);
-  const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
   const theme = useANetOneStore((state) => state.theme);
   const setTheme = useANetOneStore((state) => state.setTheme);
   const codePreviewSettings = useANetOneStore((state) => state.codePreviewSettings);
@@ -327,12 +385,27 @@ export function SettingsPage({
   const requestMigrationDialog = useANetOneStore((state) => state.requestOnboardingDialog);
   const setActiveSettingsSection = useCallback(
     (section: SettingsSectionId, fallbackSection: SettingsSectionId = activeSection) => {
-      const resolvedSection = resolveSettingsSection(section, fallbackSection);
-      setSearchTarget(null);
+      const destination = resolveSettingsDestination(
+        section,
+        { settingsSections, hiddenSections },
+        fallbackSection,
+      );
+      if (destination.kind === "view") {
+        requestAutomationsOpen();
+        onBack?.();
+        return;
+      }
+      const resolvedSection = resolveSettingsSection(destination.section, fallbackSection);
+      setSearchTarget(
+        destination.kind === "reveal"
+          ? { id: ADVANCED_FEATURE_SEARCH_IDS[destination.hidden.switchName] }
+          : null,
+      );
+      setRevealedPage(destination.kind === "reveal" ? destination.hidden : null);
       setActiveSection(resolvedSection);
       writeLastSettingsSectionPreference(resolvedSection);
     },
-    [activeSection],
+    [activeSection, hiddenSections, onBack, settingsSections],
   );
   const navigateToSettingsSection = (section: SettingsSectionId, setting?: SettingsSearchId) => {
     setPluginNavigationOrigin(undefined);
@@ -344,6 +417,7 @@ export function SettingsPage({
     setActiveSettingsSection(section);
     if (setting) setSearchTarget({ id: setting });
   };
+  const sharedSettingsReadOnly = !isDesktop || isWebRemoteControl;
   useEffect(() => {
     if (!isSettingsSectionAvailable(activeSection, Boolean(isDesktop))) {
       setActiveSettingsSection("general");
@@ -866,7 +940,7 @@ export function SettingsPage({
                 {onBack ? (
                   <ControlHintTooltip
                     title={intl.formatMessage({
-                      id: "workspace.backToWorkspace",
+                      id: "settingsNav.back",
                     })}
                     side="right"
                     align="center"
@@ -877,7 +951,7 @@ export function SettingsPage({
                       size="lg"
                       data-testid={TID_SETTINGS_BACK_BUTTON}
                       aria-label={intl.formatMessage({
-                        id: "workspace.backToWorkspace",
+                        id: "settingsNav.back",
                       })}
                       className="m-1 w-[calc(100%-0.5rem)] justify-start gap-2 rounded-xl bg-surface px-1.5 text-remote-foreground-muted hover:bg-surface-hover hover:text-foreground max-lg:m-1 max-lg:size-10 max-lg:justify-center max-lg:px-0"
                       onClick={() => {
@@ -890,7 +964,7 @@ export function SettingsPage({
                       <ArrowLeft className="size-4" />
                       <span className="max-lg:sr-only">
                         {intl.formatMessage({
-                          id: "workspace.backToWorkspace",
+                          id: "settingsNav.back",
                         })}
                       </span>
                     </Button>
@@ -901,7 +975,10 @@ export function SettingsPage({
               <div className="px-3 pb-3 max-lg:flex max-lg:justify-center compact-web:shrink-0 compact-web:px-1 compact-web:pb-0">
                 <SettingsSearch
                   sections={settingsSections}
+                  hiddenSections={hiddenSections}
                   availability={{
+                    anetInbox: anetAvailability.inbox,
+                    automationDetails: advancedFeatures.automationDetails,
                     desktop: Boolean(isDesktop),
                     windowsHost: hostPlatform === "win32",
                     tray: Boolean(isWindowsDesktop || isLinuxDesktop),
@@ -1120,15 +1197,11 @@ export function SettingsPage({
                           {activeSection === "general" ? (
                             <GeneralSectionContent
                               localePreference={localePreference}
-                              interfaceMode={interfaceMode}
-                              setInterfaceMode={setInterfaceMode}
                               isDesktop={isDesktop}
                               isWindowsDesktop={isWindowsDesktop}
                               isLinuxDesktop={isLinuxDesktop}
                               linuxCloseToTray={linuxCloseToTray}
                               platform={platform}
-                              notificationEnabled={notificationEnabled}
-                              notificationSoundEnabled={notificationSoundEnabled}
                               closeToTrayOnWindows={closeToTrayOnWindows}
                               keepAwakeWhileRunning={sharedSettings?.keepAwakeWhileRunning ?? false}
                               desktopChromiumHardwareAccelerationEnabled={
@@ -1147,10 +1220,6 @@ export function SettingsPage({
                               defaultHomeDir={defaultHomeDir}
                               showIntegratedTerminalShell={hostPlatform === "win32"}
                               setLocalePreference={handleFooterLocaleChange}
-                              setNotificationEnabled={(enabled) => setNotificationEnabled(enabled)}
-                              setNotificationSoundEnabled={(enabled) =>
-                                setNotificationSoundEnabled(enabled)
-                              }
                               onDataBaseDirChange={handleDataBaseDirChange}
                               onSelectDataBaseDir={selectDirectory}
                               onTerminalInheritSystemProfileChange={
@@ -1190,7 +1259,49 @@ export function SettingsPage({
                               }
                             />
                           ) : null}
-                          {activeSection === "securityControl" && promptOverrides ? (
+                          {activeSection === "notifications" ? (
+                            <NotificationsSection
+                              notificationEnabled={notificationEnabled}
+                              onNotificationEnabledChange={(enabled) =>
+                                setNotificationEnabled(enabled)
+                              }
+                              notificationSoundEnabled={notificationSoundEnabled}
+                              onNotificationSoundEnabledChange={(enabled) =>
+                                setNotificationSoundEnabled(enabled)
+                              }
+                              settings={sharedSettings ?? null}
+                              showOtherComputers={anetAvailability.inbox}
+                              onSettingsChange={updateSharedSettings}
+                            />
+                          ) : activeSection === "advancedFeatures" ? (
+                            <AdvancedFeaturesSection
+                              features={advancedFeatures}
+                              loading={!sharedSettings}
+                              readOnly={sharedSettingsReadOnly}
+                              reveal={
+                                revealedPage
+                                  ? {
+                                      switchName: revealedPage.switchName,
+                                      pageTitle: intl.formatMessage({ id: revealedPage.titleId }),
+                                    }
+                                  : null
+                              }
+                              onChange={updateAdvancedFeatures}
+                            />
+                          ) : activeSection === "anetSharing" ? (
+                            <ANetSharingPage />
+                          ) : activeSection === "anetDelivery" ? (
+                            <ANetDeliveryPage readOnly={Boolean(isWebRemoteControl)} />
+                          ) : activeSection === "anetServices" ? (
+                            <ANetServicesPage readOnly={Boolean(isWebRemoteControl)} />
+                          ) : activeSection === "anetComponents" ? (
+                            <ANetComponentsPage />
+                          ) : activeSection === "anetDiagnostics" ? (
+                            <ANetDiagnosticsPage readOnly={Boolean(isWebRemoteControl)} />
+                          ) : activeSection === "anetMessages" ? (
+                            <ANetMessagesPage />
+                          ) : null}
+                          {activeSection === "developerTools" && promptOverrides ? (
                             <DeveloperModeSection
                               enabled={isDeveloperModeOn(sharedSettings)}
                               loading={!sharedSettings}
@@ -1452,6 +1563,7 @@ export function SettingsPage({
                           ) : activeSection === "archives" ? (
                             <div className="min-w-0 space-y-6">
                               <TaskAutoArchiveSettings
+                                onImportTasks={requestMigrationDialog}
                                 taskAutoArchiveEnabled={taskAutoArchiveEnabled}
                                 taskAutoArchiveOlderThanDays={taskAutoArchiveOlderThanDays}
                                 onTaskAutoArchiveEnabledChange={handleTaskAutoArchiveEnabledChange}

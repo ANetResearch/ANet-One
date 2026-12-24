@@ -16,8 +16,15 @@ import {
   Sun,
   BarChart3,
   Terminal,
-  AlarmClock,
   Anchor,
+  Bell,
+  Boxes,
+  MessagesSquare,
+  Route,
+  Server,
+  Stethoscope,
+  ToggleRight,
+  Wrench,
   Brain,
   Blocks,
   Globe2,
@@ -29,6 +36,7 @@ import {
   RefreshCw,
   User,
 } from "lucide-react";
+import type { AdvancedFeatureName, AdvancedFeatures } from "@anet-one/shared";
 import { isSettingsSectionEnabled, type SettingsSectionId } from "@/lib/settingsNavigation.js";
 import type { Theme } from "@/useTheme.js";
 
@@ -41,7 +49,14 @@ export const THEME_MODES: Array<{
   { mode: "anet-light", icon: Sun },
 ];
 
-export type SettingsSectionGroupId = "basics" | "agentCapabilities" | "dataAndStats" | "developer";
+/** Groups of the Settings navigation (ia-spec 2.9.2). */
+export type SettingsSectionGroupId =
+  | "general"
+  | "agents"
+  | "anet"
+  | "data"
+  | "advanced"
+  | "developer";
 
 interface SettingsSectionDefinition {
   id: SettingsSectionId;
@@ -56,190 +71,120 @@ const BASE_SETTINGS_SECTION_GROUPS: Array<{
   id: SettingsSectionGroupId;
   titleId: string;
 }> = [
-  { id: "basics", titleId: "settings.sidebar.group.basics" },
-  {
-    id: "agentCapabilities",
-    titleId: "settings.sidebar.group.agentCapabilities",
-  },
-  { id: "dataAndStats", titleId: "settings.sidebar.group.dataAndStats" },
-  // Developer mode（docs/anet/developer-mode.rst）开启后才出现，只在桌面端。
-  { id: "developer", titleId: "settings.sidebar.group.developer" },
+  { id: "general", titleId: "settingsNav.group.general" },
+  { id: "agents", titleId: "settingsNav.group.agents" },
+  { id: "anet", titleId: "settingsNav.group.anet" },
+  { id: "data", titleId: "settingsNav.group.data" },
+  { id: "advanced", titleId: "settingsNav.group.advanced" },
+  // Developer tools on the desktop; Prompts only while developer mode is on (docs/anet/developer-mode.rst).
+  { id: "developer", titleId: "settingsNav.group.developer" },
 ];
 
+/** Every page of Settings in navigation order (ia-spec 2.9.1 and 2.9.2). */
 const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
-  {
-    id: "general",
-    icon: Settings2,
-    titleId: "settings.systemTitle",
-    groupId: "basics",
-  },
-  // 安全与控制紧跟通用设置（docs/anet/control.rst）：每项保护一个开关，另有「完全由我控制」总开关。
+  { id: "general", icon: Settings2, titleId: "settings.systemTitle", groupId: "general" },
+  { id: "appearance", icon: Palette, titleId: "settings.appearanceTitle", groupId: "general" },
+  { id: "notifications", icon: Bell, titleId: "settingsNav.notifications", groupId: "general" },
+  // Security and control (docs/anet/control.rst): one switch per protection and the Full control switch.
   {
     id: "securityControl",
     icon: ShieldCheck,
     titleId: "settings.securityControl.title",
-    groupId: "basics",
+    groupId: "general",
   },
-  {
-    id: "appearance",
-    icon: Palette,
-    titleId: "settings.appearanceTitle",
-    groupId: "basics",
-  },
-  {
-    id: "modelProvider",
-    icon: Package,
-    titleId: "settings.modelProviderTitle",
-    groupId: "basics",
-  },
-  // 个性化（用户自定义指令）是 Agent 能力组的第一项：编辑 ~/.anet-one/AGENTS.md，
-  // 对所有会话生效（spec：docs/ui/settings-personalization.md）。
+  { id: "shortcuts", icon: Keyboard, titleId: "settings.shortcuts.title", groupId: "general" },
+  { id: "modelProvider", icon: Package, titleId: "settings.modelProviderTitle", groupId: "agents" },
+  // Personalization edits ~/.anet-one/AGENTS.md and applies to every task.
   {
     id: "personalization",
     icon: User,
     titleId: "settings.personalization.title",
-    groupId: "agentCapabilities",
+    groupId: "agents",
   },
   {
     id: "agentBehavior",
     icon: SlidersHorizontal,
     titleId: "settings.agentBehavior.title",
-    groupId: "agentCapabilities",
+    groupId: "agents",
+  },
+  { id: "memory", icon: Brain, titleId: "settings.memory", groupId: "agents" },
+  { id: "skill", icon: WandSparkles, titleId: "settings.skills.title", groupId: "agents" },
+  { id: "plugin", icon: Blocks, titleId: "settings.plugins.title", groupId: "agents" },
+  { id: "anetSharing", icon: Share2, titleId: "settingsNav.anetSharing", groupId: "anet" },
+  { id: "anetDelivery", icon: Route, titleId: "settingsNav.anetDelivery", groupId: "anet" },
+  { id: "anetServices", icon: Server, titleId: "settingsNav.anetServices", groupId: "anet" },
+  { id: "anetComponents", icon: Boxes, titleId: "settingsNav.anetComponents", groupId: "anet" },
+  {
+    id: "anetDiagnostics",
+    icon: Stethoscope,
+    titleId: "settingsNav.anetDiagnostics",
+    groupId: "anet",
+  },
+  { id: "usage", icon: BarChart3, titleId: "settings.usageTitle", groupId: "data" },
+  { id: "projects", icon: Folders, titleId: "projectManagement.nav", groupId: "data" },
+  { id: "archives", icon: Archive, titleId: "archives.nav", groupId: "data" },
+  // Shares: desktop only, and only when the distribution configures a share service.
+  { id: "shares", icon: Share2, titleId: "conversationShare.manage.nav", groupId: "data" },
+  {
+    id: "advancedFeatures",
+    icon: ToggleRight,
+    titleId: "settingsNav.advancedFeatures",
+    groupId: "advanced",
+  },
+  // Pages revealed by the switches of Advanced features (ADVANCED_PAGE_SWITCHES).
+  {
+    id: "worktrees",
+    icon: FolderGit2,
+    titleId: "git.managedWorktree.manage.nav",
+    groupId: "advanced",
   },
   {
-    id: "memory",
-    icon: Brain,
-    titleId: "settings.memory",
-    groupId: "agentCapabilities",
+    id: "workspaceFileSearch",
+    icon: FileSearch,
+    titleId: "settings.workspaceFileSearch.title",
+    groupId: "advanced",
   },
-  {
-    id: "subagents",
-    icon: Bot,
-    titleId: "settings.subagents.title",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "plugin",
-    icon: Blocks,
-    titleId: "settings.plugins.title",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "mcp",
-    icon: Cable,
-    titleId: "settings.mcpTitle",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "skill",
-    icon: WandSparkles,
-    titleId: "settings.skills.title",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "commands",
-    icon: Terminal,
-    titleId: "settings.commands.title",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "automations",
-    icon: AlarmClock,
-    titleId: "settings.automations.title",
-    titleBadgeId: "settings.automations.betaBadge",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "hooks",
-    icon: Anchor,
-    titleId: "settings.hooks.title",
-    groupId: "agentCapabilities",
-  },
-  {
-    id: "browser",
-    icon: Globe2,
-    titleId: "settings.browser.title",
-    groupId: "basics",
-  },
-  // 电脑控制紧跟「浏览器」：两者都是给 Agent 用的本机操控入口，
-  // 放在基础设置里让用户在同一处理解「控制浏览器 / 控制整台电脑」的关系。
-  {
-    id: "computerUse",
-    icon: Monitor,
-    titleId: "settings.computerUse.title",
-    groupId: "basics",
-  },
-  // 远程设备放在电脑控制下方，保持浏览器与电脑控制两个本机操控入口相邻。
+  { id: "subagents", icon: Bot, titleId: "settings.subagents.title", groupId: "advanced" },
+  { id: "mcp", icon: Cable, titleId: "settings.mcpTitle", groupId: "advanced" },
+  { id: "hooks", icon: Anchor, titleId: "settings.hooks.title", groupId: "advanced" },
+  { id: "commands", icon: Terminal, titleId: "settings.commands.title", groupId: "advanced" },
   {
     id: "remoteDevices",
     icon: HardDrive,
     titleId: "settings.remoteDevicesTitle",
     contentTitleId: "settings.remoteDevicesTitle",
-    groupId: "basics",
+    groupId: "advanced",
   },
-  // 键盘快捷键收纳在基础设置尾部，位于远程设备之后。
-  {
-    id: "shortcuts",
-    icon: Keyboard,
-    titleId: "settings.shortcuts.title",
-    groupId: "basics",
-  },
-  // 工作区搜索范围（.anetoneignore）：面向所有用户的基础工作区行为配置，收在基础设置末尾。
-  {
-    id: "workspaceFileSearch",
-    icon: FileSearch,
-    titleId: "settings.workspaceFileSearch.title",
-    groupId: "basics",
-  },
-  // 数据同步是「数据与统计」的第一项（docs/remote/data-sync.md），仅桌面端显示。
   {
     id: "dataSync",
     icon: RefreshCw,
     titleId: "remoteSync.title",
     contentTitleId: "remoteSync.title",
-    groupId: "dataAndStats",
+    groupId: "advanced",
   },
+  { id: "browser", icon: Globe2, titleId: "settings.browser.title", groupId: "advanced" },
+  { id: "computerUse", icon: Monitor, titleId: "settings.computerUse.title", groupId: "advanced" },
   {
-    id: "usage",
-    icon: BarChart3,
-    titleId: "settings.usageTitle",
-    groupId: "dataAndStats",
+    id: "anetMessages",
+    icon: MessagesSquare,
+    titleId: "settingsNav.anetMessages",
+    groupId: "advanced",
   },
-  // 项目管理排在归档管理之前（docs/superpowers/specs/2026-10-24-project-management.md）。
+  // Developer tools: the developer-mode switch, formerly inside Security and control.
   {
-    id: "projects",
-    icon: Folders,
-    titleId: "projectManagement.nav",
-    groupId: "dataAndStats",
+    id: "developerTools",
+    icon: Wrench,
+    titleId: "settingsNav.developerTools",
+    groupId: "developer",
   },
-  // 受管 worktree 按设备统一管理，紧跟项目管理（docs/git/worktree.md §3.10），仅桌面端。
-  {
-    id: "worktrees",
-    icon: FolderGit2,
-    titleId: "git.managedWorktree.manage.nav",
-    groupId: "dataAndStats",
-  },
-  {
-    id: "archives",
-    icon: Archive,
-    titleId: "archives.nav",
-    groupId: "dataAndStats",
-  },
-  // 分享管理排在归档管理之后，仅桌面端，且只在配置了分享服务时出现（createSettingsPageConfig）。
-  {
-    id: "shares",
-    icon: Share2,
-    titleId: "conversationShare.manage.nav",
-    groupId: "dataAndStats",
-  },
-  // Settings > Developer > Prompts：只在桌面端、Developer mode 开启时显示（createSettingsPageConfig）。
+  // Settings > Developer > Prompts: desktop only, while developer mode is on; below Developer tools.
   {
     id: "developerPrompts",
     icon: FileCode2,
     titleId: "settings.developer.prompts.title",
     groupId: "developer",
   },
-  // 暂时隐藏设置页里的 Migration 入口，只保留页面实现，后续可以直接恢复这一项。
+  // The Migration page stays hidden; only its implementation is kept.
   // {
   //   id: "migration",
   //   icon: ArrowLeftRight,
@@ -247,24 +192,101 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   // },
 ];
 
-// 兼容既有只读消费者：默认配置代表不带桌面平台能力的 Web 视图；
-// macOS/Windows/Linux 必须继续通过 createSettingsPageConfig 动态加入 Computer Use。
+/**
+ * The switch of Settings > Advanced features that reveals each page (ia-spec 2.9.2). A page hidden
+ * by its switch keeps its configuration in effect; its intents and search hits open Advanced
+ * features with that switch outlined.
+ */
+export const ADVANCED_PAGE_SWITCHES: Readonly<
+  Partial<Record<SettingsSectionId, AdvancedFeatureName>>
+> = Object.freeze({
+  worktrees: "codingTools",
+  workspaceFileSearch: "codingTools",
+  subagents: "agentDetails",
+  mcp: "connections",
+  hooks: "connections",
+  commands: "connections",
+  remoteDevices: "connections",
+  dataSync: "connections",
+  browser: "connections",
+  computerUse: "connections",
+  anetMessages: "connections",
+});
+
+/** Message ids of the switch names, for "Turn on {switch} to show {page}." */
+export const ADVANCED_FEATURE_TITLE_IDS: Readonly<Record<AdvancedFeatureName, string>> =
+  Object.freeze({
+    codingTools: "advanced.codingTools",
+    agentDetails: "advanced.agentDetails",
+    automationDetails: "advanced.automationDetails",
+    connections: "advanced.connections",
+  });
+
+/** The switch that reveals a page, or null when no switch hides it. */
+export function advancedSwitchOfSection(section: SettingsSectionId): AdvancedFeatureName | null {
+  return ADVANCED_PAGE_SWITCHES[section] ?? null;
+}
+
+// The default configuration is the web view without desktop capabilities; the desktop adds its
+// pages through createSettingsPageConfig.
 export const SETTINGS_SECTIONS = BASE_SETTINGS_SECTIONS.filter(
   (section) =>
     section.id !== "computerUse" &&
     section.id !== "developerPrompts" &&
+    section.id !== "anetSharing" &&
+    section.id !== "anetDelivery" &&
+    section.id !== "anetServices" &&
+    section.id !== "anetComponents" &&
+    section.id !== "anetDiagnostics" &&
+    section.id !== "anetMessages" &&
     isSettingsSectionEnabled(section.id),
 );
+
+/** What this computer offers for the ANet group (ia-spec 2.9.2, column "Shown when"). */
+export interface SettingsANetAvailability {
+  /** An ANet Inbox service exists on this computer's Host. */
+  readonly inbox?: boolean;
+  /** ANet services (the local core service) exist. */
+  readonly services?: boolean;
+  /**
+   * The local core is not reported as unsupported on this system (models, data and diagnostics);
+   * true while support is still being read.
+   */
+  readonly servicesSupported?: boolean;
+  /** The components service exists (macOS and Linux desktop). */
+  readonly components?: boolean;
+}
 
 export interface SettingsPageConfigOptions {
   isDesktop?: boolean;
   isMacDesktop?: boolean;
   isWindowsDesktop?: boolean;
-  /** 本分发是否配置了分享服务；未配置时不显示「分享」分区。 */
+  /** Whether this distribution configures a share service; without one, Shares is not listed. */
   conversationShareAvailable?: boolean;
-  /** Developer mode 开启（docs/anet/developer-mode.rst）；只在桌面端显示 Developer > Prompts。 */
+  /** Developer mode (docs/anet/developer-mode.rst): Developer > Prompts on the desktop only. */
   developerMode?: boolean;
+  /**
+   * The switches of Settings > Advanced features in effect. Omitted (older callers and tests):
+   * every switch reads as on, which lists every page as before the change.
+   */
+  advancedFeatures?: AdvancedFeatures;
+  anet?: SettingsANetAvailability;
 }
+
+/** A page that its platform and services allow but whose switch of Advanced features is off. */
+export interface SettingsHiddenSection {
+  readonly id: SettingsSectionId;
+  readonly titleId: string;
+  readonly switchName: AdvancedFeatureName;
+  readonly switchTitleId: string;
+}
+
+const ALL_ADVANCED_FEATURES_ON: AdvancedFeatures = Object.freeze({
+  codingTools: true,
+  agentDetails: true,
+  automationDetails: true,
+  connections: true,
+});
 
 export function createSettingsPageConfig({
   isDesktop = false,
@@ -272,20 +294,93 @@ export function createSettingsPageConfig({
   isWindowsDesktop = false,
   conversationShareAvailable = false,
   developerMode = false,
+  advancedFeatures = ALL_ADVANCED_FEATURES_ON,
+  anet = {},
 }: SettingsPageConfigOptions = {}) {
-  const showComputerUse = isDesktop || isMacDesktop || isWindowsDesktop;
-  const settingsSections = BASE_SETTINGS_SECTIONS.filter((section) => {
-    if (section.id === "computerUse" && !showComputerUse) return false;
-    if (section.id === "developerPrompts" && !(isDesktop && developerMode)) return false;
-    if (section.id === "shares" && !conversationShareAvailable) return false;
-    return isSettingsSectionEnabled(section.id);
+  const desktop = isDesktop || isMacDesktop || isWindowsDesktop;
+  const platformAllows = (id: SettingsSectionId): boolean => {
+    switch (id) {
+      case "computerUse":
+        return desktop;
+      case "developerPrompts":
+        return isDesktop && developerMode;
+      case "developerTools":
+        // Developer mode exists in the desktop application only (docs/anet/developer-mode.rst):
+        // its switch needs the desktop's prompt override operations.
+        return isDesktop;
+      case "shares":
+        return conversationShareAvailable;
+      case "anetSharing":
+      case "anetDelivery":
+        return anet.inbox === true;
+      case "anetServices":
+        return anet.services === true;
+      case "anetDiagnostics":
+        return anet.services === true && anet.servicesSupported === true;
+      case "anetComponents":
+        return anet.components === true && !isWindowsDesktop;
+      case "anetMessages":
+        return anet.inbox === true;
+      default:
+        return true;
+    }
+  };
+  const allowed = BASE_SETTINGS_SECTIONS.filter(
+    (section) => platformAllows(section.id) && isSettingsSectionEnabled(section.id),
+  );
+  const settingsSections = allowed.filter((section) => {
+    const switchName = advancedSwitchOfSection(section.id);
+    return switchName === null || advancedFeatures[switchName];
+  });
+  const hiddenSections: SettingsHiddenSection[] = allowed.flatMap((section) => {
+    const switchName = advancedSwitchOfSection(section.id);
+    return switchName !== null && !advancedFeatures[switchName]
+      ? [
+          {
+            id: section.id,
+            titleId: section.contentTitleId ?? section.titleId,
+            switchName,
+            switchTitleId: ADVANCED_FEATURE_TITLE_IDS[switchName],
+          },
+        ]
+      : [];
   });
   const settingsSectionGroups = BASE_SETTINGS_SECTION_GROUPS.map((group) => ({
     ...group,
     sections: settingsSections.filter((section) => section.groupId === group.id),
   })).filter((group) => group.sections.length > 0);
 
-  return { settingsSectionGroups, settingsSections };
+  return { settingsSectionGroups, settingsSections, hiddenSections };
+}
+
+/** Where a Settings intent leads (ia-spec 2.9.2 and 5.1). */
+export type SettingsDestination =
+  | { readonly kind: "page"; readonly section: SettingsSectionId }
+  /** The page is hidden by its switch: open Advanced features with the switch outlined. */
+  | {
+      readonly kind: "reveal";
+      readonly section: "advancedFeatures";
+      readonly hidden: SettingsHiddenSection;
+    }
+  /** Automations left the Settings list: the intent opens the Automations view. */
+  | { readonly kind: "view"; readonly view: "automations" };
+
+export function resolveSettingsDestination(
+  requested: SettingsSectionId,
+  config: Pick<ReturnType<typeof createSettingsPageConfig>, "settingsSections" | "hiddenSections">,
+  fallbackSection: SettingsSectionId = "general",
+): SettingsDestination {
+  if (requested === "automations") return { kind: "view", view: "automations" };
+  const section = requested === "plugins" ? "plugin" : requested;
+  if (config.settingsSections.some((candidate) => candidate.id === section)) {
+    return { kind: "page", section };
+  }
+  const hidden = config.hiddenSections.find((candidate) => candidate.id === section);
+  if (hidden) return { kind: "reveal", section: "advancedFeatures", hidden };
+  return {
+    kind: "page",
+    section: resolveSettingsSectionForPlatform(fallbackSection, config.settingsSections),
+  };
 }
 
 export function resolveSettingsSectionForPlatform(
@@ -315,6 +410,11 @@ const DESKTOP_ONLY_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "worktrees",
   // 手机远程控制与 Web 不提供 Developer mode 与提示词编辑（docs/anet/developer-mode.rst）。
   "developerPrompts",
+  "developerTools",
+  // Keyboard shortcuts are a desktop page (ia-spec 2.9.2).
+  "shortcuts",
+  // The components of this computer are installed only from its own window.
+  "anetComponents",
 ]);
 
 export function isSettingsSectionAvailable(

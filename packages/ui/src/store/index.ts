@@ -26,8 +26,8 @@ import type { Theme } from "../useTheme.js";
 import { applyTheme, normalizeThemePreference, resolveTheme } from "../useTheme.js";
 
 import {
-  INTERFACE_MODE_STORAGE_KEY,
   normalizeInterfaceMode,
+  readInitialInterfaceMode,
   type InterfaceMode,
 } from "@/lib/interfaceMode.js";
 import { logger } from "@/logger.js";
@@ -215,7 +215,9 @@ export function createANetOneStore(broadcastService: IBroadcastService) {
   let syncSystemThemeListener = (_theme: Theme) => {};
 
   const useStore = create<ANetOneState>()((set, get) => ({
-    interfaceMode: normalizeInterfaceMode(readSafeLocalStorage(INTERFACE_MODE_STORAGE_KEY)),
+    // Mirror of Settings > Advanced features > Coding tools (ia-spec 2.10.3): set from the stored
+    // switch on load and on every change; the old browser-storage key is read only by the migration.
+    interfaceMode: readInitialInterfaceMode(),
     setInterfaceMode: (mode) => {
       const interfaceMode = normalizeInterfaceMode(mode);
       if (get().interfaceMode !== interfaceMode) {
@@ -224,7 +226,6 @@ export function createANetOneStore(broadcastService: IBroadcastService) {
           source: applyingBroadcast ? "broadcast" : "local",
         });
       }
-      writeSafeLocalStorage(INTERFACE_MODE_STORAGE_KEY, interfaceMode);
       set({ interfaceMode });
     },
     // 默认主题统一收敛到品牌深色主题，避免首次启动时 store 与其他主题入口表现不一致。

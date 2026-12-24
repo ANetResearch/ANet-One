@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- 设置导航意图集中管理 sessionStorage、事件桥接和解析校验，拆分会让一次性意图消费顺序更难保证。 */
 import { logger } from "@/logger.js";
+import { requestAutomationsOpen } from "@/lib/automationsNavigation.js";
 
 export type SettingsSectionId =
   | "general"
@@ -29,7 +30,17 @@ export type SettingsSectionId =
   | "workspaceFileSearch"
   | "computerUse"
   | "automations"
-  | "shortcuts";
+  | "shortcuts"
+  // Information architecture of 2026-12-23 (ia-spec 2.9.2): new pages of Settings.
+  | "notifications"
+  | "anetSharing"
+  | "anetDelivery"
+  | "anetServices"
+  | "anetComponents"
+  | "anetDiagnostics"
+  | "anetMessages"
+  | "advancedFeatures"
+  | "developerTools";
 
 export type SettingsPluginTabTarget = "plugins" | "mcps" | "skills" | "commands";
 export type SettingsPluginNavigationOrigin = "plugin-store";
@@ -50,9 +61,7 @@ const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "automations",
   // 旧插件市场已迁出设置页；保留 id 只用于迁移历史偏好和旧调用。
   "plugins",
-  // 工作区搜索（.anetoneignore）设置入口先隐藏：规则文件仍生效并可手动编辑，
-  // 编辑页代码保留，放开时从这里移除即可。
-  "workspaceFileSearch",
+  // File search scope (.anetoneignore) is no longer hidden here: Coding tools reveals it (ia-spec 2.9.2).
 ]);
 
 /** 项目菜单 › Worktrees 的落点：预选项目所在设备与该项目（docs/git/worktree.md §3.10）。 */
@@ -78,7 +87,7 @@ export interface SettingsSectionIntentEventDetail {
   hookWorkspacePath?: string;
 }
 
-function isSettingsSectionId(value: string): value is SettingsSectionId {
+export function isSettingsSectionId(value: string): value is SettingsSectionId {
   return (
     value === "general" ||
     value === "securityControl" ||
@@ -107,7 +116,16 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "workspaceFileSearch" ||
     value === "computerUse" ||
     value === "automations" ||
-    value === "shortcuts"
+    value === "shortcuts" ||
+    value === "notifications" ||
+    value === "anetSharing" ||
+    value === "anetDelivery" ||
+    value === "anetServices" ||
+    value === "anetComponents" ||
+    value === "anetDiagnostics" ||
+    value === "anetMessages" ||
+    value === "advancedFeatures" ||
+    value === "developerTools"
   );
 }
 
@@ -244,6 +262,11 @@ export function setPendingSettingsSectionIntent(
   } = {},
 ): void {
   if (typeof window === "undefined") {
+    return;
+  }
+  // Automations is a main view, not a Settings page (ia-spec 2.9.2): its intent opens the view.
+  if (section === "automations") {
+    requestAutomationsOpen();
     return;
   }
   const hookWorkspacePath =

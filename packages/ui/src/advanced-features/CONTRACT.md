@@ -18,3 +18,13 @@
 - 写入开关一律经 `useSettings().update`（或写入后调用 `platform.syncAppSettings(patch)`）：主进程见到 `settingsPatchChangesWindowSwitches(patch)` 时通知所有窗口重读设置，其他窗口的开关随之更新。
 - 补丁总是四个开关的完整对象（整体替换）。
 - `domain/` 只有纯函数；迁移所需的事实（界面模式、引导、配置）由调用方读取后传入。
+
+ia-o4 加入的部分：
+
+- `useUpdateAdvancedFeatures()`：写入四个开关（完整对象），先把 store 的界面模式设为编程工具的镜像，再经 `useSettings({ services: base }).update` 写入并通知所有窗口；写入失败时恢复原界面模式并抛出。设置页「高级功能」与 ⇧⌘U（菜单「Toggle coding tools」）都经它写入。
+- `runAdvancedFeaturesMigration(deps)`：启动时的一次性迁移。已存开关时不写入，只移除旧键 `anet-one-interface-mode`；否则读旧键（仅此一次），只对存量安装读取规则 A 与 C 的事实，写入四个开关后才移除旧键——写入失败时旧键保留，下次启动再次运行。由 `onboarding/useAdvancedFeaturesStartup.ts` 在桌面窗口中调用（引导判定已知且引导不在显示时）；首次运行的选择由引导页直接写入。
+- `AdvancedFeaturesSection`：设置 > 高级功能页面（说明、四个开关；`reveal` 给出被隐藏页面时显示“Turn on {switch} to show {page}.”并通过搜索目标把开关高亮 2 秒；非桌面窗口只读）。`ADVANCED_FEATURE_SEARCH_IDS` 是四个开关的搜索 id。
+- `NotificationsSection`：设置 > 通知页面（显示通知与提示音是本窗口的开关；Needs you、其他电脑的请求与失败、失败的任务、本机发起任务的完成是共享设置；子任务不发通知）。
+- `HiddenPageNotice`：上述提示行。
+- `useSetCodingTools()`：快捷键 ⇧⌘U 与设置页头像菜单的「编程工具」（`CodingToolsMenuItem`）改变编程工具时使用。开关已存储时经 `useUpdateAdvancedFeatures` 写入完整对象，只改编程工具；尚未迁移时不写入，只设置本窗口的界面模式并把选择记为待定（`app/codingToolsChoice.ts`），由迁移写入时采用（`runAdvancedFeaturesMigration` 的 `readCodingToolsChoice`），规则 A 与 C 照常计算；非桌面窗口只改本窗口的界面模式。`codingToolsWriteOf` 是对应的纯判断。
+- `CodingToolsMenuItem`：头像菜单中的「编程工具」勾选项，取代旧的界面模式子菜单；非桌面窗口只读。

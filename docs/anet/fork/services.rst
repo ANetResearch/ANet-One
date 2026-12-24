@@ -706,9 +706,10 @@ deletes.
        to them load as ordinary history.
    * - Onboarding survey: the occupation question and the onboarding record
        kept for upload with the device identifier and the account ID
-     - First-run onboarding asks for the interface mode and the preferences
-       only, and writes them to the settings. The local onboarding record
-       notes only whether onboarding was completed or closed.
+     - First-run onboarding asks for a starting setup (Everyday or Coding,
+       which sets the Advanced features switches) and the preferences only,
+       and writes them to the settings. The local onboarding record notes
+       only whether onboarding was completed or closed.
    * - Like and Dislike on assistant replies, kept with the conversation for
        the vendor's analytics
      - Nothing.

@@ -1,4 +1,4 @@
-export { SettingsSearch } from "@/settings-search/SettingsSearch.js";
+export { buildSettingsSearchEntries, SettingsSearch } from "@/settings-search/SettingsSearch.js";
 export {
   SettingsSearchTargetContext,
   useSettingsSearchTarget,

@@ -46,18 +46,26 @@ const ROWS: readonly {
  * 其他 Agent 的请求显示系统通知。写本机 Host 的设置（base attachment），缺省均开启；连接没有
  * ANet Inbox 服务时不显示。其后是会话记录存储的上限（「Conversation log store」，缺省 100 MB）。
  */
-export function ANetPermissionBridgeSetting() {
+export function ANetPermissionBridgeSetting({
+  notifications = true,
+}: {
+  /**
+   * Whether to list the switch of notifications of other agents. Settings > ANet > Sharing leaves
+   * it out: it is shown in Settings > Notifications as "Requests and failures of other computers".
+   */
+  notifications?: boolean;
+} = {}) {
   // 先判断服务：没有服务上下文（静态渲染、测试）时不调用设置 hook。
   const service = useANetInboxService();
   return service ? (
     <>
-      <InboxSettingRows />
+      <InboxSettingRows notifications={notifications} />
       <ANetLogStoreSetting service={service} />
     </>
   ) : null;
 }
 
-function InboxSettingRows() {
+function InboxSettingRows({ notifications }: { notifications: boolean }) {
   const { intl } = useANetOneIntl();
   const services = useBaseWorkspaceServices();
   const { settings, loading, update } = useSettings({ services });
@@ -75,25 +83,27 @@ function InboxSettingRows() {
   };
   return (
     <>
-      {ROWS.map((row) => {
-        const label = intl.formatMessage({ id: row.label });
-        return (
-          <SettingsRow
-            key={row.key}
-            label={label}
-            description={intl.formatMessage({ id: row.description })}
-            control={
-              <Switch
-                data-testid={row.testId}
-                aria-label={label}
-                checked={settings?.[row.key] !== false}
-                disabled={loading || saving !== null}
-                onCheckedChange={(enabled) => void save(row.key, enabled)}
-              />
-            }
-          />
-        );
-      })}
+      {ROWS.filter((row) => notifications || row.key !== "anetInboxNotificationsEnabled").map(
+        (row) => {
+          const label = intl.formatMessage({ id: row.label });
+          return (
+            <SettingsRow
+              key={row.key}
+              label={label}
+              description={intl.formatMessage({ id: row.description })}
+              control={
+                <Switch
+                  data-testid={row.testId}
+                  aria-label={label}
+                  checked={settings?.[row.key] !== false}
+                  disabled={loading || saving !== null}
+                  onCheckedChange={(enabled) => void save(row.key, enabled)}
+                />
+              }
+            />
+          );
+        },
+      )}
     </>
   );
 }

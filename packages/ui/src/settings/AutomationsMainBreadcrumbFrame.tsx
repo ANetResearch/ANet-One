@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
 import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
@@ -12,15 +13,25 @@ import {
  * 工作区 Automations 不经过 SettingsPage，编辑页的面包屑上报需要 Provider 接收，
  * 所以桌面顶栏只剩空拖拽区；这里让工作区入口复用设置页的同一套面包屑合同。
  */
+/**
+ * Each title is shown once (ia-spec 2.6.3): a page that reports its own title as its first item
+ * would otherwise repeat the section label.
+ */
+export function distinctBreadcrumbItems(
+  items: readonly SettingsBreadcrumbItem[],
+): readonly SettingsBreadcrumbItem[] {
+  return items.filter((item, index) => index === 0 || item.label !== items[index - 1]?.label);
+}
+
 export function AutomationsMainBreadcrumbFrame({
-  ariaLabel,
   children,
   isDesktop,
   leadingInsetClassName,
   sectionLabel,
   showWindowControls,
 }: {
-  ariaLabel: string;
+  /** Kept for callers; the frame is labelled "Location" (ia-spec 2.6.3). */
+  ariaLabel?: string;
   children: ReactNode;
   isDesktop: boolean;
   /** 侧栏收起时让出左上角浮层的留白，由 WorkspaceShellLayout 按 resolveTopOverlayLeadingPaddingClass 注入。 */
@@ -29,6 +40,7 @@ export function AutomationsMainBreadcrumbFrame({
   /** Windows/Linux 自绘窗控平台为 true，由 WorkspaceShellLayout 的 usesInlineWindowControls 注入。 */
   showWindowControls: boolean;
 }) {
+  const { intl } = useANetOneIntl();
   const [items, setItems] = useState<readonly SettingsBreadcrumbItem[]>([]);
 
   return (
@@ -46,7 +58,10 @@ export function AutomationsMainBreadcrumbFrame({
             data-testid="automations-main-drag-region"
           >
             <div className="flex h-full min-w-0 flex-1">
-              <SettingsHeaderBreadcrumb ariaLabel={ariaLabel} items={items} />
+              <SettingsHeaderBreadcrumb
+                ariaLabel={intl.formatMessage({ id: "settings.breadcrumbLabel" })}
+                items={distinctBreadcrumbItems(items)}
+              />
             </div>
             {/* Bug 原因：自动化、插件市场主视图不渲染 WorkspaceHeader，帮助入口和 Windows/Linux
                 自绘窗控（主窗口 frame:false）随之消失，用户无法最小化、最大化或关闭窗口。

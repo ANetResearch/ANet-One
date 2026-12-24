@@ -520,3 +520,9 @@ Current patches
        states, Pair a device with a QR code for ANet Hi and the card pairing
        for ANet Card; pending approvals move to Needs you and the settings of
        ANet to Settings (:doc:`../computers`).
+   * - ``0120-advanced-features-settings.patch``
+     - Settings in six groups with the pages Notifications, Advanced
+       features, Developer tools and the ANet pages; the four Advanced
+       features switches reveal the surfaces for coding and expert work and
+       are migrated once from the interface mode; the first run offers
+       Everyday and Coding (:doc:`../developer-mode`, :doc:`services`).

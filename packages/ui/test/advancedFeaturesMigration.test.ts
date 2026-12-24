@@ -10,6 +10,10 @@ import {
   settingsPatchChangesWindowSwitches,
 } from "@anet-one/shared";
 import {
+  ADVANCED_FEATURES_MIRROR_STORAGE_KEY,
+  CODING_ADVANCED_FEATURES,
+  runAdvancedFeaturesMigration,
+  type AdvancedFeaturesMigrationDeps,
   effectiveAdvancedFeatures,
   migrateAdvancedFeatures,
   migrateSidebarView,
@@ -18,6 +22,14 @@ import {
   type AdvancedFeaturesMigrationInput,
   type ConnectionsConfiguration,
 } from "@/advanced-features/index.js";
+import type { AdvancedFeatures } from "@anet-one/shared";
+import {
+  INTERFACE_MODE_STORAGE_KEY,
+  interfaceModeOfCodingTools,
+  readInitialInterfaceMode,
+  readLegacyInterfaceMode,
+  removeLegacyInterfaceMode,
+} from "@/lib/interfaceMode.js";
 
 const NOTHING_CONFIGURED: ConnectionsConfiguration = {
   mcpServer: false,
@@ -356,5 +368,176 @@ describe("settings schema", () => {
     expect(isNotificationKindOn(parsed, "notifyDone")).toBe(true);
     expect(isNotificationKindOn(null, "notifyDone")).toBe(true);
     expect(appSettingsPatchSchema.parse({ notifyFailed: false })).toEqual({ notifyFailed: false });
+  });
+});
+
+/* ia-o4: the start-up run of the migration (runAdvancedFeaturesMigration) and the old key. */
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+}
+
+function deps(
+  overrides: Partial<AdvancedFeaturesMigrationDeps> & { legacy?: string | null } = {},
+): AdvancedFeaturesMigrationDeps & {
+  written: AdvancedFeatures[];
+  removed: () => number;
+  factsRead: () => number;
+} {
+  const written: AdvancedFeatures[] = [];
+  let legacy = overrides.legacy === undefined ? "coding" : overrides.legacy;
+  let removed = 0;
+  let factsRead = 0;
+  return {
+    stored: undefined,
+    onboardingCompleted: false,
+    firstRunChoice: null,
+    readLegacyInterfaceMode: () => legacy,
+    removeLegacyInterfaceMode: () => {
+      removed += 1;
+      legacy = null;
+    },
+    readFacts: async () => {
+      factsRead += 1;
+      return {
+        connections: { ...NOTHING_CONFIGURED, mcpServer: true },
+        automation: { dynamicWorkflowsOn: false, agentOrCronSchedule: false },
+      };
+    },
+    write: async (features) => void written.push(features),
+    ...overrides,
+    written,
+    removed: () => removed,
+    factsRead: () => factsRead,
+  };
+}
+
+describe("runAdvancedFeaturesMigration: run once at start-up", () => {
+  it("writes all four switches of an existing coding installation, then removes the old key", async () => {
+    const run = deps({ legacy: "coding" });
+    const result = await runAdvancedFeaturesMigration(run);
+    expect(result).toEqual({
+      ran: true,
+      features: {
+        codingTools: true,
+        agentDetails: true,
+        automationDetails: false,
+        connections: true,
+      },
+    });
+    expect(run.written).toEqual([result.features]);
+    expect(run.factsRead()).toBe(1);
+    expect(run.removed()).toBe(1);
+    expect(run.readLegacyInterfaceMode()).toBeNull();
+  });
+
+  it("does not run again once the switches are stored, and still removes a stale old key", async () => {
+    const stored = {
+      codingTools: false,
+      agentDetails: true,
+      automationDetails: true,
+      connections: false,
+    };
+    const run = deps({ stored, legacy: "coding" });
+    const result = await runAdvancedFeaturesMigration(run);
+    expect(result).toEqual({ ran: false, features: stored });
+    expect(run.written).toEqual([]);
+    expect(run.factsRead()).toBe(0);
+    expect(run.removed()).toBe(1);
+  });
+
+  it("a second start-up after a successful run changes nothing", async () => {
+    const first = deps({ legacy: "office" });
+    const { features } = await runAdvancedFeaturesMigration(first);
+    const second = deps({ stored: features, legacy: null });
+    await expect(runAdvancedFeaturesMigration(second)).resolves.toEqual({ ran: false, features });
+    expect(second.written).toEqual([]);
+  });
+
+  it("keeps the old key when writing fails, so the next start-up runs it again", async () => {
+    const run = deps({
+      legacy: "office",
+      write: async () => {
+        throw new Error("disk full");
+      },
+    });
+    await expect(runAdvancedFeaturesMigration(run)).rejects.toThrow("disk full");
+    expect(run.removed()).toBe(0);
+    expect(run.readLegacyInterfaceMode()).toBe("office");
+  });
+
+  it("reads rules A and C only for an existing installation", async () => {
+    const fresh = deps({ legacy: null, onboardingCompleted: false });
+    await expect(runAdvancedFeaturesMigration(fresh)).resolves.toMatchObject({
+      ran: true,
+      features: DEFAULT_ADVANCED_FEATURES,
+    });
+    expect(fresh.factsRead()).toBe(0);
+
+    const chosen = deps({ legacy: null, firstRunChoice: "coding" });
+    await expect(runAdvancedFeaturesMigration(chosen)).resolves.toMatchObject({
+      features: CODING_ADVANCED_FEATURES,
+    });
+    expect(chosen.factsRead()).toBe(0);
+
+    const completed = deps({ legacy: null, onboardingCompleted: true });
+    await expect(runAdvancedFeaturesMigration(completed)).resolves.toMatchObject({
+      features: { codingTools: true, agentDetails: true, connections: true },
+    });
+    expect(completed.factsRead()).toBe(1);
+  });
+
+  it("an existing office installation keeps Coding tools off (no change for its users)", async () => {
+    const run = deps({ legacy: "general" });
+    await expect(runAdvancedFeaturesMigration(run)).resolves.toMatchObject({
+      features: { codingTools: false, agentDetails: true, connections: true },
+    });
+  });
+});
+
+describe("the old interface-mode key", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  function withStorage(initial: Record<string, string>) {
+    const storage = memoryStorage(initial);
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+    return storage;
+  }
+  function restore() {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+
+  it("is read only until the copy of the stored switches exists, then removed", () => {
+    try {
+      const storage = withStorage({ [INTERFACE_MODE_STORAGE_KEY]: "concise" });
+      expect(readLegacyInterfaceMode()).toBe("concise");
+      expect(readInitialInterfaceMode()).toBe("office");
+      storage.setItem(
+        ADVANCED_FEATURES_MIRROR_STORAGE_KEY,
+        JSON.stringify({ ...DEFAULT_ADVANCED_FEATURES, codingTools: true }),
+      );
+      expect(readInitialInterfaceMode()).toBe("coding");
+      removeLegacyInterfaceMode();
+      expect(storage.values.has(INTERFACE_MODE_STORAGE_KEY)).toBe(false);
+      expect(readLegacyInterfaceMode()).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it("defaults to coding without either key, as earlier versions did", () => {
+    try {
+      withStorage({});
+      expect(readInitialInterfaceMode()).toBe("coding");
+      expect(interfaceModeOfCodingTools(false)).toBe("office");
+    } finally {
+      restore();
+    }
   });
 });

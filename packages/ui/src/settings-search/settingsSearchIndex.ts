@@ -8,6 +8,10 @@ export interface SettingsSearchAvailability {
   notWindows: boolean;
   workflow: boolean;
   computerUse: boolean;
+  /** An ANet Inbox exists on this computer (Notifications > Requests and failures of other computers). */
+  anetInbox: boolean;
+  /** Settings > Advanced features > Automation details is on (Dynamic workflows). */
+  automationDetails: boolean;
 }
 
 // 翻译 key 同时作为稳定定位 id；索引只描述入口，不持有任何配置值。
@@ -114,15 +118,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "settings.securityControl.records.debugSnapshots.description",
     visibility: "all",
   },
-  // Developer mode（docs/anet/developer-mode.rst）：开关在 Security and control 页，只在桌面端。
+  // Developer mode (docs/anet/developer-mode.rst): Settings > Developer > Developer tools, desktop only.
   {
     id: "settings.developer.mode.title",
-    section: "securityControl",
+    section: "developerTools",
     description: "settings.developer.mode.description",
     visibility: "desktop",
   },
   {
-    id: "settings.taskAutoArchive",
+    id: "settingsNav.autoArchive",
     section: "archives",
     description: "settings.taskAutoArchiveDescription",
     visibility: "all",
@@ -139,10 +143,29 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "settings.localeDescription",
     visibility: "all",
   },
+  // Advanced features (ia-spec 2.10): the four switches replace the interface mode.
   {
-    id: "settings.interfaceMode",
-    section: "general",
-    description: "settings.interfaceMode.description",
+    id: "advanced.codingTools",
+    section: "advancedFeatures",
+    description: "advanced.codingTools.description",
+    visibility: "all",
+  },
+  {
+    id: "advanced.agentDetails",
+    section: "advancedFeatures",
+    description: "advanced.agentDetails.description",
+    visibility: "all",
+  },
+  {
+    id: "advanced.automationDetails",
+    section: "advancedFeatures",
+    description: "advanced.automationDetails.description",
+    visibility: "all",
+  },
+  {
+    id: "advanced.connections",
+    section: "advancedFeatures",
+    description: "advanced.connections.description",
     visibility: "all",
   },
   {
@@ -199,16 +222,41 @@ export const SETTINGS_SEARCH_ITEMS = [
     description: "settings.autoDownloadAndInstallUpdatesDescription",
     visibility: "desktop",
   },
+  // Settings > Notifications (ia-spec 2.9.2).
   {
-    id: "settings.notification",
-    section: "general",
+    id: "notify.show",
+    section: "notifications",
     description: "settings.notificationDescription",
     visibility: "all",
   },
   {
     id: "settings.notificationSound",
-    section: "general",
+    section: "notifications",
     description: "settings.notificationSoundDescription",
+    visibility: "all",
+  },
+  {
+    id: "notify.needsYou",
+    section: "notifications",
+    description: "notify.needsYou.description",
+    visibility: "all",
+  },
+  {
+    id: "notify.otherComputers",
+    section: "notifications",
+    description: undefined,
+    visibility: "anetInbox",
+  },
+  {
+    id: "notify.failed",
+    section: "notifications",
+    description: undefined,
+    visibility: "all",
+  },
+  {
+    id: "notify.done",
+    section: "notifications",
+    description: undefined,
     visibility: "all",
   },
   {
@@ -399,6 +447,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
+    // Shown with Automation details only (ia-spec 2.10.2); SettingsSearch also requires "workflow".
     id: "settings.dynamicWorkflow",
     section: "agentBehavior",
     description: "settings.dynamicWorkflowDescription",
