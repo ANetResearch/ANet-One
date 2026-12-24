@@ -812,6 +812,26 @@ behaves as 4.9.1.
   (`reportPresence`); the Host sends `POST /v1/one/presence` when this changes and every 60
   seconds while a window is visible. A window silent for 150 seconds counts as gone. The task is
   named by its Inbox session key or task id; a remote workspace's task is not named.
+- **Owner presence (ANet One 5.0.1).** On macOS and Windows the desktop main process reads the
+  system input idle time every 15 seconds and follows the lock-screen, unlock-screen, suspend and
+  resume events (`main/ownerActivityMonitor.ts`; an event decides the lock state until the second
+  interval sample after it, which only then may correct it from the system's idle state), and
+  sends `{idleS, locked}` to each window Host (`owner-activity-changed`); the Host keeps the
+  latest sample with its arrival time and passes it to the link as `ownerActivity()`
+  (`svc:anet-inbox/ownerPresence.ts`). The owner is present while not locked and the idle time
+  (the sample's plus the seconds since it arrived) is below the Inbox's `away_after_s`
+  (`GET /v1/routing`, read when the link becomes active, at every status check and after the
+  policy is saved through the service; 120 seconds while it cannot be read; with 0 the owner is
+  never present), so that samples that stop arriving turn into absence at the threshold. The link
+  evaluates the sample every 5 seconds and sends `POST /v1/presence {"present":true,"ttl_s":45}`
+  every 30 seconds while present and `{"present":false}` once on the change; a failed report is
+  tried again at the next evaluation, an absent report as well as a present one. Window presence
+  then reports `visible` only while the owner is present. When the link stops (no Inbox, routing
+  off) it sends nothing more, and a report in force ends with its TTL, so that closing one of
+  several windows does not mark the owner absent. Until a first sample arrives (Linux, where the
+  Host injects the source but Main reads nothing, a standalone server, a monitor that has not
+  delivered yet) the presence is unknown: no report, no policy read, and nothing changes from
+  5.0.0.
 - **Accept subtasks from a computer (decision D4).** `listOwnerComputers` and
   `setAcceptWork` read and set the Inbox's per-computer switch, off by default. They are the one
   accept-switch API of the service. The ANet page shows the switch "Accept subtasks from {name}"

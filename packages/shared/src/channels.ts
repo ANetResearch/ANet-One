@@ -712,6 +712,13 @@ export const HostMessageTypes = {
    * Host 据此决定自己写不写记录，再推给它启动的 CLI。
    */
   RecordsChanged: "records-changed",
+  /**
+   * main → host: the owner's activity at this computer (system input idle time in seconds and
+   * whether the screen is locked or the computer suspended), every 15 seconds and on the
+   * lock-screen, unlock-screen, suspend and resume events. The ANet Inbox link derives the
+   * owner's presence from it (docs/anet/fork/services.rst).
+   */
+  OwnerActivityChanged: "owner-activity-changed",
 } as const;
 
 /** host process → main process 的反馈消息类型 */

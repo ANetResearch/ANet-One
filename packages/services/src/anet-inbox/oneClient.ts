@@ -12,6 +12,7 @@ import {
   wireOneSessionReplySchema,
   wireOneStatusSchema,
   wireOneWorkReplySchema,
+  wireOwnerPresenceSchema,
   type WireComputer,
   type WireComputerProjects,
   type WireComputerTask,
@@ -25,6 +26,7 @@ import {
   type WireOneSessionReply,
   type WireOneStatus,
   type WireOneWork,
+  type WireOwnerPresence,
   type WireTaskStatus,
 } from "./oneWire.js";
 
@@ -40,7 +42,8 @@ export type ANetInboxCall = <S extends z.ZodType>(
 /**
  * The local interface of contract 1.3 for ANet One (Inbox 0.4.0): registration, projects, work
  * started on devices or delegated by other computers, copies of sessions, desktop presence, the
- * owner's computers with the switch "accept work from agents on", and delegations.
+ * owner's presence at this computer (ANet One 5.0.1), the owner's computers with the switch
+ * "accept work from agents on", and delegations.
  */
 export interface ANetInboxOneApi {
   /** POST /v1/one/hello */
@@ -69,6 +72,14 @@ export interface ANetInboxOneApi {
   oneDeleteSession(key: string): Promise<void>;
   /** POST /v1/one/presence */
   onePresence(body: { visible: boolean; focus: string }): Promise<void>;
+  /**
+   * POST /v1/presence: the owner is at this computer for ttl_s seconds (the Inbox takes 60 when
+   * absent, at most 600), or no longer. The answer is whether the Inbox now counts the owner as
+   * present.
+   */
+  ownerPresence(
+    body: { present: true; ttl_s: number } | { present: false },
+  ): Promise<WireOwnerPresence>;
   /** GET /v1/computers */
   computers(): Promise<WireComputer[]>;
   /** POST /v1/computers/accept */
@@ -149,6 +160,7 @@ export function createANetInboxOneApi(
     onePresence: async (body) => {
       await call("POST", "/v1/one/presence", body, wireOnePresenceSchema);
     },
+    ownerPresence: (body) => call("POST", "/v1/presence", body, wireOwnerPresenceSchema),
     computers: async () =>
       (await call("GET", "/v1/computers", undefined, wireComputersSchema)).computers,
     acceptWork: (body) => call("POST", "/v1/computers/accept", body, wireComputerSchema),

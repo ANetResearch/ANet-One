@@ -148,7 +148,34 @@ computer's ANet Inbox and gives it, over the same Unix socket:
   only when that policy allows it, texts of at most 4,000 characters;
 * while a window is visible, whether it is focused and which task it shows,
   on each change and every 60 seconds; phone remote control and remote
-  projects report nothing.
+  projects report nothing;
+* on macOS and Windows, whether the owner is at this computer
+  (``POST /v1/presence``): ``{"present":true,"ttl_s":45}`` every 30 seconds
+  while the owner is present, and ``{"present":false}`` once when the owner
+  leaves.
+
+The owner counts as present while the screen is not locked, the computer is
+not suspended, and the time since the last keyboard or pointer input is below
+the Inbox's away threshold (``away_after_s`` of ``GET /v1/routing``, read when
+ANet One registers, at every status check and after the policy is saved in
+ANet One; 120 seconds when it cannot be read; with 0, input does not count and
+the owner is never reported present). The desktop application's main process
+reads the input idle time every 15 seconds and follows the lock-screen,
+unlock-screen, suspend and resume events, and passes ``{idleS, locked}`` to
+each window's Host; the idle time of the latest sample grows with its age, so
+that samples that stop arriving turn into absence at the threshold. A lock or
+unlock event decides the lock state until the second sample after it, since
+the system may still report the state before the event. While
+owner presence is read, a window counts as visible only while the owner is
+present, so that an open window no longer keeps the owner's phones silent
+after the owner has left. The input idle time and the lock state themselves
+never leave the computer; ANet Inbox learns only present or not present.
+While the owner is reported present, ANet Inbox counts the owner as at the
+computer for every agent except background runs without a terminal: requests
+routed *When away from the computer* are asked at the computer, and results
+do not alert phones. On Linux, in a standalone
+server, and until the first sample has arrived, owner presence is not read,
+nothing is reported and windows report their visibility as in ANet One 5.0.0.
 
 What ANet Inbox passes on to the owner's devices and computers follows its own
 policy. Work that a paired device or another computer starts here runs in the

@@ -2,6 +2,31 @@
 Release notes
 =============
 
+5.0.1 (2026-12-24)
+==================
+
+ANet One 5.0.1 carries ANet Inbox 0.4.1, which rings the owner's phones
+with an audible notification when a task finishes or fails and when an
+agent needs the owner, while the owner is away from the computer. The
+notification travels through the push relay of the hub and Apple's push
+service on any network; its content is sealed end to end and is opened only
+on the phone (ANet Hi 0.3.1 or later).
+
+* Owner presence for ANet Inbox. On macOS, ANet One reports to
+  the computer's ANet Inbox whether the owner is at the computer: present
+  while the screen is unlocked and the keyboard or pointer was used within the
+  Inbox's away threshold (120 seconds by default), absent when the screen
+  locks, the computer sleeps or the threshold passes. While the owner is
+  present, results arrive on phones without an alert and requests routed
+  *When away from the computer* are asked at the computer; once the owner has
+  left, phones are alerted again. Only present or absent is reported; the idle
+  time and the lock state stay in ANet One (:doc:`fork/services`).
+* An open window of ANet One counts as shown only while the owner is at the
+  computer, so that a window left open no longer keeps the owner's phones
+  silent after the owner has left.
+* Components: anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3 on macOS;
+  anet 0.4.0 on Windows.
+
 5.0.0 (2026-12-24)
 ==================
 

@@ -3,7 +3,7 @@
 ANet One guide: ANet features
 =============================
 
-This guide describes how ANet One 5.0.0 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`Settings --> ANet --> Components`.
+This guide describes how ANet One 5.0.1 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`Settings --> ANet --> Components`.
 
 Overview
 --------
@@ -30,12 +30,12 @@ Overview
 
       - anet daemon (``anet``)
       - Every computer
-      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 5.0.0 carries version 0.4.0 (see 1.2).
+      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 5.0.1 carries version 0.4.0 (see 1.2).
    - 
 
       - ANet Inbox (``anet-inbox``)
       - Every computer that runs agents
-      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 5.0.0 carries version 0.4.0 (contract 1.3); not on Windows.
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 5.0.1 carries version 0.4.1 (contract 1.3); not on Windows.
    - 
 
       - hub
@@ -520,7 +520,7 @@ Thread names: Claude Code uses ``claude:<directory>`` and ANet One ``anet-one:<d
 
 **Voice answers on the card**: from firmware 0.6.0, a question that accepts a written answer can be answered on the card by holding A and speaking; the card sends the transcribed text as the answer, and the recording is not kept. High-risk questions offer no voice answer.
 
-**Presence and away**: when the terminal of a Claude Code session has had input within :guilabel:`Away threshold (s)`, the owner counts as at the computer, and requests routed :guilabel:`When away from the computer` stay at the terminal. Background runs without a terminal and ANet One's own sessions count as away. A turn's result alerts phones only when the owner is away from the terminal.
+**Presence and away**: when the terminal of a Claude Code session has had input within :guilabel:`Away threshold (s)`, the owner counts as at the computer, and requests routed :guilabel:`When away from the computer` stay at the terminal. From ANet One 5.0.1, on macOS, the owner also counts as at the computer while the screen is unlocked and the keyboard or pointer was used within the same threshold; this applies to every agent of the computer, and a window of ANet One counts as shown only while the owner is at the computer. Background runs without a terminal count as away; so do ANet One's own sessions while ANet One does not report the owner at the computer. A turn's result alerts phones only when the owner is away from the computer.
 
 **Fixed rules for cards**: a card receives a start notice only for tasks it submitted; at completion it is alerted only when it submitted the task or the task ran longer than :guilabel:`Long-task threshold (s)`. Requests do not count towards a card's hourly limit.
 
@@ -546,8 +546,8 @@ The five switches for the session list, prompts, compact transcripts, tool outpu
 
    .. code:: sh
 
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.0/install.sh
-      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.0/SHA256SUMS
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.1/install.sh
+      curl -fLO https://github.com/ANetResearch/ANet-Inbox/releases/download/v0.4.1/SHA256SUMS
       sha256sum --check --ignore-missing SHA256SUMS
       less install.sh
       sh install.sh
@@ -806,7 +806,7 @@ Features and versions
 
       - Component installation and state
       - :menuselection:`Settings --> ANet --> Components`
-      - ANet One 5.0.0 carries anet 0.4.0, ANet Inbox 0.4.0 and local core 0.3.3; on Windows anet only (1.1)
+      - ANet One 5.0.1 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3; on Windows anet only (1.1)
    - 
 
       - Agent connections

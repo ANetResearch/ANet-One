@@ -551,3 +551,12 @@ Current patches
    * - ``0125-release-5.0.0.patch``
      - Version 5.0.0 (carries anet 0.4.0, ANet Inbox 0.4.0 and local core
        0.3.3), release notes, third-party inventory.
+   * - ``0126-owner-presence.patch``
+     - Owner presence for ANet Inbox: the main process reads the input idle
+       time and the lock state (macOS and Windows) and passes them to each
+       Host; the link reports ``POST /v1/presence`` against the Inbox's away
+       threshold, and windows count as visible only while the owner is
+       present (``specs/anet-inbox-link.md``, :doc:`services`).
+   * - ``0127-release-5.0.1.patch``
+     - Version 5.0.1 (carries anet 0.4.0, ANet Inbox 0.4.1 and local core
+       0.3.3), release notes, third-party inventory.

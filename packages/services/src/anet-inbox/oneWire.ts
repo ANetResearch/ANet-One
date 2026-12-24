@@ -89,6 +89,10 @@ export type WireOneSessionReply = z.output<typeof wireOneSessionReplySchema>;
 /** POST /v1/one/presence. */
 export const wireOnePresenceSchema = z.object({ ok: z.boolean(), time: count });
 
+/** POST /v1/presence: whether the Inbox now counts the owner as at this computer. */
+export const wireOwnerPresenceSchema = z.object({ present: z.boolean() });
+export type WireOwnerPresence = z.output<typeof wireOwnerPresenceSchema>;
+
 /** core.Computer (GET /v1/computers, POST /v1/computers/accept). */
 export const wireComputerSchema = z.object({
   aid: z.string().min(1),
