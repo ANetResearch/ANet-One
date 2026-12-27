@@ -72,6 +72,13 @@ export function BidDetail({
   const findings = optimization?.findings ?? review?.findings ?? [];
   const save = (data: ArrayBuffer, name: string) =>
     platform.saveFile?.({ data, suggestedName: name });
+  // 提出过修改但从未被采纳的章节。
+  const adopted = new Set(optimization?.changes.map((change) => change.title));
+  const unresolved = new Set(
+    optimization?.rejected
+      .filter((item) => !item.whole && !adopted.has(item.title))
+      .map((item) => item.title),
+  ).size;
   // 优化后同时显示前后两个版本的数值。
   const versions = (pick: (p: BidPrediction) => string): ReactNode =>
     optimization ? (
@@ -174,11 +181,23 @@ export function BidDetail({
               : t("stat.gap.margin", { margin: (now.margin ?? 0).toFixed(1) })
           }
         />
-        <Stat
-          label={t("stat.index")}
-          value={versions((p) => p.index.toFixed(1))}
-          note={t("stat.index.note")}
-        />
+        {optimization ? (
+          // 整篇评分的波动大于改写带来的变化，优化后只展示逐节盲比；指数见导出的报告。
+          <Stat
+            label={t("stat.panel")}
+            value={t("stat.panel.value", {
+              kept: optimization.changes.length,
+              total: optimization.changes.length + unresolved,
+            })}
+            note={t("stat.panel.note")}
+          />
+        ) : (
+          <Stat
+            label={t("stat.index")}
+            value={versions((p) => p.index.toFixed(1))}
+            note={t("stat.index.note")}
+          />
+        )}
         <Stat
           label={t("stat.volume")}
           value={versions((p) => String(p.characters))}

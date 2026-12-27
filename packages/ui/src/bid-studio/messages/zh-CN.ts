@@ -155,4 +155,7 @@ export const bidStudioMessagesZhCN: Record<string, string> = {
   "bidStudio.stat.holdout.value": "{wins}/{total} 节更好",
   "bidStudio.step.compare": "第 {round} 轮盲比",
   "bidStudio.changes.votes": "评委盲比：胜 {wins}，负 {losses}，相当 {ties}",
+  "bidStudio.stat.panel": "评委盲比",
+  "bidStudio.stat.panel.note": "不知新旧、正反各比一次，胜出才采纳",
+  "bidStudio.stat.panel.value": "采纳 {kept}/{total} 节",
 };

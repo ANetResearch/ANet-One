@@ -36,6 +36,8 @@ export interface SectionChange {
 }
 
 export interface RejectedChange {
+  /** 指整篇而不是某一节。 */
+  readonly whole?: true;
   readonly round: number;
   readonly title: string;
   readonly reason: string;
@@ -415,6 +417,7 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
       const detail = error instanceof Error ? error.message : String(error);
       rejected.push({
         round,
+        whole: true,
         title: "整篇复评",
         reason: `没有完成（${detail}），评委指数沿用上一次`,
       });

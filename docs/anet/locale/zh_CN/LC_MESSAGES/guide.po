@@ -2513,14 +2513,15 @@ msgstr "「标书评审」用于由大模型打分的施工技术标。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:801
 msgid ""
-":guilabel:`Models`: enter the key of each model service, then use "
-":guilabel:`Test` on every seat. Judges should use the model of the "
-"evaluation system, or one close to it; the driver rewrites; the "
-"independent judge takes no part in the optimization and compares the "
+":guilabel:`Models`: one DeepSeek key is enough for every function; enter "
+"it, save, then use :guilabel:`Test` on every seat. Judges should use the "
+"model of the evaluation system, or one close to it; the driver rewrites; "
+"the independent judge takes no part in the optimization and compares the "
 "versions blind at the end. Any service with a compatible "
 "``chat/completions`` interface can be added."
 msgstr ""
-"「模型」：填写每个模型服务的密钥，再对每个席位点「测试」。评委应选与评标系统相同或相近的模型；驱动负责改写；旁证不参与优化，只在结束时盲比原稿与终稿。任何兼容"
+"「模型」：只需一个 DeepSeek "
+"密钥即可使用全部功能；填写并保存后，对每个席位点「测试」。评委应选与评标系统相同或相近的模型；驱动负责改写；旁证不参与优化，只在结束时盲比原稿与终稿。任何兼容"
 " ``chat/completions`` 接口的服务都可以添加。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:802

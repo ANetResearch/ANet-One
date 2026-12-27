@@ -61,7 +61,7 @@ ${input.bid}
 {"items":[{"name":"评审因素","points":该因素下讲清楚的不同具体做法的个数（整数）,"depth":0-100,"breadth":0-100,"fit":0-100,"missing":["应展开而缺失或单薄的子项，写具体"]}],
 "strengths":["..."],
 "issues":[{"item":"评审因素","severity":"high|medium|low","quote":"标书原文短句，不超过 40 字","problem":"硬伤是什么","suggestion":"怎么改"}]}
-items 覆盖评分标准列出的每个评审因素；issues 按严重程度排列，至多 15 条，没有则为空。`;
+items 覆盖评分标准列出的每个评审因素；每个因素的 missing 都写 3 至 6 条，按对得分的帮助从大到小排列，评价高的因素也要写出最值得再展开的子项；issues 按严重程度排列，至多 15 条，没有则为空。`;
 }
 
 const number = (value: unknown, max: number): number => {

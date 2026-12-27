@@ -12,7 +12,8 @@ _shadow panel_ from configurable models and calibrates it with a few past bids w
 ## Rules
 
 1. The models are configuration. A model service is any OpenAI-compatible address, public or inside a private network;
-   a seat (driver, judge, holdout) names a service and a model.
+   a seat (driver, judge, holdout) names a service and a model. The default uses one service, so that a single key
+   gives every function; the driver and the judge are different models, so that no model judges its own text.
 2. Samples are past bids with their tender document, real score, full score (5 or 100) and the shortlist line of their
    project. Projects are scored on different scales, so the target is the margin to that line in points of 100.
 3. A judge accumulates points found (how many distinct, concrete measures, which sub-items are covered, how well they
@@ -67,6 +68,9 @@ repository). Error is the mean absolute error of the predicted margin; guessing 
   rose to -2.9 at the page limit. The prediction rests on the amount of content, which the rewrite increases, so this
   rise is no independent proof. Every number added occurs in the bid or the tender document; the longest passage
   shared with a sample was 14 characters.
+- With the default seats (one model service, one key) calibration on ten samples had an error of 1.8 against 3.0 for
+  the mean. On the held-out bid ten sections were kept; two models of another vendor, which take no part in the
+  product configuration, preferred the new version of every section in all 40 votes.
 - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

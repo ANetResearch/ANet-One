@@ -23,8 +23,8 @@ part of construction tenders that are scored by a large language model
   judge outside the loop checks the result. Numbers and standards that are in neither the bid nor the
   tender document are not added; missing material is listed for the bidder.
   The result is exported as Word, the report as Markdown.
-* The model services and the models of the judges, the driver and the
-  independent judge are configurable: any service with a compatible chat
+* One DeepSeek key is enough for every function. The model services and the
+  models of the judges, the driver and the independent judge are configurable: any service with a compatible chat
   completions interface can be used, also inside a private network.
   Documents stay on the computer; their text is sent only to these services.
 * The interface of *Bid review* is in English and Chinese; other languages

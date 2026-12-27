@@ -141,6 +141,7 @@ export interface BidOptimizationView {
   readonly holdout: Votes | null;
   readonly changes: readonly BidSectionChangeView[];
   readonly rejected: readonly {
+    readonly whole?: true;
     readonly round: number;
     readonly title: string;
     readonly reason: string;
