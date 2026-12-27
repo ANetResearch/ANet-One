@@ -169,4 +169,7 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
   "bidStudio.stat.panel": "Judges, blind comparison",
   "bidStudio.stat.panel.note": "Kept only when preferred in both orders",
   "bidStudio.stat.panel.value": "{kept} of {total} sections kept",
+  "bidStudio.check.title": "Data to check",
+  "bidStudio.check.missing": "{title}: in the original but not in the new version: {items}",
+  "bidStudio.check.periods": "{title}: periods that differ from the original: {items}",
 };

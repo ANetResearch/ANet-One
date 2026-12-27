@@ -60,6 +60,15 @@ export function bidReportMarkdown(project: BidProjectView): string {
     const needs = [...new Set(optimization.changes.flatMap((change) => change.needs))];
     if (needs.length)
       lines.push("## 需要投标人补充的真实材料", "", ...needs.map((need) => `- ${need}`), "");
+    const checks = optimization.changes.flatMap(({ title, check }) => [
+      ...(check?.missing.length
+        ? [`- ${title}：原稿有、优化稿没有的数据：${check.missing.join("、")}`]
+        : []),
+      ...(check?.periods.length
+        ? [`- ${title}：与原稿不同的起止日期：${check.periods.join("、")}`]
+        : []),
+    ]);
+    if (checks.length) lines.push("## 请核对的数据", "", ...checks, "");
     lines.push("## 修改清单", "");
     for (const change of optimization.changes)
       lines.push(

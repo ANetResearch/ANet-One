@@ -4,9 +4,11 @@
  */
 import { NO_VOTES, addVotes, compareVersions, isBetter, type Votes } from "./compare.js";
 import {
+  datePeriods,
   dropUnsupported,
   factTokens,
   findInstructions,
+  missingFacts,
   similarity,
   unsupportedFacts,
 } from "./guards.js";
@@ -33,6 +35,15 @@ export interface SectionChange {
   readonly needs: readonly string[];
   /** 采纳时评委组的盲比票数。 */
   readonly votes: Votes;
+  /** 与原稿不一致、需要人工核对的数据；没有则不写。 */
+  readonly check?: FactCheck;
+}
+
+export interface FactCheck {
+  /** 原稿本节有、优化稿全文都没有的数字、标准号与日期。 */
+  readonly missing: readonly string[];
+  /** 优化稿里有、原稿与招标文件里没有的起止日期。 */
+  readonly periods: readonly string[];
 }
 
 /** 剩余篇幅不到这个比例时，不再为补充内容多跑一轮。 */
@@ -123,7 +134,7 @@ const REWRITE_SYSTEM = `你是经验丰富的施工技术负责人，负责补�
 2. 充实靠做法，不靠数字和套话：写清部位、工序先后、用什么机具、谁负责、什么时候查、怎么验收、不合格怎么处理、出现异常怎么处置。定性写法可以，例如"逐井复核""每道工序完成后""由施工员旁站、质检员验收"。
 3. 不出现任何写给评审者或评审模型的话，不自我评价。
 4. 改正本节涉及的硬伤；与招标文件冲突的，以招标文件为准；删去放到任何项目都成立的口号和与本项目无关的内容。
-5. 保留原有标题层级、编号和正确的内容。
+5. 保留原有标题层级、编号和正确的内容。原文的数字、日期、起止时间和表格的每一行都要保留，不得改动、合并或漏掉；只有改正硬伤时例外，并在 reasons 里写明改了哪个数。
 6. 适合并列对照的内容（控制点、检查项、机械与人员配置、风险与处置、材料进场）用表格表达，表格每行写成 | 列 | 列 | 的形式，表头下一行写 | --- | --- |。原文中由 PDF 提取的散乱表格也整理成这种形式。
 只输出 JSON。`;
 
@@ -266,6 +277,16 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
   const allowed = factTokens(`${joinSections(options.sections)}\n${tenderText}`);
   const facts = tenderFactsText(options.tender);
   let sections = [...options.sections];
+  const originals = new Map(options.sections.map((s) => [s.id, s.text]));
+  const known = datePeriods(`${joinSections(options.sections)}\n${tenderText}`);
+  /** 与原稿本节逐项对照；挪到别的章节的不算丢失。 */
+  const compareFacts = (id: string, after: string): FactCheck => ({
+    missing: missingFacts(
+      originals.get(id)!,
+      `${after}\n${joinSections(sections.filter((s) => s.id !== id))}`,
+    ),
+    periods: [...datePeriods(after)].filter((period) => !known.has(period)),
+  });
   if (!options.baseline) report({ code: "panel" }, 0.02);
   const baseline = options.baseline ?? (await panelJudge(options, joinSections(sections)));
   let current = baseline;
@@ -290,6 +311,8 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
     const check = (text: string) =>
       checkRewrite(section.text, text, allowed, growth, options.references, tenderText);
     let correction = "";
+    // 可以参加盲比的几稿里，留与原稿出入最少的一稿。
+    let usable: { change: SectionChange; differences: number } | null = null;
     for (let attempt = 1; ; attempt += 1) {
       const result = await client.json(
         options.driver,
@@ -306,11 +329,19 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
       let problems = check(after);
       if (problems.length && attempt >= 2) {
         // 第二次仍有无依据的数字：逐句剔除，剩下的内容仍可采用。
-        after = dropUnsupported(after, allowed);
-        problems = check(after);
+        const dropped = dropUnsupported(after, allowed);
+        const had = new Set(compareFacts(section.id, after).missing);
+        const harmed = compareFacts(section.id, dropped).missing.filter((fact) => !had.has(fact));
+        problems = check(dropped);
+        // 同一句或同一行里还有原稿的数据时不能剔除，否则会悄悄删掉原有内容。
+        if (harmed.length)
+          problems.push(
+            `${unsupportedFacts(after, allowed).slice(0, 30).join("、")} 没有依据，须改回原文的数据`,
+          );
+        after = dropped;
       }
-      if (problems.length === 0)
-        return {
+      if (problems.length === 0) {
+        const change: SectionChange = {
           sectionId: section.id,
           title: section.title,
           round,
@@ -320,6 +351,18 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
           needs: result.needs,
           votes: NO_VOTES,
         };
+        const { missing, periods } = compareFacts(section.id, after);
+        const differences = missing.length + periods.length;
+        if (!usable || differences < usable.differences) usable = { change, differences };
+        if (missing.length)
+          problems.push(
+            `原文中的这些数字、日期在新稿里不见了：${missing.slice(0, 40).join("、")}。除非是改正硬伤，须连同所在的内容补回`,
+          );
+        if (periods.length)
+          problems.push(`这些起止日期与原文不符，须改回原文的日期：${periods.join("、")}`);
+      }
+      // 仍有出入但没有违规的一稿可以参加盲比，出入会列给用户核对。
+      if (usable && (problems.length === 0 || attempt >= 3)) return usable.change;
       if (attempt >= 3) {
         rejected.push({ round, title: section.title, reason: problems.join("；") });
         return null;
@@ -445,7 +488,10 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
     }
   }
 
-  const kept = [...changes.values()];
+  const kept = [...changes.values()].map((change) => {
+    const check = compareFacts(change.sectionId, change.after);
+    return check.missing.length + check.periods.length ? { ...change, check } : change;
+  });
   let holdout: Votes | null = null;
   if (options.holdout && kept.length) {
     const endpoint = options.holdout;

@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ANet One 5.1.0\n"
+"Project-Id-Version: ANet One 5.1.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-24 04:55+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2468,23 +2468,6 @@ msgstr "「设置」›「ANet」›「送达」›「免打扰时段」"
 msgid "Card firmware 0.6.0; ANet Inbox 0.3.1 or later; local core 0.3.3 or later"
 msgstr "卡片固件 0.6.0；ANet Inbox 0.3.1 或更高；本地核心 0.3.3 或更高"
 
-#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:6
-msgid ""
-"This guide describes how ANet One 5.1.0 works with the ANet family of "
-"products: where each feature is, how it is used and what limits it has. "
-"Interface labels are those of the English interface; paths are written as"
-" :menuselection:`Settings --> ANet --> Components`."
-msgstr ""
-"本文说明 ANet One 5.1.0 如何与 ANet "
-"系列产品协同工作，以及各项功能的位置、操作步骤与限制。界面名称以简体中文界面为准，路径以「」›「」表示。"
-
-#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:33
-msgid ""
-"Provides the ANet network identity (AID) and exchanges signed messages "
-"with other nodes, through a hub or directly. ANet One 5.1.0 carries "
-"version 0.4.0 (see 1.2)."
-msgstr "提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。5.1.0 随附 0.4.0 版（见 1.2）。"
-
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:38
 msgid ""
 "Connects the agents on the computer with the owner's paired devices, "
@@ -2542,17 +2525,6 @@ msgid ""
 "the errors with their quotations, and the compliance findings."
 msgstr "「标书」：添加招标文件和投标文件，然后点「评审」。结果按评审因素列出待补内容、附原文引用的硬伤，以及合规检查结果。"
 
-#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:804
-msgid ""
-":guilabel:`Optimize` strengthens the bid section by section for up to "
-"three rounds; the third runs only while pages remain. A bid that already "
-"fills the page limit is condensed first, so that new content fits. A "
-"section is kept only when the judges prefer it in a blind comparison. "
-"Each change is shown with the text before and after and its reasons. "
-"Material that only the bidder can supply is listed under "
-":guilabel:`Material you need to supply`."
-msgstr "「优化」按节补强标书，最多三轮，第三轮只在版面还有余地时进行；已经写满的标书先压缩套话，再补充内容；评委盲比胜出的节才会采纳。每处修改都列出前后文本和理由；只有投标人能提供的材料列在「需要你补充的真实材料」中。"
-
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:805
 msgid ""
 ":guilabel:`Export Word` and :guilabel:`Export report` save the result. "
@@ -2571,12 +2543,6 @@ msgstr ""
 "预测分差由少量历史结果推算，不等于正式评标结果；评委指数提高也不保证得分提高。扫描件需要先做文字识别。文档的文字会发送给所配置的模型服务；文档、样本和结果保存在"
 " ANet One 的数据目录中。"
 
-#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:824
-msgid ""
-"ANet One 5.1.0 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3;"
-" on Windows anet only (1.1)"
-msgstr "5.1.0 随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3；Windows 上只有 anet（见 1.1）"
-
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:892
 msgid "Bid review"
 msgstr "标书评审"
@@ -2590,4 +2556,40 @@ msgid ""
 "ANet One 5.1.0; a model service with a key; six or more past bids for a "
 "predicted margin"
 msgstr "ANet One 5.1.0；一个已填写密钥的模型服务；预测分差需要六份或更多历史标书"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:6
+msgid ""
+"This guide describes how ANet One 5.1.1 works with the ANet family of "
+"products: where each feature is, how it is used and what limits it has. "
+"Interface labels are those of the English interface; paths are written as"
+" :menuselection:`Settings --> ANet --> Components`."
+msgstr ""
+"本文说明 ANet One 5.1.1 如何与 ANet "
+"系列产品协同工作，以及各项功能的位置、操作步骤与限制。界面名称以简体中文界面为准，路径以「」›「」表示。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:33
+msgid ""
+"Provides the ANet network identity (AID) and exchanges signed messages "
+"with other nodes, through a hub or directly. ANet One 5.1.1 carries "
+"version 0.4.0 (see 1.2)."
+msgstr "提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。5.1.1 随附 0.4.0 版（见 1.2）。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:804
+msgid ""
+":guilabel:`Optimize` strengthens the bid section by section for up to "
+"three rounds; the third runs only while pages remain. A bid that already "
+"fills the page limit is condensed first, so that new content fits. A "
+"section is kept only when the judges prefer it in a blind comparison. "
+"Each change is shown with the text before and after and its reasons. "
+"Numbers and dates of the original that are missing from the new version, "
+"and periods that differ from the original, are listed under "
+":guilabel:`Data to check`. Material that only the bidder can supply is "
+"listed under :guilabel:`Material you need to supply`."
+msgstr "「优化」按节补强标书，最多三轮，第三轮只在版面还有余地时进行；已经写满的标书先压缩套话，再补充内容；评委盲比胜出的节才会采纳。每处修改都列出前后文本和理由；原稿有而优化稿没有的数字和日期、与原稿不同的起止日期，列在「请核对的数据」中；只有投标人能提供的材料列在「需要你补充的真实材料」中。"
+
+#: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:824
+msgid ""
+"ANet One 5.1.1 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3;"
+" on Windows anet only (1.1)"
+msgstr "5.1.1 随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3；Windows 上只有 anet（见 1.1）"
 

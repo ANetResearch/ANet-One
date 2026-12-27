@@ -126,6 +126,8 @@ export interface BidSectionChangeView {
   readonly needs: readonly string[];
   /** 采纳时评委组的盲比票数。 */
   readonly votes: Votes;
+  /** 与原稿不一致、需要人工核对的数据。 */
+  readonly check?: { readonly missing: readonly string[]; readonly periods: readonly string[] };
 }
 
 export interface BidOptimizationView {

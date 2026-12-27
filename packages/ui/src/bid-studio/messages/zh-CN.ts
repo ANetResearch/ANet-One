@@ -158,4 +158,7 @@ export const bidStudioMessagesZhCN: Record<string, string> = {
   "bidStudio.stat.panel": "评委盲比",
   "bidStudio.stat.panel.note": "不知新旧、正反各比一次，胜出才采纳",
   "bidStudio.stat.panel.value": "采纳 {kept}/{total} 节",
+  "bidStudio.check.title": "请核对的数据",
+  "bidStudio.check.missing": "{title}：原稿有、优化稿没有 {items}",
+  "bidStudio.check.periods": "{title}：起止日期与原稿不同 {items}",
 };

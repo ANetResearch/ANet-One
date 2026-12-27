@@ -76,6 +76,10 @@ repository). Error is the mean absolute error of the predicted margin; guessing 
   absolute, and every change to such a bid was refused.
 - Placebo: nine sections were rephrased without new content. Three judges gave 19 votes for, 15 against and 20 ties,
   so the comparison does not favour text only because a model wrote it.
+- A blind comparison does not notice lost data. In 5.1.0 a rewrite dropped a row of a schedule and moved a start date,
+  and every judge still preferred it. Numbers, dates and periods of the original are therefore compared by the
+  program; a rewrite with differences is sent back, a sentence or row is not removed when original data would go with
+  it, and what still differs is listed for the user.
 - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

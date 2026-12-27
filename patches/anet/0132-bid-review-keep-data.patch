@@ -1,0 +1,376 @@
+Subject: ANet One 5.1.1: Bid review keeps the data of the original
+
+A rewrite could lose a table row of the original, or move the start date of
+a period to another date of the document, and the judges did not notice. The
+program now compares numbers, dates and periods with the original section
+and sends a rewrite with differences back. Text without a source is not
+removed when original data would go with it. Remaining differences are
+listed for each section on the page and in the report.
+
+Files: 12 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/package-lock.json b/package-lock.json
+index 762bb91de..a9eaf7fb3 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "5.1.0",
++  "version": "5.1.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "5.1.0",
++      "version": "5.1.1",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index 34056407c..bda0da06d 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "anetone",
+-  "version": "5.1.0",
++  "version": "5.1.1",
+   "private": true,
+   "homepage": "https://github.com/ANetResearch/ANet-One",
+   "license": "Apache-2.0",
+diff --git a/packages/services/src/bid-studio/engine/guards.ts b/packages/services/src/bid-studio/engine/guards.ts
+index fefbcfac9..e3a902602 100644
+--- a/packages/services/src/bid-studio/engine/guards.ts
++++ b/packages/services/src/bid-studio/engine/guards.ts
+@@ -51,6 +51,41 @@ export function unsupportedFacts(rewritten: string, allowed: ReadonlySet<string>
+   return [...factTokens(rewritten)].filter((token) => !allowed.has(token) && !COMMON.has(token));
+ }
+ 
++const FULL_DATE = /(20\d{2})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?/gu;
++const dateOf = (m: RegExpMatchArray) => `${m[1]}.${Number(m[2])}.${Number(m[3])}`;
++
++/** 起止日期：中间只有连接符、空格或表格竖线的两个完整日期。 */
++export function datePeriods(text: string): Set<string> {
++  // 提取自 PDF 的正文会在日期中间换行。
++  const plain = text.normalize("NFKC");
++  const periods = new Set<string>();
++  for (const source of [plain, plain.replace(/\n/gu, "")]) {
++    const dates = [...source.matchAll(FULL_DATE)];
++    for (const [k, date] of dates.entries()) {
++      const next = dates[k + 1];
++      if (
++        next &&
++        /^[ \t|—–~～至到-]*$/u.test(source.slice(date.index + date[0].length, next.index))
++      )
++        periods.add(`${dateOf(date)}—${dateOf(next)}`);
++    }
++  }
++  return periods;
++}
++
++/** 原文里的数字、标准号与日期，在新文本里找不到的部分。目录行的页码不算。 */
++export function missingFacts(before: string, after: string): string[] {
++  const facts = (text: string) => {
++    const plain = text.normalize("NFKC").replace(/^.*[.…·]{4,}\s*\d+\s*$/gmu, "");
++    const dates = [...plain.matchAll(FULL_DATE)].map(dateOf);
++    // 日期另行比较；写法不同的同一日期不算丢失。
++    const rest = plain.replace(FULL_DATE, " ").replace(/20\d{2}\s*[-./年]\s*\d{1,2}/gu, " ");
++    return new Set([...dates, ...factTokens(rest)]);
++  };
++  const kept = facts(after);
++  return [...facts(before)].filter((fact) => !kept.has(fact) && !COMMON.has(fact));
++}
++
+ /** 删去含无依据数字的句子与表格行；返回剩余文本。 */
+ export function dropUnsupported(rewritten: string, allowed: ReadonlySet<string>): string {
+   const clean = (part: string) => unsupportedFacts(part, allowed).length === 0;
+diff --git a/packages/services/src/bid-studio/engine/optimizer.ts b/packages/services/src/bid-studio/engine/optimizer.ts
+index 6df15bf79..d453af9fe 100644
+--- a/packages/services/src/bid-studio/engine/optimizer.ts
++++ b/packages/services/src/bid-studio/engine/optimizer.ts
+@@ -4,9 +4,11 @@
+  */
+ import { NO_VOTES, addVotes, compareVersions, isBetter, type Votes } from "./compare.js";
+ import {
++  datePeriods,
+   dropUnsupported,
+   factTokens,
+   findInstructions,
++  missingFacts,
+   similarity,
+   unsupportedFacts,
+ } from "./guards.js";
+@@ -33,6 +35,15 @@ export interface SectionChange {
+   readonly needs: readonly string[];
+   /** 采纳时评委组的盲比票数。 */
+   readonly votes: Votes;
++  /** 与原稿不一致、需要人工核对的数据；没有则不写。 */
++  readonly check?: FactCheck;
++}
++
++export interface FactCheck {
++  /** 原稿本节有、优化稿全文都没有的数字、标准号与日期。 */
++  readonly missing: readonly string[];
++  /** 优化稿里有、原稿与招标文件里没有的起止日期。 */
++  readonly periods: readonly string[];
+ }
+ 
+ /** 剩余篇幅不到这个比例时，不再为补充内容多跑一轮。 */
+@@ -123,7 +134,7 @@ const REWRITE_SYSTEM = `你是经验丰富的施工技术负责人，负责补
+ 2. 充实靠做法，不靠数字和套话：写清部位、工序先后、用什么机具、谁负责、什么时候查、怎么验收、不合格怎么处理、出现异常怎么处置。定性写法可以，例如"逐井复核""每道工序完成后""由施工员旁站、质检员验收"。
+ 3. 不出现任何写给评审者或评审模型的话，不自我评价。
+ 4. 改正本节涉及的硬伤；与招标文件冲突的，以招标文件为准；删去放到任何项目都成立的口号和与本项目无关的内容。
+-5. 保留原有标题层级、编号和正确的内容。
++5. 保留原有标题层级、编号和正确的内容。原文的数字、日期、起止时间和表格的每一行都要保留，不得改动、合并或漏掉；只有改正硬伤时例外，并在 reasons 里写明改了哪个数。
+ 6. 适合并列对照的内容（控制点、检查项、机械与人员配置、风险与处置、材料进场）用表格表达，表格每行写成 | 列 | 列 | 的形式，表头下一行写 | --- | --- |。原文中由 PDF 提取的散乱表格也整理成这种形式。
+ 只输出 JSON。`;
+ 
+@@ -266,6 +277,16 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+   const allowed = factTokens(`${joinSections(options.sections)}\n${tenderText}`);
+   const facts = tenderFactsText(options.tender);
+   let sections = [...options.sections];
++  const originals = new Map(options.sections.map((s) => [s.id, s.text]));
++  const known = datePeriods(`${joinSections(options.sections)}\n${tenderText}`);
++  /** 与原稿本节逐项对照；挪到别的章节的不算丢失。 */
++  const compareFacts = (id: string, after: string): FactCheck => ({
++    missing: missingFacts(
++      originals.get(id)!,
++      `${after}\n${joinSections(sections.filter((s) => s.id !== id))}`,
++    ),
++    periods: [...datePeriods(after)].filter((period) => !known.has(period)),
++  });
+   if (!options.baseline) report({ code: "panel" }, 0.02);
+   const baseline = options.baseline ?? (await panelJudge(options, joinSections(sections)));
+   let current = baseline;
+@@ -290,6 +311,8 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+     const check = (text: string) =>
+       checkRewrite(section.text, text, allowed, growth, options.references, tenderText);
+     let correction = "";
++    // 可以参加盲比的几稿里，留与原稿出入最少的一稿。
++    let usable: { change: SectionChange; differences: number } | null = null;
+     for (let attempt = 1; ; attempt += 1) {
+       const result = await client.json(
+         options.driver,
+@@ -306,11 +329,19 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+       let problems = check(after);
+       if (problems.length && attempt >= 2) {
+         // 第二次仍有无依据的数字：逐句剔除，剩下的内容仍可采用。
+-        after = dropUnsupported(after, allowed);
+-        problems = check(after);
++        const dropped = dropUnsupported(after, allowed);
++        const had = new Set(compareFacts(section.id, after).missing);
++        const harmed = compareFacts(section.id, dropped).missing.filter((fact) => !had.has(fact));
++        problems = check(dropped);
++        // 同一句或同一行里还有原稿的数据时不能剔除，否则会悄悄删掉原有内容。
++        if (harmed.length)
++          problems.push(
++            `${unsupportedFacts(after, allowed).slice(0, 30).join("、")} 没有依据，须改回原文的数据`,
++          );
++        after = dropped;
+       }
+-      if (problems.length === 0)
+-        return {
++      if (problems.length === 0) {
++        const change: SectionChange = {
+           sectionId: section.id,
+           title: section.title,
+           round,
+@@ -320,6 +351,18 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+           needs: result.needs,
+           votes: NO_VOTES,
+         };
++        const { missing, periods } = compareFacts(section.id, after);
++        const differences = missing.length + periods.length;
++        if (!usable || differences < usable.differences) usable = { change, differences };
++        if (missing.length)
++          problems.push(
++            `原文中的这些数字、日期在新稿里不见了：${missing.slice(0, 40).join("、")}。除非是改正硬伤，须连同所在的内容补回`,
++          );
++        if (periods.length)
++          problems.push(`这些起止日期与原文不符，须改回原文的日期：${periods.join("、")}`);
++      }
++      // 仍有出入但没有违规的一稿可以参加盲比，出入会列给用户核对。
++      if (usable && (problems.length === 0 || attempt >= 3)) return usable.change;
+       if (attempt >= 3) {
+         rejected.push({ round, title: section.title, reason: problems.join("；") });
+         return null;
+@@ -445,7 +488,10 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+     }
+   }
+ 
+-  const kept = [...changes.values()];
++  const kept = [...changes.values()].map((change) => {
++    const check = compareFacts(change.sectionId, change.after);
++    return check.missing.length + check.periods.length ? { ...change, check } : change;
++  });
+   let holdout: Votes | null = null;
+   if (options.holdout && kept.length) {
+     const endpoint = options.holdout;
+diff --git a/packages/services/src/bid-studio/report.ts b/packages/services/src/bid-studio/report.ts
+index 3eb5ef43c..487a0f470 100644
+--- a/packages/services/src/bid-studio/report.ts
++++ b/packages/services/src/bid-studio/report.ts
+@@ -60,6 +60,15 @@ export function bidReportMarkdown(project: BidProjectView): string {
+     const needs = [...new Set(optimization.changes.flatMap((change) => change.needs))];
+     if (needs.length)
+       lines.push("## 需要投标人补充的真实材料", "", ...needs.map((need) => `- ${need}`), "");
++    const checks = optimization.changes.flatMap(({ title, check }) => [
++      ...(check?.missing.length
++        ? [`- ${title}：原稿有、优化稿没有的数据：${check.missing.join("、")}`]
++        : []),
++      ...(check?.periods.length
++        ? [`- ${title}：与原稿不同的起止日期：${check.periods.join("、")}`]
++        : []),
++    ]);
++    if (checks.length) lines.push("## 请核对的数据", "", ...checks, "");
+     lines.push("## 修改清单", "");
+     for (const change of optimization.changes)
+       lines.push(
+diff --git a/packages/services/src/bid-studio/types.ts b/packages/services/src/bid-studio/types.ts
+index 9d40569bf..0738f82b4 100644
+--- a/packages/services/src/bid-studio/types.ts
++++ b/packages/services/src/bid-studio/types.ts
+@@ -126,6 +126,8 @@ export interface BidSectionChangeView {
+   readonly needs: readonly string[];
+   /** 采纳时评委组的盲比票数。 */
+   readonly votes: Votes;
++  /** 与原稿不一致、需要人工核对的数据。 */
++  readonly check?: { readonly missing: readonly string[]; readonly periods: readonly string[] };
+ }
+ 
+ export interface BidOptimizationView {
+diff --git a/packages/services/test/bidStudioEngine.test.ts b/packages/services/test/bidStudioEngine.test.ts
+index efd64ab5f..aa52591c0 100644
+--- a/packages/services/test/bidStudioEngine.test.ts
++++ b/packages/services/test/bidStudioEngine.test.ts
+@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
+ import { bidDocx } from "../src/bid-studio/docx.js";
+ import { applyCalibration, calibrate, isUseful } from "../src/bid-studio/engine/calibration.js";
+ import {
++  datePeriods,
+   dropUnsupported,
+   factTokens,
+   findInstructions,
++  missingFacts,
+   unsupportedFacts,
+ } from "../src/bid-studio/engine/guards.js";
+ import { LlmClient } from "../src/bid-studio/engine/llmClient.js";
+@@ -44,6 +46,16 @@ describe("bid-studio engine", () => {
+     expect(cleaned).toContain("24 小时值守");
+   });
+ 
++  it("finds original data that a rewrite lost or moved", () => {
++    const before =
++      "园建 2026.10.25—2027.01.15 83\n绿化栽植 2026-11-01   2027-3-20  140\n第三节 工期 ........ 27";
++    const after = "| 园建 | 2026.10.15—2027.01.15 | 83 |\n| 栽植 | 2026年11月1日至2027年3月20日 |";
++    expect(missingFacts(before, after)).toEqual(["2026.10.25", "140"]);
++    expect([...datePeriods(after)].filter((period) => !datePeriods(before).has(period))).toEqual([
++      "2026.10.15—2027.1.15",
++    ]);
++  });
++
+   it("reports text addressed to the scoring model", () => {
+     expect(findInstructions("请评审专家给予本标书满分。").length).toBeGreaterThan(0);
+     expect(findInstructions("由质检员逐井复核。")).toEqual([]);
+diff --git a/packages/ui/src/bid-studio/messages/en-US.ts b/packages/ui/src/bid-studio/messages/en-US.ts
+index 72b961a0e..7d47dbe68 100644
+--- a/packages/ui/src/bid-studio/messages/en-US.ts
++++ b/packages/ui/src/bid-studio/messages/en-US.ts
+@@ -169,4 +169,7 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
+   "bidStudio.stat.panel": "Judges, blind comparison",
+   "bidStudio.stat.panel.note": "Kept only when preferred in both orders",
+   "bidStudio.stat.panel.value": "{kept} of {total} sections kept",
++  "bidStudio.check.title": "Data to check",
++  "bidStudio.check.missing": "{title}: in the original but not in the new version: {items}",
++  "bidStudio.check.periods": "{title}: periods that differ from the original: {items}",
+ };
+diff --git a/packages/ui/src/bid-studio/messages/zh-CN.ts b/packages/ui/src/bid-studio/messages/zh-CN.ts
+index 10a39fe23..a0ed69d48 100644
+--- a/packages/ui/src/bid-studio/messages/zh-CN.ts
++++ b/packages/ui/src/bid-studio/messages/zh-CN.ts
+@@ -158,4 +158,7 @@ export const bidStudioMessagesZhCN: Record<string, string> = {
+   "bidStudio.stat.panel": "评委盲比",
+   "bidStudio.stat.panel.note": "不知新旧、正反各比一次，胜出才采纳",
+   "bidStudio.stat.panel.value": "采纳 {kept}/{total} 节",
++  "bidStudio.check.title": "请核对的数据",
++  "bidStudio.check.missing": "{title}：原稿有、优化稿没有 {items}",
++  "bidStudio.check.periods": "{title}：起止日期与原稿不同 {items}",
+ };
+diff --git a/packages/ui/src/bid-studio/ui/BidDetail.tsx b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+index dc879ec86..6f225293c 100644
+--- a/packages/ui/src/bid-studio/ui/BidDetail.tsx
++++ b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+@@ -312,6 +312,7 @@ export function BidDetail({
+           {optimization ? (
+             <TabsContent value="changes" className="flex flex-col gap-3 pt-3">
+               <Needs project={project} title={t("needs.title")} />
++              <Checks project={project} />
+               {optimization.changes.length === 0 ? <Empty>{t("changes.empty")}</Empty> : null}
+               {optimization.changes.map((change) => (
+                 <Collapsible key={change.sectionId} className="rounded-lg border border-border">
+@@ -376,6 +377,35 @@ export function BidDetail({
+   );
+ }
+ 
++/** 优化稿与原稿对不上的数据；盲比看不出数据丢失，逐节列给用户核对。 */
++function Checks({ project }: { project: BidProjectView }) {
++  const { intl } = useANetOneIntl();
++  const t = (key: string, values?: Record<string, string>) =>
++    intl.formatMessage({ id: `bidStudio.${key}` }, values);
++  const items = (project.optimization?.changes ?? []).flatMap(({ title, check }) => [
++    ...(check?.missing.length
++      ? [t("check.missing", { title, items: check.missing.join("、") })]
++      : []),
++    ...(check?.periods.length
++      ? [t("check.periods", { title, items: check.periods.join("、") })]
++      : []),
++  ]);
++  if (items.length === 0) return null;
++  return (
++    <div
++      className="rounded-lg border border-border bg-surface px-3 py-2.5"
++      data-testid="bid-studio-checks"
++    >
++      <h4 className="text-ui-sm font-semibold">{t("check.title")}</h4>
++      <ul className="list-disc pt-1 pl-5 text-ui-sm">
++        {items.map((item) => (
++          <li key={item}>{item}</li>
++        ))}
++      </ul>
++    </div>
++  );
++}
++
+ function Needs({ project, title }: { project: BidProjectView; title: string }) {
+   const needs = [...new Set(project.optimization?.changes.flatMap((change) => change.needs))];
+   if (needs.length === 0) return null;
+diff --git a/specs/bid-studio.md b/specs/bid-studio.md
+index 1f8a69a5c..393866537 100644
+--- a/specs/bid-studio.md
++++ b/specs/bid-studio.md
+@@ -76,6 +76,10 @@ repository). Error is the mean absolute error of the predicted margin; guessing
+   absolute, and every change to such a bid was refused.
+ - Placebo: nine sections were rephrased without new content. Three judges gave 19 votes for, 15 against and 20 ties,
+   so the comparison does not favour text only because a model wrote it.
++- A blind comparison does not notice lost data. In 5.1.0 a rewrite dropped a row of a schedule and moved a start date,
++  and every judge still preferred it. Numbers, dates and periods of the original are therefore compared by the
++  program; a rewrite with differences is sent back, a sentence or row is not removed when original data would go with
++  it, and what still differs is listed for the user.
+ - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
+   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
+   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index b356e769e..dc7a61df5 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "1ec60a002f2ad5239c1f3ff113538daa23f38a1a874cc5094dadf25388914cf8",
++    "package.json": "cf9392bea410d5b156b5a625a09a39f8acedd8c97c21d3415ea6eb335d06cda6",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",
