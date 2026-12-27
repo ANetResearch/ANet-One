@@ -25,7 +25,8 @@ import type { BidPrediction, BidProjectView } from "@/bid-studio/contract.js";
 import { base64Bytes, gapText } from "@/bid-studio/domain/format.js";
 import { DataTable, Empty, Stat } from "@/bid-studio/ui/parts.js";
 
-const ROUNDS = 2;
+/** 第三轮只在版面还有余地时进行。 */
+const ROUNDS = 3;
 
 export function BidDetail({
   id,

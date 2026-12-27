@@ -95,7 +95,7 @@ describe("bid-studio engine", () => {
       requirements: [],
     } as unknown as TenderProfile;
     // prefer：评委的偏好；"first" 模拟只认位置、不看内容的评委。
-    const run = async (prefer: "new" | "old" | "first") => {
+    const run = async (prefer: "new" | "old" | "first", bid = BID, pageLimit = 50) => {
       const added = "由质检员复核";
       const client = new LlmClient({
         fetch: async (_url, init) => {
@@ -142,11 +142,11 @@ describe("bid-studio engine", () => {
         driver: { ...endpoint, model: "driver" },
         tender,
         tenderText: "",
-        sections: splitSections(BID),
+        sections: splitSections(bid),
         criteria: "",
         references: [],
         rounds: 1,
-        pageLimit: 50,
+        pageLimit,
       });
     };
     const better = await run("new");
@@ -158,5 +158,12 @@ describe("bid-studio engine", () => {
       expect(kept.changes).toHaveLength(0);
       expect(joinSections(kept.sections)).toBe(BID);
     }
+    // 原稿已经超过页数上限：不占更多版面的修改仍可采纳，变长的不行。
+    const wordy = BID.replace(
+      "\n第三章",
+      `\n${"我公司将高度重视，精心组织，科学管理，确保万无一失。".repeat(6)}\n第三章`,
+    );
+    expect((await run("new", wordy, 0)).changes).toHaveLength(1);
+    expect((await run("new", BID, 0)).changes).toHaveLength(0);
   });
 });

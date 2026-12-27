@@ -60,7 +60,8 @@ export function columnShares(rows: readonly (readonly string[])[]): number[] {
   return weights.map((weight) => weight / total);
 }
 
-export function estimatePages(text: string): number {
+/** 按四号字版面估算的正文行数；比较两个版本占用的版面时用它，比整页数精细。 */
+export function estimateLines(text: string): number {
   let lines = 0;
   for (const block of textBlocks(text)) {
     if (block.kind === "text") {
@@ -76,5 +77,9 @@ export function estimatePages(text: string): number {
     // 表格后的空段。
     lines += 1;
   }
-  return Math.ceil(lines / LINES_PER_PAGE);
+  return lines;
+}
+
+export function estimatePages(text: string): number {
+  return Math.ceil(estimateLines(text) / LINES_PER_PAGE);
 }

@@ -571,3 +571,6 @@ Current patches
    * - ``0130-bid-review-single-key.patch``
      - Bid review with one key: the default seats use one model service, and
        the judge names gaps for every factor.
+   * - ``0131-bid-review-full-documents.patch``
+     - Bid review for bids that fill the page limit: condense first, accept
+       changes that take no more lines; up to three rounds.

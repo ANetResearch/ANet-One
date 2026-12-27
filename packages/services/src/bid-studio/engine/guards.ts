@@ -142,8 +142,9 @@ export function complianceFindings(input: GuardInput): GuardFinding[] {
   if (input.pages && input.pageLimit && input.pages > input.pageLimit)
     findings.push({
       kind: "length",
-      severity: "high",
-      detail: `共 ${input.pages} 页，超过招标文件建议的 ${input.pageLimit} 页。`,
+      // 页数由正文估算，略超一点可能只是估算误差。
+      severity: input.pages > input.pageLimit * 1.05 ? "high" : "low",
+      detail: `按四号字估算约 ${input.pages} 页，超过招标文件建议的 ${input.pageLimit} 页，请以实际排版为准。`,
     });
   const company = input.company?.trim();
   if (input.blind && company && company.length >= 4) {
