@@ -1399,6 +1399,56 @@ modules:
     layers:
       adapters: .
     owner: anet
+  # bid-studio：标书评审的 Host 服务与评审引擎（specs/bid-studio.md）
+  - id: bid-studio
+    roots:
+      - packages/services/src/bid-studio
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/bid-studio/index.ts
+      - packages/services/src/bid-studio/contract.ts
+      - packages/services/src/bid-studio/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # bid-studio-ui：标书评审工作台（specs/bid-studio.md）
+  - id: bid-studio-ui
+    roots:
+      - packages/ui/src/bid-studio
+    managed: true
+    requires:
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/bid-studio/index.ts
+      - packages/ui/src/bid-studio/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # service-hub：主导航「专业服务」的目录页，新增服务在此登记
+  - id: service-hub
+    roots:
+      - packages/ui/src/service-hub
+    managed: true
+    requires:
+      - bid-studio-ui
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/service-hub/index.ts
+      - packages/ui/src/service-hub/contract.ts
+    layers:
+      contract: contract.ts
+      ui: .
+    layerOrder: [contract, ui]
+    owner: anet
   # anet-components-ui：ANet 页「组件」分区与首次启动提示（specs/anet-components.md）
   - id: anet-components-ui
     roots:

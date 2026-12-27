@@ -94,6 +94,7 @@ import {
 } from "@/anet-link/index.js";
 import { useANetLocalDevicesExtension } from "@/anet-services/index.js";
 import { ANetComponentsNotice, useANetComponentsService } from "@/anet-components/index.js";
+import { ServiceHubPage, useServiceEntries } from "@/service-hub/index.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
@@ -1328,6 +1329,11 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   );
   // 路由、服务、组件与诊断在「设置 › ANet」（ia-spec 2.8.5）：requestANetPageOpen 的旧分区经此打开设置。
   useANetSettingsOpenHandler(!isWebRemoteControlShell);
+  // 「专业服务」目录（service-hub）：没有可用服务时不显示入口。
+  const serviceEntries = useServiceEntries();
+  const showServicesMainView = useCallback(() => {
+    onWorkspaceMainViewChange("services");
+  }, [onWorkspaceMainViewChange]);
   const showANetMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet");
   }, [onWorkspaceMainViewChange]);
@@ -1484,7 +1490,9 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   useEffect(() => {
     if (
       isWebRemoteControlShell &&
-      (workspaceMainView === "automations" || workspaceMainView === "plugin-store")
+      (workspaceMainView === "automations" ||
+        workspaceMainView === "plugin-store" ||
+        workspaceMainView === "services")
     ) {
       // 修复原因：手机远控复用桌面 shell 时可能保留上一次主视图状态；
       // 远控不承载 Automations，必须立即回落到 continuous/replayable 边界之外的聊天页。
@@ -2342,6 +2350,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const shouldRenderMainViewHeader =
     workspaceMainView !== "automations" &&
     workspaceMainView !== "plugin-store" &&
+    workspaceMainView !== "services" &&
     workspaceMainView !== "needs-you" &&
     !isANetMainView;
   const shouldRenderWorkspaceHeader =
@@ -2423,6 +2432,10 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           : showANetMainView
       }
       anetActive={workspaceMainView === "anet"}
+      onOpenServices={
+        serviceEntries.length > 0 && !isWebRemoteControlShell ? showServicesMainView : undefined
+      }
+      servicesActive={workspaceMainView === "services"}
       onOpenNeedsYou={
         mobile
           ? () => {
@@ -3199,6 +3212,29 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                               </ScopedErrorBoundary>
                             </AutomationsMainBreadcrumbFrame>
                           </main>
+                        ) : workspaceMainView === "services" && !isWebRemoteControlShell ? (
+                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+                            <AutomationsMainBreadcrumbFrame
+                              isDesktop={Boolean(isDesktop)}
+                              leadingInsetClassName={topOverlayLeadingInsetClassName}
+                              showWindowControls={usesInlineWindowControls}
+                              sectionLabel={intl.formatMessage({ id: "serviceHub.title" })}
+                              ariaLabel={intl.formatMessage({ id: "settings.breadcrumbLabel" })}
+                            >
+                              <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+                                <ScopedErrorBoundary
+                                  scope="services-main"
+                                  resetKeys={workspaceOnlyResetKeys}
+                                  variant="panel"
+                                  className="min-h-full"
+                                >
+                                  <div className="mx-auto flex w-full max-w-5xl flex-col px-4 py-4 md:px-6 md:py-6">
+                                    <ServiceHubPage entries={serviceEntries} />
+                                  </div>
+                                </ScopedErrorBoundary>
+                              </div>
+                            </AutomationsMainBreadcrumbFrame>
+                          </main>
                         ) : workspaceMainView === "anet" && !anetInboxService ? (
                           <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
                             <AutomationsMainBreadcrumbFrame
@@ -3338,6 +3374,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   {isWebRemoteControlShell ||
                   (workspaceMainView !== "automations" &&
                     workspaceMainView !== "plugin-store" &&
+                    workspaceMainView !== "services" &&
                     !isANetMainView) ? (
                     <AnimatedTerminalPanel
                       frameClassName={cn(

@@ -1,3 +1,5 @@
+import { bidStudioMessagesJaJP } from "@/bid-studio/messages/ja-JP.js";
+import { serviceHubMessagesJaJP } from "@/service-hub/messages/ja-JP.js";
 import { anetAgentConnectionsMessagesJaJP } from "@/anet-components/messages/ja-JP.js";
 import { anetLinkTasksMessagesJaJP } from "@/anet-link/messages/ja-JP.js";
 import { anetLinkRemoteMessagesJaJP } from "@/anet-link/messages/remote/ja-JP.js";
@@ -7848,6 +7850,8 @@ const jaJP: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "ペアリングされたデバイスで {tool} が拒否されました。",
   ...anetServicesMessagesJaJP,
+  ...bidStudioMessagesJaJP,
+  ...serviceHubMessagesJaJP,
   ...anetLinkTasksMessagesJaJP,
   ...anetLinkRemoteMessagesJaJP,
   ...anetLinkSessionsMessagesJaJP,

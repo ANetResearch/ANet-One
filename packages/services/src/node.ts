@@ -441,6 +441,8 @@ import { IANetComponentsService } from "./anet-components/index.js";
 import { createANetComponentsService } from "./anet-components/node.js";
 import { IANetLocalService } from "./anet-local/index.js";
 import { createANetLocalService } from "./anet-local/node.js";
+import { IBidStudioService } from "./bid-studio/index.js";
+import { createBidStudioService } from "./bid-studio/node.js";
 import { IClientScenesService } from "./client-scenes/clientScenes.js";
 import { ISkillsService } from "./skills/skills.js";
 import { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -3056,6 +3058,14 @@ export function createLocalServices(options: {
     services.register(
       IANetComponentsService,
       createANetComponentsService({ automaticRunDelayMs: 5_000 }),
+    );
+    // 标书评审（specs/bid-studio.md）：标书与密钥只留在这台电脑，同样只在桌面本机 Host 提供。
+    services.register(
+      IBidStudioService,
+      createBidStudioService({
+        directory: join(resolveAppConfigDir(), "bid-studio"),
+        credentials: credentialService,
+      }),
     );
   }
 

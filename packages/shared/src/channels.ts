@@ -174,6 +174,8 @@ export const ServiceChannels = {
   ANetComponents: "anet-components",
   /** 本机核心 ANet Local 的服务、本机推理与节点（specs/anet-local-core-link.md；手机只读） */
   ANetLocal: "anet-local",
+  /** 标书评审：影子评委、校准与优化（specs/bid-studio.md；仅桌面本机 Host，不进手机白名单） */
+  BidStudio: "bid-studio",
   ClientConfig: "client-config",
   /** ANet One 客户端场景配置服务 */
   ClientScenes: "client-scenes",

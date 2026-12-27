@@ -1,3 +1,5 @@
+import { bidStudioMessagesEnUS } from "@/bid-studio/messages/en-US.js";
+import { serviceHubMessagesEnUS } from "@/service-hub/messages/en-US.js";
 import { anetAgentConnectionsMessagesEnUS } from "@/anet-components/messages/en-US.js";
 import { anetLinkTasksMessagesEnUS } from "@/anet-link/messages/en-US.js";
 import { anetLinkRemoteMessagesEnUS } from "@/anet-link/messages/remote/en-US.js";
@@ -8228,6 +8230,8 @@ const enUS: Record<string, string> = {
   "anetLink.permissionBridge.allowedOnDevice": "{tool} was allowed once on a paired device.",
   "anetLink.permissionBridge.deniedOnDevice": "{tool} was denied on a paired device.",
   ...anetServicesMessagesEnUS,
+  ...bidStudioMessagesEnUS,
+  ...serviceHubMessagesEnUS,
   ...anetLinkTasksMessagesEnUS,
   ...anetLinkRemoteMessagesEnUS,
   ...anetLinkSessionsMessagesEnUS,

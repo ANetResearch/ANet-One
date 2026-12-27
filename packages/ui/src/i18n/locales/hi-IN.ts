@@ -1,3 +1,5 @@
+import { bidStudioMessagesHiIN } from "@/bid-studio/messages/hi-IN.js";
+import { serviceHubMessagesHiIN } from "@/service-hub/messages/hi-IN.js";
 import { anetAgentConnectionsMessagesHiIN } from "@/anet-components/messages/hi-IN.js";
 import { anetLinkTasksMessagesHiIN } from "@/anet-link/messages/hi-IN.js";
 import { anetLinkRemoteMessagesHiIN } from "@/anet-link/messages/remote/hi-IN.js";
@@ -7950,6 +7952,8 @@ const hiIN: Record<string, string> = {
   "anetLink.permissionBridge.allowedOnDevice": "पेयर किए गए डिवाइस पर {tool} को एक बार अनुमति दी गई।",
   "anetLink.permissionBridge.deniedOnDevice": "पेयर किए गए डिवाइस पर {tool} को अस्वीकार किया गया।",
   ...anetServicesMessagesHiIN,
+  ...bidStudioMessagesHiIN,
+  ...serviceHubMessagesHiIN,
   ...anetLinkTasksMessagesHiIN,
   ...anetLinkRemoteMessagesHiIN,
   ...anetLinkSessionsMessagesHiIN,

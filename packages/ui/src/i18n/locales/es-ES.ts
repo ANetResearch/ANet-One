@@ -1,3 +1,5 @@
+import { bidStudioMessagesEsES } from "@/bid-studio/messages/es-ES.js";
+import { serviceHubMessagesEsES } from "@/service-hub/messages/es-ES.js";
 import { anetAgentConnectionsMessagesEsES } from "@/anet-components/messages/es-ES.js";
 import { anetLinkTasksMessagesEsES } from "@/anet-link/messages/es-ES.js";
 import { anetLinkRemoteMessagesEsES } from "@/anet-link/messages/remote/es-ES.js";
@@ -8353,6 +8355,8 @@ const esES: Record<string, string> = {
     "{tool} se permitió una vez en un dispositivo emparejado.",
   "anetLink.permissionBridge.deniedOnDevice": "{tool} se denegó en un dispositivo emparejado.",
   ...anetServicesMessagesEsES,
+  ...bidStudioMessagesEsES,
+  ...serviceHubMessagesEsES,
   ...anetLinkTasksMessagesEsES,
   ...anetLinkRemoteMessagesEsES,
   ...anetLinkSessionsMessagesEsES,

@@ -560,3 +560,11 @@ Current patches
    * - ``0127-release-5.0.1.patch``
      - Version 5.0.1 (carries anet 0.4.0, ANet Inbox 0.4.1 and local core
        0.3.3), release notes, third-party inventory.
+   * - ``0128-professional-services.patch``
+     - Professional services: one sidebar entry with a catalogue
+       (``packages/ui/src/service-hub``) and its first service, Bid review
+       (``packages/services/src/bid-studio``, ``packages/ui/src/bid-studio``,
+       ``specs/bid-studio.md``).
+   * - ``0129-release-5.1.0.patch``
+     - Version 5.1.0 (components as in 5.0.1), release notes, third-party
+       inventory.

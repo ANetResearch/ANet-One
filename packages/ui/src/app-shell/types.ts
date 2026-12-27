@@ -203,8 +203,8 @@ export interface GitChangeSummary {
 
 /**
  * The main views (2.1): chat, the task screen; anet-tasks, the detail of one task of another
- * computer; needs-you, every open request; automations; plugin-store; anet, the ANet page. Every
- * main view enters the back history (mainViewHistory.ts).
+ * computer; needs-you, every open request; automations; plugin-store; services, the catalogue of
+ * professional services; anet, the ANet page. Every main view enters the back history (mainViewHistory.ts).
  */
 export type WorkspaceMainView =
   | "chat"
@@ -212,6 +212,7 @@ export type WorkspaceMainView =
   | "needs-you"
   | "automations"
   | "plugin-store"
+  | "services"
   | "anet";
 
 export interface WorkspaceShellLayoutProps extends AppProps {

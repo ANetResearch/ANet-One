@@ -1,3 +1,5 @@
+import { bidStudioMessagesKoKR } from "@/bid-studio/messages/ko-KR.js";
+import { serviceHubMessagesKoKR } from "@/service-hub/messages/ko-KR.js";
 import { anetAgentConnectionsMessagesKoKR } from "@/anet-components/messages/ko-KR.js";
 import { anetLinkTasksMessagesKoKR } from "@/anet-link/messages/ko-KR.js";
 import { anetLinkRemoteMessagesKoKR } from "@/anet-link/messages/remote/ko-KR.js";
@@ -7651,6 +7653,8 @@ const koKR: Record<string, string> = {
     "페어링된 기기에서 {tool}이(가) 한 번 허용되었습니다.",
   "anetLink.permissionBridge.deniedOnDevice": "페어링된 기기에서 {tool}이(가) 거부되었습니다.",
   ...anetServicesMessagesKoKR,
+  ...bidStudioMessagesKoKR,
+  ...serviceHubMessagesKoKR,
   ...anetLinkTasksMessagesKoKR,
   ...anetLinkRemoteMessagesKoKR,
   ...anetLinkSessionsMessagesKoKR,

@@ -1,3 +1,5 @@
+import { bidStudioMessagesTrTR } from "@/bid-studio/messages/tr-TR.js";
+import { serviceHubMessagesTrTR } from "@/service-hub/messages/tr-TR.js";
 import { anetAgentConnectionsMessagesTrTR } from "@/anet-components/messages/tr-TR.js";
 import { anetLinkTasksMessagesTrTR } from "@/anet-link/messages/tr-TR.js";
 import { anetLinkRemoteMessagesTrTR } from "@/anet-link/messages/remote/tr-TR.js";
@@ -8235,6 +8237,8 @@ const trTR: Record<string, string> = {
     "Eşlenmiş bir cihazda {tool} için bir kez izin verildi.",
   "anetLink.permissionBridge.deniedOnDevice": "Eşlenmiş bir cihazda {tool} reddedildi.",
   ...anetServicesMessagesTrTR,
+  ...bidStudioMessagesTrTR,
+  ...serviceHubMessagesTrTR,
   ...anetLinkTasksMessagesTrTR,
   ...anetLinkRemoteMessagesTrTR,
   ...anetLinkSessionsMessagesTrTR,

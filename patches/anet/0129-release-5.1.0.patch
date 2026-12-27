@@ -1,0 +1,110 @@
+Subject: Version 5.1.0
+
+Version 5.1.0: package version, documentation release (the guide's
+release), release notes (Professional services, Bid review), README news in
+English and Chinese. Third-party inventory: the hash of package.json,
+regenerated. The components are those of 5.0.1.
+
+Files: 5 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/README.md b/README.md
+index 88f11f720..1f7f84e7d 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ ## Latest news
+ 
++- **2026-12** ANet One 5.1.0: Professional services, one place in the sidebar for specialized tools, and its first service, Bid review: a panel of configurable models reviews the technical part of a construction bid, past bids with known scores calibrate the prediction and show its error, and the bid is strengthened section by section without adding numbers that have no source. Components as in 5.0.1.
+ - **2026-12** ANet One 5.0.1: phones ring with an audible notification when a task finishes or fails and when an agent needs the owner, while the owner is away from the computer, on any network; the content is sealed end to end and opened only on the phone (ANet Hi 0.3.1). On macOS, ANet One reports to ANet Inbox whether the owner is at the computer (screen unlocked, keyboard or pointer used recently), and an open window no longer keeps phones silent after the owner has left. Carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3.
+ - **2026-12** ANet One 5.0.0: a new layout with three places in the sidebar (Tasks, Needs you, ANet); Needs you collects every approval, question and plan with one count; one task list holds the tasks of this computer and of the owner's other computers; the ANet page is one page without tabs; coding and expert features are hidden by default and revealed in Settings > Advanced features; agents can start subtasks on the owner's other computers; Run on starts a task on another computer in one of its projects; work survives a restart of ANet One. Carries anet 0.4.0, ANet Inbox 0.4.0 and local core 0.3.3.
+ - **2026-12** ANet One 4.9.1: ANet One for Windows on x64 (unsigned installer; carries the anet daemon only), anet 0.4.0 with a disk-space check before its data conversion, invisible characters shown in edits, and the real host shown beside misleading links. Carries anet 0.4.0, ANet Inbox 0.3.2 and local core 0.3.3.
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index c84239f21..6db4697e3 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -25,6 +25,7 @@
+ 
+ ## 最新动态
+ 
++- **2026-12** ANet One 5.1.0：侧栏新增“专业服务”，集中放置各类专项工具；首个服务是“标书评审”：由可配置的多个模型共同评审施工技术标，用已知得分的历史标书校准预测并给出误差，再逐节补强标书，不添加没有出处的数字。随附组件与 5.0.1 相同。
+ - **2026-12** ANet One 5.0.1：本人离开电脑时，任务完成、失败或智能体需要本人处理，手机会发出带声音的通知，不论手机处于何种网络；内容端到端加密，只在手机上解开（ANet Hi 0.3.1）。在 macOS 上，ANet One 向 ANet Inbox 报告本人是否在电脑前（屏幕未锁定且近期使用过键盘或指针）；窗口开着而本人已离开时，手机不再保持静默。随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3。
+ - **2026-12** ANet One 5.0.0：新的布局，侧边栏分为三处（「任务」「需要你」「ANet」）；「需要你」汇集所有审批、问题与计划，并显示一个计数；一个任务列表包含这台电脑与本人其他电脑上的任务；ANet 页面合为一页，不再分标签；编程与专家功能默认隐藏，可在「设置」›「高级功能」中显示；智能体可以在本人的其他电脑上启动子任务；「运行位置」可在另一台电脑的某个项目中启动任务；ANet One 重启后，工作可以继续。随附 anet 0.4.0、ANet Inbox 0.4.0 与本地核心 0.3.3。
+ - **2026-12** ANet One 4.9.1：提供 Windows x64 版本（安装程序未签名；只随附 anet 守护进程）；随附 anet 0.4.0，转换节点数据前检查磁盘空间；编辑内容中的不可见字符以可见方式标出；文字与目标不符的链接旁显示实际主机。随附 anet 0.4.0、ANet Inbox 0.3.2 与本机核心 0.3.3。
+diff --git a/package-lock.json b/package-lock.json
+index fad121abc..762bb91de 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "5.0.1",
++  "version": "5.1.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "5.0.1",
++      "version": "5.1.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",
+diff --git a/package.json b/package.json
+index dae6b00e2..34056407c 100644
+--- a/package.json
++++ b/package.json
+@@ -1,13 +1,14 @@
+ {
+   "name": "anetone",
+-  "author": "Agent Network",
++  "version": "5.1.0",
++  "private": true,
+   "homepage": "https://github.com/ANetResearch/ANet-One",
++  "license": "Apache-2.0",
++  "author": "Agent Network",
+   "repository": {
+     "type": "git",
+     "url": "git+https://github.com/ANetResearch/ANet-One.git"
+   },
+-  "version": "5.0.1",
+-  "private": true,
+   "type": "module",
+   "imports": {
+     "#libreoffice/*": "./scripts/preinstalled-tools/libreoffice/*.mjs",
+@@ -105,12 +106,12 @@
+     "tailwind-scrollbar-hide": "^4.0.0"
+   },
+   "devDependencies": {
++    "@anet-one/anet-one-cua": "workspace:*",
++    "@anet-one/shared": "workspace:*",
+     "@jridgewell/trace-mapping": "0.3.31",
+     "@release-it/conventional-changelog": "^10.0.6",
+     "@tanstack/react-virtual": "^3.13.23",
+     "@types/node": "^25.5.0",
+-    "@anet-one/shared": "workspace:*",
+-    "@anet-one/anet-one-cua": "workspace:*",
+     "concurrently": "^9.1.2",
+     "conventional-changelog-conventionalcommits": "^9.3.1",
+     "conventional-changelog-writer": "^8.4.0",
+@@ -159,6 +160,5 @@
+       "@radix-ui/react-menu@2.1.16": "patches/@radix-ui__react-menu@2.1.16.patch",
+       "chokidar@4.0.3": "patches/chokidar@4.0.3.patch"
+     }
+-  },
+-  "license": "Apache-2.0"
++  }
+ }
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index b96a79643..b356e769e 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -539,7 +539,7 @@
+     "apps/anet-one-cli/tools/provider-regression/package.json": "06fcd755e805e080d755939cb0bcb39e827bccae0bae3fd8170f5564d0562bf7",
+     "apps/anet-one-cli/tools/typescript/package.json": "b7bb2fcf4b1b01af2ae8cfb2b25aec497d9585f668a56f34e4930f8649426b6c",
+     "apps/dev-docs/package.json": "d07923d07b80226cb848358092a663ef4f594cc0e52fbdddd9f36ce8c948c7a5",
+-    "package.json": "8cc7eb07e18691e46f1025c18eaa744209dddbf9a9fe33f75a81cdb0c5f0d4b5",
++    "package.json": "1ec60a002f2ad5239c1f3ff113538daa23f38a1a874cc5094dadf25388914cf8",
+     "packages/anet-one-cua/package.json": "4d70047086c277fab6fbc047a9da35f1453ed3745a91c31bd7a5edef7096520c",
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",

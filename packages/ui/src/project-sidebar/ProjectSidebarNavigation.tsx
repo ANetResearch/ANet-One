@@ -1,4 +1,4 @@
-import { CalendarClock, Network, Search } from "lucide-react";
+import { CalendarClock, LayoutGrid, Network, Search } from "lucide-react";
 import { memo } from "react";
 import { TID_AUTOMATIONS_OPEN } from "@anet-one/shared/test-ids";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
@@ -118,6 +118,8 @@ export const ProjectSidebarDestinations = memo(function ProjectSidebarDestinatio
     | "automationsActive"
     | "onOpenANet"
     | "anetActive"
+    | "onOpenServices"
+    | "servicesActive"
     | "navPrimarySlot"
     | "workspacePath"
     | "workspaceIdentity"
@@ -171,6 +173,20 @@ export const ProjectSidebarDestinations = memo(function ProjectSidebarDestinatio
               {intl.formatMessage({ id: status })}
             </span>
           ) : null}
+        </Button>
+      ) : null}
+      {/* 全部专业服务共用这一个入口，新增服务进目录页，不再增加侧栏条目（service-hub）。 */}
+      {!props.isWebRemoteControl && props.onOpenServices ? (
+        <Button
+          variant="ghost"
+          size="lg"
+          className={`w-full justify-start gap-2 ${props.servicesActive ? "bg-selected text-foreground" : ""}`}
+          aria-pressed={props.servicesActive ?? false}
+          data-testid="services-sidebar-open"
+          onClick={() => props.onOpenServices?.()}
+        >
+          <LayoutGrid className="size-4" />
+          {intl.formatMessage({ id: "serviceHub.title" })}
         </Button>
       ) : null}
       {/* 扩展导航条目（nav.primary）：手机远控隐藏；逻辑都在 extension-slots。 */}

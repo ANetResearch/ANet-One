@@ -35,6 +35,7 @@ import {
   IAgentHostService,
   IANetComponentsService,
   IANetLocalService,
+  IBidStudioService,
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
@@ -118,6 +119,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly anetComponentsService?: IANetComponentsService;
   /** 本机核心 ANet Local：与 anetInboxService 同样只由声明能力的连接创建（specs/anet-local-core-link.md）。 */
   readonly anetLocalService?: IANetLocalService;
+  /** 标书评审：只由桌面 base 连接创建（specs/bid-studio.md）。 */
+  readonly bidStudioService?: IBidStudioService;
   /**
    * The coordinator of this computer (svc:agent-host, read-only): only the desktop base attachment
    * declares it. The notifications read subtasks from it (ia-spec 2.12.1: subtasks never notify).
@@ -161,6 +164,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       anetInboxService?: boolean;
       anetComponentsService?: boolean;
       anetLocalService?: boolean;
+      bidStudioService?: boolean;
       agentHostService?: boolean;
     } = {},
   ) {
@@ -319,6 +323,11 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.anetComponentsService = options.anetComponentsService
       ? ProxyChannel.toService<IANetComponentsService>(
           channelClient.getChannel(IANetComponentsService.channelName),
+        )
+      : undefined;
+    this.bidStudioService = options.bidStudioService
+      ? ProxyChannel.toService<IBidStudioService>(
+          channelClient.getChannel(IBidStudioService.channelName),
         )
       : undefined;
     this.anetLocalService = options.anetLocalService

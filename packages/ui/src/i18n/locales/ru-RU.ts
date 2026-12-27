@@ -1,3 +1,5 @@
+import { bidStudioMessagesRuRU } from "@/bid-studio/messages/ru-RU.js";
+import { serviceHubMessagesRuRU } from "@/service-hub/messages/ru-RU.js";
 import { anetAgentConnectionsMessagesRuRU } from "@/anet-components/messages/ru-RU.js";
 import { anetLinkTasksMessagesRuRU } from "@/anet-link/messages/ru-RU.js";
 import { anetLinkRemoteMessagesRuRU } from "@/anet-link/messages/remote/ru-RU.js";
@@ -7810,6 +7812,8 @@ const ruRU: Record<string, string> = {
     "{tool}: однократно разрешено на сопряжённом устройстве.",
   "anetLink.permissionBridge.deniedOnDevice": "{tool}: отклонено на сопряжённом устройстве.",
   ...anetServicesMessagesRuRU,
+  ...bidStudioMessagesRuRU,
+  ...serviceHubMessagesRuRU,
   ...anetLinkTasksMessagesRuRU,
   ...anetLinkRemoteMessagesRuRU,
   ...anetLinkSessionsMessagesRuRU,

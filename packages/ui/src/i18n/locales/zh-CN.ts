@@ -1,3 +1,5 @@
+import { bidStudioMessagesZhCN } from "@/bid-studio/messages/zh-CN.js";
+import { serviceHubMessagesZhCN } from "@/service-hub/messages/zh-CN.js";
 import { anetAgentConnectionsMessagesZhCN } from "@/anet-components/messages/zh-CN.js";
 import { anetLinkTasksMessagesZhCN } from "@/anet-link/messages/zh-CN.js";
 import { anetLinkRemoteMessagesZhCN } from "@/anet-link/messages/remote/zh-CN.js";
@@ -7802,6 +7804,8 @@ const zhCN: Record<string, string> = {
   "anetLink.permissionBridge.allowedOnDevice": "已在配对的设备上允许一次 {tool}。",
   "anetLink.permissionBridge.deniedOnDevice": "已在配对的设备上拒绝 {tool}。",
   ...anetServicesMessagesZhCN,
+  ...bidStudioMessagesZhCN,
+  ...serviceHubMessagesZhCN,
   ...anetLinkTasksMessagesZhCN,
   ...anetLinkRemoteMessagesZhCN,
   ...anetLinkSessionsMessagesZhCN,
