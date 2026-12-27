@@ -190,6 +190,7 @@
   "packages/services/test/anetComponentsAgentConnections.test.ts",
   "packages/services/test/agentRuntimeIdTaskRows.test.ts",
   "packages/services/test/agentHostCoordinator.test.ts",
+  "packages/services/test/bidStudioEngine.test.ts",
   "packages/services/test/appControlExecution.test.ts",
   "packages/services/test/agentHostDelegationRules.test.ts",
   "packages/services/test/agentHostDelegations.test.ts",

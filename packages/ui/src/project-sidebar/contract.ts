@@ -178,6 +178,9 @@ export interface ProjectSidebarProps {
    */
   onOpenANet?: () => void;
   anetActive?: boolean;
+  /** Opens the professional services (service-hub). Absent when this computer offers none. */
+  onOpenServices?: () => void;
+  servicesActive?: boolean;
   /** Opens the Needs you view (2.4). */
   onOpenNeedsYou?: () => void;
   needsYouActive?: boolean;

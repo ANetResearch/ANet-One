@@ -1,3 +1,5 @@
+import { bidStudioMessagesPtBR } from "@/bid-studio/messages/pt-BR.js";
+import { serviceHubMessagesPtBR } from "@/service-hub/messages/pt-BR.js";
 import { anetAgentConnectionsMessagesPtBR } from "@/anet-components/messages/pt-BR.js";
 import { anetLinkTasksMessagesPtBR } from "@/anet-link/messages/pt-BR.js";
 import { anetLinkRemoteMessagesPtBR } from "@/anet-link/messages/remote/pt-BR.js";
@@ -8294,6 +8296,8 @@ const ptBR: Record<string, string> = {
     "{tool} foi permitido uma vez em um dispositivo pareado.",
   "anetLink.permissionBridge.deniedOnDevice": "{tool} foi negado em um dispositivo pareado.",
   ...anetServicesMessagesPtBR,
+  ...bidStudioMessagesPtBR,
+  ...serviceHubMessagesPtBR,
   ...anetLinkTasksMessagesPtBR,
   ...anetLinkRemoteMessagesPtBR,
   ...anetLinkSessionsMessagesPtBR,

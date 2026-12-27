@@ -33,6 +33,7 @@ export function createMessagePortServiceConnection(
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
     anetLocalService?: boolean;
+    bidStudioService?: boolean;
     agentHostService?: boolean;
   } = {},
 ): MessagePortServiceConnection {
@@ -76,6 +77,7 @@ export function connectViaMessagePort(
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
     anetLocalService?: boolean;
+    bidStudioService?: boolean;
     agentHostService?: boolean;
   } = {},
 ): IServiceAccessor {

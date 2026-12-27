@@ -1,3 +1,5 @@
+import { bidStudioMessagesIdID } from "@/bid-studio/messages/id-ID.js";
+import { serviceHubMessagesIdID } from "@/service-hub/messages/id-ID.js";
 import { anetAgentConnectionsMessagesIdID } from "@/anet-components/messages/id-ID.js";
 import { anetLinkTasksMessagesIdID } from "@/anet-link/messages/id-ID.js";
 import { anetLinkRemoteMessagesIdID } from "@/anet-link/messages/remote/id-ID.js";
@@ -8226,6 +8228,8 @@ const idID: Record<string, string> = {
     "{tool} diizinkan sekali di perangkat yang dipasangkan.",
   "anetLink.permissionBridge.deniedOnDevice": "{tool} ditolak di perangkat yang dipasangkan.",
   ...anetServicesMessagesIdID,
+  ...bidStudioMessagesIdID,
+  ...serviceHubMessagesIdID,
   ...anetLinkTasksMessagesIdID,
   ...anetLinkRemoteMessagesIdID,
   ...anetLinkSessionsMessagesIdID,

@@ -342,6 +342,9 @@ export type {
   ANetComponentsAvailability,
   ANetComponentsStatus,
 } from "./anet-components/index.js";
+// 标书评审（specs/bid-studio.md）：浏览器安全的合同与数据类型。
+export { IBidStudioService } from "./bid-studio/index.js";
+export type * from "./bid-studio/types.js";
 // 本机核心（specs/anet-local-core-link.md）：浏览器安全的合同、数据类型与手机只读包装。
 export {
   ANET_LOCAL_READ_METHODS,
