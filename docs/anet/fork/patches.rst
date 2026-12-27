@@ -568,3 +568,6 @@ Current patches
    * - ``0129-release-5.1.0.patch``
      - Version 5.1.0 (components as in 5.0.1), release notes, third-party
        inventory.
+   * - ``0130-bid-review-single-key.patch``
+     - Bid review with one key: the default seats use one model service, and
+       the judge names gaps for every factor.

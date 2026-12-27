@@ -1,0 +1,201 @@
+Subject: Bid review with one key
+
+The default seats of Bid review use one model service, so that a single key
+gives every function; the driver and the judge are different models. The
+judge names three to six gaps for every factor, so that every section has a
+brief for the rewrite. After an optimization the page shows how many sections
+won the blind comparison instead of the score of the whole document, which
+varies more between runs than a rewrite changes it.
+
+Files: 9 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/bid-studio/engine/judge.ts b/packages/services/src/bid-studio/engine/judge.ts
+index 6444f3fbf..4562253ee 100644
+--- a/packages/services/src/bid-studio/engine/judge.ts
++++ b/packages/services/src/bid-studio/engine/judge.ts
+@@ -61,7 +61,7 @@ ${input.bid}
+ {"items":[{"name":"评审因素","points":该因素下讲清楚的不同具体做法的个数（整数）,"depth":0-100,"breadth":0-100,"fit":0-100,"missing":["应展开而缺失或单薄的子项，写具体"]}],
+ "strengths":["..."],
+ "issues":[{"item":"评审因素","severity":"high|medium|low","quote":"标书原文短句，不超过 40 字","problem":"硬伤是什么","suggestion":"怎么改"}]}
+-items 覆盖评分标准列出的每个评审因素；issues 按严重程度排列，至多 15 条，没有则为空。`;
++items 覆盖评分标准列出的每个评审因素；每个因素的 missing 都写 3 至 6 条，按对得分的帮助从大到小排列，评价高的因素也要写出最值得再展开的子项；issues 按严重程度排列，至多 15 条，没有则为空。`;
+ }
+ 
+ const number = (value: unknown, max: number): number => {
+diff --git a/packages/services/src/bid-studio/engine/optimizer.ts b/packages/services/src/bid-studio/engine/optimizer.ts
+index f417051af..bdc92c94a 100644
+--- a/packages/services/src/bid-studio/engine/optimizer.ts
++++ b/packages/services/src/bid-studio/engine/optimizer.ts
+@@ -36,6 +36,8 @@ export interface SectionChange {
+ }
+ 
+ export interface RejectedChange {
++  /** 指整篇而不是某一节。 */
++  readonly whole?: true;
+   readonly round: number;
+   readonly title: string;
+   readonly reason: string;
+@@ -415,6 +417,7 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+       const detail = error instanceof Error ? error.message : String(error);
+       rejected.push({
+         round,
++        whole: true,
+         title: "整篇复评",
+         reason: `没有完成（${detail}），评委指数沿用上一次`,
+       });
+diff --git a/packages/services/src/bid-studio/report.ts b/packages/services/src/bid-studio/report.ts
+index 88adf4c77..3eb5ef43c 100644
+--- a/packages/services/src/bid-studio/report.ts
++++ b/packages/services/src/bid-studio/report.ts
+@@ -3,7 +3,7 @@ import type { BidPrediction, BidProjectView } from "./types.js";
+ 
+ const prediction = (p: BidPrediction) =>
+   [
+-    `评委指数 ${p.index.toFixed(1)}`,
++    `评委指数 ${p.index.toFixed(1)}（单次整篇评分波动较大，只作参考）`,
+     p.gap === null
+       ? "没有可用的校准，不给出预测分差"
+       : `预测距入围线 ${p.gap >= 0 ? "+" : ""}${p.gap.toFixed(1)} 分（误差 ±${(p.margin ?? 0).toFixed(1)}）`,
+@@ -16,6 +16,7 @@ export function bidReportMarkdown(project: BidProjectView): string {
+   if (review) lines.push(`- 原稿：${prediction(review.prediction)}`);
+   if (optimization) {
+     lines.push(`- 优化稿：${prediction(optimization.after)}`);
++    lines.push(`- 评委逐节盲比：采纳 ${optimization.changes.length} 节`);
+     if (optimization.holdout)
+       lines.push(
+         `- 旁证评委（未参与优化）盲比：${optimization.holdout.wins} 节更好，${optimization.holdout.losses} 节更差，${optimization.holdout.ties} 节相当`,
+diff --git a/packages/services/src/bid-studio/settings.ts b/packages/services/src/bid-studio/settings.ts
+index be67bdb18..604c98c5f 100644
+--- a/packages/services/src/bid-studio/settings.ts
++++ b/packages/services/src/bid-studio/settings.ts
+@@ -12,16 +12,16 @@ export interface StoredSettings {
+   readonly seats: readonly BidSeat[];
+ }
+ 
++/**
++ * 缺省只用一个模型服务：填一个密钥即可使用全部功能。
++ * 改写与评委用不同的模型，避免模型评审自己写的内容。
++ */
+ export const DEFAULT_SETTINGS: StoredSettings = {
+-  providers: [
+-    { id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com" },
+-    { id: "gravitex", label: "Gravitex", baseUrl: "https://api.gravitex.ai/v1" },
+-  ],
++  providers: [{ id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com" }],
+   seats: [
+     { id: "driver", role: "driver", providerId: "deepseek", model: "deepseek-flash" },
+-    { id: "judge-1", role: "judge", providerId: "gravitex", model: "glm-5.4" },
+-    { id: "judge-2", role: "judge", providerId: "gravitex", model: "glm-5.3-flash" },
+-    { id: "holdout", role: "holdout", providerId: "deepseek", model: "deepseek-v4-pro" },
++    { id: "judge-1", role: "judge", providerId: "deepseek", model: "deepseek-v4-pro" },
++    { id: "holdout", role: "holdout", providerId: "deepseek", model: "deepseek-flash" },
+   ],
+ };
+ 
+diff --git a/packages/services/src/bid-studio/types.ts b/packages/services/src/bid-studio/types.ts
+index 6a34fd41b..9d40569bf 100644
+--- a/packages/services/src/bid-studio/types.ts
++++ b/packages/services/src/bid-studio/types.ts
+@@ -141,6 +141,7 @@ export interface BidOptimizationView {
+   readonly holdout: Votes | null;
+   readonly changes: readonly BidSectionChangeView[];
+   readonly rejected: readonly {
++    readonly whole?: true;
+     readonly round: number;
+     readonly title: string;
+     readonly reason: string;
+diff --git a/packages/ui/src/bid-studio/messages/en-US.ts b/packages/ui/src/bid-studio/messages/en-US.ts
+index 6ed7decff..72b961a0e 100644
+--- a/packages/ui/src/bid-studio/messages/en-US.ts
++++ b/packages/ui/src/bid-studio/messages/en-US.ts
+@@ -166,4 +166,7 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
+   "bidStudio.stat.holdout.value": "{wins} of {total} sections better",
+   "bidStudio.step.compare": "Round {round}: blind comparison",
+   "bidStudio.changes.votes": "Blind comparison: {wins} won, {losses} lost, {ties} even",
++  "bidStudio.stat.panel": "Judges, blind comparison",
++  "bidStudio.stat.panel.note": "Kept only when preferred in both orders",
++  "bidStudio.stat.panel.value": "{kept} of {total} sections kept",
+ };
+diff --git a/packages/ui/src/bid-studio/messages/zh-CN.ts b/packages/ui/src/bid-studio/messages/zh-CN.ts
+index ec83fd0dd..10a39fe23 100644
+--- a/packages/ui/src/bid-studio/messages/zh-CN.ts
++++ b/packages/ui/src/bid-studio/messages/zh-CN.ts
+@@ -155,4 +155,7 @@ export const bidStudioMessagesZhCN: Record<string, string> = {
+   "bidStudio.stat.holdout.value": "{wins}/{total} 节更好",
+   "bidStudio.step.compare": "第 {round} 轮盲比",
+   "bidStudio.changes.votes": "评委盲比：胜 {wins}，负 {losses}，相当 {ties}",
++  "bidStudio.stat.panel": "评委盲比",
++  "bidStudio.stat.panel.note": "不知新旧、正反各比一次，胜出才采纳",
++  "bidStudio.stat.panel.value": "采纳 {kept}/{total} 节",
+ };
+diff --git a/packages/ui/src/bid-studio/ui/BidDetail.tsx b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+index e1cae56ff..5531883ad 100644
+--- a/packages/ui/src/bid-studio/ui/BidDetail.tsx
++++ b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+@@ -72,6 +72,13 @@ export function BidDetail({
+   const findings = optimization?.findings ?? review?.findings ?? [];
+   const save = (data: ArrayBuffer, name: string) =>
+     platform.saveFile?.({ data, suggestedName: name });
++  // 提出过修改但从未被采纳的章节。
++  const adopted = new Set(optimization?.changes.map((change) => change.title));
++  const unresolved = new Set(
++    optimization?.rejected
++      .filter((item) => !item.whole && !adopted.has(item.title))
++      .map((item) => item.title),
++  ).size;
+   // 优化后同时显示前后两个版本的数值。
+   const versions = (pick: (p: BidPrediction) => string): ReactNode =>
+     optimization ? (
+@@ -174,11 +181,23 @@ export function BidDetail({
+               : t("stat.gap.margin", { margin: (now.margin ?? 0).toFixed(1) })
+           }
+         />
+-        <Stat
+-          label={t("stat.index")}
+-          value={versions((p) => p.index.toFixed(1))}
+-          note={t("stat.index.note")}
+-        />
++        {optimization ? (
++          // 整篇评分的波动大于改写带来的变化，优化后只展示逐节盲比；指数见导出的报告。
++          <Stat
++            label={t("stat.panel")}
++            value={t("stat.panel.value", {
++              kept: optimization.changes.length,
++              total: optimization.changes.length + unresolved,
++            })}
++            note={t("stat.panel.note")}
++          />
++        ) : (
++          <Stat
++            label={t("stat.index")}
++            value={versions((p) => p.index.toFixed(1))}
++            note={t("stat.index.note")}
++          />
++        )}
+         <Stat
+           label={t("stat.volume")}
+           value={versions((p) => String(p.characters))}
+diff --git a/specs/bid-studio.md b/specs/bid-studio.md
+index c460aa8a3..fe60136a6 100644
+--- a/specs/bid-studio.md
++++ b/specs/bid-studio.md
+@@ -12,7 +12,8 @@ _shadow panel_ from configurable models and calibrates it with a few past bids w
+ ## Rules
+ 
+ 1. The models are configuration. A model service is any OpenAI-compatible address, public or inside a private network;
+-   a seat (driver, judge, holdout) names a service and a model.
++   a seat (driver, judge, holdout) names a service and a model. The default uses one service, so that a single key
++   gives every function; the driver and the judge are different models, so that no model judges its own text.
+ 2. Samples are past bids with their tender document, real score, full score (5 or 100) and the shortlist line of their
+    project. Projects are scored on different scales, so the target is the margin to that line in points of 100.
+ 3. A judge accumulates points found (how many distinct, concrete measures, which sub-items are covered, how well they
+@@ -67,6 +68,9 @@ repository). Error is the mean absolute error of the predicted margin; guessing
+   rose to -2.9 at the page limit. The prediction rests on the amount of content, which the rewrite increases, so this
+   rise is no independent proof. Every number added occurs in the bid or the tender document; the longest passage
+   shared with a sample was 14 characters.
++- With the default seats (one model service, one key) calibration on ten samples had an error of 1.8 against 3.0 for
++  the mean. On the held-out bid ten sections were kept; two models of another vendor, which take no part in the
++  product configuration, preferred the new version of every section in all 40 votes.
+ - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
+   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
+   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

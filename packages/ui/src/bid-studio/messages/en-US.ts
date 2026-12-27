@@ -166,4 +166,7 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
   "bidStudio.stat.holdout.value": "{wins} of {total} sections better",
   "bidStudio.step.compare": "Round {round}: blind comparison",
   "bidStudio.changes.votes": "Blind comparison: {wins} won, {losses} lost, {ties} even",
+  "bidStudio.stat.panel": "Judges, blind comparison",
+  "bidStudio.stat.panel.note": "Kept only when preferred in both orders",
+  "bidStudio.stat.panel.value": "{kept} of {total} sections kept",
 };

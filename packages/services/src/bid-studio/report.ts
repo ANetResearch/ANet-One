@@ -3,7 +3,7 @@ import type { BidPrediction, BidProjectView } from "./types.js";
 
 const prediction = (p: BidPrediction) =>
   [
-    `评委指数 ${p.index.toFixed(1)}`,
+    `评委指数 ${p.index.toFixed(1)}（单次整篇评分波动较大，只作参考）`,
     p.gap === null
       ? "没有可用的校准，不给出预测分差"
       : `预测距入围线 ${p.gap >= 0 ? "+" : ""}${p.gap.toFixed(1)} 分（误差 ±${(p.margin ?? 0).toFixed(1)}）`,
@@ -16,6 +16,7 @@ export function bidReportMarkdown(project: BidProjectView): string {
   if (review) lines.push(`- 原稿：${prediction(review.prediction)}`);
   if (optimization) {
     lines.push(`- 优化稿：${prediction(optimization.after)}`);
+    lines.push(`- 评委逐节盲比：采纳 ${optimization.changes.length} 节`);
     if (optimization.holdout)
       lines.push(
         `- 旁证评委（未参与优化）盲比：${optimization.holdout.wins} 节更好，${optimization.holdout.losses} 节更差，${optimization.holdout.ties} 节相当`,

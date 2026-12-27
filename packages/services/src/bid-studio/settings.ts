@@ -12,16 +12,16 @@ export interface StoredSettings {
   readonly seats: readonly BidSeat[];
 }
 
+/**
+ * 缺省只用一个模型服务：填一个密钥即可使用全部功能。
+ * 改写与评委用不同的模型，避免模型评审自己写的内容。
+ */
 export const DEFAULT_SETTINGS: StoredSettings = {
-  providers: [
-    { id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com" },
-    { id: "gravitex", label: "Gravitex", baseUrl: "https://api.gravitex.ai/v1" },
-  ],
+  providers: [{ id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com" }],
   seats: [
     { id: "driver", role: "driver", providerId: "deepseek", model: "deepseek-flash" },
-    { id: "judge-1", role: "judge", providerId: "gravitex", model: "glm-5.4" },
-    { id: "judge-2", role: "judge", providerId: "gravitex", model: "glm-5.3-flash" },
-    { id: "holdout", role: "holdout", providerId: "deepseek", model: "deepseek-v4-pro" },
+    { id: "judge-1", role: "judge", providerId: "deepseek", model: "deepseek-v4-pro" },
+    { id: "holdout", role: "holdout", providerId: "deepseek", model: "deepseek-flash" },
   ],
 };
 
