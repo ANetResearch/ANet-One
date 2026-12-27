@@ -2,6 +2,20 @@
 Release notes
 =============
 
+5.1.1 (2026-12-27)
+==================
+
+ANet One 5.1.1 makes the optimization of *Bid review* keep the data of the
+original.
+
+* A rewrite that loses numbers or dates of the original, or that changes a
+  period, is sent back with the list. In 5.1.0 a row of a schedule could be
+  lost without notice when it also contained a number without a source.
+* Differences that remain are listed for each section under *Data to check*
+  and in the report.
+* Components are as in 5.1.0. This release is published for macOS; the
+  Windows installer remains at 5.0.1.
+
 5.1.0 (2026-12-27)
 ==================
 

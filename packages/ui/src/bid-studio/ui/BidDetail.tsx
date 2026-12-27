@@ -312,6 +312,7 @@ export function BidDetail({
           {optimization ? (
             <TabsContent value="changes" className="flex flex-col gap-3 pt-3">
               <Needs project={project} title={t("needs.title")} />
+              <Checks project={project} />
               {optimization.changes.length === 0 ? <Empty>{t("changes.empty")}</Empty> : null}
               {optimization.changes.map((change) => (
                 <Collapsible key={change.sectionId} className="rounded-lg border border-border">
@@ -372,6 +373,35 @@ export function BidDetail({
           ) : null}
         </Tabs>
       )}
+    </div>
+  );
+}
+
+/** 优化稿与原稿对不上的数据；盲比看不出数据丢失，逐节列给用户核对。 */
+function Checks({ project }: { project: BidProjectView }) {
+  const { intl } = useANetOneIntl();
+  const t = (key: string, values?: Record<string, string>) =>
+    intl.formatMessage({ id: `bidStudio.${key}` }, values);
+  const items = (project.optimization?.changes ?? []).flatMap(({ title, check }) => [
+    ...(check?.missing.length
+      ? [t("check.missing", { title, items: check.missing.join("、") })]
+      : []),
+    ...(check?.periods.length
+      ? [t("check.periods", { title, items: check.periods.join("、") })]
+      : []),
+  ]);
+  if (items.length === 0) return null;
+  return (
+    <div
+      className="rounded-lg border border-border bg-surface px-3 py-2.5"
+      data-testid="bid-studio-checks"
+    >
+      <h4 className="text-ui-sm font-semibold">{t("check.title")}</h4>
+      <ul className="list-disc pt-1 pl-5 text-ui-sm">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -51,6 +51,41 @@ export function unsupportedFacts(rewritten: string, allowed: ReadonlySet<string>
   return [...factTokens(rewritten)].filter((token) => !allowed.has(token) && !COMMON.has(token));
 }
 
+const FULL_DATE = /(20\d{2})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?/gu;
+const dateOf = (m: RegExpMatchArray) => `${m[1]}.${Number(m[2])}.${Number(m[3])}`;
+
+/** 起止日期：中间只有连接符、空格或表格竖线的两个完整日期。 */
+export function datePeriods(text: string): Set<string> {
+  // 提取自 PDF 的正文会在日期中间换行。
+  const plain = text.normalize("NFKC");
+  const periods = new Set<string>();
+  for (const source of [plain, plain.replace(/\n/gu, "")]) {
+    const dates = [...source.matchAll(FULL_DATE)];
+    for (const [k, date] of dates.entries()) {
+      const next = dates[k + 1];
+      if (
+        next &&
+        /^[ \t|—–~～至到-]*$/u.test(source.slice(date.index + date[0].length, next.index))
+      )
+        periods.add(`${dateOf(date)}—${dateOf(next)}`);
+    }
+  }
+  return periods;
+}
+
+/** 原文里的数字、标准号与日期，在新文本里找不到的部分。目录行的页码不算。 */
+export function missingFacts(before: string, after: string): string[] {
+  const facts = (text: string) => {
+    const plain = text.normalize("NFKC").replace(/^.*[.…·]{4,}\s*\d+\s*$/gmu, "");
+    const dates = [...plain.matchAll(FULL_DATE)].map(dateOf);
+    // 日期另行比较；写法不同的同一日期不算丢失。
+    const rest = plain.replace(FULL_DATE, " ").replace(/20\d{2}\s*[-./年]\s*\d{1,2}/gu, " ");
+    return new Set([...dates, ...factTokens(rest)]);
+  };
+  const kept = facts(after);
+  return [...facts(before)].filter((fact) => !kept.has(fact) && !COMMON.has(fact));
+}
+
 /** 删去含无依据数字的句子与表格行；返回剩余文本。 */
 export function dropUnsupported(rewritten: string, allowed: ReadonlySet<string>): string {
   const clean = (part: string) => unsupportedFacts(part, allowed).length === 0;

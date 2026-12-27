@@ -574,3 +574,6 @@ Current patches
    * - ``0131-bid-review-full-documents.patch``
      - Bid review for bids that fill the page limit: condense first, accept
        changes that take no more lines; up to three rounds.
+   * - ``0132-bid-review-keep-data.patch``
+     - Version 5.1.1. Bid review keeps the numbers, dates and periods of the
+       original; remaining differences are listed for the user.

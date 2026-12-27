@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { bidDocx } from "../src/bid-studio/docx.js";
 import { applyCalibration, calibrate, isUseful } from "../src/bid-studio/engine/calibration.js";
 import {
+  datePeriods,
   dropUnsupported,
   factTokens,
   findInstructions,
+  missingFacts,
   unsupportedFacts,
 } from "../src/bid-studio/engine/guards.js";
 import { LlmClient } from "../src/bid-studio/engine/llmClient.js";
@@ -42,6 +44,16 @@ describe("bid-studio engine", () => {
     expect(unsupportedFacts(cleaned, allowed)).toEqual([]);
     expect(cleaned).toContain("道路长 320 米");
     expect(cleaned).toContain("24 小时值守");
+  });
+
+  it("finds original data that a rewrite lost or moved", () => {
+    const before =
+      "园建 2026.10.25—2027.01.15 83\n绿化栽植 2026-11-01   2027-3-20  140\n第三节 工期 ........ 27";
+    const after = "| 园建 | 2026.10.15—2027.01.15 | 83 |\n| 栽植 | 2026年11月1日至2027年3月20日 |";
+    expect(missingFacts(before, after)).toEqual(["2026.10.25", "140"]);
+    expect([...datePeriods(after)].filter((period) => !datePeriods(before).has(period))).toEqual([
+      "2026.10.15—2027.1.15",
+    ]);
   });
 
   it("reports text addressed to the scoring model", () => {
