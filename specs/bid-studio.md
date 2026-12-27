@@ -71,6 +71,11 @@ repository). Error is the mean absolute error of the predicted margin; guessing 
 - With the default seats (one model service, one key) calibration on ten samples had an error of 1.8 against 3.0 for
   the mean. On the held-out bid ten sections were kept; two models of another vendor, which take no part in the
   product configuration, preferred the new version of every section in all 40 votes.
+- A bid that already fills the page limit is improved within its present length: the rewrite condenses first and a
+  section is accepted when the document does not take more lines than before. In a first version the limit was
+  absolute, and every change to such a bid was refused.
+- Placebo: nine sections were rephrased without new content. Three judges gave 19 votes for, 15 against and 20 ties,
+  so the comparison does not favour text only because a model wrote it.
 - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

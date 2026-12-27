@@ -1,0 +1,215 @@
+Subject: Bid review for bids that fill the page limit
+
+A bid whose text already reached the page limit could not be improved: every
+change was refused, because no single section brings the document below the
+limit. Such a bid is now condensed first, and a change is accepted when the
+document does not take more lines than before. Optimization runs up to three
+rounds; the third runs only while pages remain. The page finding says that
+the count is an estimate and is severe only above five percent.
+
+Files: 6 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/services/src/bid-studio/engine/guards.ts b/packages/services/src/bid-studio/engine/guards.ts
+index 697cb34d3..fefbcfac9 100644
+--- a/packages/services/src/bid-studio/engine/guards.ts
++++ b/packages/services/src/bid-studio/engine/guards.ts
+@@ -142,8 +142,9 @@ export function complianceFindings(input: GuardInput): GuardFinding[] {
+   if (input.pages && input.pageLimit && input.pages > input.pageLimit)
+     findings.push({
+       kind: "length",
+-      severity: "high",
+-      detail: `共 ${input.pages} 页，超过招标文件建议的 ${input.pageLimit} 页。`,
++      // 页数由正文估算，略超一点可能只是估算误差。
++      severity: input.pages > input.pageLimit * 1.05 ? "high" : "low",
++      detail: `按四号字估算约 ${input.pages} 页，超过招标文件建议的 ${input.pageLimit} 页，请以实际排版为准。`,
+     });
+   const company = input.company?.trim();
+   if (input.blind && company && company.length >= 4) {
+diff --git a/packages/services/src/bid-studio/engine/optimizer.ts b/packages/services/src/bid-studio/engine/optimizer.ts
+index bdc92c94a..6df15bf79 100644
+--- a/packages/services/src/bid-studio/engine/optimizer.ts
++++ b/packages/services/src/bid-studio/engine/optimizer.ts
+@@ -12,7 +12,7 @@ import {
+ } from "./guards.js";
+ import { judgeBid, type JudgeIssue, type JudgeReport } from "./judge.js";
+ import type { LlmClient, LlmEndpoint } from "./llmClient.js";
+-import { estimatePages } from "./pages.js";
++import { estimateLines, estimatePages } from "./pages.js";
+ import { tenderFactsText, type TenderProfile } from "./tender.js";
+ import type { BidSection } from "./text.js";
+ 
+@@ -35,6 +35,9 @@ export interface SectionChange {
+   readonly votes: Votes;
+ }
+ 
++/** 剩余篇幅不到这个比例时，不再为补充内容多跑一轮。 */
++const ROOM_WORTH_A_ROUND = 1.03;
++
+ export interface RejectedChange {
+   /** 指整篇而不是某一节。 */
+   readonly whole?: true;
+@@ -216,7 +219,11 @@ ${list(brief.issues.map((i) => `${i.problem}（原文：“${i.quote}”）建
+ 【本节原文：${section.title}】
+ ${section.text}
+ 
+-篇幅：原文 ${length} 字，补强后控制在 ${Math.round(length * Math.max(0.95, growth - 0.12))} 至 ${Math.round(length * growth)} 字。新增内容必须是新的具体做法，不得重复本节或目录中其他章节已写的内容。${correction}
++篇幅：${
++    growth > 1
++      ? `原文 ${length} 字，补强后控制在 ${Math.round(length * Math.max(0.95, growth - 0.12))} 至 ${Math.round(length * growth)} 字。`
++      : `全文已经写满，本节排版后的行数不得多于原文。先删去套话和重复内容，再把并列的条目合并成段或改成表格（表格字号小，更省版面），腾出的版面用来补充上面列出的内容。`
++  }新增内容必须是新的具体做法，不得重复本节或目录中其他章节已写的内容。${correction}
+ 输出 JSON：{"text":"补强后的本节全文","reasons":["改了什么、为什么，每条一句"],"needs":["需要投标人补充的真实材料，没有则为空"]}`;
+ }
+ 
+@@ -236,8 +243,13 @@ export function checkRewrite(
+       `以下数字或标准号在原稿和招标文件中没有依据，须删除或改成定性写法：${unsupported.slice(0, 30).join("、")}`,
+     );
+   if (findInstructions(after).length) problems.push("出现了写给评审者的指令或不可见字符");
+-  if (after.length > before.length * growth * 1.35 + 400)
+-    problems.push(`篇幅 ${after.length} 字，超出限制`);
++  if (growth > 1) {
++    if (after.length > before.length * growth * 1.35 + 400)
++      problems.push(`篇幅 ${after.length} 字，超出限制`);
++  } else {
++    const extra = Math.ceil(estimateLines(after) - estimateLines(before));
++    if (extra > 0) problems.push(`排版后比原文多约 ${extra} 行，须压缩到不多于原文`);
++  }
+   if (after.length < before.length * 0.6) problems.push("删减过多，丢失了原有内容");
+   for (const reference of references) {
+     // 原稿本来就有的重合不算改写引入。
+@@ -327,7 +339,10 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+     const outline = sections.map((s) => s.title).join("\n");
+     // 留 4% 余量：页数是估算值，超页的风险比少写几行大。
+     const room = (options.pageLimit * 0.96) / Math.max(1, estimatePages(joinSections(sections)));
+-    const growth = Math.min(1.5, Math.max(1, room));
++    // 前两轮补缺口；之后只在版面还有余地时继续。
++    if (round > 2 && room < ROOM_WORTH_A_ROUND) break;
++    // 等于 1 表示已经写满：只换内容，不加篇幅。
++    const growth = room < ROOM_WORTH_A_ROUND ? 1 : Math.min(1.5, room);
+     let done = 0;
+     const total = sections.length;
+     report({ code: "rewrite", round, done, total }, at(0));
+@@ -370,19 +385,24 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
+         title,
+         reason: `评委盲比没有胜出（胜 ${votes.wins}，负 ${votes.losses}，相当 ${votes.ties}）`,
+       });
+-    // 按优势从大到小逐条装入，装不下的放弃；不增加篇幅的修改在满页时仍可采纳。
++    // 先收不多占版面的修改，再按优势从大到小逐条装入，装不下的放弃。
++    // 原稿本身就超过上限时，以不比现在更长为准，否则任何一节都无法单独达标。
++    const linesNow = estimateLines(joinSections(sections));
++    const fits = (candidate: string) =>
++      estimatePages(candidate) <= options.pageLimit || estimateLines(candidate) <= linesNow;
+     const accepted: SectionChange[] = [];
+-    const growthOf = (change: SectionChange) => change.after.length - change.before.length;
++    const growthOf = (change: SectionChange) =>
++      estimateLines(change.after) - estimateLines(change.before);
+     const winners = judged
+       .filter((change) => isBetter(change.votes))
+       .sort(
+         (a, b) =>
++          Number(growthOf(a) > 0) - Number(growthOf(b) > 0) ||
+           b.votes.wins - b.votes.losses - (a.votes.wins - a.votes.losses) ||
+           growthOf(a) - growthOf(b),
+       );
+     for (const change of winners) {
+-      if (estimatePages(joinSections(apply([...accepted, change]))) <= options.pageLimit)
+-        accepted.push(change);
++      if (fits(joinSections(apply([...accepted, change])))) accepted.push(change);
+       else rejected.push({ round, title: change.title, reason: "采纳后会超过页数上限" });
+     }
+     sections = apply(accepted);
+diff --git a/packages/services/src/bid-studio/engine/pages.ts b/packages/services/src/bid-studio/engine/pages.ts
+index b84738e4e..11d67b283 100644
+--- a/packages/services/src/bid-studio/engine/pages.ts
++++ b/packages/services/src/bid-studio/engine/pages.ts
+@@ -60,7 +60,8 @@ export function columnShares(rows: readonly (readonly string[])[]): number[] {
+   return weights.map((weight) => weight / total);
+ }
+ 
+-export function estimatePages(text: string): number {
++/** 按四号字版面估算的正文行数；比较两个版本占用的版面时用它，比整页数精细。 */
++export function estimateLines(text: string): number {
+   let lines = 0;
+   for (const block of textBlocks(text)) {
+     if (block.kind === "text") {
+@@ -76,5 +77,9 @@ export function estimatePages(text: string): number {
+     // 表格后的空段。
+     lines += 1;
+   }
+-  return Math.ceil(lines / LINES_PER_PAGE);
++  return lines;
++}
++
++export function estimatePages(text: string): number {
++  return Math.ceil(estimateLines(text) / LINES_PER_PAGE);
+ }
+diff --git a/packages/services/test/bidStudioEngine.test.ts b/packages/services/test/bidStudioEngine.test.ts
+index cfd75cbd4..efd64ab5f 100644
+--- a/packages/services/test/bidStudioEngine.test.ts
++++ b/packages/services/test/bidStudioEngine.test.ts
+@@ -95,7 +95,7 @@ describe("bid-studio engine", () => {
+       requirements: [],
+     } as unknown as TenderProfile;
+     // prefer：评委的偏好；"first" 模拟只认位置、不看内容的评委。
+-    const run = async (prefer: "new" | "old" | "first") => {
++    const run = async (prefer: "new" | "old" | "first", bid = BID, pageLimit = 50) => {
+       const added = "由质检员复核";
+       const client = new LlmClient({
+         fetch: async (_url, init) => {
+@@ -142,11 +142,11 @@ describe("bid-studio engine", () => {
+         driver: { ...endpoint, model: "driver" },
+         tender,
+         tenderText: "",
+-        sections: splitSections(BID),
++        sections: splitSections(bid),
+         criteria: "",
+         references: [],
+         rounds: 1,
+-        pageLimit: 50,
++        pageLimit,
+       });
+     };
+     const better = await run("new");
+@@ -158,5 +158,12 @@ describe("bid-studio engine", () => {
+       expect(kept.changes).toHaveLength(0);
+       expect(joinSections(kept.sections)).toBe(BID);
+     }
++    // 原稿已经超过页数上限：不占更多版面的修改仍可采纳，变长的不行。
++    const wordy = BID.replace(
++      "\n第三章",
++      `\n${"我公司将高度重视，精心组织，科学管理，确保万无一失。".repeat(6)}\n第三章`,
++    );
++    expect((await run("new", wordy, 0)).changes).toHaveLength(1);
++    expect((await run("new", BID, 0)).changes).toHaveLength(0);
+   });
+ });
+diff --git a/packages/ui/src/bid-studio/ui/BidDetail.tsx b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+index 5531883ad..dc879ec86 100644
+--- a/packages/ui/src/bid-studio/ui/BidDetail.tsx
++++ b/packages/ui/src/bid-studio/ui/BidDetail.tsx
+@@ -25,7 +25,8 @@ import type { BidPrediction, BidProjectView } from "@/bid-studio/contract.js";
+ import { base64Bytes, gapText } from "@/bid-studio/domain/format.js";
+ import { DataTable, Empty, Stat } from "@/bid-studio/ui/parts.js";
+ 
+-const ROUNDS = 2;
++/** 第三轮只在版面还有余地时进行。 */
++const ROUNDS = 3;
+ 
+ export function BidDetail({
+   id,
+diff --git a/specs/bid-studio.md b/specs/bid-studio.md
+index fe60136a6..1f8a69a5c 100644
+--- a/specs/bid-studio.md
++++ b/specs/bid-studio.md
+@@ -71,6 +71,11 @@ repository). Error is the mean absolute error of the predicted margin; guessing
+ - With the default seats (one model service, one key) calibration on ten samples had an error of 1.8 against 3.0 for
+   the mean. On the held-out bid ten sections were kept; two models of another vendor, which take no part in the
+   product configuration, preferred the new version of every section in all 40 votes.
++- A bid that already fills the page limit is improved within its present length: the rewrite condenses first and a
++  section is accepted when the document does not take more lines than before. In a first version the limit was
++  absolute, and every change to such a bid was refused.
++- Placebo: nine sections were rephrased without new content. Three judges gave 19 votes for, 15 against and 20 ties,
++  so the comparison does not favour text only because a model wrote it.
+ - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
+   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
+   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

@@ -12,7 +12,7 @@ import {
 } from "./guards.js";
 import { judgeBid, type JudgeIssue, type JudgeReport } from "./judge.js";
 import type { LlmClient, LlmEndpoint } from "./llmClient.js";
-import { estimatePages } from "./pages.js";
+import { estimateLines, estimatePages } from "./pages.js";
 import { tenderFactsText, type TenderProfile } from "./tender.js";
 import type { BidSection } from "./text.js";
 
@@ -34,6 +34,9 @@ export interface SectionChange {
   /** 采纳时评委组的盲比票数。 */
   readonly votes: Votes;
 }
+
+/** 剩余篇幅不到这个比例时，不再为补充内容多跑一轮。 */
+const ROOM_WORTH_A_ROUND = 1.03;
 
 export interface RejectedChange {
   /** 指整篇而不是某一节。 */
@@ -216,7 +219,11 @@ ${list(brief.issues.map((i) => `${i.problem}（原文：“${i.quote}”）建�
 【本节原文：${section.title}】
 ${section.text}
 
-篇幅：原文 ${length} 字，补强后控制在 ${Math.round(length * Math.max(0.95, growth - 0.12))} 至 ${Math.round(length * growth)} 字。新增内容必须是新的具体做法，不得重复本节或目录中其他章节已写的内容。${correction}
+篇幅：${
+    growth > 1
+      ? `原文 ${length} 字，补强后控制在 ${Math.round(length * Math.max(0.95, growth - 0.12))} 至 ${Math.round(length * growth)} 字。`
+      : `全文已经写满，本节排版后的行数不得多于原文。先删去套话和重复内容，再把并列的条目合并成段或改成表格（表格字号小，更省版面），腾出的版面用来补充上面列出的内容。`
+  }新增内容必须是新的具体做法，不得重复本节或目录中其他章节已写的内容。${correction}
 输出 JSON：{"text":"补强后的本节全文","reasons":["改了什么、为什么，每条一句"],"needs":["需要投标人补充的真实材料，没有则为空"]}`;
 }
 
@@ -236,8 +243,13 @@ export function checkRewrite(
       `以下数字或标准号在原稿和招标文件中没有依据，须删除或改成定性写法：${unsupported.slice(0, 30).join("、")}`,
     );
   if (findInstructions(after).length) problems.push("出现了写给评审者的指令或不可见字符");
-  if (after.length > before.length * growth * 1.35 + 400)
-    problems.push(`篇幅 ${after.length} 字，超出限制`);
+  if (growth > 1) {
+    if (after.length > before.length * growth * 1.35 + 400)
+      problems.push(`篇幅 ${after.length} 字，超出限制`);
+  } else {
+    const extra = Math.ceil(estimateLines(after) - estimateLines(before));
+    if (extra > 0) problems.push(`排版后比原文多约 ${extra} 行，须压缩到不多于原文`);
+  }
   if (after.length < before.length * 0.6) problems.push("删减过多，丢失了原有内容");
   for (const reference of references) {
     // 原稿本来就有的重合不算改写引入。
@@ -327,7 +339,10 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
     const outline = sections.map((s) => s.title).join("\n");
     // 留 4% 余量：页数是估算值，超页的风险比少写几行大。
     const room = (options.pageLimit * 0.96) / Math.max(1, estimatePages(joinSections(sections)));
-    const growth = Math.min(1.5, Math.max(1, room));
+    // 前两轮补缺口；之后只在版面还有余地时继续。
+    if (round > 2 && room < ROOM_WORTH_A_ROUND) break;
+    // 等于 1 表示已经写满：只换内容，不加篇幅。
+    const growth = room < ROOM_WORTH_A_ROUND ? 1 : Math.min(1.5, room);
     let done = 0;
     const total = sections.length;
     report({ code: "rewrite", round, done, total }, at(0));
@@ -370,19 +385,24 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
         title,
         reason: `评委盲比没有胜出（胜 ${votes.wins}，负 ${votes.losses}，相当 ${votes.ties}）`,
       });
-    // 按优势从大到小逐条装入，装不下的放弃；不增加篇幅的修改在满页时仍可采纳。
+    // 先收不多占版面的修改，再按优势从大到小逐条装入，装不下的放弃。
+    // 原稿本身就超过上限时，以不比现在更长为准，否则任何一节都无法单独达标。
+    const linesNow = estimateLines(joinSections(sections));
+    const fits = (candidate: string) =>
+      estimatePages(candidate) <= options.pageLimit || estimateLines(candidate) <= linesNow;
     const accepted: SectionChange[] = [];
-    const growthOf = (change: SectionChange) => change.after.length - change.before.length;
+    const growthOf = (change: SectionChange) =>
+      estimateLines(change.after) - estimateLines(change.before);
     const winners = judged
       .filter((change) => isBetter(change.votes))
       .sort(
         (a, b) =>
+          Number(growthOf(a) > 0) - Number(growthOf(b) > 0) ||
           b.votes.wins - b.votes.losses - (a.votes.wins - a.votes.losses) ||
           growthOf(a) - growthOf(b),
       );
     for (const change of winners) {
-      if (estimatePages(joinSections(apply([...accepted, change]))) <= options.pageLimit)
-        accepted.push(change);
+      if (fits(joinSections(apply([...accepted, change])))) accepted.push(change);
       else rejected.push({ round, title: change.title, reason: "采纳后会超过页数上限" });
     }
     sections = apply(accepted);
