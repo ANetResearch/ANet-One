@@ -1,13 +1,14 @@
 {
   "name": "anetone",
-  "author": "Agent Network",
+  "version": "5.1.0",
+  "private": true,
   "homepage": "https://github.com/ANetResearch/ANet-One",
+  "license": "Apache-2.0",
+  "author": "Agent Network",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ANetResearch/ANet-One.git"
   },
-  "version": "5.0.1",
-  "private": true,
   "type": "module",
   "imports": {
     "#libreoffice/*": "./scripts/preinstalled-tools/libreoffice/*.mjs",
@@ -105,12 +106,12 @@
     "tailwind-scrollbar-hide": "^4.0.0"
   },
   "devDependencies": {
+    "@anet-one/anet-one-cua": "workspace:*",
+    "@anet-one/shared": "workspace:*",
     "@jridgewell/trace-mapping": "0.3.31",
     "@release-it/conventional-changelog": "^10.0.6",
     "@tanstack/react-virtual": "^3.13.23",
     "@types/node": "^25.5.0",
-    "@anet-one/shared": "workspace:*",
-    "@anet-one/anet-one-cua": "workspace:*",
     "concurrently": "^9.1.2",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "conventional-changelog-writer": "^8.4.0",
@@ -159,6 +160,5 @@
       "@radix-ui/react-menu@2.1.16": "patches/@radix-ui__react-menu@2.1.16.patch",
       "chokidar@4.0.3": "patches/chokidar@4.0.3.patch"
     }
-  },
-  "license": "Apache-2.0"
+  }
 }

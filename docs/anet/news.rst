@@ -2,6 +2,37 @@
 Release notes
 =============
 
+5.1.0 (2026-12-27)
+==================
+
+ANet One 5.1.0 adds *Professional services*, one place in the sidebar for
+specialized tools, and its first service, *Bid review*, for the technical
+part of construction tenders that are scored by a large language model
+(:doc:`guide`, section 11).
+
+* *Bid review* reads the tender document and the bid (PDF, DOCX or text),
+  lets a panel of models judge every factor, and lists what is missing, the
+  errors with their quotations, and compliance findings such as the name of
+  the bidder in an anonymous bid.
+* Calibration with past bids whose scores are known: the service infers what
+  separates high from low scores and predicts the margin to the shortlist
+  line, with its error. When the error is not clearly below that of
+  always predicting the average, no margin is shown.
+* Optimization rewrites section by section within the page limit. A section is
+  kept only when the judges prefer it in a blind comparison in both orders; a
+  judge outside the loop checks the result. Numbers and standards that are in neither the bid nor the
+  tender document are not added; missing material is listed for the bidder.
+  The result is exported as Word, the report as Markdown.
+* The model services and the models of the judges, the driver and the
+  independent judge are configurable: any service with a compatible chat
+  completions interface can be used, also inside a private network.
+  Documents stay on the computer; their text is sent only to these services.
+* The interface of *Bid review* is in English and Chinese; other languages
+  show it in English.
+* Components are unchanged: anet 0.4.0, ANet Inbox 0.4.1 and local core
+  0.3.3. This release is published for macOS; the Windows installer remains
+  at 5.0.1.
+
 5.0.1 (2026-12-24)
 ==================
 

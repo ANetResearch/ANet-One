@@ -3,7 +3,7 @@
 ANet One guide: ANet features
 =============================
 
-This guide describes how ANet One 5.0.1 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`Settings --> ANet --> Components`.
+This guide describes how ANet One 5.1.0 works with the ANet family of products: where each feature is, how it is used and what limits it has. Interface labels are those of the English interface; paths are written as :menuselection:`Settings --> ANet --> Components`.
 
 Overview
 --------
@@ -30,12 +30,12 @@ Overview
 
       - anet daemon (``anet``)
       - Every computer
-      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 5.0.1 carries version 0.4.0 (see 1.2).
+      - Provides the ANet network identity (AID) and exchanges signed messages with other nodes, through a hub or directly. ANet One 5.1.0 carries version 0.4.0 (see 1.2).
    - 
 
       - ANet Inbox (``anet-inbox``)
       - Every computer that runs agents
-      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 5.0.1 carries version 0.4.1 (contract 1.3); not on Windows.
+      - Connects the agents on the computer with the owner's paired devices, keeps requests, messages and tasks, and applies the routing policy. ANet One 5.1.0 carries version 0.4.1 (contract 1.3); not on Windows.
    - 
 
       - hub
@@ -791,6 +791,21 @@ The models of ANet One's own conversations are configured in :menuselection:`Set
       - :guilabel:`<computer> not reachable since <time>` or :guilabel:`The other computer did not answer within 20 seconds.` appears
       - On that computer, run ``anet-inbox status`` to check that the node and ANet Inbox are running; then select :guilabel:`Check` and :guilabel:`Refresh tasks`. If the pairing window has closed, run ``anet-inbox pair`` again; if :guilabel:`This computer no longer belongs to that computer.` appears, join again.
 
+11. Professional services: Bid review
+-------------------------------------
+
+:guilabel:`Professional services` in the sidebar opens a catalogue of specialized tools. Later services appear in the same catalogue. The entry is shown in the desktop application for projects on this computer.
+
+:guilabel:`Bid review` works on the technical part of a construction bid when it is scored by a large language model.
+
+1. :guilabel:`Models`: enter the key of each model service, then use :guilabel:`Test` on every seat. Judges should use the model of the evaluation system, or one close to it; the driver rewrites; the independent judge takes no part in the optimization and compares the versions blind at the end. Any service with a compatible ``chat/completions`` interface can be added.
+2. :guilabel:`Samples and calibration`: add at least six past bids with the tender document, the bid, the technical score, the full score and the shortlist line (the technical score of the last shortlisted bidder). Include high and low scores. :guilabel:`Calibrate` shows the prediction error beside the baseline error (always predicting the average), and the inferred criteria. Without a useful calibration, review and optimization still work, but no margin is predicted.
+3. :guilabel:`Bids`: add the tender document and the bid, then :guilabel:`Review`. The result lists every factor with what is missing, the errors with their quotations, and the compliance findings.
+4. :guilabel:`Optimize` strengthens the bid section by section for up to two rounds. A section is kept only when the judges prefer it in a blind comparison. Each change is shown with the text before and after and its reasons. Material that only the bidder can supply is listed under :guilabel:`Material you need to supply`.
+5. :guilabel:`Export Word` and :guilabel:`Export report` save the result. Check the text before it is submitted; pictures and drawings of the original are not carried over.
+
+The predicted margin is inferred from a small number of past results. It is not the official evaluation, and a higher judge index does not guarantee a higher score. Scanned documents need text recognition first. The text of the documents is sent to the configured model services; the documents, samples and results stay in the data directory of ANet One.
+
 Features and versions
 ---------------------
 
@@ -806,7 +821,7 @@ Features and versions
 
       - Component installation and state
       - :menuselection:`Settings --> ANet --> Components`
-      - ANet One 5.0.1 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3; on Windows anet only (1.1)
+      - ANet One 5.1.0 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3; on Windows anet only (1.1)
    - 
 
       - Agent connections
@@ -872,3 +887,8 @@ Features and versions
       - Silent card requests and voice answers
       - :menuselection:`Settings --> ANet --> Delivery --> Quiet hours`
       - Card firmware 0.6.0; ANet Inbox 0.3.1 or later; local core 0.3.3 or later
+   - 
+
+      - Bid review
+      - :menuselection:`Professional services --> Bid review`
+      - ANet One 5.1.0; a model service with a key; six or more past bids for a predicted margin
