@@ -12,7 +12,8 @@ import {
   type PanelReport,
 } from "./engine/optimizer.js";
 import { DRAWING_PAGES, estimatePages } from "./engine/pages.js";
-import { profileTender, type TenderProfile } from "./engine/tender.js";
+import { conflictFindings, findConflicts, type Conflict } from "./engine/requirements.js";
+import { profileTender, tenderFactsText, type TenderProfile } from "./engine/tender.js";
 import { cleanBidText, locateRubric, splitSections, type BidSection } from "./engine/text.js";
 import type { IBidStudioService } from "./contract.js";
 import { bidDocx } from "./docx.js";
@@ -48,6 +49,8 @@ type StoredProject = Omit<BidProjectView, "before" | "after"> & {
   readonly tenderText: string;
   readonly bidText: string;
   readonly panel: PanelReport | null;
+  /** 评审时找出的与招标文件不符之处；旧数据没有，对照失败时为 null。 */
+  readonly conflicts?: readonly Conflict[] | null;
   readonly finalSections: readonly BidSection[] | null;
 };
 
@@ -387,6 +390,17 @@ export function createBidStudioService(options: BidStudioServiceOptions): IBidSt
     return findings;
   }
 
+  const requirementFindings = (conflicts: readonly Conflict[] | null): GuardFinding[] =>
+    conflicts
+      ? conflictFindings(conflicts)
+      : [
+          {
+            kind: "requirement",
+            severity: "low",
+            detail: "没有完成与招标文件硬性要求的对照，请自行核对人员资格、工期与数量。",
+          },
+        ];
+
   async function runReview(id: string, signal: AbortSignal): Promise<StoredProject> {
     const project = await requireProject(id);
     const { judges, driver } = await seatsOf(await readSettings());
@@ -394,18 +408,30 @@ export function createBidStudioService(options: BidStudioServiceOptions): IBidSt
     const profile = await profileOf(project, driver, signal);
     progress({ code: "panel" }, 0.3);
     const calibration = await readCalibration();
-    const panel = await panelJudge({ client, judges, tender: profile, signal }, project.bidText);
+    const [panel, conflicts] = await Promise.all([
+      panelJudge({ client, judges, tender: profile, signal }, project.bidText),
+      findConflicts(client, driver, tenderFactsText(profile), project.bidText, signal).catch(
+        (error: unknown) => {
+          if (signal.aborted) throw error;
+          return null;
+        },
+      ),
+    ]);
     progress({ code: "guards" }, 0.95);
     const next: StoredProject = {
       ...project,
       updatedAt: now(),
       profile,
       panel,
+      conflicts,
       review: {
         at: now(),
         prediction: predict(calibration, panel, project.bidText),
         reports: panel.reports,
-        findings: await guardFindings(project, profile, project.bidText, project.pages),
+        findings: [
+          ...requirementFindings(conflicts),
+          ...(await guardFindings(project, profile, project.bidText, project.pages)),
+        ],
       },
     };
     await saveProject(next);
@@ -436,6 +462,7 @@ export function createBidStudioService(options: BidStudioServiceOptions): IBidSt
       references: samples.filter((s) => s.bidText !== judged.bidText).map((s) => s.bidText),
       rounds,
       baseline: judged.panel!,
+      ...(judged.conflicts ? { conflicts: judged.conflicts } : {}),
       onProgress: progress,
       signal,
     });
@@ -452,7 +479,10 @@ export function createBidStudioService(options: BidStudioServiceOptions): IBidSt
         holdout: result.holdout,
         changes: result.changes,
         rejected: result.rejected,
-        findings: await guardFindings(judged, judged.profile!, text, estimatePages(text)),
+        findings: [
+          ...requirementFindings(result.conflicts),
+          ...(await guardFindings(judged, judged.profile!, text, estimatePages(text))),
+        ],
       },
     });
   }

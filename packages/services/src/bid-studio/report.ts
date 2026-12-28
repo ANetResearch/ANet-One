@@ -67,8 +67,14 @@ export function bidReportMarkdown(project: BidProjectView): string {
       ...(check?.periods.length
         ? [`- ${title}：与原稿不同的起止日期：${check.periods.join("、")}`]
         : []),
+      ...(check?.note ? [`- ${title}：${check.note}`] : []),
+      ...(check?.dropped ?? []).map((quote) => `- ${title}：原稿有、优化稿没有的内容：“${quote}”`),
+      ...(check?.altered ?? []).map(
+        (c) =>
+          `- ${title}：原稿“${c.before}”，优化稿“${c.after}”${c.tender ? "（按招标文件）" : ""}`,
+      ),
     ]);
-    if (checks.length) lines.push("## 请核对的数据", "", ...checks, "");
+    if (checks.length) lines.push("## 请核对的内容", "", ...checks, "");
     lines.push("## 修改清单", "");
     for (const change of optimization.changes)
       lines.push(

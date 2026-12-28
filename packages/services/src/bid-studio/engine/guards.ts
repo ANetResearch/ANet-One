@@ -13,7 +13,8 @@ export interface GuardFinding {
     | "instruction"
     | "length"
     | "placeholder"
-    | "other-project";
+    | "other-project"
+    | "requirement";
   readonly severity: "high" | "medium" | "low";
   readonly detail: string;
   readonly quote?: string;
@@ -99,6 +100,25 @@ export function dropUnsupported(rewritten: string, allowed: ReadonlySet<string>)
     })
     .filter((line): line is string => line !== null)
     .join("\n");
+}
+
+const NOTE =
+  "(?:原稿|原文(?!件)|原表(?![面层])|原段落|原分项|改写稿|优化稿|修正说明|按招标(?:清单|文件|事实)[^，。；|（）]{0,4}统一|与\\s*[\\d.]+\\s*[节章条][^，。；|（）]{0,4}统一)";
+
+/** 混进正文的编辑批注（“原稿46盏按招标清单统一”）：标书是要提交的，修改的理由不能写在里面。 */
+export function stripNotes(text: string, before: string): string {
+  const known = (found: string) => before.includes(found);
+  const clause = "[^，。；,;|（）()\\n]*";
+  return text
+    .replace(new RegExp(`[，；,;]${clause}${NOTE}${clause}`, "gu"), (m) =>
+      known(m.slice(1)) ? m : "",
+    )
+    .replace(new RegExp(`[（(]${clause}${NOTE}${clause}[，；,;]`, "gu"), (m) =>
+      known(m.slice(1, -1)) ? m : "（",
+    )
+    .replace(new RegExp(`[（(]${clause}${NOTE}${clause}[）)]`, "gu"), (m) =>
+      known(m.slice(1, -1)) ? m : "",
+    );
 }
 
 export function shingles(text: string, size = 13): Map<string, number> {
