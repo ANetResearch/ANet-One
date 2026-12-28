@@ -147,6 +147,7 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
   "bidStudio.step.panel": "Judges reviewing",
   "bidStudio.step.rewrite": "Round {round}: strengthening",
   "bidStudio.step.rejudge": "Round {round}: judging again",
+  "bidStudio.step.audit": "Checking against the original",
   "bidStudio.step.holdout": "Independent judge checking",
   "bidStudio.step.criteria": "Inferring criteria",
   "bidStudio.step.guards": "Compliance and similarity checks",
@@ -169,7 +170,11 @@ export const bidStudioMessagesEnUS: Record<string, string> = {
   "bidStudio.stat.panel": "Judges, blind comparison",
   "bidStudio.stat.panel.note": "Kept only when preferred in both orders",
   "bidStudio.stat.panel.value": "{kept} of {total} sections kept",
-  "bidStudio.check.title": "Data to check",
+  "bidStudio.check.title": "Please check",
   "bidStudio.check.missing": "{title}: in the original but not in the new version: {items}",
   "bidStudio.check.periods": "{title}: periods that differ from the original: {items}",
+  "bidStudio.check.dropped": "{title}: in the original but not in the new version: “{quote}”",
+  "bidStudio.check.altered": "{title}: original “{before}”, new version “{after}”",
+  "bidStudio.check.altered.tender":
+    "{title}: original “{before}”, new version “{after}” as in the tender document",
 };

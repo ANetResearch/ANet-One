@@ -4,7 +4,7 @@ import type { InducedCriteria } from "./engine/criteria.js";
 import type { GuardFinding } from "./engine/guards.js";
 import type { JudgeReport } from "./engine/judge.js";
 import type { Votes } from "./engine/compare.js";
-import type { BidStep } from "./engine/optimizer.js";
+import type { BidStep, FactCheck } from "./engine/optimizer.js";
 import type { TenderProfile } from "./engine/tender.js";
 
 export type { BidStep, Calibration, GuardFinding, InducedCriteria, JudgeReport, TenderProfile };
@@ -126,8 +126,8 @@ export interface BidSectionChangeView {
   readonly needs: readonly string[];
   /** 采纳时评委组的盲比票数。 */
   readonly votes: Votes;
-  /** 与原稿不一致、需要人工核对的数据。 */
-  readonly check?: { readonly missing: readonly string[]; readonly periods: readonly string[] };
+  /** 与原稿不一致、需要人工核对的内容。 */
+  readonly check?: FactCheck;
 }
 
 export interface BidOptimizationView {

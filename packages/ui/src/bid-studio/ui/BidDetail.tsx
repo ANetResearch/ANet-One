@@ -377,7 +377,7 @@ export function BidDetail({
   );
 }
 
-/** 优化稿与原稿对不上的数据；盲比看不出数据丢失，逐节列给用户核对。 */
+/** 优化稿与原稿对不上的数据与要求；盲比看不出，逐节列给用户核对。 */
 function Checks({ project }: { project: BidProjectView }) {
   const { intl } = useANetOneIntl();
   const t = (key: string, values?: Record<string, string>) =>
@@ -389,6 +389,11 @@ function Checks({ project }: { project: BidProjectView }) {
     ...(check?.periods.length
       ? [t("check.periods", { title, items: check.periods.join("、") })]
       : []),
+    ...(check?.note ? [`${title}：${check.note}`] : []),
+    ...(check?.dropped ?? []).map((quote) => t("check.dropped", { title, quote })),
+    ...(check?.altered ?? []).map(({ before, after, tender }) =>
+      t(tender ? "check.altered.tender" : "check.altered", { title, before, after }),
+    ),
   ]);
   if (items.length === 0) return null;
   return (

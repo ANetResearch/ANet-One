@@ -35,9 +35,16 @@ _shadow panel_ from configurable models and calibrates it with a few past bids w
    - writes instructions to the scoring model or hidden characters, and it reports them when a document contains any;
    - gains room by shrinking the body text: pages are estimated at the layout the tender document recommends, with the
      column widths of the Word export; three pages are kept free for drawings, which the text does not carry.
-8. Every change is listed with the text before and after and its reasons. The bidder decides.
-9. Documents, samples and results stay in the data directory of this computer. Text is sent only to the configured
-   model services. Keys are stored in the credential store and are never read back.
+8. After the last round every changed section is checked against the original. The program lists the original sentences
+   whose words no longer occur; the driver model says which of them carry substance, and names requirements that differ.
+   Only quotations found in both texts count. Losses and unfounded changes are repaired by local edits, not by a new
+   rewrite; the judges then compare the section again. The original may itself be wrong: an edit is refused when it
+   contradicts the tender document, and a refusal counts only with a quotation that the program finds there. A
+   corrected value is not brought back. What still differs is listed for the bidder.
+   Remarks about a change are removed from the text, which is to be submitted.
+9. Every change is listed with the text before and after and its reasons. The bidder decides.
+10. Documents, samples and results stay in the data directory of this computer. Text is sent only to the configured
+    model services. Keys are stored in the credential store and are never read back.
 
 ## Evidence
 
@@ -80,6 +87,30 @@ repository). Error is the mean absolute error of the predicted margin; guessing 
   and every judge still preferred it. Numbers, dates and periods of the original are therefore compared by the
   program; a rewrite with differences is sent back, a sentence or row is not removed when original data would go with
   it, and what still differs is listed for the user.
+- A model of a third vendor, outside the product, was then used as an adversarial reviewer. It preferred the optimized
+  versions in 97 of 101 votes on five bids, yet its objections led to losses that numbers do not show: a paragraph on
+  confined-space work was gone, a number of instruments and an insertion depth had changed. It also reported a
+  qualification that the rewrite had rightly corrected to the tender document, so differences are not simply undone.
+  With the closing check, sentences that this reviewer quotes as lost, and whose words the program cannot find in the
+  new version, fell from 68 to 23 on three bids (48 to 11, 4 to 3, 16 to 9); most of the rest are slogans. The new
+  versions won 60 of 62 votes. Asking a model to search for losses misses many; a list made by the program, which the
+  model only judges, finds more.
+- Two trials of the closing check failed first. Without the tender document it undid a correct change of a
+  qualification. When the reasons given for a rewrite were enough to refuse a repair, a safety measure removed as "not
+  part of this project" stayed out, although the tender document does not say so. Hence the quotation in rule 8.
+- A judge that reads the whole document misses single contradictions: a qualification below the tender document stayed
+  in one of three runs. The bid is therefore compared with the extracted requirements on its own, before the first
+  round and after every judging, and both quotations must be found. The staff requirements are extracted as a list of
+  their own; mixed with the others they were missing in one of three extractions. With both changes the qualification
+  was found in three of three runs.
+- In a trial of this comparison the area of one item was replaced with that of another, and the reviewer outside the
+  product noticed the contradiction. Quantities are therefore compared only when both texts name the same thing, and
+  they are reported, not changed: the quantities of a bid mostly come from the bill of quantities, which is more exact
+  than the summary in the tender notice.
+- The rounds leave one and a half pages free for the closing check. In a trial without this reserve a full document
+  had no room to put lost measures back.
+- The same model as the judge of the panel: on ten samples the error was 3.0 against 2.8 for the mean, so no margin was
+  shown; on eleven it was 1.7. A judge has to be checked by calibration before its predictions are used.
 - Limits: few samples, all low scores from one bidder, and several measures tried. Amount of content may stand for
   thoroughness and need not be a cause. One bid collected as a high-scoring example, without a published score, does
   not fit the line. Two nearly identical bids scored 1.7 points apart, which bounds what any model can reach.

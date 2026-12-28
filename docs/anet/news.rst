@@ -2,6 +2,31 @@
 Release notes
 =============
 
+5.1.2 (2026-12-28)
+==================
+
+ANet One 5.1.2 makes the optimization of *Bid review* keep the measures and
+requirements of the original, not only its numbers and dates.
+
+* At the end of an optimization every changed section is checked against the
+  original. Measures that were lost and requirements that were changed are put
+  back in place. In 5.1.1 a rewrite could drop a safety measure, or change the
+  number of instruments, without notice.
+* A change stays when the original contradicted itself or the tender document;
+  a value corrected in this way is not put back.
+* The review compares the bid with the hard requirements of the tender
+  document, among them the qualifications of the staff, and lists
+  contradictions under the compliance findings. The optimization corrects them,
+  except quantities, which are listed for you to check against the bill of
+  quantities, and compares again.
+* Notes about the change no longer appear in the text of the bid.
+* What still differs is listed for each section under *Please check* and in the
+  report.
+* An optimization takes longer, about 15 to 30 minutes for a bid of 45 pages,
+  depending on the model service.
+* Components are as in 5.1.1. This release is published for macOS; the
+  Windows installer remains at 5.0.1.
+
 5.1.1 (2026-12-27)
 ==================
 

@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ANet One 5.1.1\n"
+"Project-Id-Version: ANet One 5.1.2\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-24 04:55+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -2521,9 +2521,11 @@ msgstr "「样本与校准」：至少添加六份历史标书，每份包括招
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:803
 msgid ""
 ":guilabel:`Bids`: add the tender document and the bid, then "
-":guilabel:`Review`. The result lists every factor with what is missing, "
-"the errors with their quotations, and the compliance findings."
-msgstr "「标书」：添加招标文件和投标文件，然后点「评审」。结果按评审因素列出待补内容、附原文引用的硬伤，以及合规检查结果。"
+":guilabel:`Review`. The result lists every factor with what is missing, the "
+"errors with their quotations, and the compliance findings, among them "
+"statements that may contradict the tender document, such as a qualification "
+"or a quantity, with both wordings."
+msgstr "「标书」：添加招标文件和投标文件，然后点「评审」。结果按评审因素列出待补内容、附原文引用的硬伤，以及合规检查结果，其中包括可能与招标文件不符的说法（如人员资格、数量），并写出双方原文。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:805
 msgid ""
@@ -2559,37 +2561,38 @@ msgstr "ANet One 5.1.0；一个已填写密钥的模型服务；预测分差需�
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:6
 msgid ""
-"This guide describes how ANet One 5.1.1 works with the ANet family of "
+"This guide describes how ANet One 5.1.2 works with the ANet family of "
 "products: where each feature is, how it is used and what limits it has. "
 "Interface labels are those of the English interface; paths are written as"
 " :menuselection:`Settings --> ANet --> Components`."
 msgstr ""
-"本文说明 ANet One 5.1.1 如何与 ANet "
+"本文说明 ANet One 5.1.2 如何与 ANet "
 "系列产品协同工作，以及各项功能的位置、操作步骤与限制。界面名称以简体中文界面为准，路径以「」›「」表示。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:33
 msgid ""
 "Provides the ANet network identity (AID) and exchanges signed messages "
-"with other nodes, through a hub or directly. ANet One 5.1.1 carries "
+"with other nodes, through a hub or directly. ANet One 5.1.2 carries "
 "version 0.4.0 (see 1.2)."
-msgstr "提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。5.1.1 随附 0.4.0 版（见 1.2）。"
+msgstr "提供 ANet 网络身份（AID），经 hub 或直接与其他节点交换签名消息。5.1.2 随附 0.4.0 版（见 1.2）。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:804
 msgid ""
-":guilabel:`Optimize` strengthens the bid section by section for up to "
-"three rounds; the third runs only while pages remain. A bid that already "
-"fills the page limit is condensed first, so that new content fits. A "
-"section is kept only when the judges prefer it in a blind comparison. "
-"Each change is shown with the text before and after and its reasons. "
-"Numbers and dates of the original that are missing from the new version, "
-"and periods that differ from the original, are listed under "
-":guilabel:`Data to check`. Material that only the bidder can supply is "
+":guilabel:`Optimize` strengthens the bid section by section for up to three "
+"rounds; the third runs only while pages remain. A bid that already fills the"
+" page limit is condensed first, so that new content fits. A section is kept "
+"only when the judges prefer it in a blind comparison. Each change is shown "
+"with the text before and after and its reasons. At the end every changed "
+"section is checked against the original: measures that were lost and "
+"requirements that were changed are put back, unless the original "
+"contradicted itself or the tender document. What still differs is listed "
+"under :guilabel:`Please check`. Material that only the bidder can supply is "
 "listed under :guilabel:`Material you need to supply`."
-msgstr "「优化」按节补强标书，最多三轮，第三轮只在版面还有余地时进行；已经写满的标书先压缩套话，再补充内容；评委盲比胜出的节才会采纳。每处修改都列出前后文本和理由；原稿有而优化稿没有的数字和日期、与原稿不同的起止日期，列在「请核对的数据」中；只有投标人能提供的材料列在「需要你补充的真实材料」中。"
+msgstr "「优化」按节补强标书，最多三轮，第三轮只在版面还有余地时进行；已经写满的标书先压缩套话，再补充内容；评委盲比胜出的节才会采纳。每处修改都列出前后文本和理由；最后逐节对照原稿审校：丢掉的措施和被改动的要求会补回，除非原稿自相矛盾或与招标文件不符；仍有出入的列在「请核对的内容」中；只有投标人能提供的材料列在「需要你补充的真实材料」中。"
 
 #: ../../../../../../../data/projs/anet-one-next/docs/anet/guide.rst:824
 msgid ""
-"ANet One 5.1.1 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3;"
+"ANet One 5.1.2 carries anet 0.4.0, ANet Inbox 0.4.1 and local core 0.3.3;"
 " on Windows anet only (1.1)"
-msgstr "5.1.1 随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3；Windows 上只有 anet（见 1.1）"
+msgstr "5.1.2 随附 anet 0.4.0、ANet Inbox 0.4.1 与本地核心 0.3.3；Windows 上只有 anet（见 1.1）"
 

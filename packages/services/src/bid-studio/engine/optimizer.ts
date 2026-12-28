@@ -3,17 +3,20 @@
  * 旁证评委不参与循环，只在结束时盲比原稿与终稿，用来判断提升是真实的还是在迎合评委组。
  */
 import { NO_VOTES, addVotes, compareVersions, isBetter, type Votes } from "./compare.js";
+import { reconcileSection, type AlteredText, type Drift } from "./continuity.js";
 import {
   datePeriods,
   dropUnsupported,
   factTokens,
   findInstructions,
   missingFacts,
+  stripNotes,
   similarity,
   unsupportedFacts,
 } from "./guards.js";
 import { judgeBid, type JudgeIssue, type JudgeReport } from "./judge.js";
 import type { LlmClient, LlmEndpoint } from "./llmClient.js";
+import { findConflicts, type Conflict } from "./requirements.js";
 import { estimateLines, estimatePages } from "./pages.js";
 import { tenderFactsText, type TenderProfile } from "./tender.js";
 import type { BidSection } from "./text.js";
@@ -44,10 +47,18 @@ export interface FactCheck {
   readonly missing: readonly string[];
   /** 优化稿里有、原稿与招标文件里没有的起止日期。 */
   readonly periods: readonly string[];
+  /** 收尾审校没能补回的原稿内容（原稿短句）。 */
+  readonly dropped?: readonly string[];
+  /** 要求与原稿不同的地方，包括按招标文件改正的。 */
+  readonly altered?: readonly AlteredText[];
+  /** 没有补回或没有审校的原因。 */
+  readonly note?: string;
 }
 
 /** 剩余篇幅不到这个比例时，不再为补充内容多跑一轮。 */
 const ROOM_WORTH_A_ROUND = 1.03;
+/** 各轮改写留给收尾审校的版面（页）：写满之后，丢失的内容就补不回来了。 */
+const PAGES_FOR_REPAIRS = 1.5;
 
 export interface RejectedChange {
   /** 指整篇而不是某一节。 */
@@ -71,6 +82,8 @@ export interface OptimizeResult {
   readonly rejected: readonly RejectedChange[];
   /** 旁证评委对各处修改的盲比：认为更好、更差与相当的节数。 */
   readonly holdout: Votes | null;
+  /** 优化稿仍与招标文件不符之处；没有完成对照时为 null。 */
+  readonly conflicts: readonly Conflict[] | null;
 }
 
 /** 作业进度：步骤代码与计数，文字由界面按语言给出。 */
@@ -80,6 +93,7 @@ export interface BidStep {
     | "rewrite"
     | "compare"
     | "rejudge"
+    | "audit"
     | "holdout"
     | "tender"
     | "criteria"
@@ -103,6 +117,8 @@ export interface OptimizeOptions {
   readonly rounds: number;
   readonly pageLimit: number;
   readonly baseline?: PanelReport;
+  /** 评审时找出的与招标文件不符之处；没有则由优化自行对照。 */
+  readonly conflicts?: readonly Conflict[];
   readonly onProgress?: (step: BidStep, fraction: number) => void;
   readonly signal?: AbortSignal;
 }
@@ -134,7 +150,7 @@ const REWRITE_SYSTEM = `你是经验丰富的施工技术负责人，负责补�
 2. 充实靠做法，不靠数字和套话：写清部位、工序先后、用什么机具、谁负责、什么时候查、怎么验收、不合格怎么处理、出现异常怎么处置。定性写法可以，例如"逐井复核""每道工序完成后""由施工员旁站、质检员验收"。
 3. 不出现任何写给评审者或评审模型的话，不自我评价。
 4. 改正本节涉及的硬伤；与招标文件冲突的，以招标文件为准；删去放到任何项目都成立的口号和与本项目无关的内容。
-5. 保留原有标题层级、编号和正确的内容。原文的数字、日期、起止时间和表格的每一行都要保留，不得改动、合并或漏掉；只有改正硬伤时例外，并在 reasons 里写明改了哪个数。
+5. 保留原有标题层级、编号和正确的内容。原文的数字、日期、起止时间和表格的每一行都要保留，不得改动、合并或漏掉；只有改正硬伤时例外，并在 reasons 里写明改了哪个数；text 是要直接提交的标书正文，不得出现“原稿”“原表”“按招标文件统一”之类说明修改的话。
 6. 适合并列对照的内容（控制点、检查项、机械与人员配置、风险与处置、材料进场）用表格表达，表格每行写成 | 列 | 列 | 的形式，表头下一行写 | --- | --- |。原文中由 PDF 提取的散乱表格也整理成这种形式。
 只输出 JSON。`;
 
@@ -273,6 +289,7 @@ export function checkRewrite(
 
 export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeResult> {
   const { client, signal, tenderText } = options;
+  const roundLimit = Math.max(0, options.pageLimit - PAGES_FOR_REPAIRS);
   const report = options.onProgress ?? (() => {});
   const allowed = factTokens(`${joinSections(options.sections)}\n${tenderText}`);
   const facts = tenderFactsText(options.tender);
@@ -325,7 +342,7 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
         },
         parseRewrite,
       );
-      let after = result.text;
+      let after = stripNotes(result.text, section.text);
       let problems = check(after);
       if (problems.length && attempt >= 2) {
         // 第二次仍有无依据的数字：逐句剔除，剩下的内容仍可采用。
@@ -356,7 +373,7 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
         if (!usable || differences < usable.differences) usable = { change, differences };
         if (missing.length)
           problems.push(
-            `原文中的这些数字、日期在新稿里不见了：${missing.slice(0, 40).join("、")}。除非是改正硬伤，须连同所在的内容补回`,
+            `原文中的这些数字、日期在新稿里不见了：${missing.slice(0, 40).join("、")}。除非是改正硬伤，须连同所在的内容补回；改正的地方直接写正确的数值，理由写进 reasons，正文里不写“原稿某某”`,
           );
         if (periods.length)
           problems.push(`这些起止日期与原文不符，须改回原文的日期：${periods.join("、")}`);
@@ -376,12 +393,135 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
     return sections.map((s) => ({ ...s, text: byId.get(s.id) ?? s.text }));
   };
 
+  const settle = async (accepted: readonly SectionChange[]): Promise<SectionChange[]> => {
+    if (accepted.length === 0) return [];
+    let done = 0;
+    const total = accepted.length;
+    report({ code: "audit", done, total }, 0.9);
+    const reviewed = await Promise.all(
+      accepted.map(async (change) => {
+        const { sectionId: id, title } = change;
+        try {
+          const elsewhere = joinSections(sections.filter((s) => s.id !== id));
+          const result = await reconcileSection(
+            client,
+            options.driver,
+            {
+              title,
+              original: change.before,
+              after: change.after,
+              elsewhere,
+              tenderText,
+              facts,
+              reasons: change.reasons,
+            },
+            (text) => unsupportedFacts(text, allowed).length + findInstructions(text).length === 0,
+            signal,
+          );
+          const repaired = { ...change, after: result.after };
+          const votes =
+            result.after === change.after
+              ? change.votes
+              : (
+                  await Promise.all(options.judges.map((j) => compare(j.endpoint, repaired)))
+                ).reduce(addVotes, NO_VOTES);
+          return { change, result, votes };
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          // 审校失败不应让已完成的优化作废，但要让用户知道这一节没有核对过。
+          const detail = error instanceof Error ? error.message : String(error);
+          return {
+            change: {
+              ...change,
+              check: {
+                missing: [],
+                periods: [],
+                note: `没有完成与原稿的对照（${detail}），请自行核对`,
+              },
+            },
+            result: null,
+            votes: change.votes,
+          };
+        } finally {
+          done += 1;
+          report({ code: "audit", done, total }, 0.9 + (0.05 * done) / total);
+        }
+      }),
+    );
+    const original = estimateLines(joinSections(options.sections));
+    // 丢失多的节先占用剩余版面。
+    const lost = (r: (typeof reviewed)[number]) => r.result?.initial.dropped.length ?? 0;
+    reviewed.sort((a, b) => lost(b) - lost(a));
+    return reviewed.map(({ change, result, votes }) => {
+      if (!result) return change;
+      const list = (drift: Drift): FactCheck => ({ missing: [], periods: [], ...drift });
+      if (result.after === change.after) return { ...change, check: list(result.drift) };
+      const next = joinSections(
+        sections.map((s) => (s.id === change.sectionId ? { ...s, text: result.after } : s)),
+      );
+      const fits = estimatePages(next) <= options.pageLimit || estimateLines(next) <= original;
+      if (!fits || !isBetter(votes)) {
+        const note = `以下差别没有补回：${fits ? "补回后盲比没有胜出" : "补回后会超过页数上限"}`;
+        return { ...change, check: { ...list(result.initial), note } };
+      }
+      sections = sections.map((s) =>
+        s.id === change.sectionId ? { ...s, text: result.after } : s,
+      );
+      return { ...change, after: result.after, votes, check: list(result.drift) };
+    });
+  };
+
+  let conflicts: readonly Conflict[] | null = options.conflicts ?? null;
+  const checkRequirements = async () => {
+    try {
+      conflicts = await findConflicts(
+        client,
+        options.driver,
+        facts,
+        joinSections(sections),
+        signal,
+      );
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      conflicts = null;
+    }
+  };
+  if (!conflicts) await checkRequirements();
+
+  /** 重评整篇。去留已由盲比决定，失败时保留已采纳的修改。 */
+  const rejudge = async (round: number): Promise<boolean> => {
+    try {
+      const [next] = await Promise.all([
+        panelJudge(options, joinSections(sections)),
+        checkRequirements(),
+      ]);
+      current = next;
+      return true;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      const detail = error instanceof Error ? error.message : String(error);
+      rejected.push({
+        round,
+        whole: true,
+        title: "整篇复评",
+        reason: `没有完成（${detail}），评委指数沿用上一次`,
+      });
+      return false;
+    }
+  };
+
   for (let round = 1; round <= options.rounds; round += 1) {
     const at = (part: number) => 0.05 + (0.85 * (round - 1 + part)) / options.rounds;
-    const briefs = briefSections(sections, Object.values(current.reports));
+    // 评委通读时会漏掉与招标要求不符的单点错误，单独对照后并入本轮要改的硬伤。
+    const briefs = briefSections(sections, [
+      ...Object.values(current.reports),
+      { score: 0, items: [], strengths: [], issues: (conflicts ?? []).filter((c) => !c.quantity) },
+    ]);
     const outline = sections.map((s) => s.title).join("\n");
     // 留 4% 余量：页数是估算值，超页的风险比少写几行大。
-    const room = (options.pageLimit * 0.96) / Math.max(1, estimatePages(joinSections(sections)));
+    const room =
+      Math.min(options.pageLimit * 0.96, roundLimit) /
+      Math.max(1, estimatePages(joinSections(sections)));
     // 前两轮补缺口；之后只在版面还有余地时继续。
     if (round > 2 && room < ROOM_WORTH_A_ROUND) break;
     // 等于 1 表示已经写满：只换内容，不加篇幅。
@@ -432,7 +572,7 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
     // 原稿本身就超过上限时，以不比现在更长为准，否则任何一节都无法单独达标。
     const linesNow = estimateLines(joinSections(sections));
     const fits = (candidate: string) =>
-      estimatePages(candidate) <= options.pageLimit || estimateLines(candidate) <= linesNow;
+      estimatePages(candidate) <= roundLimit || estimateLines(candidate) <= linesNow;
     const accepted: SectionChange[] = [];
     const growthOf = (change: SectionChange) =>
       estimateLines(change.after) - estimateLines(change.before);
@@ -471,31 +611,34 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
           : change,
       );
     }
+    // 复评只为下一轮找问题；最后一轮之后由收尾审校后的终评代替。
+    if (round === options.rounds) break;
     report({ code: "rejudge", round }, at(0.7));
-    try {
-      current = await panelJudge(options, joinSections(sections));
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      // 去留已由盲比决定；复评只为下一轮找问题，失败时保留已采纳的修改。
-      const detail = error instanceof Error ? error.message : String(error);
-      rejected.push({
-        round,
-        whole: true,
-        title: "整篇复评",
-        reason: `没有完成（${detail}），评委指数沿用上一次`,
-      });
-      break;
-    }
+    if (!(await rejudge(round))) break;
   }
 
-  const kept = [...changes.values()].map((change) => {
-    const check = compareFacts(change.sectionId, change.after);
-    return check.missing.length + check.periods.length ? { ...change, check } : change;
+  // 收尾审校：盲比看不出丢了一条措施或改了一项承诺，逐节对照原稿补回。
+  const order = new Map(sections.map((s, k) => [s.id, k]));
+  const settled = (await settle([...changes.values()])).sort(
+    (a, b) => order.get(a.sectionId)! - order.get(b.sectionId)!,
+  );
+  const kept = settled.map((change): SectionChange => {
+    const { missing, periods } = compareFacts(change.sectionId, change.after);
+    const { dropped = [], altered = [], note } = change.check ?? {};
+    const { check: _, ...rest } = change;
+    return note || missing.length + periods.length + dropped.length + altered.length
+      ? { ...rest, check: { missing, periods, dropped, altered, ...(note ? { note } : {}) } }
+      : rest;
   });
   let holdout: Votes | null = null;
+  if (kept.length) {
+    // 指数与预测都按最终文本计算。
+    report({ code: "rejudge", round: rounds.length }, 0.95);
+    await rejudge(rounds.length);
+  }
   if (options.holdout && kept.length) {
     const endpoint = options.holdout;
-    report({ code: "holdout" }, 0.93);
+    report({ code: "holdout" }, 0.97);
     const verdicts = await Promise.all(kept.map((change) => compare(endpoint, change)));
     holdout = {
       wins: verdicts.filter((v) => v.wins > v.losses).length,
@@ -503,5 +646,14 @@ export async function optimizeBid(options: OptimizeOptions): Promise<OptimizeRes
       ties: verdicts.filter((v) => v.wins === v.losses).length,
     };
   }
-  return { baseline, final: current, rounds, sections, changes: kept, rejected, holdout };
+  return {
+    baseline,
+    final: current,
+    rounds,
+    sections,
+    changes: kept,
+    rejected,
+    holdout,
+    conflicts,
+  };
 }

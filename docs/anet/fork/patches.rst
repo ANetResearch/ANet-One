@@ -577,3 +577,7 @@ Current patches
    * - ``0132-bid-review-keep-data.patch``
      - Version 5.1.1. Bid review keeps the numbers, dates and periods of the
        original; remaining differences are listed for the user.
+   * - ``0133-bid-review-continuity.patch``
+     - Version 5.1.2. Bid review checks every changed section against the
+       original at the end, restores lost measures and changed requirements,
+       and lists what still differs.

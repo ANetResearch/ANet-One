@@ -47,6 +47,7 @@ export async function profileTender(
 "pageLimit":施工组织设计页数上限（数字，没有写 null）,
 "blind":技术标是否采用暗标或禁止出现投标人信息（true/false）,
 "facts":["建设地点、规模、工程内容、分项工程量、道路与管线尺寸、现场条件、周边环境、水文地质、特殊工艺等项目事实，每条一句并保留数字与单位，尽量多，30 至 80 条"],
+"staff":["项目负责人、技术负责人、施工员、质量员、安全员、劳资专管员等每个岗位的人数、职称、专业、证书与兼任限制，逐岗位一条，要写出岗位名称；常在“资格审查条件”或“最低要求”表里，表格会被拆成多行，请拼完整"],
 "requirements":["工期、质量标准、安全文明施工、扬尘、农民工工资、人员到岗、验收、保修等对施工组织有约束的要求，每条一句"]}`,
     },
     (value) => {
@@ -62,7 +63,8 @@ export async function profileTender(
         pageLimit: typeof data.pageLimit === "number" && data.pageLimit > 0 ? data.pageLimit : null,
         blind: data.blind === true,
         facts: strings(data.facts),
-        requirements: strings(data.requirements),
+        // 单独成项：混在其他要求里时，人员资格常被漏掉。
+        requirements: [...new Set([...strings(data.staff), ...strings(data.requirements)])],
       };
     },
   );
